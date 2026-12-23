@@ -40,7 +40,9 @@ Das Add-on ist bei `world` und `record` im Server geladen: Eigene Mobs, Blöcke,
 | `time` | 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang. Zahlen über 1 sind Ticks wie bei `/time set`. Von diesem Stand an wandert die Sonne im Tempo des Spiels (ein Tag dauert 20 Minuten). `[{"t": 0, "time": 0.1}, …]` macht einen Zeitraffer, `"daylight": false` hält die Sonne an |
 | `far` | Sichtweite in Chunks, bis 96: echtes Gelände rund um die Aufnahme, siehe unten |
 | `weather` | `clear`, `rain`, `thunder`. In kalten Biomen fällt Schnee |
-| `biome` | Himmel, Nebel, Gras- und Wasserfarbe. Bei Aufnahmen kommt es aus der Welt |
+| `biome` | Himmel, Nebel, Gras- und Wasserfarbe. Bei Aufnahmen kommt es aus der Welt. `[{"t": 0, "biome": "desert"}, {"t": 2, "biome": "mesa"}]` geht unterwegs weich über. Nether-Biome und `the_end` bringen ihr eigenes Licht mit |
+| `cave` | 0 im Freien bis 1 tief im Berg, auch als `[{"t": 0, "v": 0}, {"t": 2, "v": 1}]`: kein Himmelslicht, dunkle Luft in der Ferne. `vision` hellt dabei das Auge auf wie eine schwache Nachtsicht |
+| `veil` | `[{"t": 3, "kind": "nether", "a": 0}, {"t": 4, "kind": "nether", "a": 1}]` legt das Bild des Nether-Portals (`"end"`: des Endportals) über alles, für den Wechsel der Welt ohne Schnitt |
 | `clouds` | `true` oder `false`. Vorgabe: an bei Aufnahmen |
 | `fog` | Sichtweite in Blöcken, `false` schaltet den Nebel ab |
 | `settings` | Pack-Einstellungen aus dem Manifest |
@@ -92,6 +94,20 @@ Ein echter Spieler läuft durch die Welt. Laufen, Sprinten, Springen und Fallen 
 ## Fernsicht
 
 `"far": 96` zeigt das Gelände bis 96 Chunks (1536 Blöcke) in jede Richtung. Mojangs Server erzeugt es aus demselben Seed. Das dauert beim ersten Mal je Ort etwa 10 bis 15 Minuten und braucht rund 200 MB, danach liegt es im Cache. Kleinere Werte gehen schneller. Bis 240 Blöcke bleibt jeder Block einzeln, dahinter sind je zwei, ab 640 Blöcken je vier zusammengefasst. Mobs und Pflanzen mit Einzelheiten gibt es nur in der Aufnahme selbst. Die Fernsicht gibt es nur im Look `vv`.
+
+## Lange Fahrt ohne Schnitt
+
+`packlab/py/packlab/tour.py` fliegt durch große erzeugte Welten, auch durch Höhlen, Meere, Nether und Ende. Braucht zusätzlich `pip install scipy`. Der Ablauf in Python:
+
+| Schritt | Werkzeug |
+|---|---|
+| 1. Gelände erzeugen | `far.generate(ordner, seed, mitte, chunks, dimension="nether")`, ohne `dimension` die Oberwelt |
+| 2. Land öffnen, Portale bauen | `land = tour.Land([ordner], edits)`, `tour.gate` sucht einen Platz, `tour.portal` baut den Rahmen |
+| 3. Orte finden | `tour.maps`, `tour.clearings` (freie Plätze je Biom), `tour.pockets` (Höhlen je Biom) |
+| 4. Weg legen | `tour.glide` über Land, `tour.burrow` durch Höhlen, `tour.swoop` taucht zu den Mobs hinab, `tour.dig` räumt den Flugweg frei |
+| 5. Tempo und Blick | `tour.pace`, `tour.gaze` (dreht nie schneller als 75° in der Sekunde) |
+| 6. Mobs | `tour.stage` stellt sie dahin, wo die Kamera sie frei sieht, `tour.record` lässt Mojangs Server sie spielen |
+| 7. Stücke rendern | `land.near(x, z, breite, tiefe)` ist die Aufnahme für ein Stück, `far.cut` die Fernsicht darum. Stücke mit `from` und `since` (Sekunde der Fahrt) passen in Sonne, Wolken, Wasser und Mobs nahtlos aneinander |
 
 ## HUD
 

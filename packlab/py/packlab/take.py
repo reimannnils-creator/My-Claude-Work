@@ -47,7 +47,7 @@ def record(stack, spec, seconds, own=(), log=None):
         if spec.get(k):
             spec[k] = full(re.sub(r"^(?:minecraft:)?village_\w+$", "village", spec[k]))  # Bedrock knows only one name for all villages
     ticks = max(1, round(seconds * TPS)) + 2
-    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "player") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": clock(spec.get("time", .1)),
+    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "player", "route") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": spec.get("clock", clock(spec.get("time", .1))),
            "weather": spec.get("weather", "clear"), "cues": [{"tick": round(c["t"] * TPS), "command": c["command"]} for c in spec.get("cues") or []], "properties": properties(stack)}
     raw = {"who": {}, "traits": [], "events": [], "pal": {}, "rows": [], "frames": [], "notes": []}
     state = {"asked": False}
@@ -68,7 +68,7 @@ def record(stack, spec, seconds, own=(), log=None):
             for what in ("structure", "biome"):
                 if spec.get(what):
                     state["asked"] = True
-                    return f"locate {what} {spec[what]}"
+                    return (f"execute in {spec['dimension']} run " if spec.get("dimension") else "") + f"locate {what} {spec[what]}"
             at = spec.get("at")
             return "scriptevent packlab:go " + json.dumps({"x": at[0], "z": at[1]} if at else {})
         if kind == "WHO":

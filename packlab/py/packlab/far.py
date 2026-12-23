@@ -24,10 +24,13 @@ def pieces(center, chunks):
     return out
 
 
-def generate(folder, seed, center, chunks, own=(), servers=3, say=print):
-    """Worlds with every chunk in reach: folder/0, folder/1, … one per server, and folder/plan.json with who made which chunks."""
+def generate(folder, seed, center, chunks, own=(), servers=3, say=print, todo=None, dimension=None):
+    """Worlds with every chunk in reach: folder/0, folder/1, … one per server, and folder/plan.json with who made which chunks.
+
+    todo: other pieces [x, z, width, depth] than the circle round the centre."""
     folder = Path(folder)
-    todo = pieces(center, chunks)
+    todo = todo or pieces(center, chunks)
+    count = sum(w * d for _, _, w, d in todo)
     n = max(1, min(servers, len(todo)))
     parts = [todo[i * len(todo) // n:(i + 1) * len(todo) // n] for i in range(n)]
     done, bad, biomes, lost = [0] * (n + 1), [], {}, []
@@ -36,7 +39,7 @@ def generate(folder, seed, center, chunks, own=(), servers=3, say=print):
         def line(text):
             if "PACKLAB FAR" in text:
                 done[i] = json.loads(text.split("PACKLAB FAR ", 1)[1])[0]
-                say(f"  Fernsicht: {sum(done) * PIECE * PIECE} von {len(todo) * PIECE * PIECE} Chunks")
+                say(f"  Fernsicht: {sum(done) * count // len(todo)} von {count} Chunks")
             elif "PACKLAB BIOME" in text:
                 for name, *at in json.loads(text.split("PACKLAB BIOME ", 1)[1]):
                     biomes.setdefault(name, [i, *at])
@@ -46,7 +49,7 @@ def generate(folder, seed, center, chunks, own=(), servers=3, say=print):
             with tempfile.TemporaryDirectory(prefix="packlab-fern-") as tmp:
                 d = Path(tmp) / "rec"
                 shutil.copytree(RECORDER, d)
-                (d / "scripts/config.js").write_text("export const config = " + json.dumps({"far": jobs}) + ";", "utf-8")
+                (d / "scripts/config.js").write_text("export const config = " + json.dumps({"far": jobs, **({"dimension": dimension} if dimension else {})}) + ";", "utf-8")
                 r = bds.run([p.root for p in own if p.kind == "bp"] + [d], [p.root for p in own if p.kind == "rp"], seconds=180 + len(jobs) * 8, until=("PACKLAB DONE", "Plugin [PackLab Aufnahme"), seed=seed, log_cb=line,
                             after=lambda w: shutil.copytree(w / "db", folder / str(i)))
             if "PACKLAB DONE" not in r["raw_stdout"]:
@@ -69,7 +72,7 @@ def generate(folder, seed, center, chunks, own=(), servers=3, say=print):
         parts.append(again)
     if bad:
         raise packs.PackError("Fernsicht im Server gelang nicht: " + "; ".join(bad))
-    (folder / "plan.json").write_text(json.dumps({"seed": str(seed), "center": list(center), "chunks": chunks, "parts": parts, "biomes": biomes}))
+    (folder / "plan.json").write_text(json.dumps({"seed": str(seed), "center": list(center), "chunks": chunks, "parts": parts, "biomes": biomes, **({"dimension": dimension} if dimension else {})}))
     return folder
 
 
@@ -118,30 +121,37 @@ def _compound(v, i):
 class World:
     """Blocks and biomes of a generated landscape, chunk by chunk."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, *more):
+        """more: folders with further pieces of the same world; of a chunk that is in several, the first counts."""
         self.folder = Path(folder)
         self.plan = json.loads((self.folder / "plan.json").read_text())
+        sources = [(f, i, part, plan) for f, plan in [(self.folder, self.plan), *((Path(m), json.loads((Path(m) / "plan.json").read_text())) for m in more)] for i, part in enumerate(plan["parts"])]
         self.names, self.index, self.known = [{"id": "minecraft:air", "states": {}}], {}, {}
         self.data, owner = {}, {}
-        for i, part in enumerate(self.plan["parts"]):
+        for i, (_, _, part, _) in enumerate(sources):
             for x, z, w, d in part:
                 for a in range(x, x + w):
                     for b in range(z, z + d):
-                        owner[a, b] = i
+                        owner.setdefault((a, b), i)
         kept = CACHE / "biome.json"  # the game's own biomes have fixed numbers
         self.numbers = {int(k): v for k, v in json.loads(kept.read_text()).items()} if kept.exists() else {}
         before = dict(self.numbers)
-        for i in range(len(self.plan["parts"])):
-            for key, value in leveldb.read(self.folder / str(i), lambda k: len(k) in (9, 10) and k[8] in (43, 47)).items():
+        dim = {"nether": b"\1\0\0\0", "the_end": b"\2\0\0\0"}.get(self.plan.get("dimension", "").replace("minecraft:", ""), b"")  # keys of the Overworld carry no number
+        skip = 8 + len(dim)
+        self.bottom = 0 if dim else -4
+        for i, (f, n, _, _) in enumerate(sources):
+            for key, value in leveldb.read(f / str(n), lambda k: len(k) in (skip + 1, skip + 2) and k[skip] in (43, 47) and k[8:skip] == dim).items():
                 at = struct.unpack_from("<ii", key)
                 if owner.get(at) == i:
-                    self.data.setdefault(at, {})[key[8:]] = value
+                    self.data.setdefault(at, {})[key[skip:]] = value
         self.chunks = [c for c in owner if any(k[0] == 47 for k in self.data.get(c, ()))]
         self.missing = len(owner) - len(self.chunks)
-        for name, (i, x, y, z) in self.plan.get("biomes", {}).items():
+        for name, (n, x, y, z), f in ((name, at, f) for f, plan in {s[0]: s[3] for s in sources}.items() for name, at in plan.get("biomes", {}).items()):
             c = self.biomes((x >> 4, z >> 4))
-            if c is not None and owner.get((x >> 4, z >> 4)) == i:
-                self.numbers[int(c[x & 15, z & 15, min(c.shape[2] - 1, (y + 64) >> 4)])] = name
+            if c is not None and sources[owner[x >> 4, z >> 4]][:2] == (f, n):
+                n = int(c[x & 15, z & 15, min(c.shape[2] - 1, (y + (0 if dim else 64)) >> 4)])
+                if y & 15 == 8 or n not in self.numbers:  # only the middle of a layer is read, so other heights are a guess
+                    self.numbers[n] = name
         if self.numbers != before and CACHE.is_dir():
             kept.write_text(json.dumps({k: v for k, v in self.numbers.items() if v.startswith("minecraft:")}))
 
@@ -179,6 +189,8 @@ class World:
                 table[k] = self.entry(v[i:j])
                 i = j
             out.append(table[cells].reshape(16, 16, 16))
+        if out and sy == self.bottom:  # the recorder's mark that makes the server save the chunk, see far.js
+            out[0][8, 8, 0] = out[0][9, 8, 0]
         return out
 
     def biomes(self, chunk):
@@ -207,7 +219,7 @@ class World:
 # --- dense volumes -> faces that can be seen ---
 
 AIR, SOLID, LEAF, WATER, PLANT, SNOW = range(6)
-_THIN = re.compile(r"^(air|structure_void|light_block.*|barrier|.*torch|.*button|lever|.*pressure_plate|.*rail|.*carpet|.*lichen|.*vines?.*|.*sign|web|ladder|.*door|trip_?wire.*|redstone_wire|.*repeater|.*comparator|.*fence|.*fence_gate|.*bars|.*pane|.*chain|.*lantern|end_rod|lightning_rod|leaf_litter|pink_petals|wildflowers|waterlily|frame|glow_frame|.*candle|.*egg|pointed_dripstone|.*amethyst_bud|amethyst_cluster|seagrass|kelp|sea_pickle|.*coral.*|bed|.*banner|skull|flower_pot|resin_clump|sculk_vein|cocoa|scaffolding|frog_spawn|hanging_roots|spore_blossom)$")
+_THIN = re.compile(r"^(air|structure_void|light_block.*|barrier|.*torch|.*button|lever|.*pressure_plate|.*rail|.*carpet|.*lichen|.*vines?.*|.*sign|web|ladder|.*door|trip_?wire.*|redstone_wire|.*repeater|.*comparator|.*fence|.*fence_gate|.*bars|.*pane|.*chain|.*lantern|end_rod|lightning_rod|leaf_litter|pink_petals|wildflowers|waterlily|frame|glow_frame|.*candle|.*egg|pointed_dripstone|.*amethyst_bud|amethyst_cluster|seagrass|kelp|sea_pickle|.*coral(?!_block).*|bed|.*banner|skull|flower_pot|resin_clump|sculk_vein|cocoa|scaffolding|frog_spawn|hanging_roots|spore_blossom)$")
 _PLANT = re.compile(r"^(short_grass|tall_grass|.*fern|bush|firefly_bush|deadbush|short_dry_grass|tall_dry_grass|.*sapling|dandelion|golden_dandelion|poppy|blue_orchid|allium|azure_bluet|.*tulip|oxeye_daisy|cornflower|lily_of_the_valley|wither_rose|torchflower.*|closed_eyeblossom|open_eyeblossom|sunflower|lilac|rose_bush|peony|pitcher_.*|cactus_flower|.*_mushroom|wheat|carrots|potatoes|beetroot|.*_stem|reeds|sweet_berry_bush|bamboo|bamboo_sapling|mangrove_propagule|warped_roots|crimson_roots|nether_sprouts|nether_wart|fire|soul_fire)$")
 
 

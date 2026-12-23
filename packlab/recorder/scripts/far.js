@@ -8,7 +8,7 @@ export function generate(jobs, dimension = 'overworld') {
     const dim = world.getDimension(dimension), areas = world.tickingAreaManager, y = dim.heightRange.min, open = new Map(), all = jobs.length, seen = new Set(), tries = new Map(); let n = 0, done = 0, used = 0; const lost = [];
     for (const r of ['dodaylightcycle false', 'doweathercycle false', 'domobspawning false', 'dofiretick false', 'randomtickspeed 0', 'sendcommandfeedback false']) try { dim.runCommand('gamerule ' + r); } catch { /* older name */ }
     const spots = ([x, z, w, d]) => Array.from({ length: w * d }, (_, i) => ({ x: (x + i % w) * 16 + 8, y, z: (z + (i / w | 0)) * 16 + 8 }));
-    const names = spots => { const out = []; for (const p of spots) for (const h of [40, 64, 90, 130]) try { const q = { x: p.x, y: h, z: p.z }, n = dim.getBiome(q).id; if (!seen.has(n)) { seen.add(n); out.push([n, q.x, q.y, q.z]); } } catch { /* not loaded */ } if (out.length) say('BIOME', out); }; // the world file only knows numbers
+    const names = spots => { const out = []; for (const p of spots) for (const h of [-40, 8, 40, 72, 88, 136]) try { const q = { x: p.x, y: h, z: p.z }, n = dim.getBiome(q).id; if (!seen.has(n)) { seen.add(n); out.push([n, q.x, q.y, q.z]); } } catch { /* not loaded */ } if (out.length) say('BIOME', out); }; // the world file only knows numbers
     const run = system.runInterval(() => {
       for (const [id, a] of open) {
         a.left = a.left.filter(p => { try { return !dim.isChunkLoaded(p) || !dim.getBlock(p); } catch { return true; } });

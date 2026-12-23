@@ -105,6 +105,31 @@ class Sun(unittest.TestCase):
             self.assertAlmostEqual(node(f"import {{ dayAt }} from './engine/camera.js'; console.log(dayAt({{ time: {take.clock(v)} }}, 0))"), v, 3)
 
 
+class Cull(unittest.TestCase):
+    """What a view cannot show is left out; everything else stays as it was."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.r = node("""import { cells, planes, inside } from './engine/cull.js'; import { mul, persp, lookAt } from './engine/mat.js';
+            const F = 84, n = 3000, v = new Float32Array(n * F); let s = 7; const rnd = () => (s = s * 48271 % 2147483647) / 2147483647;
+            for (let i = 0; i < n; i++) { const c = [rnd() * 200 - 100, rnd() * 60, rnd() * 200 - 100]; for (let k = 0; k < F; k += 14) { for (let a = 0; a < 3; a++) v[i * F + k + a] = c[a] + rnd(); v[i * F + k + 3] = i; } }
+            const k = cells(v), P = planes(mul(persp(60, 16 / 9, .1, 300), lookAt([0, 30, 0], [50, 25, 20]))), seen = new Set(), ids = []; let wrong = 0, last = 0, gaps = 0;
+            for (const c of k.cells) { if (c.from !== last) gaps++; last = c.from + c.n; let before = -1; const shown = inside(P, c.lo, c.hi);
+              for (let f = c.from / 6; f < last / 6; f++) { const id = k.v[f * F + 3]; ids.push(id); if (id < before) wrong++; before = id; for (let q = 0; q < F; q++) if (k.v[f * F + q] !== v[id * F + q]) wrong++; if (shown) seen.add(id); } }
+            let missed = 0; for (let i = 0; i < n; i++) for (let q = 0; q < F; q += 14) { const p = [0, 1, 2].map(a => v[i * F + q + a]); if (inside(P, p, p) && !seen.has(i)) { missed++; break; } }
+            console.log(JSON.stringify({ all: new Set(ids).size, wrong, gaps, end: last, missed, seen: seen.size, small: cells(new Float32Array(F * 5)).cells }));""")
+
+    def test_all_faces_are_kept_once_and_in_their_order(self):
+        self.assertEqual((self.r["all"], self.r["wrong"], self.r["gaps"], self.r["end"]), (3000, 0, 0, 18000))
+
+    def test_nothing_in_view_is_left_out_and_much_else_is(self):
+        self.assertEqual(self.r["missed"], 0)
+        self.assertLess(self.r["seen"], 1500)
+
+    def test_small_meshes_stay_whole(self):
+        self.assertIsNone(self.r["small"])
+
+
 class SmallCopies(unittest.TestCase):
     def test_holes_keep_their_share_and_stay_out_of_the_colour(self):
         r = node("""import { mips } from './engine/mips.js'; const n = 32, d = new Uint8Array(n * n * 4); let s = 7; for (let i = 0; i < n * n; i++) { s = s * 48271 % 2147483647; const on = s % 100 < 70; d.set(on ? [40, 200, 60, 255] : [255, 0, 255, 0], i * 4); }

@@ -12,15 +12,27 @@ let X = 0, Z = 0; const [SX, SZ] = C.size || [0, 0], area = () => [X - (SX >> 1)
 system.afterEvents.scriptEventReceive.subscribe(e => { if (e.id === 'packlab:go') { const p = JSON.parse(e.message || '{}'), s = world.getDefaultSpawnLocation(); X = Math.round(p.x ?? s.x); Z = Math.round(p.z ?? s.z); load(); } });
 if (C.far) generate(C.far, C.dimension); else system.runTimeout(() => { dim = world.getDimension(C.dimension || 'overworld'); say('READY', { seed: String(world.seed) }); }, 10);
 
+// Groups along a flight: each gets its own loaded patch of land a while before the camera comes, and leaves when it has passed.
+function follow() {
+  C.route.forEach((s, i) => {
+    if (!s.state && t >= s.open) { s.state = 1; const y = dim.heightRange.min; world.tickingAreaManager.createTickingArea('route' + i, { dimension: dim, from: { x: s.area[0], y, z: s.area[1] }, to: { x: s.area[2], y, z: s.area[3] } }).catch(e => say('NOTE', `Gruppe ${i}: ${e.message || e}`)); s.zone = { location: { x: s.area[0], y, z: s.area[1] }, volume: { x: s.area[2] - s.area[0], y: 500, z: s.area[3] - s.area[1] } }; }
+    if (s.state === 1 && t >= s.spawn) { const there = quiet(() => dim.isChunkLoaded({ x: s.mobs[0]?.at[0] ?? s.area[0], y: 64, z: s.mobs[0]?.at[2] ?? s.area[1] })); if (!there && t < s.close) return; if (!there) { s.state = 3; return say('NOTE', `Gruppe ${i}: Gelände wurde nicht rechtzeitig geladen`); }
+      s.state = 2; for (const c of s.commands || []) try { dim.runCommand(c); } catch (e) { say('NOTE', `Befehl "${c}": ${e.message || e}`); }
+      for (const m of s.mobs) { let [x, y, z] = m.at; const solid = y => quiet(() => { const b = dim.getBlock({ x, y, z }); return b && !b.isAir && !b.isLiquid && !/grass$|flower|fern|snow_layer|carpet|roots|sprouts|litter|petals/.test(b.typeId); }); for (let k = 0; k < 6 && solid(y); k++) y++; const id = m.type.includes(':') ? m.type : 'minecraft:' + m.type, e = quiet(() => dim.spawnEntity(id, { x, y, z }, m.event ? { spawnEvent: m.event } : undefined)); if (!e) { say('NOTE', `"${id}" lässt sich nicht erzeugen`); continue; } if (m.yaw !== undefined) quiet(() => e.setRotation({ x: 0, y: m.yaw })); for (const c of m.trigger ? [].concat(m.trigger) : []) quiet(() => e.triggerEvent(c)); quiet(() => e.addTag('route' + i)); who(e); } }
+    if (s.state === 2 && t >= s.close) { s.state = 3; for (const e of dim.getEntities({ tags: ['route' + i] })) quiet(() => e.remove()); quiet(() => world.tickingAreaManager.removeTickingArea('route' + i)); }
+  });
+  return C.route.filter(s => s.state === 1 || s.state === 2).map(s => s.zone);
+}
 function load() { // a ticking area holds 100 chunks, so a large set needs several
   const [ax, az] = area(), step = 144; let n = 0;
   for (let x = ax - 16; x < ax + SX + 16; x += step) for (let z = az - 16; z < az + SZ + 16; z += step) quiet(() => dim.runCommand(`tickingarea add ${x} 0 ${z} ${Math.min(x + step - 1, ax + SX + 15)} 0 ${Math.min(z + step - 1, az + SZ + 15)} pl${n++} true`));
-  for (const r of ['dodaylightcycle false', 'doweathercycle false', `domobspawning ${C.spawning ? 'true' : 'false'}`, 'domobgriefing false', 'dofiretick false', 'randomtickspeed 0', 'sendcommandfeedback false']) quiet(() => dim.runCommand('gamerule ' + r));
+  for (const r of ['dodaylightcycle false', 'doweathercycle false', `domobspawning ${C.spawning ? 'true' : 'false'}`, 'domobgriefing false', 'dofiretick false', 'randomtickspeed 0', 'sendcommandfeedback false']) quiet(() => dim.runCommand('gamerule ' + r)); if (C.route) { quiet(() => dim.runCommand(`time set ${C.clock ?? 1000}`)); quiet(() => dim.runCommand('weather ' + (C.weather || 'clear'))); say('SET', { origin: [0, 0, 0], size: [0, 0, 0], center: [0, 0, 0], biomes: { names: [], cells: [], step: 4 } }); on = true; return; }
   if (C.empty) quiet(() => dim.runCommand('kill @e[type=!player]')); quiet(() => dim.runCommand(`time set ${C.clock ?? 1000}`)); quiet(() => dim.runCommand('weather ' + (C.weather || 'clear')));
-  let wait = 0; const h = system.runInterval(() => { let ok = true; for (let x = 0; x < SX && ok; x += 16) for (let z = 0; z < SZ && ok; z += 16) ok = !!top(ax + x, az + z); if (!ok && wait++ < 120) return; system.clearRun(h); if (!ok) return say('FAIL', 'Gelände wurde nicht geladen'); system.runTimeout(stage, 40); }, 10);
+  let wait = 0; // much of the End is empty, so there a loaded chunk is enough
+  const h = system.runInterval(() => { let ok = true; for (let x = 0; x < SX && ok; x += 16) for (let z = 0; z < SZ && ok; z += 16) ok = !!top(ax + x, az + z) || (dim.id === 'minecraft:the_end' && !!quiet(() => dim.isChunkLoaded({ x: ax + x, y: 64, z: az + z }) && dim.getBlock({ x: ax + x, y: 64, z: az + z }))); if (!ok && wait++ < 120) return; system.clearRun(h); if (!ok) return say('FAIL', 'Gelände wurde nicht geladen'); system.runTimeout(stage, 40); }, 10);
 }
 // a chunk that is not there yet answers with a placeholder at the build limit
-const top = (x, z) => quiet(() => { const b = dim.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }); return b && b.typeId && b.y < dim.heightRange.max - 1 ? b : undefined; });
+const top = (x, z) => quiet(() => { const b = dim.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }); return b && b.typeId && (b.y < dim.heightRange.max - 1 || b.typeId === 'minecraft:bedrock') ? b : undefined; });
 const ground = (x, z) => { let b = top(x, z); while (b && /leaves|_log$|_wood$|vine|mushroom_block/.test(b.typeId)) b = quiet(() => b.below()); return b; };
 
 const cast = new Map(); let count = 0, on = false, t = 0, frames = [], hero = null;
@@ -61,8 +73,8 @@ world.afterEvents.explosion.subscribe(e => { if (on) say('EVENT', { t, type: 'ex
 world.afterEvents.projectileHitBlock.subscribe(e => { if (on) say('EVENT', { t, type: 'projectile_hit', n: quiet(() => who(e.projectile)), at: [e.location.x, e.location.y, e.location.z].map(r3) }); });
 
 system.runInterval(() => {
-  if (!on) return; const [ax, az] = area(), row = [t];
-  for (const e of dim.getEntities({ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } })) { const me = hero && e.id === hero.e.id; if (e.typeId === 'minecraft:player' && !me) continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), L = me && hero.look(), v = me ? { x: -Math.sin(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180), y: -Math.sin(L[1] * Math.PI / 180), z: Math.cos(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180) } : e.getViewDirection(), b = me ? { y: L[0] } : e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
+  if (!on) return; const [ax, az] = area(), row = [t], seen = new Set();
+  for (const zone of C.route ? follow() : [{ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } }]) for (const e of quiet(() => dim.getEntities(zone)) || []) { if (seen.has(e.id)) continue; seen.add(e.id); const me = hero && e.id === hero.e.id; if (e.typeId === 'minecraft:player' && !me) continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), L = me && hero.look(), v = me ? { x: -Math.sin(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180), y: -Math.sin(L[1] * Math.PI / 180), z: Math.cos(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180) } : e.getViewDirection(), b = me ? { y: L[0] } : e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
     row.push([n, r3(p.x), r3(p.y), r3(p.z), Math.round(b.y * 10) / 10, Math.round(Math.atan2(-v.x, v.z) * 572.96) / 10, Math.round(-Math.asin(Math.max(-1, Math.min(1, v.y))) * 572.96) / 10, f]); const c = cast.get(e.id), s = JSON.stringify(traits(e)); if (s !== c.last) { c.last = s; say('TRAIT', [t, n, JSON.parse(s)]); } }
   frames.push(row); if (frames.length >= 5) { say('TICKS', frames); frames = []; }
   if (hero) try { hero.tick(); } catch (e) { say('NOTE', `Spieler: ${e.message || e}`); hero.tick = () => {}; }

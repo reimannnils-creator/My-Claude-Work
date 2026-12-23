@@ -1,4 +1,5 @@
 // The land beyond the recorded part: faces cut out of the world of Mojang's server (py/packlab/far.py), drawn as instances with one small picture per block side.
+import { planes, inside } from './cull.js';
 
 const SIDE = ['east', 'west', 'up', 'down', 'south', 'north'], KINDS = ['grass', 'foliage', 'birch', 'evergreen', 'dry_foliage', 'water'], TEX = 16;
 export const FLAG = { leaf: 1, plant: 2 };
@@ -36,9 +37,9 @@ export class Far {
   }
   /** Groups in sight: inside the planes of the camera, sides that look towards it. */
   seen(kind, VP, eye, reach = 1e9) {
-    const P = []; for (let i = 0; i < 3; i++) for (const s of [1, -1]) P.push([0, 1, 2, 3].map(c => VP[c * 4 + 3] + s * VP[c * 4 + i]));
+    const P = planes(VP);
     return this.groups[kind].filter(g => { const { lo, hi, dir } = g; if (eye && (dir === 0 && eye[0] < lo[0] || dir === 1 && eye[0] > hi[0] || dir === 2 && eye[1] < lo[1] || dir === 3 && eye[1] > hi[1] || dir === 4 && eye[2] < lo[2] || dir === 5 && eye[2] > hi[2])) return false;
-      if (reach < 1e9) { const dx = Math.max(lo[0] - eye[0], 0, eye[0] - hi[0]), dz = Math.max(lo[2] - eye[2], 0, eye[2] - hi[2]); if (dx * dx + dz * dz > reach * reach) return false; } return P.every(p => (p[0] > 0 ? hi : lo)[0] * p[0] + (p[1] > 0 ? hi : lo)[1] * p[1] + (p[2] > 0 ? hi : lo)[2] * p[2] + p[3] > 0); });
+      if (reach < 1e9) { const dx = Math.max(lo[0] - eye[0], 0, eye[0] - hi[0]), dz = Math.max(lo[2] - eye[2], 0, eye[2] - hi[2]); if (dx * dx + dz * dz > reach * reach) return false; } return inside(P, lo, hi); });
   }
   /** u: locations of uCell and uOff of the program in use. */
   draw(kind, list, u, corners = 6) {

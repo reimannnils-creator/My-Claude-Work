@@ -2,6 +2,7 @@
 import { mul, lookAt, persp, sub, len, trans } from './mat.js';
 import { Vibrant, invert } from './vvgl.js';
 import { mips } from './mips.js';
+import { inside } from './cull.js';
 import { cloudBoxes, starSquares, CLOUD } from './weather.js';
 
 const VS = `#version 300 es
@@ -53,7 +54,7 @@ export class Renderer {
   async material(stack, m, kind = 'blocks') {
     const plain = this.fallback?.[kind], far = this.mips && kind === 'blocks' && m.tex && !/textures\/(entity|particle|items)\//.test(m.tex), key = `${far ? 'far|' : ''}${kind === 'blocks' ? '' : kind + '|'}${m.tex}|${m.method}|${m.flip ? m.flip.flipbook_texture : ''}${m.mask ? '|mask' : ''}`; this.mats ||= new Map(); if (this.mats.has(key)) return this.mats.get(key);
     const size = far && m.flip ? await stack.rgba(m.tex) : null, frames = size ? Math.max(1, Math.floor(size.h / size.w)) : 1, cut = !m.mask && /^(alpha_test|double_sided|alpha_test_ss|blend)$/.test(m.method || ''), small = c => far ? { frames, cut: !!c, ...(c && /leaves/.test(m.tex) ? { dark: .6 } : {}) } : undefined;
-    const r = { key, method: METHODS[m.method] ?? 0, tex: await this.texture(stack, m.tex, small(cut)), flip: null, mask: m.mask, mers: null, mersC: plain || [0, 0, 1, 0], nrm: null, nk: 0, water: /(^|\/)water_(still|flow)(_grey)?$/.test(m.tex || '') };
+    const r = { key, method: METHODS[m.method] ?? 0, tex: await this.texture(stack, m.tex, small(cut)), flip: null, mask: m.mask, mers: null, mersC: plain || [0, 0, 1, 0], nrm: null, nk: 0, gate: /(^|\/)end_(portal|gateway)$/.test(m.tex || ''), water: /(^|\/)water_(still|flow)(_grey)?$/.test(m.tex || '') };
     if (m.flip) { const f = m.flip, n = Math.max(1, Math.floor(r.tex.h / (r.tex.w / (f.replicate > 1 ? 1 : 1)))); r.flip = { n, frames: f.frames || Array.from({ length: n }, (_, i) => i), ticks: f.ticks_per_frame || 1, blend: f.blend_frames !== false }; }
     const s = m.tex && await stack.textureSet(m.tex); if (s) { if (s.mers) r.mers = await this.texture(stack, s.mers, small()); if (s.mersColor) r.mersC = s.mersColor; r.noSss = !s.sss; if (s.normal) { r.nrm = await this.texture(stack, s.normal, small()); r.nk = 1; } else if (s.heightmap) { r.nrm = await this.texture(stack, s.heightmap, small()); r.nk = 2; } if (s.colorValue && r.tex === this.missing) r.tex = this.upload({ w: 1, h: 1, data: new Uint8Array(s.colorValue) }); }
     if (r.water) { const strip = async f => { const t = f && await stack.rgba(f); return t ? this.strip(t) : null; }; r.reel = { color: await strip(m.tex) || this.strip({ w: 1, h: 1, data: new Uint8Array([255, 255, 255, 255]) }), mers: await strip(s?.mers), nrm: await strip(s?.normal) }; }
@@ -62,6 +63,11 @@ export class Renderer {
   mesh(v, mat, extra = {}) { // v: Float32Array, 14 floats per vertex, triangles
     const g = this.g, m = { vao: g.createVertexArray(), vbo: g.createBuffer(), n: v.length / 14, mat, ...extra }; g.bindVertexArray(m.vao); g.bindBuffer(g.ARRAY_BUFFER, m.vbo); g.bufferData(g.ARRAY_BUFFER, v, g.DYNAMIC_DRAW);
     let o = 0; [3, 3, 2, 4, 2].forEach((s, i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, s, g.FLOAT, false, 56, o); o += s * 4; }); g.bindVertexArray(null); return m;
+  }
+  /** Draws the parts of a mesh that a view can show. P: planes(VP) */
+  show(m, P) {
+    const g = this.g; if (!m.cells || !P) { g.drawArrays(g.TRIANGLES, 0, m.n); return; }
+    let from = 0, n = 0; for (const c of m.cells) { if (!inside(P, c.lo, c.hi)) continue; if (n && c.from === from + n) n += c.n; else { if (n) g.drawArrays(g.TRIANGLES, from, n); from = c.from; n = c.n; } } if (n) g.drawArrays(g.TRIANGLES, from, n);
   }
   free(m) { this.g.deleteBuffer(m.vbo); this.g.deleteVertexArray(m.vao); }
   target(w, h) { if (this.tw === w && this.thh === h) return; const g = this.g; if (this.hdr) { g.deleteTexture(this.hdr); g.deleteRenderbuffer(this.zb); g.deleteFramebuffer(this.fb); } this.tw = w; this.thh = h; this.hdr = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.hdr); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA16F, w, h); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); this.zb = g.createRenderbuffer(); g.bindRenderbuffer(g.RENDERBUFFER, this.zb); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT32F, w, h); this.fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.hdr, 0); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, this.zb); }
