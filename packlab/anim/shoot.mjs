@@ -1,0 +1,21 @@
+// Records scenes frame by frame. stdin: {file, jobs: [{scene, out, w, h, samples, from, to, clear, stills: [t], lanes}]}; one JSON line per job on stdout.
+import { createRequire } from 'module';
+import { createServer } from 'http';
+import { spawn, execSync } from 'child_process';
+import { readFileSync, writeFileSync } from 'fs';
+const req = (() => { for (const p of [import.meta.url, '/opt/node22/lib/node_modules/', execSync('npm root -g').toString().trim() + '/']) { try { const r = createRequire(p); r.resolve('playwright'); return r; } catch {} } throw new Error('Playwright fehlt: npm i -g playwright'); })();
+const { chromium } = req('playwright'); let inp = ''; for await (const c of process.stdin) inp += c; const { file, jobs } = JSON.parse(inp), html = readFileSync(file);
+const wait = new Map(); const srv = createServer((q, r) => { if (q.method === 'GET') { r.setHeader('content-type', 'text/html; charset=utf-8'); return r.end(q.url === '/' ? html : ''); } const b = []; q.on('data', c => b.push(c)); q.on('end', async () => { await wait.get(q.url)?.(Buffer.concat(b)); r.end('ok'); }); }).listen(0, '127.0.0.1'); await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}`;
+const say = x => console.log(JSON.stringify(x)), args = process.env.PACKLAB_GL === 'mesa' ? ['--use-angle=gl-egl', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+async function page(j) { const b = await chromium.launch({ args }), p = await b.newPage(); p.on('pageerror', e => say({ scene: j.scene, error: String(e.stack || e).slice(0, 600) })); p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text())) say({ scene: j.scene, log: m.text().slice(0, 900) }); }); await p.goto(url + '/#aufnahme'); await p.waitForFunction('window.ready', null, { timeout: 60000 }); await p.evaluate(([n, w, h]) => window.anim.open(n, w, h).then(() => 0), [j.scene, j.w, j.h]); return { b, p }; }
+for (const j of jobs) {
+  const t0 = Date.now(); try {
+    if (j.stills) { const { b, p } = await page(j); for (const [i, t] of j.stills.entries()) { const k = `/s${i}`, out = j.out.replace('%d', String(i).padStart(3, '0')); wait.set(k, d => writeFileSync(out, d)); await p.evaluate(([t, n, u]) => window.anim.still(t, n, u), [t, j.samples, k]); } await b.close(); say({ scene: j.scene, ok: true, stills: j.stills.length, s: (Date.now() - t0) / 1000 }); continue; }
+    const n = j.to - j.from, L = Math.min(j.lanes || 1, n), P = await Promise.all(Array.from({ length: L }, () => page(j))); const enc = j.clear ? ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-vendor', 'apl0'] : ['-c:v', 'libx264', '-crf', String(j.crf ?? 12), '-preset', 'medium', '-pix_fmt', 'yuv420p'];
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${j.w}x${j.h}`, '-r', String(j.fps), '-i', '-', '-vf', 'vflip,scale=in_range=full:out_range=tv:out_color_matrix=bt709:flags=accurate_rnd', ...enc, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(j.clear ? [] : ['-movflags', '+faststart']), j.out], { stdio: ['pipe', 'inherit', 'inherit'] }), end = new Promise((r, x) => ff.on('close', c => c ? x(new Error('ffmpeg ' + c)) : r()));
+    const got = new Map(); let next = j.from, done = 0; const flush = async () => { while (got.has(next)) { const d = got.get(next); got.delete(next++); if (!ff.stdin.write(d)) await new Promise(r => ff.stdin.once('drain', r)); } };
+    let q = Promise.resolve(); await Promise.all(P.map(async ({ p }, k) => { for (let i = j.from + k; i < j.to; i += L) { wait.set(`/f${i}`, d => { got.set(i, d); q = q.then(flush); return q; }); await p.evaluate(([i, n, u]) => window.anim.send(i, n, u), [i, j.samples, `/f${i}`]); wait.delete(`/f${i}`); if (++done % 30 === 0) say({ scene: j.scene, done, of: n, s: (Date.now() - t0) / 1000 }); } }));
+    await q; ff.stdin.end(); await end; await Promise.all(P.map(x => x.b.close())); say({ scene: j.scene, ok: next === j.to, frames: next - j.from, out: j.out, s: (Date.now() - t0) / 1000 });
+  } catch (e) { say({ scene: j.scene, ok: false, error: String(e.message || e).slice(0, 600) }); }
+}
+srv.close(); process.exit(0);
