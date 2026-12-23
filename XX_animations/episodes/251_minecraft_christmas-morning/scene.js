@@ -186,13 +186,12 @@ function bedroom(t) {
   } else {                                                     // hop out of bed, put on the hat, off to the kitchen
     const hop = prog(u, 5.25, 5.85), k = smooth(hop);
     const x = lerp(-6.62, -6.1, k), z = lerp(4.95, 3.75, k), lift = lerp(.72, 0, k) + Math.sin(hop * Math.PI) * .28;
-    const hatK = smooth(prog(u, 6.1, 6.55));
+    const hatOn = u >= 6.45;
     const go = walkTo(u, t, [-6.1, 3.75], [-3.3, 4.2], 6.65, 7.9);
     let pose = hop < 1 ? Motion.mix !== 0 && P(t, { legF: [lerp(70, 8, k), lerp(-75, -4, k)], legB: [lerp(62, -6, k), lerp(-70, -4, k)], armF: [60, 50], armB: [-60, -40] }) : go.pose;
-    if (hop >= 1 && u < 6.65) pose = P(t, { armF: [Math.sin(prog(u, 5.95, 6.55) * Math.PI) * 158 + 8, 30] });
-    const m = fig(u < 6.65 ? x : go.x, u < 6.65 ? z : go.z, { t, lift: hop < 1 ? lift : 0, pose, face: { eyes: 'happy', mouth: talk || 'smile', look: 4 }, hat: hatK >= 1, shadow: hop > .8 });
-    if (hatK <= 0) restHat(bedHat[0], bedHat[1], s);
-    else if (hatK < 1) XM.hat({ hd: [lerp(bedHat[0], m.J.hd[0], hatK), lerp(bedHat[1], m.J.hd[1], hatK) - Math.sin(hatK * Math.PI) * 130] }, m.s, 1);
+    if (hop >= 1 && u < 6.65) pose = P(t, { armF: [8 + 142 * smooth(prog(u, 5.95, 6.3)) * (1 - smooth(prog(u, 6.45, 6.65))), 30] });
+    const m = fig(u < 6.65 ? x : go.x, u < 6.65 ? z : go.z, { t, lift: hop < 1 ? lift : 0, pose, face: { eyes: 'happy', mouth: talk || 'smile', look: 4 }, hat: hatOn, shadow: hop > .8 });
+    if (!hatOn) { const k = smooth(prog(u, 5.95, 6.2)), h = m.J.armF[2]; restHat(lerp(bedHat[0], h[0], k), lerp(bedHat[1], h[1] - 6, k), s); }
   }
 }
 function kitchen(t) {
@@ -235,14 +234,14 @@ function living(t) {
   const cam = spline([[0, CAM([6.5, 3.1, -1.9], -.085, .03, 53)], [2.2, CAM([7.4, 2.9, -1.15], -.1, .0, 51)], [3.7, CAM([7.2, 2.9, -1.3], -.09, -.01, 53)], [4.5, CAM([5.6, 2.95, -1.0], -.07, -.03, 52)], [5.5, CAM([4.55, 2.75, 3.3], -.02, -.005, 58)]], u);
   const open = smooth(prog(u, 4.35, 4.95)), px = 7.95, pz = 3.9, wig = u > 1.6 && u < 2.55 ? Math.sin(u * 42) * .09 * prog(u, 1.6, 2.5) : 0, pop = prog(u, 2.55, 3.0), rise = ease.outBack(prog(u, 2.65, 3.15));
   const out = smooth(prog(u, 3.55, 4.5));                      // the pig hops out of the box
-  const pigX = lerp(px, 7.35, out), pigY = 1 + lerp(-.55, .25, rise) * (1 - out) + Math.sin(out * Math.PI) * .75, pigZ = lerp(pz, 3.5, out);
+  const pigX = lerp(px, 7.35, out), pigY = lerp(1.3 + .22 * rise, 1, out) + Math.sin(out * Math.PI) * .75, pigZ = lerp(pz, 3.5, out);
   roomBase(t, cam, () => {
     VG.draw(doorParts(open));
     const box = [CW.part(IM, 'red_wool', -.34, 0, -.34, .34, .5, .34), CW.part(IM, 'gold_block', -.07, 0, -.355, .07, .51, -.34), CW.part(IM, 'gold_block', -.355, 0, -.07, .355, .51, .07)];
     VG.draw(VG.parts(box, { x: px + wig, y: 1, z: pz, light: 1.25 }));
     const lid = [CW.part(IM, 'red_wool', -.38, 0, -.38, .38, .13, .38), CW.part(IM, 'gold_block', -.08, .13, -.39, .08, .16, .39), CW.part(IM, 'gold_block', -.18, .16, -.09, .18, .3, .09)];
     const lk = ease.out(pop); VG.draw(VG.parts(lid, { x: px + wig + lk * .95, y: 1.5 + Math.sin(lk * Math.PI) * 1.1 - lk * .5, z: pz + .1, yaw: lk * 2.6, light: 1.25 }));
-    if (u > 2.62) drawPig(pigX, pigY, pigZ, lerp(Math.PI * 1.12, Math.PI * 1.7, out), u > 3.5 ? Math.sin(u * 14) * .6 : 0, .55);
+    if (u > 2.62) drawPig(pigX, pigY, pigZ, lerp(Math.PI * 1.12, Math.PI * 1.7, out), u > 3.5 ? Math.sin(u * 14) * .6 : 0, .55 * clamp(rise, .05, 1.1));
   });
   glows(ROOM, t, .9); fairy(ROOM, t);
   fire(t);
@@ -263,8 +262,8 @@ function living(t) {
 function finale(t) {
   const u = t - C.s5.start;
   const cam = spline([[0, CAM([-8.5, 2.75, 3.0], -.02, .045, 58)], [2.2, CAM([-6.6, 2.95, 2.1], -.035, .04, 57)], [4.6, CAM([-1.9, 3.7, 1.1], -.075, .0, 56)], [8.6, CAM([.2, 5.8, -1.3], -.11, -.004, 56)], [15.5, CAM([.4, 6.1, -3.3], -.1, -.01, 56)]], u);
-  const w = walkTo(u, t, [-7.55, 8.4], [-.9, 8.4], .7, 4.6), pg = walkTo(u, t, [-8.3, 8.6], [.55, 8.0], 1.5, 5.7);
-  village(t, cam, .35 + .65 * smooth(prog(u, 0, 13)), () => { if (u > 1.2) drawPig(pg.x, 1 + Math.abs(Math.sin(pg.x * 5)) * .08 * pg.amt, pg.z, Math.PI / 2 + (u > 5.6 ? 1.2 : 0), Math.sin(pg.x * 7) * .7 * pg.amt, .62); });
+  const w = walkTo(u, t, [-7.55, 8.4], [-.3, 8.4], .7, 4.6), pg = walkTo(u, t, [-8.4, 8.5], [-1.85, 8.3], 1.5, 5.7);
+  village(t, cam, .35 + .65 * smooth(prog(u, 0, 13)), () => { if (u > 1.2) drawPig(pg.x, 1 + Math.abs(Math.sin(pg.x * 5)) * .08 * pg.amt, pg.z, Math.PI / 2 + 1.1 * smooth(prog(u, 5.6, 6.0)), Math.sin(pg.x * 7) * .7 * pg.amt, .62); });
   let pose = holdMug(t, w.pose), face = { eyes: 'happy', mouth: 'smile', look: 4 };
   if (u > 4.8 && u < 5.8) face = { eyes: 'wide', mouth: 'o', look: Math.sin(u * 4) * 6 };
   const cheer = smooth(prog(u, 5.9, 6.3));

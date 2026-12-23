@@ -98,7 +98,7 @@ CW.tree = XM.christmasTree;
 // ---------------------------------------------------------------- the village
 CW.village = imgs => {
   const w = new MW.World(), lights = [], smoke = [];
-  const onSquare = (x, z) => Math.hypot(x, z - 32) < 7.4, onPath = (x, z) => (Math.abs(x) <= 1 && z < 26 && VG.hash(x, z, 37) > .12) || (z >= 7 && z <= 9 && x >= -9 && x <= 0 && VG.hash(x, z, 38) > .25);
+  const onSquare = (x, z) => Math.hypot(x, z - 32) < 7.4, onPath = (x, z) => (Math.abs(x) <= 1 && z < 26 && VG.hash(x, z, 37) > .025) || (z >= 7 && z <= 9 && x >= -9 && x <= 0 && VG.hash(x, z, 38) > .05);
   for (let x = -46; x <= 46; x++) for (let z = -20; z <= 72; z++) {
     const hh = MW.height(x, z), low = Math.min(hh, MW.height(x - 1, z), MW.height(x + 1, z), MW.height(x, z - 1), MW.height(x, z + 1));
     const top = onSquare(x, z) ? (VG.hash(x, z, 41) > .72 ? 'snow' : VG.hash(x, z, 42) > .5 ? 'stone_bricks' : 'cobblestone') : onPath(x, z) ? 'dirt_path_top' : null;
@@ -122,7 +122,8 @@ CW.village = imgs => {
   for (const [x, z, n] of [[2, 6, 3], [-6, 16, 3], [3, 9, 4]]) for (let i = 0; i < n; i++) { CW.box(w, 'spruce_planks', x + i + .4, 1, z + .4, x + i + .6, 2.05, z + .6); CW.box(w, 'spruce_planks', x + i, 1.45, z + .45, x + i + 1, 1.62, z + .55); CW.box(w, 'snow', x + i + .38, 2.05, z + .38, x + i + .62, 2.13, z + .62); }
   for (const [x, z, h] of [[-15, 8, 7], [14, 9, 8], [-16, 18, 9], [16, 19, 8], [15, 36, 9], [-17, 34, 8], [-4, 48, 9], [4, 52, 10], [-16, 47, 9], [17, 50, 9], [13, 5, 6], [-14, 2, 6]]) XM.spruce(w, x, z, h);
   for (let i = 0; i < 230; i++) { const x = Math.round((w.rnd() - .5) * 90), z = Math.round(w.rnd() * 84 - 14); if ((Math.abs(x) < 18 && z < 50) || (Math.abs(x) < 24 && z < 4)) continue; XM.spruce(w, x, z, 6 + Math.floor(w.rnd() * 4)); }
-  for (const [x, z] of [[-4, 6], [4, 4], [-5, 2], [6, 8], [-12, 17], [12, 20]]) { w.cube(x, 1, z, 'spruce_leaves', { tint: [.3, .5, .34] }); XM.snowCap(w, x, 1, z, 1); }
+  for (const [x, z] of [[-6, 4], [4, 4], [6, 8], [-12, 17], [12, 20], [-5, 22]]) { const cx = x + .5, cz = z + .5; CW.box(w, 'spruce_log', cx - .1, 1, cz - .1, cx + .1, 1.3, cz + .1);
+    [[.46, 1.28], [.33, 1.66], [.19, 2.04]].forEach(([r, y]) => { CW.box(w, 'spruce_leaves', cx - r, y, cz - r, cx + r, y + .3, cz + r, { tint: [.3, .54, .36] }); CW.box(w, 'snow', cx - r - .02, y + .3, cz - r - .02, cx + r + .02, y + .38, cz + r + .02); }); }
   return { w, lights, smoke, mesh: MW.build(w, imgs, { sunny: CW.DAWN.sunny, shade: CW.DAWN.shade, lights }),
     strings: [[[-6, 5.3, 8.9], [5, 5.6, 11.9], 1.1], [[-8, 6.2, 22.8], [9, 6.2, 23.8], 1.6], [[-7.5, 6, 39.8], [-.5, 13, 33], 1.0], [[8, 6.5, 40.8], [1.5, 13, 33], 1.0]] };
 };
