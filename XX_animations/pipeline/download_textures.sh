@@ -14,6 +14,7 @@ HOST="https://assets.mcasset.cloud/${MC_VERSION}/assets/minecraft/textures"
 OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/minecraft/textures"
 
 FILES=(
+  block/dark_oak_log_top.png block/stripped_spruce_log_top.png block/spruce_door_top.png block/spruce_door_bottom.png block/oak_door_top.png block/oak_door_bottom.png block/candle.png block/candle_lit.png block/iron_chain.png block/barrel_side.png block/barrel_top.png block/cauldron_side.png block/smooth_stone.png block/quartz_block_side.png block/brown_wool.png block/black_wool.png block/brown_concrete.png block/stripped_spruce_log.png block/sea_lantern.png block/campfire_fire.png block/campfire_log_lit.png block/polished_blackstone.png block/mud_bricks.png block/cherry_planks.png block/white_terracotta.png block/red_terracotta.png block/cyan_terracotta.png block/brown_terracotta.png block/blue_ice.png block/shroomlight.png block/flower_pot.png block/gray_wool.png block/light_gray_concrete.png entity/bed/red.png entity/bed/white.png
   block/grass_block_side.png block/grass_block_side_overlay.png block/grass_block_top.png
   block/dirt.png block/stone.png block/cobblestone.png block/deepslate.png
   block/coal_ore.png block/iron_ore.png block/gold_ore.png block/diamond_ore.png

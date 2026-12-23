@@ -14,7 +14,7 @@ import urllib.request
 VERSION = "1.21.11"
 HOST = f"https://assets.mcasset.cloud/{VERSION}/assets/minecraft"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "assets" / "minecraft" / "sounds"
-EVENTS = """block.stone.place block.stone.break block.stone.step block.wood.place block.wood.break block.wood.step block.grass.place block.grass.break block.grass.step
+EVENTS = """block.bell.use block.bell.resonate block.wooden_door.open block.wooden_door.close block.grindstone.use block.brewing_stand.brew block.campfire.crackle item.armor.equip_leather block.stone.place block.stone.break block.stone.step block.wood.place block.wood.break block.wood.step block.grass.place block.grass.break block.grass.step
 block.wool.place block.wool.break block.wool.step block.glass.break block.gravel.break block.sand.break block.deepslate.break block.nether_bricks.break block.netherrack.break
 block.chest.open block.chest.close entity.player.attack.strong entity.player.attack.weak entity.player.attack.knockback entity.player.attack.crit entity.player.attack.sweep
 entity.player.hurt entity.player.levelup entity.experience_orb.pickup entity.item.pickup entity.generic.explode entity.tnt.primed entity.villager.yes entity.villager.no

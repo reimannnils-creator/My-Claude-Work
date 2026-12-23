@@ -36,6 +36,7 @@ MW.boxes = (b) => {
   return [];
 };
 
+MW.TORCH = [1, .62, .26];                          // default colour of block light; lights may carry their own as 6th entry
 MW.build = function (world, imgs, opts = {}) {
   const SUNC = opts.sunny || [1.14, 1.09, .98], SHADE = opts.shade || [.74, .80, .95], LIGHTS = opts.lights || [];
   const out = [], sun = (() => { const v = [-.45, .78, -.43], l = Math.hypot(...v); return v.map(q => q / l); })();
@@ -89,10 +90,10 @@ MW.build = function (world, imgs, opts = {}) {
           const q = [0, 1, 2].map(k => p[k] + (mid[k] - p[k]) * .18 + f.n[k] * .03);
           const sunny = f.n[0] * sun[0] + f.n[1] * sun[1] + f.n[2] * sun[2] > 0 && lit(q[0], q[1], q[2]);
           const k = b.emit ? 1.25 : f.sh * [.52, .70, .85, 1.0][ao], warm = b.emit ? [1, .95, .8] : (sunny ? SUNC : SHADE);
-          let add = 0;                                   // block light from lanterns, windows and the tree (like torch light)
-          if (!b.emit) for (const [lx, ly, lz, str, rad] of LIGHTS) { const dx = lx - q[0], dy = ly - q[1], dz = lz - q[2]; if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue; const d = Math.hypot(dx, dy, dz); if (d >= rad || dx * f.n[0] + dy * f.n[1] + dz * f.n[2] < -.05) continue; const a = 1 - d / rad; add += a * a * str; }
-          add = Math.min(add, 1.2);
-          C.push([tt[0] * k * (warm[0] + add * 1.0), tt[1] * k * (warm[1] + add * .62), tt[2] * k * (warm[2] + add * .26)]);
+          const add = [0, 0, 0];                                   // block light from lanterns, windows and the tree (like torch light)
+          if (!b.emit) for (const [lx, ly, lz, str, rad, col] of LIGHTS) { const dx = lx - q[0], dy = ly - q[1], dz = lz - q[2]; if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue; const d = Math.hypot(dx, dy, dz); if (d >= rad || dx * f.n[0] + dy * f.n[1] + dz * f.n[2] < -.05) continue; const a = 1 - d / rad; { const v = a * a * str, cc = col || MW.TORCH; add[0] += v * cc[0]; add[1] += v * cc[1]; add[2] += v * cc[2]; } }
+          for (let c = 0; c < 3; c++) add[c] = Math.min(add[c], 1.2);
+          C.push([tt[0] * k * (warm[0] + add[0]), tt[1] * k * (warm[1] + add[1]), tt[2] * k * (warm[2] + add[2])]);
         }
         push(P, r, C, AO[0] + AO[2] < AO[1] + AO[3]);
       }
