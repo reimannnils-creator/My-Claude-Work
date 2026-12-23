@@ -83,7 +83,7 @@ W3.pigAtlas = () => W3.c('pigatlas', () => {
   const put = (sx, sy, sw, sh, dx, dy, rot) => { g.save(); g.translate(dx, dy); if (rot) { g.rotate(rot > 0 ? Math.PI / 2 : -Math.PI / 2); g.translate(rot > 0 ? 0 : -sw, rot > 0 ? -sh : 0); } g.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh); g.restore(); };
   // layout for w=10,h=8,d=16 (u0,v0): front(16,16,10,8) back(42,16,10,8) right(0,16,16,8) left(26,16,16,8) top(16,0,10,16)
   put(46, 8, 10, 8, 16, 16, 0); put(36, 8, 10, 8, 42, 16, 0);
-  put(28, 16, 8, 16, 16, 16, 1); put(46, 16, 8, 16, 0, 16 + 0, -1);
+  put(28, 16, 8, 16, 26, 16, 1); put(46, 16, 8, 16, 0, 16 + 0, -1);
   put(36, 16, 10, 16, 16, 0, 0);
   return o;
 });
