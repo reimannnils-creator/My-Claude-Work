@@ -95,12 +95,16 @@ class Pictures(unittest.TestCase):
         cam = {"camera": {"pos": [0, 1.5, -5], "at": [0, .8, 0], "fov": 60}}
         j = lambda n, spec, **k: {"name": n, "spec": spec, "w": 320, "h": 180, "out": str(TMP / f"{n}.{'mp4' if k.get('duration') else 'png'}"), **k}
         follow = {"take": t, "camera": {"move": "follow", "target": "cow", "yaw": 180, "turns": 0}}
+        walk = {"take": t, "first_person": True, "held": "diamond_sword", "camera": {"path": [{"t": 0, "pos": [-6, "+1.62", -8], "at": [0, 1, 0]}, {"t": 2, "pos": [6, "+1.62", -6], "at": [0, 1, 4]}]}}
+        spot = lambda x: {"take": t, "freeCamera": {"pos": [x, 1.6, -5], "at": [x, .8, 0], "fov": 60}}  # noqa: E731
         cls.r = {r["name"]: r for r in shoot([
+            j("geht0", walk, t=0), j("geht1", walk, t=2), *(j(f"ort{x}{h}", spot(x), **({"hud": {"position": True}} if h else {})) for x in (0, 9) for h in ("", "h")),
+            j("kurz", {"take": t, **cam}, duration=4.5, fps=1, sound=True),
             j("t0", {"take": t, **cam}), j("t1", {"take": t, **cam}, t=2), j("from", {"take": t, **cam, "from": 2}),
             j("hud", {"take": t, **cam}, hud={"state": {"health": 7}}), j("follow0", follow), j("follow1", follow, t=2),
             j("vv", {"take": t, **cam, "mode": "vv"}), j("ohne", {"take": t}), j("ohne2", {"take": t, "camera": {}}),
             j("film", {"take": t, "camera": {"path": [{"t": 0, "pos": [0, "+2", -6], "at": "cow"}, {"t": 1, "pos": [3, "+3", -5], "at": "cow"}]}, "sounds": [{"t": .2, "sound": "mob.cow.say", "at": "cow"}]}, duration=1, fps=10, hud=True, sound=True)])}
-        cls.p = {n: pic(TMP / f"{n}.png") for n in ("t0", "t1", "from", "hud", "follow0", "follow1", "vv", "ohne", "ohne2")}
+        cls.p = {n: pic(TMP / f"{n}.png") for n in ("t0", "t1", "from", "hud", "follow0", "follow1", "vv", "ohne", "ohne2", "geht0", "geht1", "ort0", "ort0h", "ort9", "ort9h")}
 
     def test_mobs_move_along_the_take(self):
         brown = lambda a: np.nonzero((a[..., 0] > a[..., 2] + 15) & (a[..., 0] > a[..., 1]))[1].mean()
@@ -117,6 +121,20 @@ class Pictures(unittest.TestCase):
 
     def test_no_camera_at_all_is_the_usual_view(self):
         np.testing.assert_array_equal(self.p["ohne"], self.p["ohne2"])
+
+    def test_first_person_walks_with_the_camera(self):
+        a, b = self.p["geht0"], self.p["geht1"]
+        blade = lambda p: (p[..., 2] > p[..., 0] + 60) & (p[..., 1] > p[..., 0] + 60)  # noqa: E731
+        self.assertGreater(blade(a)[90:, 200:].sum(), 300)
+        self.assertLess((blade(a) ^ blade(b))[90:, 200:].sum(), blade(a)[90:, 200:].sum() * .1)  # the sword stays in the hand
+        self.assertGreater(np.abs(a[:, :160] - b[:, :160]).mean(), 3)  # while the world goes by
+
+    def test_position_is_that_of_the_camera(self):
+        text = [(self.p[f"ort{x}h"].min(2) > 240) & (self.p[f"ort{x}"].min(2) < 240) for x in (0, 9)]
+        self.assertTrue((text[0] ^ text[1])[:90, :120].any())
+
+    def test_sound_never_shortens_the_pictures(self):
+        self.assertEqual(probe(TMP / "kurz.mp4", "stream=nb_read_frames", "v")[0]["nb_read_frames"], "5")
 
     def test_web_surface(self):  # render and record as the page asks for them
         s = APP.sessions[S.id]

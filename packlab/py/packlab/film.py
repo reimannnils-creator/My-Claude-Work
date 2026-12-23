@@ -179,11 +179,14 @@ def track(s, job, score, ends=(True, True)):
     return audio, out, snd.notes
 
 
-def mux(video, audio, out):
+def mux(video, audio, out, seconds):
+    """Sound to the finished pictures, cut or filled to their exact length ("-shortest" drops pictures when it copies them)."""
+    n = round(seconds * 48000)
+    audio = np.pad(audio[:n], ((0, max(0, n - len(audio))), (0, 0)))
     with tempfile.TemporaryDirectory(prefix="packlab-ton-") as d:
         w = Path(d) / "ton.wav"
         sound.write_wav(w, audio)
-        ffmpeg("-i", video, "-i", w, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", out)
+        ffmpeg("-i", video, "-i", w, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out)
 
 
 def ffmpeg(*a):
@@ -304,7 +307,7 @@ def render(app, s, jobs, say=print):
                     audio, ev, notes = track(s, j, r.get("score") or score(app, s, j))
                     quiet = Path(d) / "stumm.mp4"
                     shutil.move(j["out"], quiet)
-                    mux(quiet, audio, j["out"])
+                    mux(quiet, audio, j["out"], r["frames"] / j["fps"])
                 r["sounds"] = len(ev)
                 r["warnings"] = [*dict.fromkeys([*r.get("warnings", []), *notes])]
             r.pop("score", None)
@@ -336,11 +339,12 @@ def cut(app, s, jobs, out, say=print):
                     n, notes = max(n, len(ev)), notes + more
                 else:
                     a = np.zeros((round(j["duration"] * 48000), 2), np.float32)
-                parts.append(a)
+                k = round(rs[i]["frames"] / j["fps"] * 48000)
+                parts.append(np.pad(a[:k], ((0, max(0, k - len(a))), (0, 0))))
             audio = np.concatenate(parts)
             if np.abs(audio).max() > 1e-3:  # one quiet shot is no fault
                 notes = [n for n in notes if not n.startswith(quiet)]
-            mux(whole, audio, out)
+            mux(whole, audio, out, sum(r["frames"] for r in rs) / jobs[0]["fps"])
         else:
             shutil.copyfile(whole, out)
     return {"name": jobs[0]["name"], "out": str(out), "ok": True, "frames": sum(r["frames"] for r in rs), "shots": len(jobs), "sounds": n, "warnings": [*dict.fromkeys([w for r in rs for w in r["warnings"]] + notes)], "gpu": rs[0]["gpu"]}

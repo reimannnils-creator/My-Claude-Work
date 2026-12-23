@@ -9,7 +9,7 @@ const text = b => { let o = ''; for (let i = 0; i < b.length; i += 32768) o += S
 const interfaceOf = async (base, lang = 'de_DE') => { if (!s || s.base !== base) s = Object.assign(await new Scene(c).open(base), { base }); if (!s.ui) s.ui = await new UI(s.stack, base).open(lang); await s.ui.language(lang); return s.ui; };
 let hud = null, plan = null; // a HUD over the scene
 window.hud = async (base, h) => { hud = null; plan = h; if (h) hud = new Hud(await interfaceOf(base, h.lang), c.width, c.height); };
-async function pixels(t) { await s.frame(t); const g = s.r.g, w = c.width, h = c.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); if (hud) { const l = await hud.at(hudAt(plan, t, s.camera(t), s.spec.take?.center)); if (l) blend(b, l, w, h, true); } return b; }
+async function pixels(t) { await s.frame(t); const g = s.r.g, w = c.width, h = c.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); if (hud) { const l = await hud.at(hudAt(plan, t, s.spec.freeCamera || s.camera(t), s.spec.take?.center)); if (l) blend(b, l, w, h, true); } return b; }
 window.still = async t => { if (!hud) { await s.frame(t); return c.toDataURL('image/png').slice(22); } const b = await pixels(t), w = c.width, h = c.height, x = new OffscreenCanvas(w, h), g = x.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(im, 0, 0); return png(x); };
 window.raw = async t => text(await pixels(t));
 // the layers alone, for pictures made elsewhere: [{black, white} as PNG, or the number of the last one while nothing changes]

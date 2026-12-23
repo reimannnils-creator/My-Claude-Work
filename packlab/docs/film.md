@@ -23,7 +23,7 @@ packlab/packlab film MeinAddon.mcaddon --scene drehbuch.json -o ausgabe
 }
 ```
 
-Die Aufnahme läuft über die Schnitte weiter. Beginnt eine Einstellung woanders, bekommt sie `"from": sekunde`. `time` und `path` zählen in jeder Einstellung ab 0.
+Die Aufnahme läuft über die Schnitte weiter. Beginnt eine Einstellung woanders oder in einer anderen Aufnahme (`"take"` je Einstellung), bekommt sie `"from": sekunde`. `time` und `path` zählen in jeder Einstellung ab 0.
 
 ## Was zu sehen ist
 
@@ -69,6 +69,7 @@ Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaub
 - `at` und `target` nehmen auch einen Mob, z. B. `"cow"`.
 - `yaw` ist die Seite, von der die Kamera schaut: 0 Norden, 90 Osten, 180 Süden.
 - Bei Rundflug, Heranfahren, Aufsteigen und Schwenk hebt sich die Kamera von selbst über Bäume und Dächer.
+- `"first_person": true` zeigt die Sicht des Spielers mit Arm und Rüstung des Packs und läuft mit der Kamera mit, z. B. entlang eines `path` in Augenhöhe (`"+1.62"`). Dazu `"held": "diamond_sword"` und `"armor": [{"item": "minecraft:diamond_helmet", "damage": 60}, …]`.
 - `yaw` eines Mobs in `objects`: 0 schaut nach Norden, 90 nach Osten.
 
 ## HUD
@@ -80,7 +81,7 @@ Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaub
  "keys": [{"t": 2, "health": 5, "title": "Nebelhafen"}, {"t": 4, "off": true}, {"t": 5, "off": false, "screen": "inventar"}]}
 ```
 
-`keys` ändert den Spielstand oder schaltet das HUD mitten im Film. HUD-Packs wirken wie bei `packlab ui`. `"position": true` setzt die Koordinaten der Kamera ein.
+`keys` ändert den Spielstand oder schaltet das HUD mitten im Film. HUD-Packs wirken wie bei `packlab ui`. `"position": true` setzt die Koordinaten der Kamera ein. `"state": {"toggles": {"gruppe": 1}}` schaltet Reiter und Schalter des Packs. Live-Fenster mit `3d_structure_renderer` zeichnet nur das Spiel selbst, sie bleiben leer.
 
 ## Ton
 

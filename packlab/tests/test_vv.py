@@ -170,6 +170,26 @@ class Look(unittest.TestCase):
         self.assertEqual({k: v for k, v in self.w.items() if v}, {})
 
 
+class Evening(unittest.TestCase):
+    """The sun in view: brightness does not hang on the size of the picture and nothing jumps when it sets."""
+    @classmethod
+    def setUpClass(cls):
+        west = {"pos": [4, 3, 0], "at": [-20, 9, 0], "fov": 70}
+        jobs = [{"name": f"a{w}", "spec": scene(FLOOR, west, time=.2), "w": w, "h": h} for w, h in ((320, 180), (400, 224), (480, 270), (640, 360))] + [{"name": f"u{i}", "spec": scene(FLOOR, west, time=t), "w": 320, "h": 180} for i, t in enumerate((.247, .2495, .2505, .253))]
+        cls.p = {}
+        for r in film.render(APP, S["leer"], [{**j, "out": str(TMP / f"{j['name']}.png")} for j in jobs], say=lambda *_: None):
+            assert r["ok"], r
+            cls.p[r["name"]] = np.asarray(Image.open(TMP / f"{r['name']}.png").convert("RGB").resize((160, 90), Image.BOX)).astype(float)
+
+    def test_size_does_not_matter(self):
+        for w in (400, 480, 640):
+            self.assertLess(np.abs(self.p[f"a{w}"].mean((0, 1)) - self.p["a320"].mean((0, 1))).max(), 4, w)
+
+    def test_sunset_is_smooth(self):
+        step = [np.abs(self.p[f"u{i + 1}"][:30].mean((0, 1)) - self.p[f"u{i}"][:30].mean((0, 1))).max() for i in range(3)]
+        self.assertLess(max(step), 6, step)
+
+
 class Classic(unittest.TestCase):
     """Colours read from the screenshots of Microsoft's documentation (flat grass world, seen without fog)."""
     def test_grass_and_sky(self):
