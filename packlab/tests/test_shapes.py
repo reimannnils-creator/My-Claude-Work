@@ -73,7 +73,7 @@ class Shapes(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, tmp, True)
         shutil.copytree(ROOT / "tests/shapes_bp", tmp / "bp")
         (tmp / "bp/scripts/jobs.js").write_text("export const JOBS = " + json.dumps(cls.jobs), "utf-8")
-        r = bds.run([tmp / "bp"], [], commands=["tickingarea add 0 0 0 47 0 47 m"], seconds=90, until="FORM-FERTIG")
+        r = bds.run([tmp / "bp"], [], commands=["gamerule randomtickspeed 0", "tickingarea add 0 0 0 47 0 47 m"], seconds=90, until="FORM-FERTIG")
         found = (json.loads(m[1]) for m in re.finditer(r"FORM (\{.*\})", r["raw_stdout"]))
         cls.measured = {x["i"]: x for x in found}
         p = subprocess.run(["node", str(ROOT / "tests/shapes.mjs")], input=json.dumps({"jobs": cls.jobs, "measured": cls.measured}), text=True, capture_output=True, check=True)
@@ -82,6 +82,11 @@ class Shapes(unittest.TestCase):
     def test_everything_was_measured(self):
         self.assertEqual(len(self.measured), len(self.jobs))
         self.assertEqual([x for x in self.rows if x.get("error")], [])
+
+    def test_neighbours_were_still_there_when_measured(self):
+        # dry farmland turns into dirt by itself, and a block beside dirt connects differently
+        lost = [(j[0], want, self.measured[i]["near"]) for i, j in enumerate(self.jobs) if len(j) > 2 and (want := [n[3] for n in j[2]]) != self.measured[i]["near"]]
+        self.assertEqual(lost, [])
 
     def test_states_from_neighbours_match_the_engine(self):
         checked = [x for x in self.rows if x.get("around")]
