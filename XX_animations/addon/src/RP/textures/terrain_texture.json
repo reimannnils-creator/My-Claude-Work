@@ -1,0 +1,17 @@
+{
+  "resource_pack_name": "xx",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "xx_fir_needles": {
+      "textures": "textures/blocks/xx_fir_needles"
+    },
+    "xx_fir_log": {
+      "textures": "textures/blocks/xx_fir_log"
+    },
+    "xx_fir_snow": {
+      "textures": "textures/blocks/xx_fir_snow"
+    }
+  }
+}

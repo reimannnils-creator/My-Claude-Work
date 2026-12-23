@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "XX Viewer Addon 0.1.0 preview",
+    "description": "You decide what goes in. Part 1: the snowy little fir.",
+    "uuid": "b77b601c-0575-4454-adaa-40bc5446e11d",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "04567070-6e03-488a-a4a0-0e55d6288f0d",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "f45423c0-5044-4aa5-8360-727692ec1edb",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}
