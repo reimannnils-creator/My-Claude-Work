@@ -2,7 +2,7 @@
 import { text, sprite, panel, at2, pop, curve, seg, rrect } from '../index.js';
 const IN = ['gold_ingot', 'gold_ingot', 'gold_ingot', 'gold_ingot', 'apple', 'gold_ingot', 'gold_ingot', 'gold_ingot', 'gold_ingot'];
 export default {
-  title: 'Crafting (Vorlage)', w: 1920, h: 1080, fps: 30, dur: 3.3, gap: .7, samples: 14, clear: true, shutter: .7, text: { title: 'Crafting' }, img: ['items/gold_ingot', 'items/apple', 'items/apple_golden'], geo: [],
+  title: 'Crafting', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.3, gap: .7, samples: 14, clear: true, shutter: .7, text: { title: 'Crafting' }, img: ['items/gold_ingot', 'items/apple', 'items/apple_golden'], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .35, vol: .7 }, ...IN.map((_, i) => ({ t: .42 + i * .1, id: 'random.pop', vol: .5, pitch: .85 + i * .06, seed: 1 })), { t: 1.52, id: 'random.levelup', vol: .45, pitch: 1.2 }, { t: 1.52, id: 'random.pop', vol: .9, pitch: .7 }, { t: 3.08, syn: 'whoosh', dur: .24, vol: .7 }],
   async make({ stage: st }) {
     const T = this.text; st.layer((x, t, W, H) => {

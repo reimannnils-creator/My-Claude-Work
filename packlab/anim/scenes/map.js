@@ -2,7 +2,7 @@
 import { THREE, Sheet, tex, seg, track, curve, light, mix, ease, wobble, RAD } from '../index.js';
 import { boards, parchment, worldmap } from '../parts/paper.js';
 export default {
-  title: 'Karte entfaltet sich (Vorlage)', w: 1920, h: 1080, fps: 30, dur: 4.03, gap: .7, samples: 16, clear: true, shutter: .6, img: ['blocks/planks_oak'], geo: [],
+  title: 'Karte entfaltet sich', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.03, gap: .7, samples: 16, clear: true, shutter: .6, img: ['blocks/planks_oak'], geo: [],
   sound: [{ t: .02, syn: 'whoosh', dur: .28, vol: .8, to: 1400 }, { t: .2, id: 'dig.wood', vol: .9, pitch: .7 }, { t: .22, syn: 'hit', vol: .35 }, { t: .98, id: 'item.book.page_turn', vol: 1, pitch: .8 }, { t: 1.0, syn: 'whoosh', dur: .4, vol: .35, from: 1200, to: 3600 }, { t: 1.36, id: 'ui.cartography_table.take_result', vol: .7 }, { t: 3.4, syn: 'whoosh', dur: .55, vol: .7, to: 1500 }],
   async make({ stage: st, scene, cam }) {
     const U = 1 / 176, D = 6, all = new THREE.Group(), b = boards('planks_oak', 7, 5); cam.fov = 2 * Math.atan(112.5 * U / D) / RAD; cam.position.set(0, 0, D); all.add(b); scene.add(all);

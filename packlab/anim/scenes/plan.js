@@ -3,7 +3,7 @@ import { THREE, Sheet, Mob, mat, setMat, plane, tex, draw, text, seg, track, cur
 import { boards, parchment } from '../parts/paper.js';
 const PX = 1 / 62;
 export default {
-  title: '3-Schritte-Plan (Vorlage)', w: 1920, h: 1080, fps: 30, dur: 7.3, gap: .4, samples: 16, clear: true, text: { title: '3-Schritte-Plan für einen "Kuchen"', step: '1. Kuh finden' }, img: ['blocks/planks_acacia', 'entity/cow/cow', 'entity/chicken/chicken', 'blocks/cake_side', 'items/cake'], geo: ['entity/cow', 'entity/chicken'],
+  title: '3-Schritte-Plan', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 7.3, gap: .4, samples: 16, clear: true, text: { title: '3-Schritte-Plan für einen "Kuchen"', step: '1. Kuh finden' }, img: ['blocks/planks_acacia', 'entity/cow/cow', 'entity/chicken/chicken', 'blocks/cake_side', 'items/cake'], geo: ['entity/cow', 'entity/chicken'],
   sound: [{ t: .5, syn: 'whoosh', dur: .7, vol: .35, to: 1300 }, { t: .93, id: 'item.book.page_turn', vol: 1, pitch: .75 }, { t: 1.2, id: 'item.book.page_turn', vol: .6, pitch: .9 }, { t: 1.7, id: 'mob.cow.say', vol: .35 }, { t: 1.74, id: 'random.levelup', vol: .5, pitch: 1.3 }, { t: 1.74, id: 'random.pop', vol: .8 }],
   async make({ stage: st, scene, cam }) {
     const T = this.text, b = boards('planks_acacia', 12, 12, [.95, .52, .3]); b.board.rotation.z = 0; scene.add(b); const W = 196, H = 112, ink = '#6a5538';

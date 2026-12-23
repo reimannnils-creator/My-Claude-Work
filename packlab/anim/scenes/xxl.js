@@ -3,7 +3,7 @@ import { THREE, text3d, text, textWidth, plane, draw, tex, seg, track, mix, wobb
 import { brickwall } from '../parts/wall.js'; import { words } from '../parts/props.js';
 const IN = [1.42, 1.7, 2.02], S = 2.42, OUT = 3.95;
 export default {
-  title: 'XXL-Titel auf Ziegelwand (Langfilm 2)', w: 1920, h: 1080, fps: 30, dur: 4.4, gap: .5, samples: 16, sans: [800], text: { line: 'Es ist mal wieder Zeit für ein', big: 'XXL', sign: 'GROSSPROJEKT' }, img: ['blocks/deepslate/deepslate_bricks'],
+  title: 'XXL-Titel auf Ziegelwand', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.4, gap: .5, samples: 16, sans: [800], text: { line: 'Es ist mal wieder Zeit für ein', big: 'XXL', sign: 'GROSSPROJEKT' }, img: ['blocks/deepslate/deepslate_bricks'],
   sound: [...[.15, .28, .48, .62, .82, 1.0, 1.18].map((t, i) => ({ t, syn: 'tick', vol: .6 })), ...IN.flatMap((t, i) => [{ t: t - .02, syn: 'whoosh', dur: .16, vol: .5 }, { t: t + .12, syn: 'hit', vol: .9 }, { t: t + .12, id: 'random.anvil_land', vol: .35, pitch: .6 + i * .06 }]), { t: S - .5, syn: 'rise', dur: .6, vol: .7 }, { t: S + .12, syn: 'boom', vol: 1 }, { t: OUT, syn: 'whoosh', dur: .3, vol: .7 }],
   async make({ stage: st, scene, cam }) {
     const T = this.text, wall = brickwall('blocks/deepslate/deepslate_bricks', 60, 34, [.9, .86, .84], 1.6), C = new Cubes(160, { unlit: .5 }), px = 2.55 / 7; scene.add(wall, C); const L = [...T.big].map(c => { const m = text3d(c, { color: '#f01616', thick: 3, px, gloss: .4 }); scene.add(m); return m; }), adv = L.map(m => m.w * 1.0 + px * .35), W = adv.reduce((a, b) => a + b, 0); let X = -W / 2; L.forEach((m, i) => { m.home = [X + adv[i] / 2, 1.05, .56]; X += adv[i]; });

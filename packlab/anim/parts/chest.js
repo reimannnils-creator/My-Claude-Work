@@ -1,0 +1,6 @@
+// Chest with a lid that opens, from the game's own picture.
+import { THREE, mat, tex, RAD } from '../index.js';
+/** Box in pixels with the usual unfolded picture at (u, v). */
+export function skinbox(w, h, d, u, v, m, tw = 64, th = 64) { const g = new THREE.BoxGeometry(w / 16, h / 16, d / 16), a = g.attributes.uv, F = [[u + d + w, v + d, d, h], [u, v + d, d, h], [u + d, v, w, d], [u + d + w, v, w, d], [u + d, v + d, w, h], [u + 2 * d + w, v + d, w, h]]; F.forEach(([X, Y, W, H], f) => { for (let i = 0; i < 4; i++) a.setXY(f * 4 + i, (X + (i % 2 ? W : 0)) / tw, 1 - (Y + (i > 1 ? H : 0)) / th); }); return new THREE.Mesh(g, m); }
+export const CHEST = 'entity/chest/normal';
+export function chest(o = {}) { const g = new THREE.Group(), m = mat({ map: tex(o.map || CHEST, { mips: false }), side: THREE.FrontSide }), base = skinbox(14, 10, 14, 0, 19, m), lid = new THREE.Group(), L = skinbox(14, 5, 14, 0, 0, m), K = skinbox(2, 4, 1, 0, 0, m); base.position.y = 5 / 16; g.add(base, lid); lid.position.set(0, 9.5 / 16, -7 / 16); L.position.set(0, 2.5 / 16, 7 / 16); K.position.set(0, 0, 14.5 / 16); lid.add(L, K); const inn = new THREE.Mesh(new THREE.BoxGeometry(12 / 16, .02, 12 / 16), mat({ tint: [.02, .012, .006], glow: 0 })); inn.position.y = 10.1 / 16; g.add(inn); g.inn = inn.material; g.mat = m; g.set = k => { lid.rotation.x = -k * 100 * RAD; return g; }; return g; }

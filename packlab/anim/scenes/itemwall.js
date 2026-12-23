@@ -3,7 +3,7 @@ import { THREE, Player, Cubes, hash, mix, seg, track, pop, light, wobble, ease, 
 import { kito, E } from '../parts/people.js'; import { meadow, NEED, fireflies } from '../parts/meadow.js'; import { frames } from '../parts/wall.js'; import { LOOT } from '../parts/lists.js';
 const COL = 15, ROW = 11, HITS = []; for (let i = 0; i < 26; i++) HITS.push({ t: .2 + i * .034, id: 'block.itemframe.add_item', vol: .55, pitch: .8 + i * .03, pan: (hash(i, 3) - .5) * 1.2 });
 export default {
-  title: 'Item-Wand wächst (Langfilm)', w: 1920, h: 1080, fps: 30, dur: 3.6, gap: .5, samples: 14, img: [...LOOT.map(n => 'items/' + n), 'blocks/planks_birch', 'blocks/itemframe_background'], blocks: NEED, geo: [],
+  title: 'Item-Wand wächst', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.6, gap: .5, samples: 14, img: [...LOOT.map(n => 'items/' + n), 'blocks/planks_birch', 'blocks/itemframe_background'], blocks: NEED, geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .5, vol: .9 }, ...HITS, { t: 1.12, syn: 'boom', vol: .35 }, { t: 2.92, syn: 'whoosh', dur: .35, vol: .7 }],
   async make({ stage: st, scene, cam }) {
     const M = meadow(st, { lake: -60, trees: [[-15, 2, 5], [16, -1, 6]], flat: 16, moon: [-.8, .5, -.6] }), P = new Player(kito(), { eyes: E.kito }); scene.add(P); const names = []; for (let r = 0; r < ROW; r++) for (let c = -COL; c <= COL; c++) names.push(LOOT[Math.floor(hash(r, c, 5) * LOOT.length)]); const F = frames(names); scene.add(F); F.position.z = -4.2; const C = new Cubes(420, { unlit: 1 }); scene.add(C); const back = new THREE.Group(); scene.add(back);

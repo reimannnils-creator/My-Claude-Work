@@ -3,7 +3,7 @@ import { THREE, Player, text, textWidth, seg, track, mix, pop, wobble, sprite, h
 import { kito, E } from '../parts/people.js'; import { meadow, NEED, fireflies } from '../parts/meadow.js'; import { hud, HUD } from '../parts/props.js';
 const IT = ['rotten_flesh', 'slimeball', 'stick', 'bone', 'potion_bottle_empty', 'string', 'feather', 'gunpowder', 'totem'], IN = i => .5 + i * .34;
 export default {
-  title: 'Hotbar füllt sich (Langfilm 2)', w: 1920, h: 1080, fps: 30, dur: 4.8, gap: .5, samples: 48, text: { line: 'Wir dürfen nur Mob-Drops einsammeln …' }, img: [...IT.map(n => 'items/' + n), ...HUD.filter(k => !/hotbar_/.test(k))], blocks: NEED, geo: [],
+  title: 'Hotbar füllt sich', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.8, gap: .5, samples: 48, text: { line: 'Wir dürfen nur Mob-Drops einsammeln …' }, img: [...IT.map(n => 'items/' + n), ...HUD.filter(k => !/hotbar_/.test(k))], blocks: NEED, geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .5 }, { t: .06, id: 'random.toast', vol: .4 }, ...IT.flatMap((_, i) => [{ t: IN(i) - .07, id: 'random.click', vol: .35, pitch: 1.3 }, { t: IN(i), id: 'random.pop', vol: .6, pitch: .85 + i * .07 }]), { t: IN(8) + .05, id: 'random.levelup', vol: .4, pitch: 1.3 }, { t: 4.5, syn: 'whoosh', dur: .3, vol: .6 }],
   async make({ stage: st, scene, cam }) {
     const T = this.text, M = meadow(st, { night: false, lake: -8, flat: 5 }), P = new Player(kito(), { eyes: E.kito }), C = new Cubes(60, { unlit: 1 }); scene.add(P, C); P.position.set(-1.3, 0, -.4); P.rotation.y = .35;

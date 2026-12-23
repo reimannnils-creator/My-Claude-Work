@@ -3,7 +3,7 @@ import { THREE, A, Player, recolor, text, textWidth, sprite, panel, rrect, at2, 
 import { violet, E } from '../parts/people.js';
 const RAMP = ['#0b0712', '#1d1230', '#35205a', '#5b2f92', '#c23cf0', '#ff7bf6', '#ffd6ff'], KIT = ['helmet', 'chestplate', 'leggings', 'boots'];
 export default {
-  title: 'Rüstungs-Set (Vorlage)', w: 1920, h: 1080, fps: 30, dur: 3.77, gap: .8, samples: 14, clear: true, shutter: .6, text: { a: 'Exklusives', b: 'Rüstungs-Set' }, img: [...KIT.map(k => 'items/netherite_' + k), 'models/armor/netherite_1', 'models/armor/netherite_2'], geo: [],
+  title: 'Rüstungs-Set', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.77, gap: .8, samples: 14, clear: true, shutter: .6, text: { a: 'Exklusives', b: 'Rüstungs-Set' }, img: [...KIT.map(k => 'items/netherite_' + k), 'models/armor/netherite_1', 'models/armor/netherite_2'], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .5, vol: .5 }, ...[0, 1, 2, 3].map(i => ({ t: [.3, .17, .4, .53][i], id: 'random.pop', vol: .5, pitch: 1 + i * .1 })), { t: 1.04, syn: 'whoosh', dur: .3, vol: .35 }, { t: 1.2, id: 'armor.equip_netherite', vol: 1 }, { t: 1.38, id: 'armor.equip_diamond', vol: .8 }, { t: 1.4, syn: 'hit', vol: .4 }, { t: 1.5, syn: 'shine', vol: .3 }, { t: 3.0, syn: 'whoosh', dur: .7, vol: .6 }],
   async make({ stage: st, scene, cam }) {
     const T = this.text; A.img.set('models/armor/set_1', recolor('models/armor/netherite_1', RAMP, { from: .1, to: .52 })); A.img.set('models/armor/set_2', recolor('models/armor/netherite_2', RAMP, { from: .1, to: .52 })); KIT.forEach(k => A.img.set('items/set_' + k, recolor('items/netherite_' + k, RAMP, { from: .08, to: .6 })));

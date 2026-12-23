@@ -2,7 +2,7 @@
 import { THREE, item, setMat, seg, track, pop, mix, hash, wobble, spring, light, plane, tex, RAD, TAU, Cubes, clamp } from '../index.js';
 import { boards } from '../parts/paper.js'; import { table, letters, halo, NEED } from '../parts/table.js';
 export default {
-  title: 'Verzaubern (Vorlage)', w: 1920, h: 1080, fps: 30, dur: 4.5, gap: 1.2, samples: 20, clear: true, img: [...NEED, 'blocks/planks_spruce', 'items/diamond_sword', 'items/dye_powder_blue'], geo: [],
+  title: 'Verzaubern', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.5, gap: 1.2, samples: 20, clear: true, img: [...NEED, 'blocks/planks_spruce', 'items/diamond_sword', 'items/dye_powder_blue'], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .4 }, { t: .46, id: 'block.itemframe.add_item', vol: .8 }, { t: .58, id: 'block.itemframe.add_item', vol: .7, pitch: 1.2 }, { t: 1.35, syn: 'rise', dur: .4, vol: .6 }, { t: 1.74, id: 'block.enchanting_table.use', vol: 1 }, { t: 1.76, syn: 'boom', vol: .5 }, { t: 1.8, syn: 'shine', vol: .4 }, { t: 4.25, syn: 'whoosh', dur: .3, vol: .35 }],
   async make({ stage: st, scene, cam }) {
     const f = boards('planks_spruce', 40, 40, [1, .8, .95]); f.rotation.x = -Math.PI / 2; f.position.y = 0; scene.add(f); const T = table({ glow: .42, o: { gloss: .35 } }); scene.add(T);
