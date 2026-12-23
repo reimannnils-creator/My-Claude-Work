@@ -57,7 +57,7 @@ void main(){
     N=normalize(T*q.x+B*q.y+N*max(q.z,.05)); }
   vec3 V=normalize(uEye-vP),L=uDir,H=normalize(V+L); float nl=max(dot(N,L),0.),nv=max(dot(N,V),1e-3),nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
   vec3 F0=mix(vec3(.04),alb,metal),F=F0+(1.-F0)*pow(1.-vh,5.),dif=alb*(1.-metal),sun=uSun; float sea=0.,deep=0.,open=vL.y>.01?1.:0.,sh=open>0.&&nl>0.?shadow(vP,G):0.;
-  if(uSeaOn==1){ vec3 q=(uS2*vec4(vP+G*.05,1.)).xyz*.5+.5; if(in01(q,.002)){ float d=(q.z-textureLod(uWaterD,q.xy,0.).r)*${2 * REACH}.; if(d>.02){ sea=smoothstep(.02,1.5,d); deep=d; sun*=exp(-uSeaA*d)*mix(1.,caustic((vP+L*d).xz),clamp(d*2.,0.,.65)); } } }
+  if(uSeaOn==1){ vec3 q=(uS2*vec4(vP+G*.05,1.)).xyz*.5+.5; if(in01(q,.002)){ float d=(q.z-textureLod(uWaterD,q.xy,0.).r)*${2 * REACH}.; if(d>.02){ sea=smoothstep(.02,1.5,d); deep=d; sun*=exp(-uSeaA*d); if((sh*nl>0.||sss>0.&&open>0.)&&lum(sun)>.004) sun*=mix(1.,caustic((vP+L*d).xz),clamp(d*2.,0.,.65)); } } }
   vec3 c=(dif*(1.-F)/PI+F*ggx(nh,nl,nv,rough))*nl*sun*sh;
   if(sss>0.) c+=dif*sss*sun/PI*open*lit1(vP+L*1.02)*(.35*max(dot(-N,L),0.)+.22+.5*pow(max(dot(-V,L),0.),6.)); // light that shines through up to a block of leaves, skin, ice
   // water scatters: under the surface light comes from all sides
@@ -96,8 +96,8 @@ void main(){
   vec3 tr=uIn>0.?vec3(1.):exp(-uAbs*path),own=mix(uScat/(uScat+uAbs)*2.4,uTint.rgb*.35,uTint.a)*(uIn>0.?0.:1.); vec3 under=back*mix(vec3(1.),uTint.rgb,uTint.a*.6*(1.-exp(-path)))*tr+own*day*(1.-tr);
   under=mix(under,lin(T.rgb*dye)*mix(vec3(1.),uTint.rgb*1.6,uTint.a)*day,T.a*uClear.x);
   vec3 R=reflect(-V,N); if(G.y>0.&&R.y<.02) R=normalize(vec3(R.x,.02,R.z)); vec3 refl=skyCol(R)*max(light,.015);
-  if(uIn<=0.&&uClear.y>0.){ float s=.35; vec3 p=vP+G*.02; float old=0.; for(int i=0;i<30;i++){ vec3 q=p+R*s; vec4 h=uVP*vec4(q,1.); if(h.w<=0.) break; vec3 n=h.xyz/h.w*.5+.5; if(any(lessThan(n.xy,vec2(0.)))||any(greaterThan(n.xy,vec2(1.)))||s>400.) break; float d=textureLod(uDepth,n.xy,0.).r;
-      if(d<n.z){ float a=old,b=s; for(int j=0;j<5;j++){ float c=(a+b)*.5; vec4 g=uVP*vec4(p+R*c,1.); vec3 e=g.xyz/g.w*.5+.5; if(textureLod(uDepth,e.xy,0.).r<e.z) b=c; else a=c; } h=uVP*vec4(p+R*b,1.); n=h.xyz/h.w*.5+.5; float dz=textureLod(uDepth,n.xy,0.).r; vec3 hit=at(n.xy,dz); if(length(hit-(p+R*b))<max(.6,b*.12)){ vec2 m=min(n.xy,1.-n.xy); refl=mix(refl,textureLod(uScene,n.xy,0.).rgb,clamp(min(m.x,m.y)*12.,0.,1.)); break; } }
+  if(uIn<=0.&&uClear.y>0.){ float s=.35; vec3 p=vP+G*.02; float old=0.; vec4 h0=uVP*vec4(p,1.),h1=uVP*vec4(R,0.); for(int i=0;i<30;i++){ vec4 h=h0+h1*s; if(h.w<=0.) break; vec3 n=h.xyz/h.w*.5+.5; if(any(lessThan(n.xy,vec2(0.)))||any(greaterThan(n.xy,vec2(1.)))||s>400.) break; float d=textureLod(uDepth,n.xy,0.).r;
+      if(d<n.z){ float a=old,b=s; for(int j=0;j<5;j++){ float c=(a+b)*.5; vec4 g=h0+h1*c; vec3 e=g.xyz/g.w*.5+.5; if(textureLod(uDepth,e.xy,0.).r<e.z) b=c; else a=c; } h=h0+h1*b; n=h.xyz/h.w*.5+.5; float dz=textureLod(uDepth,n.xy,0.).r; vec3 hit=at(n.xy,dz); if(length(hit-(p+R*b))<max(.6,b*.12)){ vec2 m=min(n.xy,1.-n.xy); refl=mix(refl,textureLod(uScene,n.xy,0.).rgb,clamp(min(m.x,m.y)*12.,0.,1.)); break; } }
       old=s; s*=1.24; s+=.08; } }
   float F=.02+.6*pow(1.-nv,5.)*(1.-rough*.5); vec3 H=normalize(V+uDir); float nl=max(dot(N,uDir),0.),nh=max(dot(N,H),0.),a2=rough*rough*rough*rough,dd=nh*nh*(a2-1.)+1.; vec3 gl=uSun*sun*nl*min(a2/(PI*dd*dd),70.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))/(4.*max(nl*nv,.08));
   vec3 c=mix(under,refl,uIn>0.?F*.5:F)+gl; o=vec4(haze(c,vP),1.); }`;
