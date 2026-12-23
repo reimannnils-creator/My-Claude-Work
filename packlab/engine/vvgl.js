@@ -2,7 +2,8 @@
 // Passes: shadow maps -> sky and solid things -> copy -> water -> see-through things -> clouds -> fog with light shafts -> bloom, grading, tone mapping.
 import { mul, lookAt, persp, ortho, sub, add, mulS, norm, len, dot } from './mat.js';
 
-const SUN = 1.55, SHADE = 1.55; // strength of 100 lux and of the light of the sky, measured on the documentation's pictures
+const SUN = 1.55, SHADE = 1.95; // strength of 100 lux and of the light of the sky: sunny grass as on the documentation's pictures, shade a little lighter than there
+const GLOW = .4, CALM = .4; // strength of the haze round sun and moon; how far the light of the sky loses its colour on surfaces
 const FAR = 90, NEAR = 22, SIZE = 2048, REACH = 150; // shadow cascades: half width in blocks, texels, depth on both sides
 const VS = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aC; layout(location=4) in vec2 aL;
@@ -18,7 +19,7 @@ float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 vec3 lin(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); }
 // stops: from min to max the horizon runs into the zenith, "start" says how early; the haze round sun and moon fades above mie_start
 vec3 skyCol(vec3 d){ float h=(d.y-uStops.x)/max(uStops.w-uStops.x,1e-3),r=clamp(h,0.,1.),w=1.-pow(1.-r,.8/max(uStops.y,.05)); vec3 c=mix(uHor,uZen,w)*uSky*(.6+.04*uMie.w);
-  float k=1.-smoothstep(uStops.z,uStops.z+1.,h),e=1./(uMie.z+.03); return c+(uSunL*uMie.x*pow(max(dot(d,uSunD)*.5+.5,0.),e)+uMoonL*uMie.y*pow(max(-dot(d,uSunD)*.5+.5,0.),e)*.05)*k*1.1; }
+  float k=1.-smoothstep(uStops.z,uStops.z+1.,h),e=1./(uMie.z+.03); return c+(uSunL*uMie.x*pow(max(dot(d,uSunD)*.5+.5,0.),e)+uMoonL*uMie.y*pow(max(-dot(d,uSunD)*.5+.5,0.),e)*.05)*k*${GLOW}; }
 vec3 irr(vec3 n){ return n.y>0.?mix(uIrH,uIrU,n.y):mix(uIrH,uIrD,-n.y); }
 float hg(float c,float g){ return (1.-g*g)/pow(max(1.+g*g-2.*g*c,1e-3),1.5); }
 bool in01(vec3 s,float m){ return all(greaterThan(s,vec3(m)))&&all(lessThan(s,vec3(1.-m))); }
@@ -51,7 +52,7 @@ void main(){
   if(uSeaOn==1){ vec3 q=(uS2*vec4(vP+G*.05,1.)).xyz*.5+.5; if(in01(q,.002)){ float d=(q.z-textureLod(uWaterD,q.xy,0.).r)*${2 * REACH}.; if(d>.02) sun*=exp(-uSeaA*d)*mix(1.,caustic((vP+L*d).xz),clamp(d*2.,0.,1.)); } }
   vec3 c=(dif*(1.-F)/PI+F*ggx(nh,nl,nv,rough))*nl*sun*sh;
   if(sss>0.) c+=dif*sss*sun/PI*open*lit1(vP+L*1.02)*(.35*max(dot(-N,L),0.)+.22+.5*pow(max(dot(-V,L),0.),6.)); // light that shines through up to a block of leaves, skin, ice
-  float ao=vC.a,up=max(vL.y*vL.y,.015); vec3 R=reflect(-V,N),Fa=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
+  float ao=mix(1.,vC.a,.6),up=max(pow(vL.y,1.4),.015); vec3 R=reflect(-V,N),Fa=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
   c+=(dif*irr(N)+Fa*mix(R.y<0.?uIrD:skyCol(R),irr(N),rough*rough)*mix(1.,.55,rough))*ao*up+dif*uAmb*ao;
   vec3 lc=vec3(1.05,.76,.46); float part=1.; if(uLamps==1){ vec3 g=vP+G*.5-uLampLo; if(all(greaterThan(g,vec3(0.)))&&all(lessThan(g,uLampDim))){ vec4 q=texture(uLampC,g/uLampDim); if(q.r+q.g+q.b>0.){ lc=q.rgb*1.1; part=q.a; } uvec4 id=texelFetch(uLampI,ivec3(g),0);
       for(int i=0;i<4;i++){ uint n=id[i]; if(n==0u) continue; vec4 lp=texelFetch(uLampP,ivec2(int(n),0),0); vec3 l=lp.xyz-vP,ad=abs(floor(g+uLampLo)+.5-lp.xyz); float d2=dot(l,l),d=sqrt(d2),fade=max(1.-d/(lp.w+1.),0.); l/=max(d,1e-3); float gate=clamp(1.-(lp.w-ad.x-ad.y-ad.z-vL.x*15.-1.)/3.,0.,1.); vec3 h=normalize(V+l); float pl=max(dot(N,l),0.)*.85+.15,ln=max(dot(N,l),0.);
@@ -65,7 +66,7 @@ const SKY_FS = COMMON + `in vec2 u; out vec4 o; uniform mat4 uInv; uniform sampl
 vec4 body(sampler2D t,vec3 d,vec3 D,float size,vec4 uv){ float k=dot(d,D); if(k<=0.) return vec4(0.); vec2 p=vec2(dot(d,cross(uOrb,D)),dot(d,uOrb))/k/size; return any(greaterThan(abs(p),vec2(1.)))?vec4(0.):textureLod(t,(p*.5+.5)*uv.zw+uv.xy,0.); }
 void main(){ vec4 q=uInv*vec4(u*2.-1.,1.,1.); vec3 d=normalize(q.xyz/q.w-uEye),c=skyCol(d); vec4 s=uBody.x>0.?body(uSunT,d,uSunD,.3,vec4(0.,0.,1.,1.)):vec4(0.),m=uBody.y>0.?body(uMoonT,d,-uSunD,.2,vec4(0.,0.,.25,.5)):vec4(0.);
   if(uCubeL.w>0.){ vec4 k=textureLod(uCube,vec3(d.x,d.y,d.z),0.); vec3 kc=lin(k.rgb)*(uCubeL.x+uCubeL.y+uCubeL.z*uSun/PI); c=mix(c,kc,k.a); }
-  c+=lin(s.rgb)*s.a*uBody.x*uSunL+lin(m.rgb)*m.a*uBody.y; o=vec4(c,1.); }`;
+  c+=lin(s.rgb)*s.a*uBody.x*mix(vec3(lum(uSunL)),uSunL,.3)+lin(m.rgb)*m.a*uBody.y; o=vec4(c,1.); }`;
 const WATER_FS = COMMON + `in vec3 vP; in vec3 vN; in vec2 vU; in vec4 vC; in vec2 vL; out vec4 o; uniform sampler2D uNrm,uScene,uDepth,uMers; uniform mat4 uVP,uInv; uniform vec4 uUV; uniform vec2 uSize; uniform vec3 uAbs,uScat,uAmb; uniform vec4 uTint; uniform float uTime,uIn; uniform int uHasNrm,uHasMers; uniform vec4 uW0,uW1,uW2;
 vec3 at(vec2 uv,float z){ vec4 q=uInv*vec4(uv*2.-1.,z*2.-1.,1.); return q.xyz/q.w; }
 vec3 waves(vec2 p){ // overlapping swells that push the next one along: frequency, speed, depth, octaves | shape, pull, mix, turn | frequency and speed scaling
@@ -82,7 +83,7 @@ void main(){
   if(uIn<=0.){ float s=.35; vec3 p=vP+G*.02; float old=0.; for(int i=0;i<26;i++){ vec3 q=p+R*s; vec4 h=uVP*vec4(q,1.); if(h.w<=0.) break; vec3 n=h.xyz/h.w*.5+.5; if(any(lessThan(n.xy,vec2(0.)))||any(greaterThan(n.xy,vec2(1.)))||s>120.) break; float d=textureLod(uDepth,n.xy,0.).r;
       if(d<n.z){ float a=old,b=s; for(int j=0;j<5;j++){ float c=(a+b)*.5; vec4 g=uVP*vec4(p+R*c,1.); vec3 e=g.xyz/g.w*.5+.5; if(textureLod(uDepth,e.xy,0.).r<e.z) b=c; else a=c; } h=uVP*vec4(p+R*b,1.); n=h.xyz/h.w*.5+.5; float dz=textureLod(uDepth,n.xy,0.).r; vec3 hit=at(n.xy,dz); if(length(hit-(p+R*b))<max(.6,b*.12)){ vec2 m=min(n.xy,1.-n.xy); refl=mix(refl,textureLod(uScene,n.xy,0.).rgb,clamp(min(m.x,m.y)*12.,0.,1.)); break; } }
       old=s; s*=1.24; s+=.08; } }
-  float F=.02+.98*pow(1.-nv,5.)*(1.-rough*.5); vec3 H=normalize(V+uDir); float nl=max(dot(N,uDir),0.),nh=max(dot(N,H),0.),a2=rough*rough*rough*rough,dd=nh*nh*(a2-1.)+1.; vec3 gl=uSun*sun*nl*min(a2/(PI*dd*dd),900.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))/(4.*max(nl*nv,.08));
+  float F=.02+.6*pow(1.-nv,5.)*(1.-rough*.5); vec3 H=normalize(V+uDir); float nl=max(dot(N,uDir),0.),nh=max(dot(N,H),0.),a2=rough*rough*rough*rough,dd=nh*nh*(a2-1.)+1.; vec3 gl=uSun*sun*nl*min(a2/(PI*dd*dd),900.)*(.02+.98*pow(1.-max(dot(V,H),0.),5.))/(4.*max(nl*nv,.08));
   vec3 c=mix(under,refl,uIn>0.?F*.5:F)+gl; o=vec4(haze(c,vP),1.); }`;
 const CLOUD_VS = `#version 300 es
 layout(location=0) in vec4 aP; uniform mat4 uVP; uniform vec3 uOff; uniform vec3 uFace[6]; out vec3 vP; flat out vec3 vC; void main(){ vP=aP.xyz+uOff; vC=uFace[int(aP.w)]; gl_Position=uVP*vec4(vP,1.); }`;
@@ -94,20 +95,21 @@ void main(){ float z=textureLod(uDepth,u,0.).r; vec4 q=uInv*vec4(u*2.-1.,z*2.-1.
   vec3 sky=uWet.x>0.?uIrU:mix(uIrU,uIrH,.5); float a0=0.; for(int i=0;i<n;i++){ float b=(float(i)+1.)/float(n); b=b*b*l; float s=b-a0; vec3 p=uEye+d*(a0+s*j); a0=b; float k=dens(p.y+uY); if(k<=0.) continue; vec3 sc=uScat*k,ex=sc+uAbs*k,L=uSun/PI*ph*.25*lit1(p)*uAir.w; if(uWet.x>0.) L*=exp(-uAbs*max(uWet.y-p.y,0.)/max(uDir.y,.2)); vec3 e=exp(-ex*s); S+=T*sc*(L+sky)*(1.-e)/max(ex,vec3(1e-5)); T*=e; }
   o=vec4(S,lum(T)); }`;
 const POST_VS = `#version 300 es
-precision highp float; out vec2 u; flat out float vMean; uniform highp sampler2D uHdr; uniform float uExp; // mean brightness, added up over a small mip level: the last levels of odd picture sizes count some pixels twice. The disc of the sun counts like a bright cloud, or the picture would go dark whenever it comes into view
-void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); u=p; gl_Position=vec4(p*2.-1.,0.,1.); int l=max(0,int(floor(log2(float(textureSize(uHdr,0).y)/16.)))); ivec2 n=textureSize(uHdr,l); float s=0.; for(int y=0;y<n.y;y++) for(int x=0;x<n.x;x++) s+=min(dot(texelFetch(uHdr,ivec2(x,y),l).rgb,vec3(.2126,.7152,.0722)),2./uExp); vMean=s/float(n.x*n.y); }`;
+precision highp float; out vec2 u; flat out float vMean; uniform highp sampler2D uHdr; uniform float uExp; // mean brightness, added up over a small mip level: the last levels of odd picture sizes count some pixels twice. Bright sky and the disc of the sun count only up to a middle grey, or the ground would go dark whenever they come into view
+void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); u=p; gl_Position=vec4(p*2.-1.,0.,1.); int l=max(0,int(floor(log2(float(textureSize(uHdr,0).y)/16.)))); ivec2 n=textureSize(uHdr,l); float s=0.; for(int y=0;y<n.y;y++) for(int x=0;x<n.x;x++) s+=min(dot(texelFetch(uHdr,ivec2(x,y),l).rgb,vec3(.2126,.7152,.0722)),.55/uExp); vMean=s/float(n.x*n.y); }`;
 const POST_FS = `#version 300 es
 precision highp float; in vec2 u; flat in float vMean; out vec4 o; uniform sampler2D uHdr,uFog,uDepth; uniform int uTone,uSS,uFogOn; uniform float uExp,uHi,uLo,uBloom,uAdapt; uniform vec3 uWb; uniform mat3x3 uM0,uM1,uM2,uM3,uM4; uniform vec2 uNF; const vec3 W=vec3(.2126,.7152,.0722);
 vec3 grade(vec3 c,int i,float avg){ float l=dot(c,W); c=max(mix(vec3(l),c,uM0[i]),0.); c=pow(c/.18,uM1[i])*.18; return max(c*uM2[i]+uM3[i]*avg,0.); }
 vec3 hab(vec3 x){ return ((x*(.15*x+.05)+.004)/(x*(.15*x+.5)+.06))-.0666667; }
+// generic: a film curve with a soft foot, so that shade keeps its drawing; the colour stays with the brightness
 vec3 tone(vec3 c){ float l=max(dot(c,W),1e-5);
   if(uTone==1) return c/(1.+c); if(uTone==2) return c*(1./(1.+l)); if(uTone==3) return c*(l*(1.+l/16.)/(1.+l)/l);
   if(uTone==4) return hab(c*2.)/hab(vec3(11.2)); vec3 a=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); if(uTone==5) return a;
-  float la=max(dot(a,W),1e-5); return mix(a,clamp(c/l*la,0.,1.),.35); }
+  vec3 s=c*1.7; a=mix(a,s*(1.+s/16.)/(1.+s),.6); float la=max(dot(a,W),1e-5); return mix(a,clamp(c/l*la,0.,1.),.75); }
 float ld(float z){ return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)); }
 vec4 fog(vec2 p,float z){ vec2 s=vec2(textureSize(uFog,0)),q=p*s-.5,f=fract(q); ivec2 b=ivec2(floor(q)); vec4 r=vec4(0.); float w=0.; z=ld(z); for(int y=-1;y<=2;y++) for(int x=-1;x<=2;x++){ ivec2 i=clamp(b+ivec2(x,y),ivec2(0),ivec2(s)-1); float d=ld(textureLod(uDepth,(vec2(i)+.5)/s,0.).r),k=exp(-dot(vec2(x,y)-f,vec2(x,y)-f)*.6)/(.02+abs(d-z)/z); r+=texelFetch(uFog,i,0)*k; w+=k; } return r/w; }
 vec3 wide(float l){ vec2 s=1./vec2(textureSize(uHdr,int(l))); vec3 c=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=textureLod(uHdr,u+vec2(x,y)*s,l).rgb*float((2-abs(x))*(2-abs(y))); return c/16.; }
-void main(){ vec3 s=vec3(0.); ivec2 b=ivec2(gl_FragCoord.xy)*uSS; float mean=max(vMean,1e-6),ex=uExp*mix(1.,clamp(pow(.24/(mean*uExp),.4),.6,1.7),uAdapt),avg=mean*ex; vec3 bloom=uBloom>0.?(wide(2.)*.3+wide(4.)*.35+wide(6.)*.35):vec3(0.); vec4 f=vec4(0.,0.,0.,1.); if(uFogOn==1) f=fog(u,texelFetch(uDepth,b,0).r);
+void main(){ vec3 s=vec3(0.); ivec2 b=ivec2(gl_FragCoord.xy)*uSS; float mean=max(vMean,1e-6),ex=uExp*mix(1.,clamp(pow(.27/(mean*uExp),.5),.6,2.),uAdapt),avg=mean*ex; vec3 bloom=uBloom>0.?(wide(2.)*.3+wide(4.)*.35+wide(6.)*.35):vec3(0.); vec4 f=vec4(0.,0.,0.,1.); if(uFogOn==1) f=fog(u,texelFetch(uDepth,b,0).r);
   for(int y=0;y<uSS;y++) for(int x=0;x<uSS;x++){ vec3 c=mix(min(texelFetch(uHdr,b+ivec2(x,y),0).rgb,vec3(60.)),bloom,uBloom)*f.a+f.rgb; c*=ex*uWb; float l=dot(c,W); int z=l>uHi*avg?1:l<uLo*avg?2:0; s+=pow(clamp(tone(grade(c,z,avg)),0.,1.),1./max(uM4[z],vec3(.05))); }
   o=vec4(s/float(uSS*uSS),1.); }`;
 const TONES = { reinhard: 1, reinhard_luma: 2, reinhard_luminance: 3, hable: 4, aces: 5, generic: 6 };
@@ -123,12 +125,12 @@ export function invert(m) { // general 4x4 inverse
 }
 /** The sky of the shader once more in JavaScript, for the light it throws on surfaces. */
 export function skyAt(E, d) {
-  const s = E.stops, h = (d[1] - s[0]) / Math.max(s[3] - s[0], 1e-3), r = Math.max(0, Math.min(1, h)), w = 1 - (1 - r) ** (.8 / Math.max(s[1], .05)), q = Math.max(0, Math.min(1, h - s[2])), k = (1 - q * q * (3 - 2 * q)) * 1.1, e = 1 / (E.glare + .03), c = dot(d, E.sunDir);
+  const s = E.stops, h = (d[1] - s[0]) / Math.max(s[3] - s[0], 1e-3), r = Math.max(0, Math.min(1, h)), w = 1 - (1 - r) ** (.8 / Math.max(s[1], .05)), q = Math.max(0, Math.min(1, h - s[2])), k = (1 - q * q * (3 - 2 * q)) * GLOW, e = 1 / (E.glare + .03), c = dot(d, E.sunDir);
   return E.horizon.map((v, i) => (v + (E.zenith[i] - v) * w) * E.sky * (.6 + .04 * E.rayleigh) + (E.sunLight[i] * E.mie * Math.max(0, c * .5 + .5) ** e + E.moonLight[i] * E.moonMie * .05 * Math.max(0, .5 - c * .5) ** e) * k);
 }
 function light(E) { // mean light of the sky from above, from the side and thrown back by the ground
   const U = [0, 0, 0], H = [0, 0, 0]; let u = 0, n = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) { const y = (i + .5) / 6, r = Math.sqrt(1 - y * y), a = (j + .5) / 12 * 2 * Math.PI, c = skyAt(E, [Math.cos(a) * r, y, Math.sin(a) * r]); for (let k = 0; k < 3; k++) { U[k] += c[k] * y; H[k] += c[k] * r; } u += y; n += r; }
-  const up = U.map(v => v / u * SHADE), sun = mulS(E.light, SUN * Math.min(1.2, E.lux / 100) * Math.max(0, E.dir[1])), D = up.map((v, i) => (v + sun[i]) * [.10, .11, .07][i]); return { U: up, H: H.map((v, i) => v / n * .5 * SHADE + D[i] * .5 + up[i] * .1), D };
+  const up = U.map(v => v / u * SHADE), sun = mulS(E.light, SUN * Math.min(1.2, E.lux / 100) * Math.max(0, E.dir[1])), D = up.map((v, i) => (v + sun[i]) * [.10, .11, .07][i]), calm = c => { const l = c[0] * .2126 + c[1] * .7152 + c[2] * .0722; return c.map(v => v + (l - v) * CALM); }; return { U: calm(up), H: calm(H.map((v, i) => v / n * .5 * SHADE + D[i] * .5 + up[i] * .1)), D };
 }
 
 export class Vibrant {
@@ -185,7 +187,7 @@ export class Vibrant {
     const air = E.air, A = wet ? E.waterFog : air, on = !o.flatBackground && o.haze !== false && (wet || air.density > 0); if (on) { g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.bindFramebuffer(g.FRAMEBUFFER, this.ffb); g.viewport(0, 0, this.fw, this.fh); u = common(this.fogp); g.uniform1i(u.uDepth, 0); this.bind(0, this.z); g.uniformMatrix4fv(u.uInv, false, INV); const w = E.water, own = wet && !(A.given && A.density > 0); g.uniform4f(u.uAir, own ? 1 : A.density, own || A.uniform ? 1 : 0, A.g, wet ? 1 : .5); g.uniform3fv(u.uScat, own ? w.scatter.map((v, i) => v * 6 + w.tint[i] * .02) : A.scatter); g.uniform3fv(u.uAbs, own ? w.absorb : [A.absorb, A.absorb, A.absorb]); g.uniform2f(u.uHigh, A.zero, A.full); g.uniform1f(u.uLen, wet ? 60 : 260); g.uniform1f(u.uY, o.level || 0); g.uniform2f(u.uWet, wet ? 1 : 0, o.surface || 0); g.bindVertexArray(r.empty); g.drawArrays(g.TRIANGLES, 0, 3); g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.viewport(0, 0, this.w, this.h); g.enable(g.DEPTH_TEST); }
     const hand = solid.filter(m => m.front).concat(clear.filter(m => m.front)); if (hand.length) { start(); for (const m of hand) { const b = m.mat.method === 4; b ? (g.enable(g.BLEND), g.depthMask(false)) : (g.disable(g.BLEND), g.depthMask(true)); draw(m); } g.disable(g.BLEND); g.depthMask(true); }
     g.disable(g.CULL_FACE); g.disable(g.DEPTH_TEST); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); g.useProgram(this.post.p); u = this.post.u; this.bind(0, this.hdr); g.generateMipmap(g.TEXTURE_2D); this.bind(1, this.fog); this.bind(2, this.z); g.uniform1i(u.uHdr, 0); g.uniform1i(u.uFog, 1); g.uniform1i(u.uDepth, 2); g.uniform1i(u.uFogOn, on ? 1 : 0); g.uniform1i(u.uSS, ss); g.uniform2f(u.uNF, near, far); g.uniform1f(u.uBloom, o.flatBackground ? 0 : .045); g.uniform1f(u.uAdapt, o.flatBackground || o.exposure ? 0 : 1);
-    const lx = Math.max(E.glow / 100, 1e-4); g.uniform1f(u.uExp, o.exposure ?? (E.nether || E.end ? .8 : .8 * Math.min(4.5, lx ** -.35))); g.uniform1i(u.uTone, TONES[E.tone] || 6); g.uniform1f(u.uHi, E.hiMin); g.uniform1f(u.uLo, E.loMax); let wb = kelvin(E.kelvin); if (E.wb) wb = wb.map(v => 1 / v); { const l = wb[0] * .2126 + wb[1] * .7152 + wb[2] * .0722; wb = wb.map(v => v / l); } // "color_temperature": ice has 10000 K, desert 4400 K in Mojang's files, so a high number is cool (the documentation's sentence says the opposite)
+    const lx = Math.max(E.glow / 100, 1e-4); g.uniform1f(u.uExp, o.exposure ?? (E.nether || E.end ? .9 : .9 * Math.min(4.5, lx ** -.35))); g.uniform1i(u.uTone, TONES[E.tone] || 6); g.uniform1f(u.uHi, E.hiMin); g.uniform1f(u.uLo, E.loMax); let wb = kelvin(E.kelvin); if (E.wb) wb = wb.map(v => 1 / v); { const l = wb[0] * .2126 + wb[1] * .7152 + wb[2] * .0722; wb = wb.map(v => v / l); } // "color_temperature": ice has 10000 K, desert 4400 K in Mojang's files, so a high number is cool (the documentation's sentence says the opposite)
      g.uniform3fv(u.uWb, wb); ['saturation', 'contrast', 'gain', 'offset', 'gamma'].forEach((k, i) => g.uniformMatrix3fv(u['uM' + i], false, [...E.grade[k], ...E.hi[k], ...E.lo[k]]));
     g.bindVertexArray(r.empty); g.drawArrays(g.TRIANGLES, 0, 3); g.bindVertexArray(null); const err = g.getError(); if (err) throw new Error('WebGL-Fehler ' + err);
   }

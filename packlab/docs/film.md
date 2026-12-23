@@ -112,5 +112,5 @@ Erst mit `--size 640x360 --fps 10` ansehen, dann groß rendern.
 | Sounddateien und Regeln, wann etwas klingt | Mojangs Dateien. Die Lautstärke im Raum ist nachgebaut und nicht mit dem Spiel verglichen |
 | Klassischer Look | Gras, Himmel und Nacht weichen höchstens um eine von 255 Stufen von Microsofts Bildschirmfotos ab |
 | Complementary Reimagined | sein eigener, unveränderter Code. Welt und Mobs kommen aus Bedrock, deshalb sehen Bedrock-Modelle auch so aus |
-| Vibrant Visuals | Näherung. Mojang veröffentlicht den Shader nicht. Dateien und Werte sind echt, Helligkeit und Farben an Microsofts Doku-Bildern geeicht. Nether, Ende und die Reihenfolge der sechs Himmelsbilder ließen sich nicht vergleichen, Spiegelungen gibt es nur auf Wasser |
+| Vibrant Visuals | Näherung. Mojang veröffentlicht den Shader nicht. Dateien und Werte sind echt, Helligkeit und Farben an Microsofts Doku-Bildern geeicht, Schatten bewusst etwas heller. Nether, Ende und die Reihenfolge der sechs Himmelsbilder ließen sich nicht vergleichen, Spiegelungen gibt es nur auf Wasser |
 | Fehlt | Partikel, Blöcke, die sich während der Aufnahme ändern (Türen, Krater), Bettfarben und Schildtexte in Aufnahmen, der gehaltene Gegenstand im Shader-Look, `.material.bin` |

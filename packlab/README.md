@@ -104,7 +104,7 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen 
 | Größen und Skalierung | GUI-Größe, Sichtfeld, Arm, Gegenstand in der Hand, Figur, Chat und Punktetafel sind an echten Bildschirmfotos gemessen ([docs/groessen.md](docs/groessen.md)). Vom iPad und Handy lag kein Foto vor |
 | Ich-Sicht | Arm, Block oder Item in der Hand und alles, was das Pack vor das Auge setzt. Gegenstände mit eigenem Hand-Modell (Attachable: Bogen, Schild, Dreizack …) fehlen, dann steht ein Hinweis dabei. Schwingen und Wippen der Hand fehlen |
 | Himmel | Farben, Sonne, Mond, Wolken und eigene Himmelsbilder aus dem Pack. Die Größe von Sonne und Mond ist geschätzt, die Lage der einzelnen Sterne ist nicht die des Spiels |
-| Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung |
+| Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung. Schatten sind bewusst etwas heller und Farben etwas ruhiger als auf den dunkelsten dieser Bilder |
 | Java-Shader | der Code des Shaderpacks läuft unverändert, Welt und Mobs kommen aus Bedrock |
 | Filme, Mobs und Ton | siehe [docs/film.md](docs/film.md) |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |

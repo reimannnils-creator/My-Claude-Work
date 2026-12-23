@@ -122,7 +122,7 @@ class Look(unittest.TestCase):
     def test_fallback_for_blocks_without_pbr(self):
         g = self.p["glut0"].mean(2)
         self.assertGreater(g[91:101, 162:170].mean(), 120)
-        self.assertLess(g[60:70, 120:130].mean(), 60)
+        self.assertLess(g[60:70, 120:130].mean(), g[91:101, 162:170].mean() / 2)
 
     def test_fog_swallows_the_view(self):
         trunk = lambda n: np.abs(self.p[n][70:100, 165:169].mean() - self.p[n][70:100, 140:150].mean())  # noqa: E731
@@ -157,9 +157,9 @@ class Look(unittest.TestCase):
             self.assertLess(a[:40].mean(), b[:40].mean(), m)
             blue = lambda p: (p[:40, :, 2] - p[:40, :, 0]).mean()  # noqa: E731
             self.assertLess(blue(a), blue(b), m)
-            edge = lambda p: np.abs(np.diff(p[:55].mean(2), axis=1)).max()  # noqa: E731
-            self.assertLess(edge(b), 2, m)
-            self.assertGreater(edge(a), 4, m)  # drops
+            edge = lambda p: np.abs(np.diff(p[:55], axis=1)).max()  # noqa: E731
+            self.assertLess(edge(b), 3, m)
+            self.assertGreater(edge(a), 8, m)  # drops, bluer than the sky
             self.assertGreater(edge(self.p[f"{m}_schnee"]), 8, m)
 
     def test_warm_desert_and_cool_ice(self):
@@ -188,6 +188,36 @@ class Evening(unittest.TestCase):
     def test_sunset_is_smooth(self):
         step = [np.abs(self.p[f"u{i + 1}"][:30].mean((0, 1)) - self.p[f"u{i}"][:30].mean((0, 1))).max() for i in range(3)]
         self.assertLess(max(step), 6, step)
+
+
+class Soft(unittest.TestCase):
+    """Light like in the game: shade keeps its drawing, colours stay close to the classic look, the sun does not burn out the evening sky."""
+    @classmethod
+    def setUpClass(cls):
+        wood = [grid("grass_block", 0, 16), {"block": "minecraft:oak_log", "pos": [-4, 1, -4], "repeat": [1, 4, 1]}, {"block": "minecraft:oak_leaves", "pos": [-6, 4, -6], "repeat": [5, 3, 5]}]
+        view, west = {"pos": [6, 5, 8], "at": [0, 1, -3], "fov": 70}, {"pos": [4, 3, 0], "at": [-20, 9, 0], "fov": 70}
+        want = {"tag": scene(wood, view, time=.05), "abend": scene(wood, view, time=.2), "klassisch": scene(wood, view, time=.05, mode="classic"), "sonne": scene(FLOOR, west, time=.24)}
+        cls.p = {}
+        for r in film.render(APP, S["leer"], [{"name": n, "spec": s, "w": 480, "h": 270, "out": str(TMP / f"weich-{n}.png")} for n, s in want.items()], say=lambda *_: None):
+            assert r["ok"], r
+            cls.p[r["name"]] = np.asarray(Image.open(TMP / f"weich-{r['name']}.png").convert("RGB")).astype(float)
+
+    def test_shade_is_not_black(self):  # Microsoft's pictures: the darkest twentieth lies between 28 and 50
+        for n in ("tag", "abend"):
+            self.assertGreater(np.percentile(self.p[n].mean(2), 1), 25, n)
+        light, shade = (np.median(self.p["tag"][y0:y1, x0:x1].reshape(-1, 3), 0).mean() for y0, y1, x0, x1 in ((200, 250, 30, 100), (127, 136, 217, 234)))
+        self.assertGreater(light / shade, 1.5)  # and is still shade
+        self.assertLess(light / shade, 2.2)
+
+    def test_colour_stays_near_the_classic_look(self):
+        a, b = (np.median(self.p[n][200:250, 30:100].reshape(-1, 3), 0) for n in ("tag", "klassisch"))
+        full = lambda c: 1 - c.min() / c.max()  # noqa: E731
+        self.assertLess(full(a), full(b))
+        self.assertGreater(full(a), full(b) * .75)
+        self.assertGreater(a.mean(), b.mean())
+
+    def test_evening_glow_is_warm_and_soft(self):  # beside the sun Microsoft's picture has (214, 157, 140)
+        self.assertLess(np.abs(np.median(self.p["sonne"][140:160, 320:340].reshape(-1, 3), 0) - (214, 157, 140)).max(), 16)
 
 
 class Classic(unittest.TestCase):
