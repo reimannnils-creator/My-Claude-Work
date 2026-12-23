@@ -241,7 +241,7 @@ function living(t) {
     VG.draw(VG.parts(box, { x: px + wig, y: 1, z: pz, light: 1.25 }));
     const lid = [CW.part(IM, 'red_wool', -.38, 0, -.38, .38, .13, .38), CW.part(IM, 'gold_block', -.08, .13, -.39, .08, .16, .39), CW.part(IM, 'gold_block', -.18, .16, -.09, .18, .3, .09)];
     const lk = ease.out(pop); VG.draw(VG.parts(lid, { x: px + wig + lk * .95, y: 1.5 + Math.sin(lk * Math.PI) * 1.1 - lk * .5, z: pz + .1, yaw: lk * 2.6, light: 1.25 }));
-    if (u > 2.62) drawPig(pigX, pigY, pigZ, lerp(Math.PI * 1.12, Math.PI * 1.7, out), u > 3.5 ? Math.sin(u * 14) * .6 : 0, .55 * clamp(rise, .05, 1.1));
+    if (u > 2.62) drawPig(pigX, pigY, pigZ, lerp(Math.PI * 1.12, Math.PI * 1.7, out), u > 3.5 ? Math.sin(u * 14) * .28 : 0, .55 * clamp(rise, .05, 1.1));
   });
   glows(ROOM, t, .9); fairy(ROOM, t);
   fire(t);
@@ -263,7 +263,7 @@ function finale(t) {
   const u = t - C.s5.start;
   const cam = spline([[0, CAM([-8.5, 2.75, 3.0], -.02, .045, 58)], [2.2, CAM([-6.6, 2.95, 2.1], -.035, .04, 57)], [4.6, CAM([-1.9, 3.7, 1.1], -.075, .0, 56)], [8.6, CAM([.2, 5.8, -1.3], -.11, -.004, 56)], [15.5, CAM([.4, 6.1, -3.3], -.1, -.01, 56)]], u);
   const w = walkTo(u, t, [-7.55, 8.4], [-.3, 8.4], .7, 4.6), pg = walkTo(u, t, [-8.4, 8.5], [-1.85, 8.3], 1.5, 5.7);
-  village(t, cam, .35 + .65 * smooth(prog(u, 0, 13)), () => { if (u > 1.2) drawPig(pg.x, 1 + Math.abs(Math.sin(pg.x * 5)) * .08 * pg.amt, pg.z, Math.PI / 2 + 1.1 * smooth(prog(u, 5.6, 6.0)), Math.sin(pg.x * 7) * .7 * pg.amt, .62); });
+  village(t, cam, .35 + .65 * smooth(prog(u, 0, 13)), () => { if (u > 1.2) drawPig(pg.x, 1 + Math.abs(Math.sin(pg.x * 5)) * .08 * pg.amt, pg.z, Math.PI / 2 + 1.1 * smooth(prog(u, 5.6, 6.0)), Math.sin(pg.x * 7) * .28 * pg.amt, .62); });
   let pose = holdMug(t, w.pose), face = { eyes: 'happy', mouth: 'smile', look: 4 };
   if (u > 4.8 && u < 5.8) face = { eyes: 'wide', mouth: 'o', look: Math.sin(u * 4) * 6 };
   const cheer = smooth(prog(u, 5.9, 6.3));
