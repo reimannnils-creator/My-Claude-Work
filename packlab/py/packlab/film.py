@@ -192,7 +192,7 @@ def mux(video, audio, out, seconds):
     with tempfile.TemporaryDirectory(prefix="packlab-ton-") as d:
         w = Path(d) / "ton.wav"
         sound.write_wav(w, audio)
-        ffmpeg("-i", video, "-i", w, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out)
+        ffmpeg("-i", video, "-i", w, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out)
 
 
 def ffmpeg(*a):

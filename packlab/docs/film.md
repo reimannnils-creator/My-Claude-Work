@@ -114,12 +114,12 @@ Bei Aufnahmen an, sonst nur mit `sounds`. Es klingen: Rufe, Schritte, Treffer, T
 
 ## Dauer
 
-Auf 4 Kernen ohne Grafikkarte, je Bild in 1280 × 720:
+Auf 4 Kernen ohne Grafikkarte, je Bild in 1280 × 720, dazu einige Sekunden Aufbau je Einstellung (mit Fernsicht etwa 20):
 
 | Look | Zeit |
 |---|---|
-| `classic` | etwa 0,4 s |
-| `vv` | etwa 1,8 s, mit Fernsicht 2 bis 3 s |
+| `classic` | etwa 0,15 s |
+| `vv` | etwa 0,4 s, mit Fernsicht 0,7 s |
 | `shader` | etwa 0,3 s mit `HIGH`, dazu einmal 10 bis 40 s zum Übersetzen des Shaders |
 
 Erst mit `--size 640x360 --fps 10` ansehen, dann groß rendern.
