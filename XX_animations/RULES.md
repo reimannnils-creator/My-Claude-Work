@@ -106,3 +106,7 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * Minecraft-Szenen in der **3D-Welt** (`pipeline/mcworld.js`: Schatten, Treppen, Stufen, gemischte Blöcke, Bäume, Büsche, Gras, Wolken), Bewegung mit `pipeline/motion.js`.
 * Ideen-Folgen: `pipeline/ideas3d.js` (Vorbild Folgen 234/235). Keine weißen Hintergründe mehr. Schloss-Vorbild: `episodes/demo_walk_castle` (nur bei „milk armor“, höchstens jedes 2. Video).
 * **Weihnachtswelt** (Abendschnee, Blocklicht, Hütte, geschmückter Baum, Geschenke, Schneefall, Santa-Mütze): `pipeline/xmas.js`; Vorbilder 244 (POV in 3D), 245 (Ideen), 247 (Turm).
+
+## Titel-Ansage (Inhaber 23.12.2026)
+* Ideen-Folgen („Animating your Minecraft ideas …“) beginnen **immer** damit, dass eine **helle Stimme den Titel sehr schnell** spricht; das Intro dauert höchstens 4 Sekunden.
+* So gebaut: Claude Hub `gpt_4o_mini_tts`, Stimme `coral` (hell, fröhlich), Stille abschneiden, `atempo=1.3`, 0,2 s Nachlauf, als Cue `a0`; Effekte unter der Ansage leise, keine Mob-Laute darüber.

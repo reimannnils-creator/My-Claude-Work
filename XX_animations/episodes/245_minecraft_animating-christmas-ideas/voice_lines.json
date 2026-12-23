@@ -32,12 +32,12 @@
   "seconds": 4.656
  },
  "a0": {
-  "text": "(silent action beat)",
-  "voice": "none",
-  "speed": 1,
-  "model": "none",
+  "text": "Animating your Minecraft ideas, Christmas edition!",
+  "voice": "coral (Claude Hub gpt_4o_mini_tts, atempo 1.3)",
+  "speed": 1.3,
+  "model": "gpt_4o_mini_tts",
   "file": "audio/voice/a0.mp3",
-  "seconds": 1.7
+  "seconds": 3.096
  },
  "i1": {
   "text": "(silent action beat)",

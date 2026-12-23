@@ -27,8 +27,8 @@ def sf(cue, dt, x, gain=1.0):
     mx.add_sfx(x, cues[cue]["start"] + dt, gain * 0.5)
 
 
-sv("a0", 0.0, "entity.player.levelup", 0, 1.0, 0.6)
-sv("a0", 0.05, "block.note_block.bell", 0, 1.0, 0.7)
+sv("a0", 0.0, "entity.player.levelup", 0, 1.0, 0.3)
+sv("a0", 0.05, "block.note_block.bell", 0, 1.0, 0.35)
 for i, dt in enumerate((0.3, 0.55, 0.8)):
     sv("a0", dt, "block.snow.step", i, 1.0, 0.5)
 for c in ("i1", "i2", "i3"):

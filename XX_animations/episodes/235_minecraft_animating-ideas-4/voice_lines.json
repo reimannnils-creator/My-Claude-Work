@@ -32,12 +32,12 @@
   "seconds": 5.4
  },
  "a0": {
-  "text": "(intro)",
-  "voice": "none",
-  "speed": 1,
-  "model": "none",
+  "text": "Animating your Minecraft ideas, part four!",
+  "voice": "coral (Claude Hub gpt_4o_mini_tts, atempo 1.3)",
+  "speed": 1.3,
+  "model": "gpt_4o_mini_tts",
   "file": "audio/voice/a0.mp3",
-  "seconds": 1.6
+  "seconds": 3.144
  },
  "i1": {
   "text": "(silent action beat)",

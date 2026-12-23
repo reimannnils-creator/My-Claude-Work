@@ -1,5 +1,6 @@
 // 235_minecraft_animating-ideas-4: ideas from the comments, in the 3D meadow
 const draw = ideas3d({
+  sub: 'PART 4',
   captions: {"r1": "Thanks, E!", "r2": "Oh no. Realistic physics.", "r3": "Too heavy. Pharaoh problems.", "z0": "Drop your Christmas ideas in the comments for the next part!"},
   ideas: [
  {

@@ -180,6 +180,7 @@ function ideas3d(cfg) {
       man(w.x, 6.2, { t, pose: mixPose(w.pose, pose(t, { armF: [145 + Math.sin(t * 13) * 18, 25] }), wave), face: { eyes: 'happy', mouth: 'big', look: 4 } });
       const k = ease.outBack(prog(t, 0, .4)); ctx.save(); ctx.translate(540, 330); ctx.scale(k, k);
       [['ANIMATING', 9, '#ffffff', -150], ['YOUR', 6, '#ffffff', -40], ['MINECRAFT', 10, '#ffd23f', 80], ['IDEAS', 10, '#ffffff', 215]].forEach(([s, kk, col, y], i) => mcText(s, 0, y + Math.sin(t * 5 + i) * 4, { k: kk, color: col, outline: true }));
+      if (cfg.sub) mcText(cfg.sub, 0, 325 + Math.sin(t * 5 + 4) * 4, { k: 6, color: '#ff5a5f', outline: true });
       ctx.restore();
     } else if (t < TO - .1) {
       const x = cfg.ideas[idx], u = t - C[x.cue].start + .1, sx = SPOTS[idx % SPOTS.length];
