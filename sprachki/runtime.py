@@ -12,20 +12,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 
 
-TEXTUR = 0.25    # feine Körnung in den Höhen (vom Nutzer als am realistischsten gewählt)
+TEXTUR = 0.15    # feine Körnung in den Höhen
 BRILLANZ = "auto"  # Höhenanhebung: "auto" gleicht die Neigung an Studioaufnahmen an, oder Zahl (log-Mel-Einheiten)
 
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
     # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
-    "max": {"name": "Max", "mix": {"Adam": 0.50, "Michael": 0.15, "Noah": 0.20, "Alex": 0.15}, "tempo": 1.2, "tempo_de": 1.3,
-            "pause": 0.35, "temperatur": 0.6, "lebendig": 0.6, "ausdruck": 1.3,
-            # Grundstimmung und Stimmung je Satzart (gilt nur, solange keine Emotion gewählt wurde)
-            "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
-    # Weibliche Erzählstimme: Mischung aus Emma und Olivia (später mit Kokoro-Frauenstimmen im Modell)
-    "mia": {"name": "Mia", "mix": {"Emma": 0.5, "Olivia": 0.5}, "tempo": 1.15, "tempo_de": 1.2,
-            "pause": 0.35, "temperatur": 0.6, "lebendig": 0.6, "ausdruck": 1.3,
-            "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
+    "max": {"name": "Max", "mix": {"Adam": 0.85, "Michael": 0.15}, "tempo": 1.05, "tempo_de": 1.1,
+            "pause": 0.4, "temperatur": 0.6, "lebendig": 0.0, "ausdruck": 1.0, "stil": {}},
+    # Weibliche Erzählstimme: eine klar führende Stimme statt eines Durchschnitts
+    "mia": {"name": "Mia", "mix": {"Heart": 0.85, "Emma": 0.15}, "tempo": 1.05, "tempo_de": 1.1,
+            "pause": 0.4, "temperatur": 0.6, "lebendig": 0.0, "ausdruck": 1.0, "stil": {}},
 }
 # Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen.
 # Nur diese Schlüssel gelten als Marke; andere eckige Klammern bleiben normaler Text.
