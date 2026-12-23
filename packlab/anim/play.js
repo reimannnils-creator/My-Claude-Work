@@ -4,10 +4,10 @@ import { Stage, load } from './index.js';
 const LABEL = { name: 'Name', sub: 'Unterzeile', title: 'Titel', say: 'Text', item: 'Item', rare: 'Zusatz', from: 'Level vorher', to: 'Level nachher', message: 'Meldung', step: 'Schritt', line: 'Satz', big: 'Großes Wort', sign: 'Schild', top: 'Oben', left: 'Linker Knopf', right: 'Rechter Knopf', load: 'Ladetext', mod: 'Paket', ver: 'Version', play: 'Knopf', one: 'Untertitel 1', moral: 'Untertitel 2', end: 'Schluss' };
 
 export async function boot(scenes, $ = id => document.getElementById(id)) {
-  const data = JSON.parse($('assets').textContent); $('assets').textContent = ''; await load(data); let cur = null, seq = 0;
+  const data = JSON.parse($('assets').textContent); $('assets').textContent = ''; await load(data); for (const [n, t] of Object.entries(data.text || {})) if (scenes[n]) scenes[n].text = { ...scenes[n].text, ...t }; let cur = null, seq = 0;
   async function open(name, w, h, samples) {
     const def = scenes[name]; if (!def) throw new Error('Szene fehlt: ' + name); const n = ++seq, old = $('view'), c = document.createElement('canvas'); c.id = 'view'; old.replaceWith(c); cur?.stage.r.forceContextLoss(); cur?.stage.r.dispose(); w ||= def.w; h ||= def.h;
-    const stage = new Stage(c, w, h); stage.clear = !!def.clear; if (def.shutter !== undefined) stage.shutter = def.shutter; const upd = await def.make({ stage, w, h, k: w / def.w, scene: stage.scene, cam: stage.cam, post: () => stage.post }); if (n !== seq) return null;
+    const stage = new Stage(c, w, h); stage.clear = !!def.clear; stage.cuts = def.cuts || []; if (def.shutter !== undefined) stage.shutter = def.shutter; const upd = await def.make({ stage, w, h, k: w / def.w, scene: stage.scene, cam: stage.cam, post: () => stage.post }); if (n !== seq) return null;
     cur = { name, def, stage, upd, samples: samples || 2, canvas: c }; return cur;
   }
   const frame = (t, n) => cur.stage.frame(t, cur.def.fps, n || cur.samples, cur.upd);

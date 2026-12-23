@@ -186,8 +186,9 @@ export class Stage {
   /** One finished frame at time t, as the mean of n samples across the open shutter. */
   frame(t, fps, n, update) {
     const r = this.r; r.info.reset(); r.setRenderTarget(this.acc); r.clear();
-    for (let i = 0; i < n; i++) { const q = Math.max(0, t + ((i + .5) / n - .5) * this.shutter / fps); this.now = q; const r5 = Math.sqrt((i + .5) / n), a5 = i * 2.39996; this.jit = [Math.cos(a5) * r5, Math.sin(a5) * r5]; G.uTime.value = q; this.post = CLEAN(); update(q); this.scene.updateMatrixWorld(); this.sample(i, n, 1); }
-    this.now = t; this.jit = [0, 0]; this.post = CLEAN(); update(t); this.finish(t, fps);
+    const lo = Math.max(0, ...(this.cuts || []).filter(c => c <= t + 1e-3).map(c => c + 1e-4)), hi = Math.min(1e9, ...(this.cuts || []).filter(c => c > t + 1e-3)) - 1e-4; // a frame never mixes two shots
+    for (let i = 0; i < n; i++) { const q = Math.min(hi, Math.max(lo, t + ((i + .5) / n - .5) * this.shutter / fps)); this.now = q; const r5 = Math.sqrt((i + .5) / n), a5 = i * 2.39996; this.jit = [Math.cos(a5) * r5, Math.sin(a5) * r5]; G.uTime.value = q; this.post = CLEAN(); update(q); this.scene.updateMatrixWorld(); this.sample(i, n, 1); }
+    t = Math.min(hi, Math.max(lo, t)); this.now = t; this.jit = [0, 0]; this.post = CLEAN(); update(t); this.finish(t, fps);
   }
   finish(t, fps) {
     const r = this.r, p = this.post, u = this.fin.u; let src = this.acc; const pass = (P, target) => P.run(r, target);

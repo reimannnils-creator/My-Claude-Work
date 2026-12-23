@@ -1,5 +1,5 @@
 """Minecraft animations: scenes written in JavaScript (packlab/anim/scenes) become one offline HTML file, films and transparent overlays."""
-import base64, io, json, os, random, shutil, subprocess, tempfile
+import base64, io, json, os, random, re, shutil, subprocess, tempfile
 from pathlib import Path
 
 import numpy as np
@@ -57,10 +57,11 @@ def bundle(names, tmp):
     return (tmp / "page.out.js").read_text(), json.loads(r.stdout)
 
 
-def _picture(root, key):
+def _picture(stack, key):
+    """A texture as data address. Packs of the stack lie above Mojang's files."""
     for ext in (".png", ".tga"):
-        f = root / "textures" / f"{key}{ext}"
-        if f.is_file():
+        f = stack.path("rp", f"textures/{key}{ext}")
+        if f:
             im = Image.open(f).convert("RGBA")
             b = io.BytesIO()
             im.save(b, "PNG", optimize=True)
@@ -180,17 +181,31 @@ def track(events, dur, stack, out, say=print):
 
 
 # ---- page ----
-def build(names, out, stack, title="Minecraft-Animationen", sounds=True, say=print):
+def scenes():
+    """name -> group and title of every scene that comes with PackLab, in the order of the gallery."""
+    order = ("Player-Kill mit Mace", "Neu", "Nachgemacht")
+    got = {}
+    for f in (ROOT / "scenes").glob("*.js"):
+        m = re.search(r"title: '([^']*)', group: '([^']*)'", f.read_text())
+        if m:
+            got[f.stem] = (m[2], m[1])
+    return dict(sorted(got.items(), key=lambda x: (order.index(x[1][0]) if x[1][0] in order else 9, x[1][1])))
+
+
+def build(names, out, stack, title="Minecraft-Animationen", sounds=True, texts=None, say=print):
+    """One HTML file with the scenes. texts: {name of a text: new words}, for every scene that has it."""
     install()
     fonts.install()
-    root = packs.VANILLA / "resource_pack"
     with tempfile.TemporaryDirectory(prefix="packlab-anim-") as d:
         code, info = bundle(names, Path(d))
         imgs = sorted({k for s in info.values() for k in s.get("img") or []})
         geo = sorted({k for s in info.values() for k in s.get("geo") or []})
-        data = {"img": {k: _picture(root, k) for k in imgs}, "font": glyphs(), "geo": {}, "fonts": [], "sound": {}}
+        data = {"img": {k: _picture(stack, k) for k in imgs}, "font": glyphs(), "geo": {}, "fonts": [], "sound": {}, "text": {k: {a: b for a, b in (texts or {}).items() if a in (s.get("text") or {})} for k, s in info.items()}}
+        lost = set(texts or {}) - {a for s in info.values() for a in s.get("text") or {}}
+        if lost:
+            raise packs.PackError(f"Diesen Text hat keine der Szenen: {', '.join(sorted(lost))}. Es gibt: {', '.join(sorted({a for s in info.values() for a in s.get('text') or {}})) or 'keinen'}")
         for k in geo:
-            f = next((root / "models" / f"{k}{e}" for e in (".geo.json", ".json") if (root / "models" / f"{k}{e}").is_file()), None)
+            f = next((p for e in (".geo.json", ".json") if (p := stack.path("rp", f"models/{k}{e}"))), None)
             if not f:
                 raise packs.PackError(f"Modell fehlt: {k}")
             data["geo"][k] = packs.load(f)
@@ -209,15 +224,14 @@ def build(names, out, stack, title="Minecraft-Animationen", sounds=True, say=pri
 
 
 def shoot(page, jobs, say=print):
-    p = subprocess.Popen(["node", str(ROOT / "shoot.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    p.stdin.write(json.dumps({"file": str(page), "jobs": jobs}))
-    p.stdin.close()
     res = []
-    for line in p.stdout:
-        r = json.loads(line)
-        say(" ".join(f"{k}={v}" for k, v in r.items()))
-        res.append(r)
-    p.wait()
+    with subprocess.Popen(["node", str(ROOT / "shoot.mjs")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as p:
+        p.stdin.write(json.dumps({"file": str(page), "jobs": jobs}))
+        p.stdin.close()
+        for line in p.stdout:
+            r = json.loads(line)
+            say(" ".join(f"{k}={v}" for k, v in r.items()))
+            res.append(r)
     return res
 
 

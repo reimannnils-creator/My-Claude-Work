@@ -1,5 +1,5 @@
 """packlab: check, load in the original server, take pictures and films of Bedrock add-ons."""
-import argparse, base64, html, json, os, re, subprocess, sys, threading, time
+import argparse, base64, html, json, os, re, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 from . import api, checks, packs
@@ -171,6 +171,47 @@ def setup(a):
             print("Server noch nicht installiert:", e)
 
 
+def animate(a):
+    from . import anim
+    known = anim.scenes()
+    if not a.scenes:
+        group = ""
+        for n, (g, t) in known.items():
+            if g != group:
+                print(f"\n{(group := g)}")
+            print(f"  {n:14}{t}")
+        return
+    names = list(known) if a.scenes == ["alle"] else a.scenes
+    if any("=" not in x for x in a.text):
+        raise packs.PackError("--text braucht NAME=TEXT")
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="packlab-anim-") as d:
+        stack = packs.Stack([x for i, p in enumerate(a.pack) for x in packs.find_packs(packs.unpack(p, Path(d) / str(i)))])
+        keys = [Path(n).stem for n in names]
+        page = out / (f"{keys[0]}.html" if len(keys) == 1 else "animationen.html")
+        info = anim.build(names, page, stack, a.title, not (a.at or a.film), dict(x.split("=", 1) for x in a.text), say=lambda x: print("    " + x))
+        size = [int(x) for x in a.size.lower().split("x")] if a.size else None
+        quiet = lambda *_: None  # noqa: E731
+        if a.at:
+            for k in keys:
+                w, h = size or (info[k]["w"], info[k]["h"])
+                r = anim.shoot(page, [{"scene": k, "out": str(out / f"{k}-%d.png"), "w": w, "h": h, "samples": a.samples or info[k].get("samples", 16), "stills": [float(x) for x in a.at.split(",")]}], quiet)
+                if not r[-1].get("ok"):
+                    raise packs.PackError(f"{k}: {r[-1].get('error', r)}")
+                print(f"✓ {out / k}-000.png …")
+        if a.film:
+            for k in keys:
+                clear = a.clear and bool(info[k].get("clear"))
+                if a.clear and not clear:
+                    print(f"    {k} hat einen festen Hintergrund, es wird ein MP4.")
+                print("✓", anim.film(k, page, info, out / f"{k}{'.mov' if clear else '.mp4'}", stack, size, a.samples, clear, a.lanes, say=quiet))
+        if a.at or a.film:
+            page.unlink()
+        else:
+            print("✓", page)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="packlab", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -259,6 +300,18 @@ def main(argv=None):
     c.add_argument("--fps", type=int, help="Bilder je Sekunde (Standard 30)")
     c.add_argument("--sound", action="store_true", default=None, help="Ton an (Standard bei Aufnahmen)")
     c.add_argument("--no-sound", dest="sound", action="store_false", help="stumm")
+    c = sub.add_parser("anim", help="Minecraft-Animationen fürs Video: HTML-Seite, MP4 oder durchsichtiges MOV")
+    c.add_argument("scenes", nargs="*", metavar="szene", help="Name oder eigene .js-Datei, „alle“ für alle, ohne Angabe: Liste")
+    c.add_argument("-o", "--out", default="packlab-out", help="Ordner (Standard packlab-out)")
+    c.add_argument("--film", action="store_true", help="als Video mit Ton aufnehmen")
+    c.add_argument("--clear", action="store_true", help="Video mit durchsichtigem Hintergrund (ProRes 4444, .mov)")
+    c.add_argument("--at", help="Einzelbilder zu diesen Sekunden, z. B. 0.5,1.2")
+    c.add_argument("--text", action="append", default=[], metavar="NAME=TEXT", help="eigene Wörter, z. B. name=Nils (mehrfach)")
+    c.add_argument("--pack", action="append", default=[], help="Texturen aus diesem Pack nehmen (mehrfach, unterstes zuerst)")
+    c.add_argument("--size", help="Bildgröße (Standard 1920x1080)")
+    c.add_argument("--samples", type=int, help="Bilder je Einzelbild für Bewegungsunschärfe (Standard je Szene 12 bis 48, zum Probieren 3)")
+    c.add_argument("--lanes", type=int, default=2, help="so viele Browser zugleich (Standard 2)")
+    c.add_argument("--title", default="Minecraft-Animationen", help="Überschrift der HTML-Seite")
     c = sub.add_parser("web", help="Oberfläche im Browser")
     c.add_argument("--port", type=int, default=8137)
     c.add_argument("pack", nargs="?")
@@ -267,6 +320,8 @@ def main(argv=None):
         return setup(a)
     if not packs.VANILLA.exists():
         print("Hinweis: Mojangs Beispieldaten fehlen, bitte zuerst: packlab setup", file=sys.stderr)
+    if a.cmd == "anim":
+        return animate(a)
     app = App(a.port if a.cmd == "web" else 0).start()
     try:
         if a.cmd == "web":

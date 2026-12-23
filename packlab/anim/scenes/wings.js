@@ -2,7 +2,7 @@
 import { THREE, Player, text, textWidth, seg, track, mix, wobble, setMat, light, Cubes, hash, fly, RAD, clamp } from '../index.js';
 import { kito, E } from '../parts/people.js'; import { meadow, NEED } from '../parts/meadow.js'; import { wings } from '../parts/wall.js';
 export default {
-  title: 'Flügel-Outro', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.6, gap: .4, samples: 14, text: { line: 'Das war erst der Anfang' }, img: [], blocks: [...NEED, 'snow'], geo: [], cut: 1.72,
+  title: 'Flügel-Outro', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.6, cuts: [1.72], gap: .4, samples: 14, text: { line: 'Das war erst der Anfang' }, img: [], blocks: [...NEED, 'snow'], geo: [], cut: 1.72,
   sound: [{ t: 0, syn: 'whoosh', dur: .35, vol: .6 }, { t: .05, syn: 'shine', vol: .5 }, { t: .8, syn: 'rise', dur: .95, vol: .6 }, { t: 1.72, syn: 'boom', vol: .9 }, { t: 1.74, id: 'item.trident.riptide_1', vol: .5 }, { t: 1.8, id: 'beacon.activate', vol: .5, pitch: 1.2 }, ...[2.2, 3.0, 3.8].map(t => ({ t, id: 'mob.enderdragon.flap', vol: .35, pitch: 1.3 }))],
   async make({ stage: st, scene, cam }) {
     const CUT = this.cut, T = this.text, M = meadow(st, { night: false, lake: -9, flat: 4, trees: [[-14, -5, 5], [14, -7, 6], [-9, -26, 5], [11, -28, 6], [20, -25, 5]], moon: [.5, .55, -1] }), P = new Player(kito(), { eyes: E.kito }), W = wings(P, { glow: .15 }), C = new Cubes(160, { unlit: 1 }); scene.add(P, C); M.lights({ dir: [.35, .8, .75], size: 7 });
