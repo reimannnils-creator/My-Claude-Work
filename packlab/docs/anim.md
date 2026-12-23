@@ -81,7 +81,7 @@ export default {
 | `stage.lens`, `stage.post` | Schärfe, Leuchten, Farbsaum, Zoomstoß, Vignette, Abblenden |
 | `parts/` | fertige Figuren, Wiese am See, Ziegelwand, Tisch, Papier, Buch, Tafel, Truhe, HUD |
 
-**Töne:** `id` ist ein Ton aus dem Spiel (`random.levelup`, `note.harp` …), `syn` ein gerechneter: `whoosh`, `rise`, `boom`, `hit`, `shine`, `tick`, `sub`. Musik liefert Mojang nicht mit. Melodien entstehen aus Notenblock-Tönen: `pitch: 2 ** (halbtöne / 12)`.
+**Töne:** `id` ist ein Ton aus dem Spiel (`random.levelup`, `note.harp` …), `syn` ein gerechneter: `whoosh`, `rise`, `boom`, `hit`, `shine`, `tick`, `sub`, `night` (leise Nacht mit Wind und Grillen, damit Pausen nicht tot klingen). Musik liefert Mojang nicht mit. Melodien entstehen aus Notenblock-Tönen: `pitch: 2 ** (halbtöne / 12)`.
 
 ## Prüfen, bevor es fertig ist
 

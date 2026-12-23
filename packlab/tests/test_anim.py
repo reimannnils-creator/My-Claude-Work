@@ -91,6 +91,13 @@ class Films(unittest.TestCase):
         self.assertLess(a[:5].max(), 8)
         self.assertGreater(a.max(), 250)
 
+    def test_night_is_quiet_but_never_silent(self):
+        x = anim.mix([{"t": 0, "syn": "night", "dur": 8}], 8, packs.Stack([]), quiet)
+        loud = [np.sqrt((x[i:i + anim.RATE // 2] ** 2).mean()) for i in range(anim.RATE * 2, anim.RATE * 6, anim.RATE // 2)]
+        self.assertGreater(min(loud), .002)
+        self.assertLess(np.abs(x).max(), .06)
+        self.assertGreater(np.abs(x[:, 0] - x[:, 1]).max(), .003)
+
     def test_sound_starts_on_time(self):
         x = anim.mix([{"t": 1, "syn": "hit"}, {"t": 1.5, "id": "random.pop", "pan": -1}], 2, packs.Stack([]), quiet)
         r = anim.RATE

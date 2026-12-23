@@ -111,7 +111,7 @@ def _swept(noise, freq, q=1.2):
 
 
 def synth(kind, e, rng):
-    d = float(e.get("dur", {"whoosh": .35, "boom": 1.4, "rise": 1.0, "hit": .25, "shine": 1.2, "tick": .05, "sub": .8}.get(kind, .5)))
+    d = float(e.get("dur", {"whoosh": .35, "boom": 1.4, "rise": 1.0, "hit": .25, "shine": 1.2, "tick": .05, "sub": .8, "night": 4}.get(kind, .5)))
     n = int(d * RATE)
     t = np.arange(n) / RATE
     k = t / d
@@ -131,6 +131,15 @@ def synth(kind, e, rng):
         x = sum(np.sin(2 * np.pi * f * t + i) * np.exp(-t * (2.2 + i * .7)) for i, f in enumerate((1568, 2093, 2637, 3136, 4186))) * .09 * _shape(n, .02, .2)
     elif kind == "tick":
         x = np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 140) * .4
+    elif kind == "night":  # quiet wind with two crickets, one on each side
+        f = np.fft.rfftfreq(n, 1 / RATE)
+        wind = [np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / (1 + (f / 260) ** 2) * (f > 60), n) for _ in "LR"]
+        x = np.stack([w / (w.std() or 1) * .006 * (1 + .45 * np.sin(2 * np.pi * t / 7.3 + i)) for i, w in enumerate(wind)], 1)
+        for side, hz, every, start in ((0, 4150, 1.31, .4), (1, 4480, 1.77, 1.1)):
+            u = (t + start) % every
+            chirp = np.sin(2 * np.pi * hz * t) * np.clip(np.sin(2 * np.pi * u / .052), 0, 1) ** 2 * (u < .26) * np.sin(np.pi * np.minimum(u, .26) / .26)
+            x += chirp[:, None] * np.array([.011, .004] if side == 0 else [.004, .011])
+        return x * _shape(n, min(1, d / 4), min(1, d / 4))[:, None]
     else:
         raise packs.PackError(f"Unbekannter Klang: {kind}")
     return np.stack([x, x], 1)
