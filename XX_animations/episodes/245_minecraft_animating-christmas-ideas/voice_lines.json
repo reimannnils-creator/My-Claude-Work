@@ -1,0 +1,66 @@
+{
+ "r1": {
+  "text": "Wait. He only wanted to say Merry Christmas.",
+  "voice": "ash (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r1.mp3",
+  "seconds": 5.352
+ },
+ "r2": {
+  "text": "Netherite! Best Christmas ever!",
+  "voice": "ash (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r2.mp3",
+  "seconds": 3.36
+ },
+ "r3": {
+  "text": "Okay. That is a lot of red.",
+  "voice": "ash (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r3.mp3",
+  "seconds": 3.0
+ },
+ "z0": {
+  "text": "Merry Christmas! Drop your next idea in the comments!",
+  "voice": "ash (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 4.656
+ },
+ "a0": {
+  "text": "(silent action beat)",
+  "voice": "none",
+  "speed": 1,
+  "model": "none",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 1.7
+ },
+ "i1": {
+  "text": "(silent action beat)",
+  "voice": "none",
+  "speed": 1,
+  "model": "none",
+  "file": "audio/voice/i1.mp3",
+  "seconds": 5.4
+ },
+ "i2": {
+  "text": "(silent action beat)",
+  "voice": "none",
+  "speed": 1,
+  "model": "none",
+  "file": "audio/voice/i2.mp3",
+  "seconds": 4.2
+ },
+ "i3": {
+  "text": "(silent action beat)",
+  "voice": "none",
+  "speed": 1,
+  "model": "none",
+  "file": "audio/voice/i3.mp3",
+  "seconds": 4.0
+ }
+}

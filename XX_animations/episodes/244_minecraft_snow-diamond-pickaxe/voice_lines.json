@@ -1,0 +1,58 @@
+{
+ "s0": {
+  "text": "Snow! Time for a snowball fight!",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s0.mp3",
+  "seconds": 2.116
+ },
+ "s1": {
+  "text": "He digs, and digs, and digs.",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s1.mp3",
+  "seconds": 1.855
+ },
+ "s2": {
+  "text": "Where are my snowballs?!",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s2.mp3",
+  "seconds": 1.515
+ },
+ "s3": {
+  "text": "Snow needs a shovel. Even a diamond pickaxe drops nothing.",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s3.mp3",
+  "seconds": 3.422
+ },
+ "s4": {
+  "text": "Hit like, and he gets a shovel.",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s4.mp3",
+  "seconds": 1.855
+ },
+ "s5": {
+  "text": "Ow! Thank you!",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s5.mp3",
+  "seconds": 1.28
+ },
+ "s6": {
+  "text": "What should he mine next? Comment below!",
+  "voice": "honey (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/s6.mp3",
+  "seconds": 2.456
+ }
+}

@@ -105,3 +105,4 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 ## Look ab 22.12.2026 (vom Inhaber bestätigt: „Stil passt“)
 * Minecraft-Szenen in der **3D-Welt** (`pipeline/mcworld.js`: Schatten, Treppen, Stufen, gemischte Blöcke, Bäume, Büsche, Gras, Wolken), Bewegung mit `pipeline/motion.js`.
 * Ideen-Folgen: `pipeline/ideas3d.js` (Vorbild Folgen 234/235). Keine weißen Hintergründe mehr. Schloss-Vorbild: `episodes/demo_walk_castle` (nur bei „milk armor“, höchstens jedes 2. Video).
+* **Weihnachtswelt** (Abendschnee, Blocklicht, Hütte, geschmückter Baum, Geschenke, Schneefall, Santa-Mütze): `pipeline/xmas.js`; Vorbilder 244 (POV in 3D), 245 (Ideen), 247 (Turm).

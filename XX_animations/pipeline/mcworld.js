@@ -6,7 +6,9 @@ MW.key = (x, y, z) => (x + 200) + (y + 20) * 512 + (z + 100) * 512 * 256;
 MW.TINT = { grass: [.50, .78, .34], oak: [.40, .70, .24], birch: [.54, .68, .34], bush: [.36, .62, .22], water: [.30, .55, .95] };
 
 MW.World = class {
-  constructor() { this.m = new Map(); this.seed = 1; }
+  constructor() { this.m = new Map(); this.seed = 1; this.extra = []; }
+  // extra box inside a cell that may already hold a block (ribbons, ornaments, snow caps); box coords 0..1 within cell x,y,z
+  deco(x, y, z, tex, box, o = {}) { this.extra.push(Object.assign({ x, y, z, tex, shape: 'box', boxes: [box], cut: true }, o)); }
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   // b = {tex: name | {top, side, bottom}, shape, dir, up, tint, emit, noao}
   set(x, y, z, b) { this.m.set(MW.key(x, y, z), Object.assign({ x, y, z, shape: 'cube' }, b)); }
@@ -34,7 +36,8 @@ MW.boxes = (b) => {
   return [];
 };
 
-MW.build = function (world, imgs) {
+MW.build = function (world, imgs, opts = {}) {
+  const SUNC = opts.sunny || [1.14, 1.09, .98], SHADE = opts.shade || [.74, .80, .95], LIGHTS = opts.lights || [];
   const out = [], sun = (() => { const v = [-.45, .78, -.43], l = Math.hypot(...v); return v.map(q => q / l); })();
   const rect = (name, u0, v0, u1, v1) => VG.rect(imgs[name], [u0 * 16, v0 * 16, Math.max(.5, (u1 - u0) * 16), Math.max(.5, (v1 - v0) * 16)]);
   const lit = (x, y, z) => { for (let t = .35; t < 16; t += .45) { if (world.solid(Math.floor(x + sun[0] * t), Math.floor(y + sun[1] * t), Math.floor(z + sun[2] * t))) return false; } return true; };
@@ -52,7 +55,7 @@ MW.build = function (world, imgs) {
     { n: [-1, 0, 0], sh: .68, k: 'side', c: (a) => [[a[0], a[4], a[2]], [a[0], a[4], a[5]], [a[0], a[1], a[5]], [a[0], a[1], a[2]]], uv: a => [a[2], 1 - a[4], a[5], 1 - a[1]] },
     { n: [1, 0, 0], sh: .68, k: 'side', c: (a) => [[a[3], a[4], a[5]], [a[3], a[4], a[2]], [a[3], a[1], a[2]], [a[3], a[1], a[5]]], uv: a => [1 - a[5], 1 - a[4], 1 - a[2], 1 - a[1]] },
   ];
-  for (const b of world.m.values()) {
+  for (const b of [...world.m.values(), ...world.extra]) {
     const names = typeof b.tex === 'string' ? { top: b.tex, side: b.tex, bottom: b.tex } : b.tex, tint = b.tint || [1, 1, 1];
     if (b.shape === 'cross') {
       const sunny = lit(b.x + .5, b.y + 1.05, b.z + .5), k = sunny ? 1 : .68, r = rect(names.side, 0, 0, 1, 1), C = [0, 1, 2, 3].map(i => tint.map(c => c * k * (i < 2 ? 1.05 : .7)));
@@ -85,8 +88,11 @@ MW.build = function (world, imgs) {
           AO.push(ao);
           const q = [0, 1, 2].map(k => p[k] + (mid[k] - p[k]) * .18 + f.n[k] * .03);
           const sunny = f.n[0] * sun[0] + f.n[1] * sun[1] + f.n[2] * sun[2] > 0 && lit(q[0], q[1], q[2]);
-          const k = b.emit ? 1.25 : f.sh * [.52, .70, .85, 1.0][ao], warm = b.emit ? [1, .95, .8] : (sunny ? [1.14, 1.09, .98] : [.74, .80, .95]);
-          C.push([tt[0] * k * warm[0], tt[1] * k * warm[1], tt[2] * k * warm[2]]);
+          const k = b.emit ? 1.25 : f.sh * [.52, .70, .85, 1.0][ao], warm = b.emit ? [1, .95, .8] : (sunny ? SUNC : SHADE);
+          let add = 0;                                   // block light from lanterns, windows and the tree (like torch light)
+          if (!b.emit) for (const [lx, ly, lz, str, rad] of LIGHTS) { const dx = lx - q[0], dy = ly - q[1], dz = lz - q[2]; if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue; const d = Math.hypot(dx, dy, dz); if (d >= rad || dx * f.n[0] + dy * f.n[1] + dz * f.n[2] < -.05) continue; const a = 1 - d / rad; add += a * a * str; }
+          add = Math.min(add, 1.2);
+          C.push([tt[0] * k * (warm[0] + add * 1.0), tt[1] * k * (warm[1] + add * .62), tt[2] * k * (warm[2] + add * .26)]);
         }
         push(P, r, C, AO[0] + AO[2] < AO[1] + AO[3]);
       }
