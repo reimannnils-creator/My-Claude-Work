@@ -104,7 +104,7 @@ void main(){
 const CLOUD_VS = `#version 300 es
 layout(location=0) in vec4 aP; uniform mat4 uVP; uniform vec3 uOff; uniform vec3 uFace[6]; out vec3 vP; flat out vec3 vC; void main(){ vP=aP.xyz+uOff; vC=uFace[int(aP.w)]; gl_Position=uVP*vec4(vP,1.); }`;
 const CLOUD_FS = `#version 300 es
-precision highp float; in vec3 vP; flat in vec3 vC; out vec4 o; uniform vec3 uEye; uniform vec3 uFade; void main(){ o=vec4(vC,uFade.z*(1.-smoothstep(uFade.x,uFade.y,length(vP.xz-uEye.xz)))); }`;
+precision highp float; in vec3 vP; flat in vec3 vC; out vec4 o; uniform vec3 uEye; uniform vec3 uFade; uniform float uFirst; void main(){ float k=smoothstep(3.,22.,length(vP-uEye)); if(uFirst>.5&&k<.3) discard; o=vec4(vC,uFade.z*k*(1.-smoothstep(uFade.x,uFade.y,length(vP.xz-uEye.xz)))); }`; // thin right in front of the eye, so that a flight goes through them without a jerk
 const FOG_FS = COMMON + `in vec2 u; out vec4 o; uniform sampler2D uDepth; uniform mat4 uInv; uniform vec4 uAir; uniform vec3 uScat,uAbs; uniform vec2 uHigh; uniform float uLen,uY; uniform vec2 uWet; 
 float dens(float y){ if(uAir.y>0.) return uAir.x; float a=uHigh.x,b=uHigh.y; return uAir.x*(abs(a-b)<.01?step(y,a):clamp((y-a)/(b-a),0.,1.)); } // from zero_density_height to max_density_height
 void main(){ float z=textureLod(uDepth,u,0.).r; vec4 q=uInv*vec4(u*2.-1.,z*2.-1.,1.); vec3 P=q.xyz/q.w,d=P-uEye; float l=min(length(d),uLen); d=normalize(d); if(z>=1.) l=uLen; const int n=18; float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec3 S=vec3(0.),T=vec3(1.); float ph=hg(dot(d,uDir),uAir.z);
