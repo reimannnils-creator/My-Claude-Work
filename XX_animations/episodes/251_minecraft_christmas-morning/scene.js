@@ -296,7 +296,7 @@ function draw(t) {
   setup();
   const outdoors = t < C.s2.start || t >= C.s5.start;
   if (t < C.s2.start) flyOver(t); else if (t < C.s3.start) bedroom(t); else if (t < C.s4.start) kitchen(t); else if (t < C.s5.start) living(t); else finale(t);
-  bloom(outdoors ? .2 : t >= C.s4.start ? .15 : .24);
+  bloom(outdoors ? .15 : t >= C.s4.start ? .15 : .24);
   vignette(outdoors ? .34 : .5);
   if (t < 4.6) { const a = (.35 + .65 * prog(t, 0, .5)) * (1 - prog(t, 3.9, 4.6)); if (a > 0) { mcText('DECEMBER 25TH', 540, 300, { k: 8, color: '#ffd23f', outline: true, alpha: a }); mcText('a snowy morning...', 540, 400, { k: 5.4, color: '#ffffff', outline: true, alpha: a * prog(t, 1.0, 1.6) }); } }
   for (const c of [C.s2.start, C.s3.start, C.s4.start, C.s5.start]) XM.flash(t, c, c === C.s2.start || c === C.s5.start ? .28 : .14);

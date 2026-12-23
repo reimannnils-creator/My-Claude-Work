@@ -1,7 +1,7 @@
 // world.js - "Christmas morning": a snowy village at dawn and the cosy house inside. mcworld.js units (1 block), ground top y = 1,
 // camera looks along +z. Everything small (bed, coffee machine, fireplace ...) is built from sub-block boxes.
 const CW = {};
-CW.DAWN = { sunny: [1.04, .84, .80], shade: [.50, .57, .88] };
+CW.DAWN = { sunny: [.92, .76, .76], shade: [.46, .54, .86] };
 CW.ROOM = { sunny: [.60, .53, .58], shade: [.56, .50, .60] };
 const paint16 = fn => { const c = canvasOf(16, 16), g = c.getContext('2d'); fn(g); return c; };
 CW.images = () => {
@@ -122,8 +122,17 @@ CW.village = imgs => {
   for (const [x, z, n] of [[2, 6, 3], [-6, 16, 3], [3, 9, 4]]) for (let i = 0; i < n; i++) { CW.box(w, 'spruce_planks', x + i + .4, 1, z + .4, x + i + .6, 2.05, z + .6); CW.box(w, 'spruce_planks', x + i, 1.45, z + .45, x + i + 1, 1.62, z + .55); CW.box(w, 'snow', x + i + .38, 2.05, z + .38, x + i + .62, 2.13, z + .62); }
   for (const [x, z, h] of [[-15, 8, 7], [14, 9, 8], [-16, 18, 9], [16, 19, 8], [15, 36, 9], [-17, 34, 8], [-4, 48, 9], [4, 52, 10], [-16, 47, 9], [17, 50, 9], [13, 5, 6], [-14, 2, 6]]) XM.spruce(w, x, z, h);
   for (let i = 0; i < 230; i++) { const x = Math.round((w.rnd() - .5) * 90), z = Math.round(w.rnd() * 84 - 14); if ((Math.abs(x) < 18 && z < 50) || (Math.abs(x) < 24 && z < 4)) continue; XM.spruce(w, x, z, 6 + Math.floor(w.rnd() * 4)); }
-  for (const [x, z] of [[-6, 4], [4, 4], [6, 8], [-12, 17], [12, 20], [-5, 22]]) { const cx = x + .5, cz = z + .5; CW.box(w, 'spruce_log', cx - .1, 1, cz - .1, cx + .1, 1.3, cz + .1);
-    [[.46, 1.28], [.33, 1.66], [.19, 2.04]].forEach(([r, y]) => { CW.box(w, 'spruce_leaves', cx - r, y, cz - r, cx + r, y + .3, cz + r, { tint: [.3, .54, .36] }); CW.box(w, 'snow', cx - r - .02, y + .3, cz - r - .02, cx + r + .02, y + .38, cz + r + .02); }); }
+  // small snowy firs: green tiers that stay visible from above, a snow tuft on each
+  for (const [x, z] of [[-6, 4], [6, 8], [-12, 17], [12, 20], [-5, 22]]) { const cx = x + .5, cz = z + .5; CW.box(w, 'spruce_log', cx - .1, 1, cz - .1, cx + .1, 1.3, cz + .1);
+    [[.5, 1.26], [.4, 1.6], [.3, 1.94], [.19, 2.28], [.09, 2.62]].forEach(([r, y], k) => { CW.box(w, 'spruce_leaves', cx - r, y, cz - r, cx + r, y + .34, cz + r, { tint: [.24, .5, .32] }); const q = r * .55; CW.box(w, 'snow', cx - q, y + .34, cz - q, cx + q, y + .39, cz + q); }); }
+  // a snowman and a sled with presents in front of the houses
+  { const cx = 4.3, cz = 4.6; CW.box(w, 'snow', cx - .42, 1, cz - .42, cx + .42, 1.72, cz + .42); CW.box(w, 'snow', cx - .3, 1.72, cz - .3, cx + .3, 2.24, cz + .3); CW.box(w, 'snow', cx - .24, 2.24, cz - .24, cx + .24, 2.68, cz + .24);
+    CW.box(w, 'black_concrete', cx - .14, 2.48, cz - .26, cx - .07, 2.56, cz - .24); CW.box(w, 'black_concrete', cx + .07, 2.48, cz - .26, cx + .14, 2.56, cz - .24); CW.box(w, 'orange_wool', cx - .04, 2.38, cz - .46, cx + .04, 2.45, cz - .24);
+    CW.box(w, 'red_wool', cx - .31, 2.18, cz - .31, cx + .31, 2.3, cz + .31); CW.box(w, 'red_wool', cx + .08, 1.82, cz - .34, cx + .2, 2.2, cz - .3); for (const y of [1.85, 2.02]) CW.box(w, 'black_concrete', cx - .04, y, cz - .32, cx + .04, y + .07, cz - .3);
+    CW.box(w, 'black_concrete', cx - .25, 2.68, cz - .25, cx + .25, 2.74, cz + .25); CW.box(w, 'black_concrete', cx - .16, 2.74, cz - .16, cx + .16, 3.04, cz + .16); }
+  { const x = -5.2, z = 5.6; for (const dz of [0, .62]) { CW.box(w, 'dark_oak_planks', x, 1, z + dz, x + 1.5, 1.09, z + dz + .1); CW.box(w, 'dark_oak_planks', x + 1.42, 1.09, z + dz, x + 1.5, 1.32, z + dz + .1); }
+    CW.box(w, 'spruce_planks', x + .1, 1.16, z - .03, x + 1.36, 1.27, z + .75); for (const dx of [.2, 1.15]) CW.box(w, 'dark_oak_planks', x + dx, 1.09, z + .03, x + dx + .1, 1.16, z + .69);
+    CW.box(w, 'red_wool', x + .2, 1.27, z + .1, x + .72, 1.72, z + .62); CW.box(w, 'gold_block', x + .42, 1.27, z + .08, x + .5, 1.74, z + .64); CW.box(w, 'lapis_block', x + .82, 1.27, z + .18, x + 1.24, 1.6, z + .56); CW.box(w, 'white_wool', x + .99, 1.27, z + .16, x + 1.07, 1.62, z + .58); }
   return { w, lights, smoke, mesh: MW.build(w, imgs, { sunny: CW.DAWN.sunny, shade: CW.DAWN.shade, lights }),
     strings: [[[-6, 5.3, 8.9], [5, 5.6, 11.9], 1.1], [[-8, 6.2, 22.8], [9, 6.2, 23.8], 1.6], [[-7.5, 6, 39.8], [-.5, 13, 33], 1.0], [[8, 6.5, 40.8], [1.5, 13, 33], 1.0]] };
 };
