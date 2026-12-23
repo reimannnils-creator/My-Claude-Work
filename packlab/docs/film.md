@@ -37,7 +37,8 @@ Das Add-on ist bei `world` und `record` im Server geladen: Eigene Mobs, Blöcke,
 
 | Angabe | Wirkung |
 |---|---|
-| `time` | 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang. Zahl oder `[{"t": 0, "time": 0.1}, …]` |
+| `time` | 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang. Zahlen über 1 sind Ticks wie bei `/time set`. Von diesem Stand an wandert die Sonne im Tempo des Spiels (ein Tag dauert 20 Minuten). `[{"t": 0, "time": 0.1}, …]` macht einen Zeitraffer, `"daylight": false` hält die Sonne an |
+| `far` | Sichtweite in Chunks, bis 96: echtes Gelände rund um die Aufnahme, siehe unten |
 | `weather` | `clear`, `rain`, `thunder`. In kalten Biomen fällt Schnee |
 | `biome` | Himmel, Nebel, Gras- und Wasserfarbe. Bei Aufnahmen kommt es aus der Welt |
 | `clouds` | `true` oder `false`. Vorgabe: an bei Aufnahmen |
@@ -64,6 +65,7 @@ Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaub
 | `"yaw": [20, 80]` | schwenkt von – bis. Geht auch mit `pitch` und `distance` (1 = ganze Szene im Bild) |
 | `"path"` | eigene Punkte `{t, pos, at, fov, ease}`. `rot: [neigung, drehung]` statt `at` wie bei `/camera` |
 | `"pos"`, `"at"`, `"fov"` | feste Kamera |
+| `"player"` | Sicht des aufgenommenen Spielers: `first`, `third` von hinten, `front` von vorn. `distance` (Vorgabe 4), `"bob": false` schaltet das Wippen ab, `"widen": false` das weitere Sichtfeld beim Sprinten |
 
 - `pos` zählt bei Aufnahmen ab der Mitte. `"+3"` als Höhe heißt drei Blöcke über dem Boden.
 - `at` und `target` nehmen auch einen Mob, z. B. `"cow"`.
@@ -71,6 +73,25 @@ Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaub
 - Bei Rundflug, Heranfahren, Aufsteigen und Schwenk hebt sich die Kamera von selbst über Bäume und Dächer.
 - `"first_person": true` zeigt die Sicht des Spielers mit Arm und Rüstung des Packs und läuft mit der Kamera mit, z. B. entlang eines `path` in Augenhöhe (`"+1.62"`). Dazu `"held": "diamond_sword"` und `"armor": [{"item": "minecraft:diamond_helmet", "damage": 60}, …]`.
 - `yaw` eines Mobs in `objects`: 0 schaut nach Norden, 90 nach Osten.
+
+## Spieler
+
+Ein echter Spieler läuft durch die Welt. Laufen, Sprinten, Springen und Fallen rechnet Mojangs Server, gemessen sind 4,32 und 5,61 Blöcke in der Sekunde wie im Spiel.
+
+```json
+"world": {"structure": "village", "player": {"at": [-11, 34], "yaw": 180, "held": "iron_sword", "way": [
+  {"wait": 0.5}, [-11, 7], {"to": [3, -6], "sprint": true}, {"to": [8, -10], "sprint": true, "jump": true},
+  {"look": "cow"}, {"swing": true}, {"wait": 1}]}},
+"camera": {"player": "first"}
+```
+
+- `at` und `way` zählen ab der Mitte der Welt. Um Hindernisse findet der Spieler selbst herum.
+- Schritte in `way`: `[x, z]` oder `{"to": [x, z]}` mit `sprint` und `jump`, dazu `wait`, `jump`, `swing` (zuschlagen), `sneak`, `look` (`[x, y, z]`, `[drehung, neigung]` oder ein Mob) und `held`.
+- Wippen der Sicht, Hand und Beine folgen Mojangs Animationsdateien und dem Spiel. In der Ich-Sicht zeigt PackLab, was der Spieler in der Aufnahme hält.
+
+## Fernsicht
+
+`"far": 96` zeigt das Gelände bis 96 Chunks (1536 Blöcke) in jede Richtung. Mojangs Server erzeugt es aus demselben Seed. Das dauert beim ersten Mal je Ort etwa 10 bis 15 Minuten und braucht rund 200 MB, danach liegt es im Cache. Kleinere Werte gehen schneller. Bis 240 Blöcke bleibt jeder Block einzeln, dahinter sind je zwei, ab 640 Blöcken je vier zusammengefasst. Mobs und Pflanzen mit Einzelheiten gibt es nur in der Aufnahme selbst. Die Fernsicht gibt es nur im Look `vv`.
 
 ## HUD
 
@@ -98,7 +119,7 @@ Auf 4 Kernen ohne Grafikkarte, je Bild in 1280 × 720:
 | Look | Zeit |
 |---|---|
 | `classic` | etwa 0,4 s |
-| `vv` | etwa 1,8 s |
+| `vv` | etwa 1,8 s, mit Fernsicht 2 bis 3 s |
 | `shader` | etwa 0,3 s mit `HIGH`, dazu einmal 10 bis 40 s zum Übersetzen des Shaders |
 
 Erst mit `--size 640x360 --fps 10` ansehen, dann groß rendern.
@@ -109,8 +130,11 @@ Erst mit `--size 640x360 --fps 10` ansehen, dann groß rendern.
 |---|---|
 | Gelände, Wege, Kopf- und Körperdrehung der Mobs | Original, Tick für Tick aus Mojangs Server |
 | Beine, Flügel, Ohren | Mojangs Animationsdateien, nach der Dokumentation gerechnet |
+| Spieler | Weg, Tempo und Sprünge rechnet Mojangs Server. Wippen und Zuschlagen in der Ich-Sicht sind nach bekannten Zahlen des Spiels gebaut und nicht Bild für Bild verglichen |
+| Sonne | Bahn und Tempo wie im Spiel, 20 Minuten je Tag |
+| Fernsicht | echtes Gelände aus Mojangs Server, ab 240 Blöcken gröber gezeichnet |
 | Sounddateien und Regeln, wann etwas klingt | Mojangs Dateien. Die Lautstärke im Raum ist nachgebaut und nicht mit dem Spiel verglichen |
 | Klassischer Look | Gras, Himmel und Nacht weichen höchstens um eine von 255 Stufen von Microsofts Bildschirmfotos ab |
 | Complementary Reimagined | sein eigener, unveränderter Code. Welt und Mobs kommen aus Bedrock, deshalb sehen Bedrock-Modelle auch so aus |
 | Vibrant Visuals | Näherung. Mojang veröffentlicht den Shader nicht. Dateien und Werte sind echt, Helligkeit und Farben an Microsofts Doku-Bildern geeicht, Schatten bewusst etwas heller. Nether, Ende und die Reihenfolge der sechs Himmelsbilder ließen sich nicht vergleichen, Spiegelungen gibt es nur auf Wasser |
-| Fehlt | Partikel, Blöcke, die sich während der Aufnahme ändern (Türen, Krater), Bettfarben und Schildtexte in Aufnahmen, der gehaltene Gegenstand im Shader-Look, `.material.bin` |
+| Fehlt | Partikel, Blöcke, die sich während der Aufnahme ändern (Türen, Krater), Bettfarben und Schildtexte in Aufnahmen, der gehaltene Gegenstand im Shader-Look, Gegenstände mit eigenem Hand-Modell (Bogen, Schild, Dreizack) in der Hand eines Spielers, `.material.bin` |

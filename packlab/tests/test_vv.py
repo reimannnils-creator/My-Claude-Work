@@ -212,8 +212,8 @@ class Soft(unittest.TestCase):
     def test_colour_stays_near_the_classic_look(self):
         a, b = (np.median(self.p[n][200:250, 30:100].reshape(-1, 3), 0) for n in ("tag", "klassisch"))
         full = lambda c: 1 - c.min() / c.max()  # noqa: E731
-        self.assertLess(full(a), full(b))
-        self.assertGreater(full(a), full(b) * .75)
+        self.assertLess(full(a), full(b) * 1.15)  # strong, but no neon
+        self.assertGreater(full(a), full(b) * .85)
         self.assertGreater(a.mean(), b.mean())
 
     def test_evening_glow_is_warm_and_soft(self):  # beside the sun Microsoft's picture has (214, 157, 140)

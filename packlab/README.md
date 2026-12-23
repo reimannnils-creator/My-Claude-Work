@@ -102,9 +102,9 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen 
 | Vanilla-Blöcke in Bauwerken | Maße, Richtungen, Türhälften, Treppenecken und Verbindungen von Zäunen, Mauern und Scheiben sind im offiziellen Server gemessen (`tests/test_shapes.py`). Truhen, Betten, Schilder, Banner, Köpfe und das Buch auf dem Zaubertisch nutzen Mojangs Modell-Texturen |
 | Animationen, Molang, Controller | nach Mojangs Dokumentation umgesetzt, nicht Bild für Bild mit dem Spiel verglichen |
 | Größen und Skalierung | GUI-Größe, Sichtfeld, Arm, Gegenstand in der Hand, Figur, Chat und Punktetafel sind an echten Bildschirmfotos gemessen ([docs/groessen.md](docs/groessen.md)). Vom iPad und Handy lag kein Foto vor |
-| Ich-Sicht | Arm, Block oder Item in der Hand und alles, was das Pack vor das Auge setzt. Gegenstände mit eigenem Hand-Modell (Attachable: Bogen, Schild, Dreizack …) fehlen, dann steht ein Hinweis dabei. Schwingen und Wippen der Hand fehlen |
+| Ich-Sicht | Arm, Block oder Item in der Hand und alles, was das Pack vor das Auge setzt. Gegenstände mit eigenem Hand-Modell (Attachable: Bogen, Schild, Dreizack …) fehlen, dann steht ein Hinweis dabei. Wippen und Zuschlagen gibt es bei aufgenommenen Spielern ([docs/film.md](docs/film.md)) |
 | Himmel | Farben, Sonne, Mond, Wolken und eigene Himmelsbilder aus dem Pack. Die Größe von Sonne und Mond ist geschätzt, die Lage der einzelnen Sterne ist nicht die des Spiels |
-| Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung. Schatten sind bewusst etwas heller und Farben etwas ruhiger als auf den dunkelsten dieser Bilder |
+| Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung. Schatten sind bewusst etwas heller und Farben etwas kräftiger als auf diesen Bildern |
 | Java-Shader | der Code des Shaderpacks läuft unverändert, Welt und Mobs kommen aus Bedrock |
 | Filme, Mobs und Ton | siehe [docs/film.md](docs/film.md) |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
@@ -122,4 +122,4 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen 
 python3 -m unittest discover -s packlab/tests
 ```
 
-`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel, `test_vv.py` Vibrant Visuals und Wetter, `test_film.py` Kamera, Mobs, HUD, Schnitte und Java-Shader, `test_sound.py` den Ton. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel, `test_vv.py` Vibrant Visuals und Wetter, `test_film.py` Kamera, Mobs, HUD, Schnitte und Java-Shader, `test_sound.py` den Ton, `test_far.py` Fernsicht, Weltdateien, Sonne und Spieler. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).

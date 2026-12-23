@@ -1,9 +1,9 @@
 // Clouds, stars and falling rain or snow. Corner lists for the renderer; nothing here depends on earlier frames.
 import { add, sub, mulS, norm, cross } from './mat.js';
 
-const CELL = 12, THICK = 4, REACH = 26;
+const CELL = 12, THICK = 4;
 /** Boxes of 12 x 4 x 12 blocks, one for every lit pixel of clouds.png round the camera: x, y, z, side (0 up, 1 down, 2 north, 3 south, 4 east, 5 west). */
-export function cloudBoxes(map, cx, cz) {
+export function cloudBoxes(map, cx, cz, REACH = 26) {
   const W = map.w, H = map.h, on = (x, z) => map.data[((((z % H) + H) % H) * W + (((x % W) + W) % W)) * 4 + 3] > 25, v = []; const quad = (p, s) => { for (const i of [2, 1, 0, 3, 2, 0]) v.push(...p[i], s); };
   for (let z = -REACH; z <= REACH; z++) for (let x = -REACH; x <= REACH; x++) {
     if (x * x + z * z > REACH * REACH || !on(cx + x, cz + z)) continue; const a = x * CELL, b = z * CELL, c = a + CELL, d = b + CELL, h = THICK;
@@ -12,7 +12,7 @@ export function cloudBoxes(map, cx, cz) {
   }
   return new Float32Array(v);
 }
-export const CLOUD = { CELL, REACH };
+export const CLOUD = { CELL, REACH: 26 };
 const random = seed => { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 /** 1500 small squares on a unit sphere. */
 export function starSquares() {

@@ -140,6 +140,10 @@ class Handler(BaseHTTPRequestHandler):
             query = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
             if parts[0] == "s" and method == "GET":
                 return self.stack(parts[1:])
+            if parts[0] == "far" and method == "GET" and re.fullmatch(r"[0-9a-f]{16}\.bin", parts[-1]):  # the wide landscape of a take
+                from . import far
+                f = far.CACHE / parts[-1]
+                return self.send(f.read_bytes(), "application/octet-stream") if f.is_file() else self.send({"error": "Nicht gefunden"}, code=404)
             if parts[0] == "api":
                 from . import api
                 return api.handle(self, method, parts[1:], query)

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import packs, sound, take
+from . import far, packs, sound, take
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOOT, EXPORT = ROOT / "engine/shoot.mjs", ROOT / "engine/export.mjs"
@@ -59,6 +59,8 @@ def ready(s, spec, seconds, base=None, say=print):
         long = t["ticks"] / t["tps"]
         if (spec.get("from") or 0) + seconds > long + .11:
             raise packs.PackError(f"Die Aufnahme ist nur {long:.1f} s lang, gebraucht werden {(spec.get('from') or 0) + seconds:.1f} s")
+        if isinstance(spec.get("far"), (int, float)) and spec["far"] > 0:
+            spec["far"] = far.prepare(t, spec["far"], own=[p for p in s.base + s.packs], say=say)
     return spec
 
 
@@ -73,7 +75,9 @@ def plan(s, name, scene, out, still=False, base=None, say=print, **over):
         x = {**d, **own}
         path = (x.get("camera") or {}).get("path")
         n = 0 if still else float(x.get("seconds") or (max(k["t"] for k in path) if path else 6))
-        x["from"] = own.get("from", at)  # the take runs on over a cut
+        x["from"] = own.get("from", at)  # the take runs on over a cut, and with it the sun
+        if "time" not in own and x["from"]:
+            x["since"] = x["from"]
         at = x["from"] + n
         res.append((x, n))
     if "world" in d or isinstance(d.get("take"), str):
@@ -84,10 +88,12 @@ def plan(s, name, scene, out, still=False, base=None, say=print, **over):
                 x["take"] = t
     jobs = []
     for x, n in res:
-        spec = ready(s, {k: v for k, v in x.items() if k not in JOB}, n, base, say)
-        look = x.get("look") or ("shader" if x.get("shader") else "vv" if spec.get("mode") == "vv" else "classic")
+        look = x.get("look") or ("shader" if x.get("shader") else "vv" if x.get("mode") == "vv" else "classic")
         if look not in ("classic", "vv", "shader"):
             raise packs.PackError(f"Look unbekannt: {look} (möglich: classic, vv, shader)")
+        if look != "vv" and x.pop("far", None):
+            say(f'Die Fernsicht ("far") gibt es nur im Look vv, im Look {look} endet das Gelände mit der Aufnahme')
+        spec = ready(s, {k: v for k, v in x.items() if k not in JOB}, n, base, say)
         spec["mode"] = "vv" if look == "vv" else "classic"
         size = x.get("size") or (1280, 720)
         w, h = (max(64, int(v)) // 2 * 2 for v in (size.lower().split("x") if isinstance(size, str) else size))

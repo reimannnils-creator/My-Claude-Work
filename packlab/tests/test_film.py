@@ -74,6 +74,13 @@ class Screenplay(unittest.TestCase):
         j, = film.plan(S, "f", d, TMP / "f.mp4", fps=12, look="shader", shader="x")
         self.assertEqual((j["duration"], j["fps"], j["shader"], j["sound"]), (2.5, 12, {"pack": "x"}, False))
 
+    def test_wide_view_only_where_it_is_drawn(self):
+        said = []
+        a, b = film.plan(S, "f", {"take": small_take(), "seconds": 1, "shots": [{"far": 24}, {"far": 24, "look": "shader"}]}, TMP / "f.mp4", say=said.append)
+        self.assertNotIn("far", a["spec"])
+        self.assertNotIn("far", b["spec"])
+        self.assertEqual([("classic" in x, "shader" in x) for x in said], [(True, False), (False, True)])
+
     def test_wrong_look_is_named(self):
         with self.assertRaisesRegex(packs.PackError, "Look unbekannt: bunt"):
             film.plan(S, "f", {"objects": [], "look": "bunt"}, TMP / "f.mp4")

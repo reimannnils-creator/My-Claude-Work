@@ -50,7 +50,7 @@ export class Terrain {
     for (let k = 0; k < (this.later?.length || 0); k += 2) V[this.later[k]] = this.later[k + 1]; // all at once, so nobody sees a half-settled neighbour
     const used = new Uint8Array(vars.length); for (let i = 0; i < N; i++) used[V[i]] = 1;
     await Promise.all(vars.map(async (v, i) => { if (!used[i]) return; const n = v.e.name; v.water = v.e.wet || /^(flowing_)?water$|^bubble_column$|^(seagrass|kelp)$/.test(n); v.lava = /^(flowing_)?lava$/.test(n); v.fluid = v.lava ? 2 : v.water ? 1 : 0; v.level = /^(flowing_)?(water|lava)$/.test(n) ? v.st.liquid_depth || 0 : 0; v.r = /^(flowing_)?(water|lava)$|^bubble_column$/.test(n) ? { quads: [], opaque: false, light: v.lava ? 15 : 0 } : await this.b.resolve(v.e.id, v.st, v.e.nbt); const bj = this.s.blocksJson[v.e.id] || this.s.blocksJson[v.e.id.replace('grass_block', 'grass')]; v.iso = v.r.opaque || /leaves/.test(n) ? bj?.isotropic : null; v.sway = !!sway(n, 1, 2, 3); v.plain = !v.r.quads.length; v.veil = v.water || VEIL.test(n) ? 1 : 0; v.block = !v.r.opaque && BLOCKER.test(n); v.leaf = /leaves/.test(n); v.tint = v.r.quads.map(q => q.mat.dye || ''); }));
-    const O = this.O = new Uint8Array(N), op = new Uint8Array(N); for (let i = 0; i < N; i++) { const v = vars[V[i]]; O[i] = v.r.opaque ? 1 : 0; op[i] = v.r.opaque || v.block ? 15 : v.veil; }
+    const O = this.O = new Uint8Array(N), A = this.A = new Uint8Array(N), op = new Uint8Array(N); for (let i = 0; i < N; i++) { const v = vars[V[i]]; O[i] = v.r.opaque ? 1 : 0; A[i] = O[i] || v.leaf ? 1 : 0; op[i] = v.r.opaque || v.block ? 15 : v.veil; }
     this.flood(op); await this.biomes(); const F = await this.fluidMaterials();
     for (let x = 1; x <= sx; x++) for (let z = 1; z <= sz; z++) for (let y = 1, i = (x * Z + z) * Y + 1; y <= sy; y++, i++) { const v = vars[V[i]]; if (v.fluid) this.fluid(i, x, y, z, v, F); if (!v.plain) this.block(i, x, y, z, v); }
     return this;
@@ -70,21 +70,14 @@ export class Terrain {
   }
   /** Grass, leaf and water colours of the biomes, blended over five columns like in the game. */
   async biomes() {
-    const b = this.set.biomes, kinds = ['grass', 'foliage', 'birch', 'evergreen', 'dry_foliage', 'water'], names = b?.names?.length ? b.names : [this.opt.biome || 'minecraft:plains'], look = this.look = [];
-    const pic = async m => this.s.rgba(`textures/colormap/${m}`), sample = async (m, t, d) => { const p = await pic(m); if (!p) return [1, 1, 1]; const T = Math.min(1, Math.max(0, t)), H = Math.min(1, Math.max(0, d)) * T, x = Math.floor((1 - T) * (p.w - 1)), y = Math.floor((1 - H) * (p.h - 1)), i = (y * p.w + x) * 4; return [0, 1, 2].map(k => p.data[i + k] / 255); };
-    for (const n of names) {
-      const id = n.includes(':') ? n : 'minecraft:' + n, c = (await this.s.doc('client_biome', id))?.['minecraft:client_biome']?.components || {}, own = this.s.own('client_biome').includes(id), cl = (await this.s.doc('biome', id))?.['minecraft:biome']?.components?.['minecraft:climate'] || {}, t = cl.temperature ?? .8, d = cl.downfall ?? .4, L = {};
-      const from = async (a, map) => { const v = a?.color; if (typeof v === 'string' || Array.isArray(v)) return hex(v); return sample(v?.color_map || map, t, d); };
-      L.grass = await from(c['minecraft:grass_appearance'], 'grass'); L.foliage = await from(c['minecraft:foliage_appearance'], 'foliage'); L.birch = await sample('birch', t, d); L.evergreen = await sample('evergreen', t, d); L.dry_foliage = await from(c['minecraft:dry_foliage_color'], 'dry_foliage');
-      const w = c['minecraft:water_appearance']?.surface_color; L.water = this.opt.javaWater && !own ? hex(javaWater(id)) : hex(w || '#44AFF5'); L.waterFog = c['minecraft:water_appearance']; if (c['minecraft:grass_appearance']?.grass_is_shaded) L.grass = L.grass.map((v, i) => (v * 255 + [0x28, 0x34, 0x0a][i]) / 510); look.push({ id, t, d, ...L });
-    }
+    const b = this.set.biomes, kinds = KINDS, look = this.look = await dyes(this.s, b?.names?.length ? b.names : [this.opt.biome || 'minecraft:plains'], this.opt);
     const { size: [sx, , sz] } = this.set, st = b?.step || 4, nx = Math.ceil(sx / st), nz = Math.ceil(sz / st), cell = (x, z) => b?.cells ? b.cells[Math.min(nx - 1, Math.max(0, Math.floor(x / st))) * nz + Math.min(nz - 1, Math.max(0, Math.floor(z / st)))] || 0 : 0; this.biomeAt = (x, z) => look[cell(x, z)] || look[0];
     const one = look.length === 1, memo = {}; for (const k of kinds) memo[k] = one ? null : new Array(sx * sz); this.dye = (k, x, z) => { if (one) return look[0][k] || [1, 1, 1]; const M = memo[k], i = (x - 1) * sz + z - 1; if (M[i]) return M[i]; const c = [0, 0, 0]; for (let a = -2; a <= 2; a++) for (let e = -2; e <= 2; e++) { const v = this.biomeAt(x - 1 + a, z - 1 + e)[k]; c[0] += v[0]; c[1] += v[1]; c[2] += v[2]; } return (M[i] = c.map(v => v / 25)); };
   }
   /** Brightness of the four corners of a face: open cells next to the corner light it, solid ones darken it. Order: (0,0) (1,0) (0,1) (1,1) along the two axes of the face. */
   corners(c, j, k) {
-    const { O, B, S } = this, out = this._c ||= new Float64Array(12), b0 = B[c], s0 = S[c]; let n = 0;
-    for (let e = 0; e < 2; e++) for (let f = 0; f < 2; f++) { const a = c + (f ? j : -j), d = c + (e ? k : -k), g = a + (e ? k : -k), oa = O[a] || 0, od = O[d] || 0, og = oa && od ? 1 : O[g] || 0, L = (o, M, i, z) => o ? z : M[i] || z; out[n++] = 1 - .2 * (oa + od + og); out[n++] = (b0 + L(oa, B, a, b0) + L(od, B, d, b0) + L(og, B, og && oa && od ? a : g, b0)) * 4; out[n++] = (s0 + L(oa, S, a, s0) + L(od, S, d, s0) + L(og, S, og && oa && od ? a : g, s0)) * 4; }
+    const { O, A, B, S } = this, out = this._c ||= new Float64Array(12), b0 = B[c], s0 = S[c], in_ = O[c] ? 0 : A[c]; let n = 0; // leaves darken like solid blocks but let light through: seen through their holes, the inside of a crown is dark
+    for (let e = 0; e < 2; e++) for (let f = 0; f < 2; f++) { const a = c + (f ? j : -j), d = c + (e ? k : -k), g = a + (e ? k : -k), oa = O[a] || 0, od = O[d] || 0, og = oa && od ? 1 : O[g] || 0, L = (o, M, i, z) => o ? z : M[i] || z; out[n++] = 1 - .2 * (in_ + (A[a] || 0) + (A[d] || 0) + (oa && od ? 1 : A[g] || 0)); out[n++] = (b0 + L(oa, B, a, b0) + L(od, B, d, b0) + L(og, B, og && oa && od ? a : g, b0)) * 4; out[n++] = (s0 + L(oa, S, a, s0) + L(od, S, d, s0) + L(og, S, og && oa && od ? a : g, s0)) * 4; }
     return out;
   }
   block(i, x, y, z, v) {
@@ -130,6 +123,19 @@ export class Terrain {
   /** Light at a point of the set (set coordinates): [block, sky] 0..15; top of the solid ground below it. */
   lightAt(p) { const x = Math.floor(p[0]) + 1, y = Math.floor(p[1]) + 1, z = Math.floor(p[2]) + 1; if (x < 0 || z < 0 || x >= this.X || z >= this.Z || y >= this.Y) return [0, 15]; if (y < 0) return [0, 0]; const i = (x * this.Z + z) * this.Y + y; return [this.B[i], this.S[i]]; }
   variantAt(p) { const x = Math.floor(p[0]) + 1, y = Math.floor(p[1]) + 1, z = Math.floor(p[2]) + 1; return x < 0 || y < 0 || z < 0 || x >= this.X || y >= this.Y || z >= this.Z ? null : this.vars[this.V[(x * this.Z + z) * this.Y + y]]; }
+}
+const KINDS = ['grass', 'foliage', 'birch', 'evergreen', 'dry_foliage', 'water'];
+/** Colours of the plants and the water of some biomes: [{id, grass, foliage, …, water}]. */
+export async function dyes(stack, names, opt = {}) {
+  const look = [];
+  const pic = async m => stack.rgba(`textures/colormap/${m}`), sample = async (m, t, d) => { const p = await pic(m); if (!p) return [1, 1, 1]; const T = Math.min(1, Math.max(0, t)), H = Math.min(1, Math.max(0, d)) * T, x = Math.floor((1 - T) * (p.w - 1)), y = Math.floor((1 - H) * (p.h - 1)), i = (y * p.w + x) * 4; return [0, 1, 2].map(k => p.data[i + k] / 255); };
+  for (const n of names) {
+    const id = n.includes(':') ? n : 'minecraft:' + n, c = (await stack.doc('client_biome', id))?.['minecraft:client_biome']?.components || {}, own = stack.own('client_biome').includes(id), cl = (await stack.doc('biome', id))?.['minecraft:biome']?.components?.['minecraft:climate'] || {}, t = cl.temperature ?? .8, d = cl.downfall ?? .4, L = {};
+    const from = async (a, map) => { const v = a?.color; if (typeof v === 'string' || Array.isArray(v)) return hex(v); return sample(v?.color_map || map, t, d); };
+    L.grass = await from(c['minecraft:grass_appearance'], 'grass'); L.foliage = await from(c['minecraft:foliage_appearance'], 'foliage'); L.birch = await sample('birch', t, d); L.evergreen = await sample('evergreen', t, d); L.dry_foliage = await from(c['minecraft:dry_foliage_color'], 'dry_foliage');
+    const w = c['minecraft:water_appearance']?.surface_color; L.water = opt.javaWater && !own ? hex(javaWater(id)) : hex(w || '#44AFF5'); L.waterFog = c['minecraft:water_appearance']; if (c['minecraft:grass_appearance']?.grass_is_shaded) L.grass = L.grass.map((v, i) => (v * 255 + [0x28, 0x34, 0x0a][i]) / 510); look.push({ id, t, d, ...L });
+  }
+  return look;
 }
 const hash = (x, y, z) => { let h = Math.imul(x, 73428767) ^ Math.imul(y, 9122713) ^ Math.imul(z, 43828337); h = Math.imul(h ^ h >>> 15, 2246822519); return h >>> 13; };
 /** Water colours of the Java edition, for its shader packs. */

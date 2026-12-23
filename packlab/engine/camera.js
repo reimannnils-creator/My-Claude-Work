@@ -8,7 +8,7 @@ export function cameraAt(spec, t, ctx) {
 }
 function view(spec, t, ctx) {
   const c = spec.camera || {}, D = spec.duration || 6, C = typeof c.target === 'string' ? ctx.mob?.(c.target, t) || miss(ctx, c.target) : c.target || ctx.center, R = c.radius || ctx.radius, ranged = [c.yaw, c.pitch, c.distance].some(Array.isArray), go = (v, f) => Array.isArray(v) ? v[0] + (v[1] - v[0]) * f : v, d = (ranged ? 1 : c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * RAD) * 1.08;
-  if (c.path) return pathCamera(c, t, C, ctx);
+  if (c.path) return pathCamera(c, t, C, ctx); if (c.player) { const p = ctx.hero?.(t); if (p) return player(c, p, ctx); ctx.warn?.('Kamera "player": In der Aufnahme ist kein Spieler ("world": {"player": …})'); }
   const f = Math.min(1, t / D), base = { at: C, fov: c.fov || 40 }, sph = (yaw, pitch, k = d) => { const y = yaw * RAD, p = pitch * RAD; return add(C, [-Math.sin(y) * Math.cos(p) * k, Math.sin(p) * k, -Math.cos(y) * Math.cos(p) * k]); }, free = at => ({ ...base, pos: lift(spec, ctx, t, at) });
   if (ranged && !c.move) return free(f => { const e = easing('in_out_sine', f); return sph(go(c.yaw, e) ?? 35, go(c.pitch, e) ?? 25, d * (go(c.distance, e) || 1)); }); // "yaw": [20, 80] swings from one to the other
   switch (c.move) {
@@ -20,8 +20,23 @@ function view(spec, t, ctx) {
   }
   if (c.move && c.move !== 'follow') ctx.warn?.(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos ? height(c.pos, ctx) : ctx.roof ? lift(spec, ctx, 0, () => sph(c.yaw ?? 35, c.pitch ?? 25)) : sph(c.yaw ?? 35, c.pitch ?? 25), at: look(c, C, t, ctx) || C, fov: c.fov || (c.pos && ctx.size ? 60 : 40) };
 }
-/** Time of day at a time of the film: a number or keyframes [{t, time}]; 0 noon, .25 sunset, .5 midnight. */
-export function dayAt(spec, t) { const v = spec.time ?? spec.take?.time ?? .1; if (typeof v === 'number') return v; const k = [...v].sort((a, b) => a.t - b.t); let i = 0; while (i < k.length - 2 && t >= k[i + 1].t) i++; const a = k[i], b = k[Math.min(k.length - 1, i + 1)], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1))); return ((a.time + (b.time - a.time) * f) % 1 + 1) % 1; }
+/** The game's own views of the player: "first" with the walking bob, "third" from behind, "front" from ahead; walls pull the camera in. */
+function player(c, p, ctx) {
+  const y = p.yaw * RAD, x = p.pitch * RAD, z = [-Math.sin(y) * Math.cos(x), -Math.sin(x), Math.cos(y) * Math.cos(x)], r = [-Math.cos(y), 0, -Math.sin(y)], u = cross(r, z), fov = (c.fov || 66) * (c.widen === false ? 1 : p.fov);
+  if (c.player !== 'first') { const d = z.map(v => c.player === 'front' ? v : -v), far = c.distance || 4; let l = far; if (ctx.solid) for (let s = .3; s <= far + .1; s += .1) if ([[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]].some(([a, b]) => ctx.solid(add(p.eye, d.map((v, j) => v * s + r[j] * a + u[j] * b))))) { l = Math.max(.3, s - .1); break; } const pos = add(p.eye, d.map(v => v * l)); return { pos, at: add(pos, d.map(v => -v)), fov }; }
+  const g = c.bob === false ? 0 : p.bob, a = -p.way * Math.PI, sx = Math.sin(a) * g * .5, sy = -Math.abs(Math.cos(a) * g), rz = Math.sin(a) * g * 3 * RAD, rx = Math.abs(Math.cos(a - .2) * g) * 5 * RAD, back = v => { const [X, Y] = [v[0] * Math.cos(rz) + v[1] * Math.sin(rz), -v[0] * Math.sin(rz) + v[1] * Math.cos(rz)]; return [X, Y * Math.cos(rx) + v[2] * Math.sin(rx), -Y * Math.sin(rx) + v[2] * Math.cos(rx)]; }, out = v => r.map((_, j) => r[j] * v[0] + u[j] * v[1] - z[j] * v[2]);
+  const pos = add(p.eye, out(back([-sx, -sy, 0]))); return { pos, at: add(pos, out(back([0, 0, -1]))), up: out(back([0, 1, 0])), fov, sway: [sx, sy], look: [p.pitch, p.yaw] };
+}
+/** Height of the sun like in the game: share of the day since noon -> share of its circle. It crosses the sky slower at noon than at the horizon. */
+export const sunAt = f => { f = (f % 1 + 1) % 1; return f + (.5 - Math.cos(f * Math.PI) / 2 - f) / 3; };
+/** The way back: place of the sun -> share of the day. */
+export const dayOf = a => { a = (a % 1 + 1) % 1; let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (sunAt(m) < a) lo = m; else hi = m; } return (lo + hi) / 2; };
+const clock = v => v > 1 ? sunAt(v / 24000 - .25) : v; // above 1 it is a time in ticks as for /time set
+/** Place of the sun at a time of the film: 0 noon, .25 sunset, .5 midnight. A number is the start and time runs on at the speed of the game (a day lasts 20 minutes), keyframes [{t, time}] are a time lapse. */
+export function dayAt(spec, t) {
+  const v = spec.time ?? spec.take?.time ?? .1; if (typeof v === 'number') return spec.daylight === false ? clock(v) : sunAt(dayOf(clock(v)) + ((spec.since || 0) + t) / 1200);
+  const k = [...v].sort((a, b) => a.t - b.t); let i = 0; while (i < k.length - 2 && t >= k[i + 1].t) i++; const a = k[i], b = k[Math.min(k.length - 1, i + 1)], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1))), A = clock(a.time), B = clock(b.time); return ((A + (B - A) * f) % 1 + 1) % 1;
+}
 const miss = (ctx, n) => { ctx.warn?.(`Kameraziel "${n}" kommt in der Aufnahme nicht vor`); return ctx.center; };
 /** y may be written as "+2": two blocks above the ground at this place. */
 export function height(p, ctx) { if (typeof p[1] !== 'string') return p; const g = ctx.ground ? ctx.ground(p[0], p[2]) : 0; return [p[0], g + parseFloat(p[1]), p[2]]; }

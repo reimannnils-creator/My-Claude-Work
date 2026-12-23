@@ -370,6 +370,8 @@ def events(take, sounds, *, seed=1, music=False, effects=None, extra=None):
                 add(t, sounds.level("bow.hit"), rng, "projectile hit", mob=m)
         elif kind == "attack":
             voice(t, m, "attack", rng, "attack")
+        elif kind == "swing":
+            voice(t, m, "attack.nodamage", rng, "attack")
         elif kind == "trigger" and "start_exploding" in str(ev.get("name")):
             add(t, sounds.entity(m.type, "fuse", m.props(tick)) or ("random.fuse", 1.0, 0.5), rng, "fuse", mob=m, follow=True)
 

@@ -1,5 +1,5 @@
 """Record a take in Mojang's own server: real terrain, and mobs moved by the game's own AI, tick by tick."""
-import base64, gzip, json, re, shutil, tempfile
+import base64, gzip, json, math, re, shutil, tempfile
 from pathlib import Path
 
 from . import bds, packs
@@ -13,8 +13,14 @@ _FOR = re.compile(r"PACKLAB (\w+) (.*)$")
 
 
 def clock(time):
-    """Scene time (0 noon, .25 sunset, .5 midnight) -> ticks of the game day (0 sunrise, 6000 noon)."""
-    return round((time * 24000 + 6000) % 24000)
+    """Scene time (place of the sun: 0 noon, .25 sunset, .5 midnight; or ticks above 1) -> ticks of the game day (0 sunrise, 6000 noon)."""
+    if time > 1:
+        return round(time) % 24000
+    lo, hi = 0.0, 1.0
+    for _ in range(40):  # the sun does not run evenly, see sunAt in engine/camera.js
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if m + (.5 - math.cos(m * math.pi) / 2 - m) / 3 < time % 1 else (lo, m)
+    return round((lo * 24000 + 6000) % 24000)
 
 
 def properties(stack):
@@ -41,7 +47,7 @@ def record(stack, spec, seconds, own=(), log=None):
         if spec.get(k):
             spec[k] = full(re.sub(r"^(?:minecraft:)?village_\w+$", "village", spec[k]))  # Bedrock knows only one name for all villages
     ticks = max(1, round(seconds * TPS)) + 2
-    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": clock(spec.get("time", .1)),
+    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "player") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": clock(spec.get("time", .1)),
            "weather": spec.get("weather", "clear"), "cues": [{"tick": round(c["t"] * TPS), "command": c["command"]} for c in spec.get("cues") or []], "properties": properties(stack)}
     raw = {"who": {}, "traits": [], "events": [], "pal": {}, "rows": [], "frames": [], "notes": []}
     state = {"asked": False}
@@ -90,6 +96,11 @@ def record(stack, spec, seconds, own=(), log=None):
         d = Path(tmp) / "rec"
         shutil.copytree(RECORDER, d)
         (d / "scripts/config.js").write_text("export const config = " + json.dumps(cfg) + ";", "utf-8")
+        if spec.get("player"):  # the simulated player needs the test module, which only comes with the beta of the script API
+            m = json.loads((d / "manifest.json").read_text("utf-8"))
+            m["dependencies"] = [{"module_name": f"@minecraft/{n}", "version": "beta"} for n in ("server", "server-gametest")]
+            (d / "manifest.json").write_text(json.dumps(m), "utf-8")
+            shutil.copy(d / "player.js", d / "scripts/player.js")
         r = bds.run([p.root for p in own if p.kind == "bp"] + [d], [p.root for p in own if p.kind == "rp"], seconds=60 + ticks / TPS + size[0] * size[1] / 250, until=("PACKLAB DONE", "PACKLAB FAIL", "Plugin [PackLab Aufnahme"), seed=seed, reply=reply)
     if "set" not in raw or not raw["frames"]:
         bad = [e["message"] for e in r["entries"] if e["level"] == "error"][:3]
@@ -134,7 +145,6 @@ def body_yaw(track):
         dx, dz = r[0] - p[0], r[2] - p[2]
         head = r[4]
         if dx * dx + dz * dz > 2.5e-4:
-            import math
             way = math.degrees(math.atan2(-dx, dz))
             body = wrap(body + wrap((way if abs(wrap(way - head)) < 100 else r[3]) - body) * .3)
             still = 0

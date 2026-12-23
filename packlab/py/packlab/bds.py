@@ -241,9 +241,10 @@ def _merge(stdout_text, log_text):
 
 
 def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), log_cb=None,
-        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None):
+        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None, after=None):
     """until: stop early as soon as this text (or one of several) appears in the output (at the latest after `seconds`).
-    seed: real terrain instead of the flat test world. reply: line -> console command or None."""
+    seed: real terrain instead of the flat test world. reply: line -> console command or None.
+    after: called with the folder of the saved world once the server has stopped, before everything is deleted."""
     server = Path(server_dir) if server_dir else installed_dir()
     if server is None or not (server / BINARY).is_file():
         raise FileNotFoundError("Kein Bedrock-Server installiert. Bitte zuerst: "
@@ -352,6 +353,8 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
                 except OSError:
                     pass
 
+        if after:
+            after(root / "worlds" / LEVEL)
         logs = []
         for path in sorted(root.rglob("ContentLog*")):  # rglob does not follow links
             if path.is_file() and not path.is_symlink():

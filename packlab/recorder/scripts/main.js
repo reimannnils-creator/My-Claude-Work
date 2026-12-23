@@ -1,14 +1,16 @@
 // Runs inside Mojang's server: builds the set, lets the game's own AI move the mobs and writes down every tick.
 import { world, system } from '@minecraft/server';
 import { config as C } from './config.js';
+import { generate } from './far.js';
+import { enter } from './player.js';
 
 const say = (kind, x) => console.warn(`PACKLAB ${kind} ${JSON.stringify(x)}`); let dim;
 const chunked = (kind, a, n) => { for (let i = 0; i < a.length; i += n) say(kind, a.slice(i, i + n)); };
 const r3 = v => Math.round(v * 1000) / 1000, quiet = f => { try { return f(); } catch { return undefined; } };
-let X = 0, Z = 0; const [SX, SZ] = C.size, area = () => [X - (SX >> 1), Z - (SZ >> 1)];
+let X = 0, Z = 0; const [SX, SZ] = C.size || [0, 0], area = () => [X - (SX >> 1), Z - (SZ >> 1)];
 
 system.afterEvents.scriptEventReceive.subscribe(e => { if (e.id === 'packlab:go') { const p = JSON.parse(e.message || '{}'), s = world.getDefaultSpawnLocation(); X = Math.round(p.x ?? s.x); Z = Math.round(p.z ?? s.z); load(); } });
-system.runTimeout(() => { dim = world.getDimension(C.dimension || 'overworld'); say('READY', { seed: String(world.seed) }); }, 10);
+if (C.far) generate(C.far, C.dimension); else system.runTimeout(() => { dim = world.getDimension(C.dimension || 'overworld'); say('READY', { seed: String(world.seed) }); }, 10);
 
 function load() { // a ticking area holds 100 chunks, so a large set needs several
   const [ax, az] = area(), step = 144; let n = 0;
@@ -21,7 +23,7 @@ function load() { // a ticking area holds 100 chunks, so a large set needs sever
 const top = (x, z) => quiet(() => { const b = dim.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }); return b && b.typeId && b.y < dim.heightRange.max - 1 ? b : undefined; });
 const ground = (x, z) => { let b = top(x, z); while (b && /leaves|_log$|_wood$|vine|mushroom_block/.test(b.typeId)) b = quiet(() => b.below()); return b; };
 
-const cast = new Map(); let count = 0, on = false, t = 0, frames = [];
+const cast = new Map(); let count = 0, on = false, t = 0, frames = [], hero = null;
 const COMP = ['variant', 'mark_variant', 'skin_id', 'color', 'scale'], FLAG = ['is_baby', 'is_sheared', 'is_tamed', 'is_saddled', 'is_charged', 'is_chested', 'is_ignited', 'is_stunned', 'is_shaking', 'is_illager_captain', 'onfire'];
 function traits(e) { const p = {}; for (const c of COMP) { const v = quiet(() => e.getComponent('minecraft:' + c)?.value); if (v !== undefined) p[c] = v; } for (const c of FLAG) if (quiet(() => e.getComponent('minecraft:' + c))) p[c] = 1; const h = quiet(() => e.getComponent('minecraft:health')); if (h) { p.health = Math.round(h.currentValue); p.max_health = Math.round(h.effectiveMax); }
   const ride = quiet(() => e.getComponent('minecraft:riding')?.entityRidingOn); if (ride) p.riding = who(ride); if (e.nameTag) p.name = e.nameTag; for (const k of C.properties?.[e.typeId] || []) { const v = quiet(() => e.getProperty(k)); if (v !== undefined) (p.properties ||= {})[k] = v; }
@@ -36,6 +38,7 @@ function stage() {
     quiet(() => e.setRotation({ x: 0, y: m.yaw ?? rnd() * 360 - 180 })); for (const c of m.trigger ? [].concat(m.trigger) : []) quiet(() => e.triggerEvent(c)); if (m.tag) e.addTag(m.tag); if (m.name) e.nameTag = m.name; who(e); break;
   }
   const o = { x: X, y: (ground(X, Z)?.y ?? 63) + 1, z: Z }; for (const c of C.commands || []) { try { dim.runCommand(`execute positioned ${o.x} ${o.y} ${o.z} run ${c.replace(/^\//, '')}`); } catch (e) { say('NOTE', `Befehl "${c}": ${e.message || e}`); } }
+  if (C.player) try { hero = enter(C.player, { dim, origin: { x: X, y: o.y, z: Z }, ground: (x, z) => ground(x, z), note: x => say('NOTE', x), swing: () => on && say('EVENT', { t, type: 'swing', n: who(hero.e) }) }); } catch (e) { say('NOTE', `Spieler: ${e.message || e}`); }
   system.runTimeout(survey, C.warmup ?? 60);
 }
 function survey() { // terrain: from below the lowest surface to above the highest leaf, chunk by chunk
@@ -59,9 +62,10 @@ world.afterEvents.projectileHitBlock.subscribe(e => { if (on) say('EVENT', { t, 
 
 system.runInterval(() => {
   if (!on) return; const [ax, az] = area(), row = [t];
-  for (const e of dim.getEntities({ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } })) { if (e.typeId === 'minecraft:player') continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), v = e.getViewDirection(), b = e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
+  for (const e of dim.getEntities({ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } })) { const me = hero && e.id === hero.e.id; if (e.typeId === 'minecraft:player' && !me) continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), L = me && hero.look(), v = me ? { x: -Math.sin(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180), y: -Math.sin(L[1] * Math.PI / 180), z: Math.cos(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180) } : e.getViewDirection(), b = me ? { y: L[0] } : e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
     row.push([n, r3(p.x), r3(p.y), r3(p.z), Math.round(b.y * 10) / 10, Math.round(Math.atan2(-v.x, v.z) * 572.96) / 10, Math.round(-Math.asin(Math.max(-1, Math.min(1, v.y))) * 572.96) / 10, f]); const c = cast.get(e.id), s = JSON.stringify(traits(e)); if (s !== c.last) { c.last = s; say('TRAIT', [t, n, JSON.parse(s)]); } }
   frames.push(row); if (frames.length >= 5) { say('TICKS', frames); frames = []; }
+  if (hero) try { hero.tick(); } catch (e) { say('NOTE', `Spieler: ${e.message || e}`); hero.tick = () => {}; }
   const cue = (C.cues || []).filter(q => q.tick === t); for (const q of cue) { const o = { x: X, y: (ground(X, Z)?.y ?? 63) + 1, z: Z }; try { dim.runCommand(`execute positioned ${o.x} ${o.y} ${o.z} run ${q.command.replace(/^\//, '')}`); } catch (e) { say('NOTE', `Befehl "${q.command}": ${e.message || e}`); } }
   if (++t > C.ticks) { on = false; if (frames.length) say('TICKS', frames); say('DONE', { t }); }
 }, 1);

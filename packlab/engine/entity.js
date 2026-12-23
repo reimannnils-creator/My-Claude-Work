@@ -1,6 +1,6 @@
 // Client entities and attachables: Molang scripts, animations, controllers, render controllers.
 import { buildBones, boneMatrices } from './geometry.js';
-import { mul, trans, rotZYX } from './mat.js';
+import { mul, trans, rotZYX, scale } from './mat.js';
 import { compile, makeEnv, evaluate } from './molang.js';
 
 const glob = (p, name) => new RegExp('^' + p.toLowerCase().split('*').map(x => x.replace(/[^\w]/g, '\\$&')).join('.*') + '$').test(name);
@@ -123,6 +123,11 @@ export class Entity {
   follow(bones, ms) {
     const p = this.opt.state === 'first_person' && this.opt.view?.[0]; if (!p) return ms; const by = new Map(bones.map(b => [b.key, b])), T = mul(mul(trans(0, EYE, 0), rotZYX(p, 0, 0)), trans(0, -EYE, 0));
     return ms.map((m, i) => { for (let b = bones[i], n = 0; b && n < 64; b = by.get(b.parent), n++) if (b.key === 'body') return mul(T, m); return m; });
+  }
+  /** Where the thing in the right hand sits: model pixels -> blocks; null for a body without a hand. */
+  hand() {
+    const G = this.geos['geometry.default'] || Object.values(this.geos)[0], i = G ? G.bones.findIndex(b => b.key === 'rightitem') : -1; if (i < 0) return null; const sc = this.d.scripts || {}, S = +evaluate(sc.scale ?? 1, this.env), k = n => S * +evaluate(sc['scale' + n] ?? sc['scale' + n.toUpperCase()] ?? 1, this.env) / 16;
+    return mul(scale(k('x'), k('y'), k('z')), boneMatrices(G.bones, this.pose)[i]);
   }
   parts() {
     const out = [], env = this.env, sc = this.d.scripts || {}, S = +evaluate(sc.scale ?? 1, env), sx = S * +evaluate(sc.scalex ?? sc.scaleX ?? 1, env), sy = S * +evaluate(sc.scaley ?? sc.scaleY ?? 1, env), sz = S * +evaluate(sc.scalez ?? sc.scaleZ ?? 1, env);
