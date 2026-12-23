@@ -64,6 +64,13 @@ class Ground(unittest.TestCase):
         self.assertEqual(n["palette"][vol[17, 16, 64 - n["origin"][1]]]["id"], "minecraft:gold_block")
         self.assertEqual(n["biomes"]["names"], ["minecraft:plains"])
 
+    def test_a_cave_that_goes_on_below_the_part_has_a_floor(self):
+        land = tour.Land(self.land.world, [[2, 40, 2, 6, 66, 6, "air"]])
+        n = land.near(-16, -16, 32, 32, (50, 90))
+        vol = take.blocks(n)
+        self.assertEqual(n["origin"][1], 50)
+        self.assertEqual([n["palette"][vol[20, 20, y]]["id"] for y in (0, 1)], ["minecraft:stone", "minecraft:air"])
+
     def test_a_dug_way_is_free_and_water_runs_in(self):
         h = tour.dig(np.array([[40., 60, 8], [40, 50, 8], [80, 80, 8]]), self.land, 1.9)
         self.land.hollow = h

@@ -25,6 +25,7 @@ packlab/packlab test MeinAddon.mcaddon -o ausgabe
 | `server` | nur Original-Content-Log, z. B. mit `--command "summon mein:mob 0 5 0"` |
 | `shot` | Bilder, z. B. `--only mob --state walk --at 0.5 --vv --time 0.25` |
 | `film` | MP4 mit Ton, z. B. `--move orbit` oder `--scene drehbuch.json`. Alles dazu: [docs/film.md](docs/film.md) |
+| `anim` | Animationen für Videos: Intro, Player-Kill, Übergänge, Kurzfilm. Als HTML-Seite, MP4 mit Ton oder durchsichtiges MOV. Ohne Szene: Liste. Alles dazu: [docs/anim.md](docs/anim.md) |
 | `record` | Welt und Mobs im Original-Server aufnehmen, z. B. `--structure village --mob cow:4 --seconds 10 -o dorf.json` |
 | `ui` | Bildschirme mit dem JSON-UI des Packs, siehe unten |
 | `scenes` | Namen der automatisch erkannten Szenen |
@@ -107,6 +108,7 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen 
 | Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung. Schatten sind bewusst etwas heller und Farben etwas kräftiger als auf diesen Bildern |
 | Java-Shader | der Code des Shaderpacks läuft unverändert, Welt und Mobs kommen aus Bedrock |
 | Filme, Mobs und Ton | siehe [docs/film.md](docs/film.md) |
+| Animationen (`anim`) | Mojangs Texturen, Figuren, Töne und Schrift, frei animiert: Licht, Bewegungsunschärfe und Mimik sind Stilmittel, kein Spielbild |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
 | JSON-UI: Aufbau, Größen, Texturen | nach Mojangs UI-Dateien, bekannte Maße sind getestet (Inventar 176×166, Feld 18×18, Leiste 182×22) |
 | JSON-UI: Daten | das Spiel ist nicht offen, den Spielstand liefert PackLab. Fehlt ein Wert, steht das dabei |
@@ -122,4 +124,4 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen 
 python3 -m unittest discover -s packlab/tests
 ```
 
-`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel, `test_vv.py` Vibrant Visuals und Wetter, `test_film.py` Kamera, Mobs, HUD, Schnitte und Java-Shader, `test_sound.py` den Ton, `test_far.py` Fernsicht, Weltdateien, Sonne und Spieler. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel, `test_vv.py` Vibrant Visuals und Wetter, `test_film.py` Kamera, Mobs, HUD, Schnitte und Java-Shader, `test_sound.py` den Ton, `test_far.py` Fernsicht, Weltdateien, Sonne und Spieler. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`). `test_anim.py` baut alle Animationsszenen, prüft Bilder, Texte, Ton und das durchsichtige MOV; `test_tour.py` prüft Fahrten durch erzeugte Welten.

@@ -84,7 +84,7 @@ class Land:
     def near(self, x0, z0, sx, sz, y=None, roof=True):
         """The finely drawn part as a take without mobs. y: lowest and highest layer, else from below the lowest surface to above the highest leaf.
 
-        roof: where the world goes on above the part, a layer of stone keeps the daylight out."""
+        roof: where the world goes on above the part, a layer of stone keeps the daylight out. Where a cave goes on below it, the lowest layer is closed with stone."""
         if y is None:
             v = self.box(x0, 32, z0, x0 + sx, 320, z0 + sz)
             k = self.kinds()[v]
@@ -96,6 +96,8 @@ class Land:
         if roof and y1 < 300:
             above = self.box(x0, y1 + 1, z0, x0 + sx, min(320, y1 + 140), z0 + sz)
             v[:, :, -1][(self.kinds()[above] == far.SOLID).any(2)] = self.index("minecraft:stone", {}, 0)
+        if y0 > self.low:   # a cave that goes on below the part: without a floor one would look through it into the bright sky
+            v[:, :, 0][self.kinds()[v[:, :, 0]] == far.AIR] = self.index("minecraft:stone", {}, 0)
         used, back = np.unique(v, return_inverse=True)
         if used[0]:
             used, back = np.concatenate([[0], used]), back + 1
