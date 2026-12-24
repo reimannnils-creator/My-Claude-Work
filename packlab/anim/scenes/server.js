@@ -1,34 +1,110 @@
 // Template f: a server entry on a pulsing pixel wall gets clicked, loads and opens up.
-import { text, textWidth, rrect, at2, curve, seg, track, mix, clamp, hash, noise2, draw, canvas, img, sprite, hex } from '../index.js';
-const PX = 3.2, cross = (x, X, Y, r, col) => { const R = Math.ceil(r); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.abs(i) + Math.abs(j); if (d > r + .01) continue; const w = clamp((r - d) / 4) * clamp(.75 - (i + j) / (2 * r + 1)); x.fillStyle = `rgb(${mix(col[0], 255, w)},${mix(col[1], 255, w)},${mix(col[2], 255, w)})`; x.fillRect(X + i, Y + j, 1.02, 1.02); } };
-/** Dark wall with rows of small crosses that grow towards the rim. k = overall size. */
-export function wall(x, W, H, t, { k = 1, col = [255, 40, 245], base = '#07000d', out = 0 } = {}) { const g = x.createRadialGradient(W / 2, H / 2, W * .12, W / 2, H / 2, W * .62); g.addColorStop(0, base); g.addColorStop(1, `rgb(${col.map(c => c * .2 | 0)})`); x.fillStyle = g; x.fillRect(0, 0, W, H); x.save(); x.scale(W / 125, W / 125); for (let r = -1; r < 8; r++) for (let c = -1; c < 8; c++) { const X = Math.round(3 + c * 19.5 + (r % 2 ? 9.75 : 0)), Y = Math.round(5.5 + r * 9.7), d = Math.hypot((X - 62.5) / 62.5, (Y - 35) / 50), R = clamp((d - .12) * 4.4 * k + .35 * Math.sin(t * 3 + c * 1.3 + r) + out * (1.6 - d) * 3, 0, 9); if (R > .15) cross(x, X, Y, R < .7 ? R * .01 : R, col); } x.restore(); }
-const icon = () => draw(16, 16, x => { const C = ['#1a0630', '#3b0a66', '#c21ee0', '#ff5cf4', '#36e0ff', '#eaffff']; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const a = Math.abs(i - 7.5), h = j < 4 ? (a > 1 && a < 6 ? 1 : 0) : a < 7.5 - (j - 4) * .62 ? 1 : 0, v = h ? (i + j < 11 ? 3 : i + j < 17 ? 2 : 4) : hash(i, j, 4) < .2 ? 1 : 0; x.fillStyle = C[v]; x.fillRect(i, j, 1, 1); } x.fillStyle = C[5]; for (const [a, b] of [[4, 3], [3, 4], [5, 4], [4, 5], [4, 4], [11, 9], [10, 10], [12, 10], [11, 11], [11, 10]]) x.fillRect(a, b, 1, 1); });
+// Drawn flat; all numbers are pixels of a 1600 x 900 picture, times are those of the template (o = t + 1.97).
+import { text, textWidth, curve, seg, mix, clamp, hash, draw, canvas } from '../index.js';
+
+/** Pixel cross with a light upper left; (X, Y) middle, r arm length, u size of one pixel. */
+function cross(x, X, Y, r, u) {
+  const n = Math.ceil(r);
+  for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+    const d = Math.abs(i) + Math.abs(j); if (d > r + .35) continue; const w = clamp((r - d) / 2.4) * clamp(.8 - (i + j) / (1.4 * r + 1));
+    x.fillStyle = `rgb(255,${Math.round(mix(58, 235, w))},253)`; x.fillRect(X + (i - .5) * u, Y + (j - .5) * u, u + .7, u + .7);
+  }
+}
+const SIZES = (() => {
+  const t = [2.1, 2.3, 2.47, 2.77, 3.02, 3.42, 3.72, 4.0, 4.22, 4.45, 4.62, 4.72, 4.9, 5.14];
+  const v = [[30, 24, 16, 14, 12, 8, 0, 0, 0, 0, 0, 10, 22, 26], [55, 47, 47, 46, 30, 25, 16, 13, 11, 0, 8, 20, 36, 46], [70, 59, 49, 45, 35, 30, 31, 15, 16, 12, 18, 36, 60, 75], [110, 99, 98, 90, 70, 68, 49, 42, 30, 15, 33, 45, 90, 110], [128, 112, 108, 102, 82, 76, 58, 50, 40, 35, 32, 45, 100, 125]];
+  return v.map(row => row.flatMap((n, i) => [t[i], n]));
+})();
+/** Dark wall with rows of small crosses that grow towards the rim. */
+function wall(x, o) {
+  x.save(); x.translate(800, 450); x.scale(1, .62); const g = x.createRadialGradient(0, 0, 200, 0, 0, 1000); g.addColorStop(0, '#020006'); g.addColorStop(.6, '#0a010f'); g.addColorStop(1, '#2a0430'); x.fillStyle = g; x.fillRect(-800, -726, 1600, 1452); x.restore();
+  const z = curve(o, [2.04, 1.17, 2.1, 1.11, 2.17, 1.08, 2.3, 1.05, 2.5, 1.01, 2.8, .99, 4.03, 1, 4.57, 1.07, 4.9, 1.12, 5.14, 1.16]);
+  // cross size at five distances from the middle (.3 .5 .7 .9 1.1): they shrink while the card is busy
+  const S = SIZES.map(k => curve(o, k));
+  for (let j = -5; j <= 5; j++) for (let i = -5; i <= 4; i++) {
+    const X = 795 + (i + (j % 2 ? 0 : .5)) * 248 * z, Y = 447 + j * 123 * z, d = Math.hypot((X - 800) / 800, (Y - 450) / 750), h = hash(i + 9, j + 9, 2);
+    const at = [.35, .48, .62, .81, 1], k = d < .48 ? 0 : d < .62 ? 1 : d < .81 ? 2 : 3, u = Math.min(1.3, (d - at[k]) / (at[k + 1] - at[k]));
+    const R = (d < .35 ? S[0] * Math.max(0, d / .35 * 1.3 - .3) : mix(S[k], S[k + 1], u)) * (1 + .05 * Math.sin(o * 3 + h * 6));
+    if (R >= 38) { const G = x.createRadialGradient(X, Y, 0, X, Y, R); G.addColorStop(0, 'rgba(255,40,245,.3)'); G.addColorStop(1, 'rgba(255,40,245,0)'); x.fillStyle = G; x.fillRect(X - R, Y - R, R * 2, R * 2); const r = R > 72 ? 3 : 2; cross(x, X, Y, r + .4, R / (2 * r + 1)); }
+    else if (R > 4) { // small ones: turning pixel chips
+      const p = Math.sin(o * 4 + h * 6.3), w = R * (.85 + .25 * p), v = R * (.65 - .3 * p), sx = X < 800 ? 1 : -1; x.fillStyle = '#e82fe4';
+      x.fillRect(X - w / 2, Y - v / 2, w, v); if (R > 15) x.fillRect(X + sx * w * .08 - w * .2, Y - v * .85, w * .4, v * 1.7);
+    }
+  }
+}
+/** Game font stretched to a given width and cap height; y = middle. */
+function word(x, s, X, Y, w, h, color, { shadow, glow, align = .5 } = {}) {
+  const n = textWidth(s), sy = h / 7, sx = Math.min(w / n, sy * 1.45);
+  x.save(); x.translate(X - n * sx * align, Y - h / 2); x.scale(sx, sy); if (glow) { x.shadowColor = glow; x.shadowBlur = 14; } if (shadow) text(x, s, .8, .8, 1, { color: shadow }); text(x, s, 0, 0, 1, { color }); x.restore();
+}
+const icon = () => draw(26, 26, x => {
+  const g = x.createRadialGradient(13, 10, 2, 13, 13, 18); g.addColorStop(0, '#8a1c8e'); g.addColorStop(.6, '#3d1460'); g.addColorStop(1, '#17304e'); x.fillStyle = g; x.fillRect(0, 0, 26, 26);
+  const put = (col, list) => { x.fillStyle = col; for (const [a, b, w = 1, h = 1] of list) x.fillRect(a, b, w, h); };
+  put('#f02be0', [[6, 6, 5, 3], [13, 6, 5, 3], [5, 8, 8, 4], [12, 8, 4, 3], [7, 12, 6, 3], [9, 15, 3, 2]]); put('#36e6ff', [[17, 8, 3, 7], [14, 11, 3, 8], [11, 14, 3, 7], [14, 9, 2, 2]]); put('#b9fbff', [[18, 9, 1, 4], [15, 12, 1, 3]]);
+  put('#ffd24a', [[17, 17, 1, 5], [15, 19, 5, 1], [4, 6, 1, 3], [3, 7, 3, 1]]); put('#fff6d8', [[17, 19], [4, 7]]); put('#8d7a8c', [[7, 18, 1, 3], [6, 19, 3, 1], [19, 3, 1, 3], [18, 4, 3, 1]]);
+});
+/** Circle of big pixels: in(i, j) true inside the hole or disc; f(x, y) paints one pixel block. */
+const circle = (o, f) => {
+  const S = 20;
+  if (o < 2.62) { // rises from below: top edge T, radius R
+    const T = curve(o, [1.97, 900, 2.0, 660, 2.04, 475, 2.1, 255, 2.17, 115, 2.23, 22, 2.3, -55, 2.4, -120, 2.55, -260]), R = curve(o, [1.97, 420, 2.04, 700, 2.1, 895, 2.17, 985, 2.23, 1045, 2.4, 1200, 2.55, 1400]);
+    for (let j = 0; j < 45; j++) for (let i = 0; i < 80; i++) f(i * S, j * S, Math.hypot(i * S + 10 - 800, j * S + 10 - T - R) - R);
+  } else if (o > 4.715) { // opens from the middle
+    const R = curve(o, [4.715, 0, 4.75, 80, 4.78, 130, 4.805, 300, 4.84, 500, 4.9, 640, 4.97, 725, 5.07, 865, 5.14, 940, 5.17, 1000]);
+    for (let j = 0; j < 45; j++) for (let i = 0; i < 80; i++) f(i * S, j * S, R - Math.hypot(i * S + 10 - 800, j * S + 10 - 450));
+  }
+};
 export default {
-  title: 'Server beitreten', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .8, samples: 12, clear: true, shutter: .7, text: { top: 'SERVER-EVENTS', name: 'Servername', sub: 'DEINE SERVER-IP', left: 'LINKER KNOPF', right: 'RECHTER KNOPF', load: 'EVENT WIRD GELADEN' }, img: [], geo: [],
-  sound: [{ t: 0, syn: 'whoosh', dur: .45, vol: .7, from: 250, to: 1800 }, { t: .58, syn: 'whoosh', dur: .35, vol: .4 }, ...Array.from({ length: 9 }, (_, i) => ({ t: .8 + i * .03, syn: 'tick', vol: .22, pitch: 1 + i * .03 })), { t: 1.51, id: 'random.click', vol: 1 }, { t: 1.66, syn: 'hit', vol: .5 }, { t: 1.66, id: 'random.pop', vol: .7, pitch: .8 }, ...Array.from({ length: 10 }, (_, i) => ({ t: 1.93 + i * .025, syn: 'tick', vol: .2, pitch: 1.4 })), { t: 2.1, syn: 'rise', dur: .65, vol: .5 }, { t: 2.75, id: 'random.levelup', vol: .6, pitch: 1.3 }, { t: 2.77, syn: 'whoosh', dur: .4, vol: .8 }],
+  title: 'Server beitreten', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .8, samples: 12, clear: true, shutter: .7, text: { top: 'PLAY EVENTS', name: 'Server Name', sub: 'PLAY.SERVER.NET', left: 'LEFT BUTTON', right: 'RIGHT BUTTON', load: 'JOINING EVENT' }, img: [], geo: [],
+  sound: [{ t: 0, syn: 'whoosh', dur: .45, vol: .7, from: 250, to: 1800 }, { t: .58, syn: 'whoosh', dur: .35, vol: .4 }, ...Array.from({ length: 9 }, (_, i) => ({ t: .8 + i * .03, syn: 'tick', vol: .22, pitch: 1 + i * .03 })), { t: 1.51, id: 'random.click', vol: 1 }, { t: 1.7, syn: 'hit', vol: .5 }, { t: 1.7, id: 'random.pop', vol: .7, pitch: .8 }, ...Array.from({ length: 10 }, (_, i) => ({ t: 1.93 + i * .025, syn: 'tick', vol: .2, pitch: 1.4 })), { t: 2.1, syn: 'rise', dur: .7, vol: .5 }, { t: 2.8, id: 'random.levelup', vol: .6, pitch: 1.3 }, { t: 2.8, syn: 'whoosh', dur: .4, vol: .8 }],
   async make({ stage: st }) {
-    const T = this.text, ic = icon(), back = canvas(1000, 562), bx = back.getContext('2d'), hi = canvas(80, 45), hx = hi.getContext('2d'); let baked = -1;
-    const word = (x, s, X, Y, k, o) => text(x, s, X, Y - 3.5 * k, k, { align: 'center', ...o });
-    st.layer((x, t, W, H) => {
-      const k = W / 400, q = Math.floor(t * 30); if (q !== baked) { baked = q; const s = curve(t, [0, 1, .5, 1, 1.2, .8, 2, .62, 2.4, .55, 2.7, .75, 3.2, 1.3]); wall(bx, 1000, 562, t, { k: s, out: seg(t, 2.72, 3.2, 'outQuad') * .35 }); } x.drawImage(back, 0, 0, W, H); x.scale(k, k);
-      const bars = seg(t, .26, .62, 'outExpo') * (1 - seg(t, 2.13, 2.3, 'inQuad'));
-      const glow = (c, r) => { x.shadowColor = c; x.shadowBlur = r * k; }, off = () => { x.shadowBlur = 0; x.shadowColor = 'transparent'; };
-      const drop = curve(t, [.55, -32, .6, 8, .65, 30, .7, 50, .75, 63, .8, 71, .87, 79, .95, 86, 1.05, 94, 1.15, 100, 1.25, 101.5]), sq = curve(t, [0, 1, 1.52, 1, 1.545, .9, 1.58, .7, 1.615, .55, 1.65, .72, 1.68, 1.12, 1.71, 1.22, 1.8, 1.3, 1.86, 1.24, 1.93, 1.1, 1.98, 1.12, 2.06, 1.24, 2.4, 1.26, 2.6, 1.25, 2.68, 1.2, 2.72, .95, 2.76, .5, 2.79, 0]), sy = t > 2.6 ? 1.25 : sq, g = seg(t, 1.54, 1.6, 'linear');
-      if (t > .55 && sq > .01) { x.save(); x.translate(200, drop); x.scale(sq, sy); x.fillStyle = g > .5 ? '#0b2a0e' : '#1d1b22'; x.fillRect(-100, -25, 200, 50); if (g > .5) { const q = x.createLinearGradient(-100, 0, 100, 0); q.addColorStop(0, 'rgba(60,255,70,.16)'); q.addColorStop(.5, 'rgba(60,255,70,.05)'); q.addColorStop(1, 'rgba(60,255,70,.2)'); x.fillStyle = q; x.fillRect(-100, -25, 200, 50); }
-        glow(g > .5 ? '#3cff46' : 'rgba(255,255,255,.4)', g > .5 ? 5 : 2); x.strokeStyle = g > .5 ? '#46f04c' : '#f4f4f4'; x.lineWidth = 1.7; x.strokeRect(-100, -25, 200, 50); off();
-        const r = seg(t, 2.0, 2.75, 'inOutSine') * 1.5; if (t > 2 && r < 1.5) { x.save(); glow('#fff', 6); x.strokeStyle = '#ffffff'; x.lineWidth = 1.9; x.setLineDash([60, 440]); x.lineDashOffset = -r * 500; x.strokeRect(-100, -25, 200, 50); x.restore(); }
-        const R = x.createLinearGradient(-94, -18, -58, 18); ['#ff4df0', '#6f5cff', '#36e0ff', '#8dff6a', '#ffe14d'].forEach((c, i) => R.addColorStop(i / 4, c)); x.fillStyle = R; rrect(x, -94, -18, 36, 36, 3); x.fill(); x.imageSmoothingEnabled = false; x.drawImage(ic, -92, -16, 32, 32);
-        let X = -52; [...T.name].forEach((c, i) => { const a = seg(t, .8 + hash(i, 3) * .16, .92 + hash(i, 3) * .16, 'outBack'); if (a > 0) at2(x, X + 3, -4, a, 0, z => { text(z, c, -2.2, -2.6, 1.32, { color: '#7a0f70' }); text(z, c, -3, -3.6, 1.32, { color: '#ff3cf0' }); }); X += (textWidth(c) + 1) * 1.32; }); const u = seg(t, .68, 1.08, 'outCubic'); x.save(); x.beginPath(); x.rect(-54, 0, 150, 24); x.clip(); x.globalAlpha = u; text(x, T.sub, -52 - 26 * (1 - u), 8, .95, { color: '#b9b5c0' }); x.restore(); x.restore(); }
-      if (t > 1.93 && t < 2.85) { const n = [...T.load], s = 1.15, w = textWidth(T.load) * s, z = 1 - seg(t, 2.72, 2.8, 'inQuad'); let X = 200 - w / 2; glow('#2cff3a', 5); n.forEach((c, i) => { const a = seg(t, 1.93 + i * .014, 2.02 + i * .014, 'outBack'); if (a > 0 && z > 0) at2(x, X, 56 + 3 * (1 - a), [a, a * z], 0, q => text(q, c, 0, -4, s, { color: '#41e84a' })); X += (textWidth(c) + 1) * s; }); off(); }
-      const p = curve(t, [2.06, 0, 2.2, 2, 2.3, 7, 2.4, 15, 2.5, 22, 2.56, 25, 2.6, 34, 2.66, 54, 2.7, 70, 2.76, 86, 2.8, 100]), bw = 180 * seg(t, 2.06, 2.55, 'outCubic') * (1 - seg(t, 2.76, 2.83, 'inQuad')); if (bw > 1) { x.fillStyle = 'rgba(20,50,20,.8)'; x.fillRect(75, 145, bw, 4); glow('#3cff46', 6); x.fillStyle = '#4bf553'; x.fillRect(75, 145, bw * p / 100, 4); off(); const n = String(Math.round(p)), a = seg(t, 2.06, 2.16, 'outBack'); at2(x, 296, 147, a, 0, c => text(c, n, 0, -5.5, 1.5, { align: 'right', shadow: '#333' })); const b = seg(t, 2.26, 2.5, 'outCubic'); if (b > 0) text(x, '%', 299 + 6 * (1 - b), 141.5 + 9 * (1 - b), 1.5 * (.6 + .4 * b), { shadow: '#333' }); }
-      if (bars > 0) { x.fillStyle = 'rgba(6,5,8,.9)'; x.fillRect(0, -34 * (1 - bars), 400, 33); x.fillRect(0, 225 - 38 * bars, 400, 40); glow('#ffe94d', 5); word(x, T.top, 200, 14 - 34 * (1 - bars), 1.05, { color: '#fff25c' }); off(); const y = 203 + 40 * (1 - bars); const btn = (X, w, s, on) => { x.fillStyle = on ? '#1d1c20' : '#19181b'; x.fillRect(X, y - 13, w, 26); if (on) { x.strokeStyle = '#6d6c72'; x.lineWidth = 1.4; x.strokeRect(X + .7, y - 12.3, w - 1.4, 24.6); } word(x, s, X + w / 2, y, .92, { color: on ? '#fff' : '#77757d' }); }; btn(66, 128, T.left, 0); btn(208, 128, T.right, 1); btn(7, 26, '<', 0); btn(367, 26, '>', 0); word(x, '<', 20, y, 1.2); word(x, '>', 380, y, 1.2); }
-      const m = seg(t, 1.16, 1.48, 'outCubic'), f = seg(t, 1.78, 1.98, 'inQuad'); if (m > 0 && f < 1) { x.save(); x.globalAlpha = 1 - f; const X = mix(mix(330, 206, m) + 26 * Math.sin(m * Math.PI), 176, f), Y = mix(mix(236, 112, m), 146, f), z = curve(t, [0, 1, 1.5, 1, 1.54, .78, 1.6, .8, 1.68, 1.12, 1.76, 1]); x.translate(X, Y); x.scale(z, z); x.rotate(-.35 + .5 * f); glow('rgba(0,0,0,.6)', 4); x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(0, -7); x.lineTo(9, 8); x.lineTo(1.6, 5.4); x.lineTo(-4.5, 10); x.closePath(); x.fill(); x.restore(); }
+    const T = this.text, ic = icon(), card = canvas(880, 270);
+
+    const paintCard = o => {
+      const x = card.getContext('2d'), green = seg(o, 3.5, 3.56, 'linear'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 880, 270); x.translate(440, 135);
+      x.save(); x.shadowColor = green > .5 ? 'rgba(60,255,80,.45)' : 'rgba(255,255,255,.16)'; x.shadowBlur = 22; x.fillStyle = green > .5 ? '#0e2312' : '#1f1d24'; x.fillRect(-400, -100, 800, 200); x.restore();
+      x.strokeStyle = green > .5 ? '#55ea55' : '#f2f2f2'; x.lineWidth = 6; x.strokeRect(-399, -99, 798, 198);
+      // light running round the frame
+      const r = seg(o, 4.0, 4.72, 'inOutSine'); if (r > 0 && r < 1) { x.save(); x.strokeStyle = '#ffffff'; x.setLineDash([230, 1766]); x.lineDashOffset = -r * 1996 + 100; x.strokeRect(-399, -99, 798, 198); x.restore(); }
+      // icon in a rainbow frame
+      const R = x.createLinearGradient(-372, -68, -238, 66); ['#39d8ff', '#36f0f0', '#7ad8ff', '#ffcf4a'].forEach((c, i) => R.addColorStop(i / 3, c)); x.fillStyle = R; x.fillRect(-367, -68, 126, 136); x.fillRect(-372, -63, 136, 126); x.imageSmoothingEnabled = false; x.drawImage(ic, -364, -60, 120, 120);
+      // name letter by letter, the line below slides out of the icon
+      let X = -205; const s = Math.min(337 / textWidth(T.name), 5.4); [...T.name].forEach((c, i) => { const h = hash(i, 3), a = seg(o, 2.76 + h * .17, 2.9 + h * .17, 'outBack'), w = textWidth(c) * s; if (a > 0) { x.save(); x.translate(X + w / 2, -22); x.scale(a * s, a * s); text(x, c, -textWidth(c) / 2 + .9, -2.6, 1, { color: '#6e0c66' }); text(x, c, -textWidth(c) / 2, -3.5, 1, { color: '#f55ced' }); x.restore(); } X += w + s; });
+      const u = seg(o, 2.62, 3.02, 'outCubic'); x.save(); x.beginPath(); x.rect(-236, 10, 600, 60); x.clip(); x.globalAlpha = u; word(x, T.sub, -221 - 180 * (1 - u), 42, 300, 28, '#b4aeb6', { shadow: '#3a3a3a', align: 0 }); x.restore();
+    };
+
+    st.layer((x, t) => {
+      const o = t + 1.97, q = Math.round(t * 30) / 30 + 1.97; x.save(); x.scale(1.2, 1.2); wall(x, o);
+      // the card comes out from behind the head bar, gets clicked, pops and finally folds away
+      const s = curve(o, [3.47, 1, 3.51, .88, 3.55, .70, 3.62, .69, 3.645, .95, 3.70, 1.467, 3.77, 1.386, 3.85, 1.204, 3.93, 1.118, 4.03, 1.237, 4.1, 1.235, 4.2, 1.196, 4.37, 1.2, 4.57, 1.287, 4.68, 1.29]);
+      const sq = curve(o, [4.63, 1, 4.68, .9, 4.72, .76, 4.77, .5, 4.8, .2, 4.835, 0]), cy = curve(o, [2.52, 40, 2.6, 217, 2.7, 307, 2.8, 370, 2.9, 399, 3.03, 411, 3.93, 412, 4.57, 418]), top = cy - 101.5 * s;
+      if (o > 2.5 && sq > .01) { paintCard(o); x.imageSmoothingEnabled = true; x.drawImage(card, 800 - 440 * s * sq, cy - 135 * s, 880 * s * sq, 270 * s); }
+      if (o > 3.86 && o < 4.83) { let n = textWidth(T.load); const k = Math.min(424 / n, 6), ky = 4.9; let X = 800 - n * k / 2; [...T.load].forEach((c, i) => { const a = seg(o, 3.88 + i * .017, 3.97 + i * .017, 'outBack'), w = textWidth(c) * k; if (a > 0) { x.save(); x.translate(X + w / 2, top - 66); x.scale(k * a, ky * a); x.shadowColor = '#22d63a'; x.shadowBlur = 16; text(x, c, -textWidth(c) / 2, -3.5, 1, { color: '#63ee62' }); x.restore(); } X += w + k; }); }
+      // progress bar and number
+      const bw = curve(o, [4.0, 0, 4.03, 60, 4.1, 230, 4.2, 540, 4.37, 720, 4.57, 804]) , p = curve(q, [4.07, 0, 4.17, 2, 4.2, 4, 4.27, 9, 4.37, 18, 4.47, 22, 4.53, 25, 4.57, 30, 4.65, 54, 4.72, 86, 4.77, 94, 4.8, 100]);
+      if (bw > 1 && o < 4.83 && sq > .1) {
+        x.save(); x.translate(800, 0); x.scale(sq, 1); x.translate(-800, 0);
+        x.fillStyle = 'rgba(30,70,40,.55)'; x.fillRect(281, 594, bw, 24); x.save(); x.shadowColor = '#3cff46'; x.shadowBlur = 18; x.fillStyle = '#4cf54c'; x.fillRect(281, 594, Math.min(bw, 804 * p / 100), 24); x.restore();
+        const up = curve(o, [4.03, 56, 4.1, 20, 4.2, 0]), a = seg(o, 4.02, 4.14, 'linear'), b = seg(o, 4.18, 4.38, 'outCubic'); x.save(); x.globalAlpha = a; word(x, String(Math.round(p)), 1205, 612 + up, 90, 38, '#ffffff', { shadow: '#555', align: 1 }); x.globalAlpha = b; word(x, '%', 1210, 615 + 50 * (1 - b), 40, 30, '#ffffff', { shadow: '#555', align: 0 }); x.restore(); x.restore();
+      }
+      // head and foot bars
+      const inH = curve(o, [2.23, -140, 2.3, -68, 2.4, -28, 2.5, -13, 2.6, -3, 2.7, 0, 4.1, 0, 4.17, -28, 4.2, -52, 4.27, -150]), inF = curve(o, [2.23, 180, 2.3, 85, 2.4, 30, 2.5, 12, 2.6, 2, 2.7, 0, 4.1, 0, 4.17, 24, 4.2, 52, 4.27, 180]);
+      if (inH > -139) { x.fillStyle = 'rgba(8,6,10,.92)'; x.fillRect(0, inH - 2, 1600, 140); word(x, T.top, 800, 59 + inH, 322, 28, '#fbf06a', { glow: '#e8d030' }); }
+      if (inF < 179) {
+        x.fillStyle = 'rgba(8,6,10,.92)'; x.fillRect(0, 725 + inF, 1600, 180);
+        const box = (X, w, y, h, on) => { x.fillStyle = on ? '#222124' : '#1b1a1d'; x.fillRect(X, y + inF, w, h); if (on) { x.strokeStyle = '#535256'; x.lineWidth = 5; x.strokeRect(X + 2.5, y + inF + 2.5, w - 5, h - 5); } };
+        box(28, 108, 767, 108); box(268, 510, 766, 109); box(834, 516, 764, 113, true); box(1469, 109, 767, 108);
+        word(x, T.left, 523, 821 + inF, 244, 24, '#807e84'); word(x, T.right, 1092, 821 + inF, 260, 24, '#ffffff'); word(x, '<', 80, 821 + inF, 30, 48, '#ffffff'); word(x, '>', 1524, 821 + inF, 30, 48, '#ffffff');
+      }
+      // mouse pointer
+      const al = curve(o, [3.12, 0, 3.17, 1, 3.85, 1, 3.93, .35, 3.99, 0]); if (al > 0) {
+        const K = [3.12, 1560, 880, 3.2, 1385, 648, 3.3, 990, 490, 3.4, 808, 444, 3.48, 785, 448, 3.55, 790, 458, 3.62, 765, 432, 3.7, 725, 440, 3.77, 685, 467, 3.85, 622, 512, 3.93, 330, 665, 4.0, 240, 720], at = c => curve(o, K.filter((_, i) => i % 3 !== (c === 1 ? 2 : 1)));
+        const k = curve(o, [3.45, 1, 3.5, .75, 3.55, .55, 3.62, .75, 3.7, 1.1, 3.8, 1]); x.save(); x.globalAlpha = al; x.translate(at(1), at(2)); x.scale(k, k); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 10; x.fillStyle = '#ffffff'; x.beginPath(); for (const p of [[0, 0], [60, 24], [36, 33], [18, 57]]) x.lineTo(...p); x.closePath(); x.fill(); x.restore();
+      }
+      circle(o, (X, Y, d) => { if (d > -30 && d <= 14) { x.fillStyle = `rgba(2,0,5,${d > -10 ? .9 : .5})`; x.fillRect(X, Y, 20.5, 20.5); } });
+      x.restore();
     });
-    st.layer((x, t, W, H) => { // pixel circle: rises from below, opens from the middle
-      hx.clearRect(0, 0, 80, 45); hx.fillStyle = '#000'; const inn = curve(t, [0, 45, .033, 32, .067, 23, .1, 19, .133, 13, .167, 8, .2, 6, .233, 1, .27, 0, .33, -5, .45, -9, .58, -14]), op = curve(t, [2.77, 0, 2.8, 4, 2.83, 11, 2.87, 18.4, 2.9, 27, 2.93, 31, 2.97, 34.5, 3.03, 40, 3.1, 45, 3.17, 49]); if (t > .6 && op <= 0) return;
-      for (let j = 0; j < 45; j++) for (let i = 0; i < 80; i++) { const r = 30 + (45 - inn) * .42, c = inn + r; if (t < .6 ? Math.hypot(i - 39.5, j - c) > r : Math.hypot(i - 39.5, j - 22) < op) hx.fillRect(i, j, 1, 1); } x.imageSmoothingEnabled = false; x.drawImage(hi, 0, 0, W, H);
-    }, { erase: true });
-    return () => Object.assign(st.post, { bloom: .28, thr: .55, vig: 0, tone: 0, grain: 0, sat: 1.04 });
+    st.layer((x, t) => { x.save(); x.scale(1.2, 1.2); x.fillStyle = '#000'; circle(t + 1.97, (X, Y, d) => { if (d > 0) { x.globalAlpha = d < 20 ? .5 : 1; x.fillRect(X, Y, 20.5, 20.5); } }); x.restore(); }, { erase: true });
+    return t => { Object.assign(st.post, { bloom: .22, thr: .6, vig: 0, tone: 0, grain: 0, sat: 1 }); if (t + 1.97 < 1.985) st.post.opacity = 0; };
   }
 };

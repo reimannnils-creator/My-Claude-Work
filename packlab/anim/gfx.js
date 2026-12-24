@@ -107,7 +107,7 @@ class Pass {
 }
 const U = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 const POST = `
-uniform sampler2D tex, b0, b1, b2, b3, b4; uniform vec2 px; uniform vec3 bg, lo, hi, ghost; uniform float expo, bloom, tone, con, sat, vig, vigR, grain, seed, chroma, opac, zoom, scan, edge, clear, gamma, aspect, halo; uniform vec4 fade, bend; uniform vec2 luma;
+uniform sampler2D tex, b0, b1, b2, b3, b4; uniform vec2 px; uniform vec3 bg, lo, hi, ghost; uniform float expo, bloom, tone, con, sat, vig, vigR, vigA, grain, seed, chroma, opac, zoom, scan, edge, clear, gamma, aspect, halo; uniform vec4 fade, bend; uniform vec2 luma;
 vec4 at(vec2 p) { return texture(tex, p); }
 vec3 aces(vec3 x) { x *= .72; return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -121,7 +121,7 @@ void main() {
   if (edge > 0.) { float g = 0.; vec2 e = px; vec3 X = at(p + vec2(e.x, 0.)).rgb - at(p - vec2(e.x, 0.)).rgb, Y = at(p + vec2(0., e.y)).rgb - at(p - vec2(0., e.y)).rgb; g = sqrt(dot(X, X) + dot(Y, Y)); c = mix(c, vec4(vec3(smoothstep(.06, 1.1, g) * 1.5), 1.), edge); }
   vec3 B = (texture(b0, p).rgb * .3 + texture(b1, p).rgb * .27 + texture(b2, p).rgb * .22 + texture(b3, p).rgb * .13 + texture(b4, p).rgb * .08);
   vec3 col = c.rgb + B * bloom; float al = clear > 0. ? clamp(c.a + lum(B) * bloom * halo, 0., 1.) : 1.; if (clear == 0.) col += bg * (1. - c.a);
-  col *= expo; float v = 1. - vig * smoothstep(vigR, vigR + .75, length(q * vec2(mix(1., aspect, .45), 1.)) * 1.25); col *= v; float ka = max(al, 1e-4); if (clear > 0.) col /= ka;
+  col *= expo; float v = 1. - vig * smoothstep(vigR, vigR + .75, length(q * vec2(mix(1., aspect, vigA), 1.)) * 1.25); col *= v; float ka = max(al, 1e-4); if (clear > 0.) col /= ka;
   col = tone > .5 ? aces(col) : clamp(col, 0., 1.);
   float l = lum(col); col = mix(vec3(l), col, sat); col = pow(max(col, 0.), vec3(gamma)); col = (col - .18) * con + .18; col = max(col, 0.); col = col * mix(lo, hi, smoothstep(0., .6, lum(col)));
   col = srgb(clamp(col, 0., 1.));
@@ -132,7 +132,7 @@ const DOWN = `uniform sampler2D tex; uniform vec2 px; uniform float thr, knee; v
   if (thr >= 0.) { float l = max(s.r, max(s.g, s.b)); s.rgb *= smoothstep(thr, thr + knee, l); } o = s; }`;
 const BLUR = `uniform sampler2D tex; uniform vec2 dir; void main() { vec4 s = texture(tex, uvs) * .19648; s += (texture(tex, uvs + dir * 1.41176) + texture(tex, uvs - dir * 1.41176)) * .29690; s += (texture(tex, uvs + dir * 3.29412) + texture(tex, uvs - dir * 3.29412)) * .09447; s += (texture(tex, uvs + dir * 5.17647) + texture(tex, uvs - dir * 5.17647)) * .01038; o = s; }`;
 
-const CLEAN = () => ({ exposure: 1, bloom: .25, thr: .9, knee: .8, tone: 1, contrast: 1, sat: 1.08, gamma: 1, vig: .35, vigR: .35, grain: .012, chroma: 0, zoom: 0, scan: 0, edge: 0, bend: 0, halo: .9, opacity: 1, cover: false, lo: [1, 1, 1], hi: [1, 1, 1], fade: [0, 0, 0, 0], bg: [0, 0, 0], luma: [0, 0] });
+const CLEAN = () => ({ exposure: 1, bloom: .25, thr: .9, knee: .8, tone: 1, contrast: 1, sat: 1.08, gamma: 1, vig: .35, vigR: .35, vigA: .45, grain: .012, chroma: 0, zoom: 0, scan: 0, edge: 0, bend: 0, halo: .9, opacity: 1, cover: false, lo: [1, 1, 1], hi: [1, 1, 1], fade: [0, 0, 0, 0], bg: [0, 0, 0], luma: [0, 0] });
 export class Stage {
   constructor(canvas, w, h) {
     this.w = w; this.h = h; this.r = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false, powerPreference: 'high-performance' });
@@ -145,7 +145,7 @@ export class Stage {
     this.over = new Pass('uniform sampler2D tex; uniform float gain, alpha; void main() { vec4 c = texture(tex, uvs); o = vec4(c.rgb * c.a * gain, c.a) * alpha; }', U({ tex: null, gain: 1, alpha: 1 }), 'over');
     this.erase = new Pass('uniform sampler2D tex; uniform float gain, alpha; void main() { o = vec4(texture(tex, uvs).a * alpha); }', U({ tex: null, gain: 1, alpha: 1 }), 'erase');
     this.down = new Pass(DOWN, U({ tex: null, px: new THREE.Vector2(), thr: -1, knee: 1 })); this.blur = new Pass(BLUR, U({ tex: null, dir: new THREE.Vector2() }));
-    this.fin = new Pass(POST, U({ tex: null, b0: null, b1: null, b2: null, b3: null, b4: null, px: new THREE.Vector2(), bg: V3(), lo: V3(), hi: V3(), ghost: V3(), expo: 1, bloom: 0, tone: 1, con: 1, sat: 1, vig: 0, vigR: .4, grain: 0, seed: 0, chroma: 0, zoom: 0, scan: 0, edge: 0, clear: 0, gamma: 1, aspect: w / h, halo: 1, opac: 1, fade: V4(), bend: V4(), luma: new THREE.Vector2() }));
+    this.fin = new Pass(POST, U({ tex: null, b0: null, b1: null, b2: null, b3: null, b4: null, px: new THREE.Vector2(), bg: V3(), lo: V3(), hi: V3(), ghost: V3(), expo: 1, bloom: 0, tone: 1, con: 1, sat: 1, vig: 0, vigR: .4, vigA: .45, grain: 0, seed: 0, chroma: 0, zoom: 0, scan: 0, edge: 0, clear: 0, gamma: 1, aspect: w / h, halo: 1, opac: 1, fade: V4(), bend: V4(), luma: new THREE.Vector2() }));
     this.size(w, h);
   }
   size(w, h) {
@@ -194,7 +194,7 @@ export class Stage {
     const r = this.r, p = this.post, u = this.fin.u; let src = this.acc; const pass = (P, target) => P.run(r, target);
     if (p.bloom > 0) this.mip.forEach(([a, b], i) => { const d = this.down.u; d.tex.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.thr.value = i ? -1 : p.thr; d.knee.value = p.knee; pass(this.down, a); const q = this.blur.u; for (let k = 0; k < 2; k++) { q.tex.value = a.texture; q.dir.value.set(1 / a.width, 0); pass(this.blur, b); q.tex.value = b.texture; q.dir.value.set(0, 1 / a.height); pass(this.blur, a); } src = a; });
     u.tex.value = this.acc.texture; this.mip.forEach(([a], i) => u['b' + i].value = a.texture); u.px.value.set(1 / this.w, 1 / this.h); u.bg.value.set(...p.bg); u.lo.value.set(...p.lo); u.hi.value.set(...p.hi); u.fade.value.set(...p.fade); u.luma.value.set(...p.luma); u.bend.value.set(0, 0, 0, p.bend);
-    for (const [k, v] of Object.entries({ expo: p.exposure, bloom: p.bloom, tone: p.tone, con: p.contrast, sat: p.sat, vig: p.vig, vigR: p.vigR, grain: p.grain, seed: Math.round(t * fps) % 997, chroma: p.chroma, zoom: p.zoom, scan: p.scan, edge: p.edge, clear: this.clear ? p.cover ? 2 : 1 : 0, gamma: p.gamma, aspect: this.w / this.h, halo: p.halo, opac: p.opacity })) u[k].value = v;
+    for (const [k, v] of Object.entries({ expo: p.exposure, bloom: p.bloom, tone: p.tone, con: p.contrast, sat: p.sat, vig: p.vig, vigR: p.vigR, vigA: p.vigA, grain: p.grain, seed: Math.round(t * fps) % 997, chroma: p.chroma, zoom: p.zoom, scan: p.scan, edge: p.edge, clear: this.clear ? p.cover ? 2 : 1 : 0, gamma: p.gamma, aspect: this.w / this.h, halo: p.halo, opac: p.opacity })) u[k].value = v;
     r.setRenderTarget(null); r.clear(); pass(this.fin, null);
   }
 }
