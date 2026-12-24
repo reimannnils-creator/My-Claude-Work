@@ -85,7 +85,7 @@ export default {
 | `stage.lens`, `stage.post` | Schärfe, Leuchten, Farbsaum, Zoomstoß, Vignette, Abblenden |
 | `parts/` | fertige Figuren, Wiese am See, Ziegelwand, Tisch, Papier, Buch, Tafel, Truhe, HUD |
 
-**Töne:** `id` ist ein Ton aus dem Spiel (`random.levelup`, `note.harp` …), `syn` ein gerechneter: `whoosh`, `rise`, `boom`, `hit`, `shine`, `tick`, `sub`, `night` (leise Nacht mit Wind und Grillen, damit Pausen nicht tot klingen). Musik liefert Mojang nicht mit. Melodien entstehen aus Notenblock-Tönen: `pitch: 2 ** (halbtöne / 12)`.
+**Töne:** `id` ist ein Ton aus dem Spiel (`random.levelup`, `note.harp` …), `syn` ein gerechneter: `whoosh`, `rise`, `boom`, `hit`, `shine`, `tick`, `sub`, `night` (leise Nacht mit Wind und Grillen, damit Pausen nicht tot klingen). Musik liefert Mojang nicht mit. Melodien entstehen aus Notenblock-Tönen: `pitch: 2 ** (halbtöne / 12)`. Zu laute Stellen regelt der Mischer selbst herunter, die fertige Spur bleibt unter −1 dBFS.
 
 ## Mehrere Einstellungen zu einem Film schneiden
 
@@ -96,14 +96,15 @@ import { reel } from '/pfad/zu/packlab/anim/index.js'; import wand from './wand.
 export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 }], { title: 'Mein Film', dur: 16, sound: [{ t: 0, syn: 'night', dur: 16, vol: .6 }] });
 ```
 
-`at` ist die Filmzeit des Schnitts, `from` die Sekunde, bei der die Szene einsteigt. Die Bewegungsunschärfe reicht nie über einen Schnitt. Schnitte innerhalb einer Szene stehen in ihrem Feld `cuts`. Die beiden langen Filme liegen als Beispiel in `scenes/film1.js` und `scenes/film2.js`, ihre Einstellungen in `shots/`.
+`at` ist die Filmzeit des Schnitts, `from` die Sekunde, bei der die Szene einsteigt. `shift: [zeit, sekunden, …]` zieht eine Stelle vor (Filmzeit, weich verbunden, negativ = später), ohne die Szene zu ändern. Ein Schnitt auf Bild `k` braucht ein `at` knapp unter `k/30`: 29,27 ergibt Bild 879, 29,262 ergibt 878. Die Bewegungsunschärfe reicht nie über einen Schnitt. Schnitte innerhalb einer Szene stehen in ihrem Feld `cuts`. Die beiden langen Filme liegen als Beispiel in `scenes/film1.js` und `scenes/film2.js`, ihre Einstellungen in `shots/`.
 
 ## Eine Vorlage nachmachen
 
-1. **Bilder herausziehen und die Zeiten messen.** Erst die Schnitte, dann jeden Auftritt: Bild davor, erstes Bild, größtes Bild, Ruhelage. Zeiten in Filmzeit aufschreiben und so auch im Code verwenden (`T = t + T0`).
+1. **Bilder herausziehen und die Zeiten messen.** Erst die Schnitte, dann jeden Auftritt: Bild davor, erstes Bild, größtes Bild, Ruhelage. Zeiten in Filmzeit aufschreiben und so auch im Code verwenden (`T = t + T0`). Beim Nachschlagen eines Bildes zu `k/30` eine Millisekunde zugeben, sonst liefert das Runden das Bild davor, und der Nachbau läuft ein Bild zu spät.
 2. **In den Pixeln der Vorlage bauen.** Lagen auf 1600×900 rechnen und Messwerte direkt eintragen: `curve(T, [zeit, wert, …])` für eine Größe, `homography` aus `parts/film2.js` für schräg stehende Flächen.
 3. **Paarweise vergleichen**, Vorlage links, Nachbau rechts, zur selben Zeit. Erst Lage und Größe, dann Farbe an denselben Stellen messen, zuletzt Unschärfe und Schein.
-4. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort.
+4. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort. Dabei die Vorlage mit `fps=30:round=up` lesen: Ohne `round=up` zeigt ffmpeg sie bis zu ein halbes Bild zu früh.
+5. **Zeitversatz messen statt schätzen.** Jedes eigene Bild mit den Vorlagenbildern von −0,1 bis +0,1 s vergleichen (klein, grau, Helligkeit angeglichen) und je halbe Sekunde den besten Versatz ausgeben. Was mehr als ein halbes Bild abweicht, mit `shift` richten.
 
 | Baustein | Wofür |
 |---|---|
@@ -111,6 +112,7 @@ export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 
 | `stage.layer(draw, { under, gain, w, erase })` | Lage unter oder über der Szene, `gain: 1.35` ergibt reines Weiß, `erase` stanzt ein Loch |
 | `stage.post` | `vigA` macht die Vignette rund oder breit, `zoom` zieht radial, `fade: [r, g, b, a]` blendet in eine Farbe, `opacity` blendet aus |
 | `mat(…, { rim, bias })`, `stage.rim` | heller Rand am Umriss, je Material abschwächbar; `bias` schiebt gegen Flimmern nach vorn |
+| `tex(…, { ink: true })` mit `mat(…, { ink: true })` | feine dunkle Schrift auf hellem Papier: bleibt dunkel, auch wenn sie klein oder schräg im Bild steht |
 | `parts/framewall.js`, `parts/scroll.js` | Wand aus Item-Rahmen, Fahrt daran entlang |
 | `parts/ringbook.js` | Ringbuch mit gebogenen Seiten |
 | `parts/film2.js`, `parts/hotbar.js` | Pixelschrift, Ziegelwand, Federn, Hotbar mit Herzen und Hunger |

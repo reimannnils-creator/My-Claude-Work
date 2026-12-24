@@ -3,8 +3,8 @@ import { img, draw, curve, seg } from '../index.js';
 import { homography, pix, pixWidth, greywall } from './film2.js';
 
 export const ITEMS = ['rotten_flesh', 'slimeball', 'stick', 'dye_powder_white', 'potion_bottle_empty', 'string', 'feather', 'dye_powder_black', null];
-// when each drop comes, whether it grows in, and when the selection frame reaches its slot
-export const IN = [[40.53, 0], [40.87, 1], [41.27, 0], [41.6, 1], [42.0, 0], [42.4, 0], [42.73, 0], [43.13, 0], [43.6, 0]], PICK = [40.0, 40.8, 41.13, 41.53, 41.87, 42.27, 42.6, 43.0, 43.33];
+// when each drop comes, whether it grows in, and when the selection frame sets off for its slot
+export const IN = [[40.53, 0], [40.87, 1], [41.27, 0], [41.6, 1], [42.0, 0], [42.4, 0], [42.73, 0], [43.13, 0], [43.6, 0]], PICK = [40.0, 40.737, 41.103, 41.47, 41.837, 42.203, 42.57, 42.937, 43.303];
 /** The pictures it needs; list them in the scene's `img`. */
 export const HOTBAR_IMG = [...ITEMS.filter(Boolean).map(n => 'items/' + n), 'items/record_13', 'items/gunpowder', 'items/spawn_eggs/spawn_egg_creeper', 'blocks/flower_rose', 'ui/heart', 'ui/heart_background', 'ui/hunger_full', 'ui/hunger_background'];
 
@@ -31,7 +31,8 @@ export function hotbar(line) {
       const [at, grow] = IN[i], e = T - at; if (e < 0) continue; const k = grow ? curve(e, [0, .35, .067, 1.15, .14, 1]) : 1, s = 112 * k, n = ITEMS[i];
       if (n) x.drawImage(img('items/' + n), X + 70 - s / 2, 590 - s / 2, s, s); else x.drawImage(img('blocks/flower_rose'), X + 70 - s / 2, 590 - s / 2, s, s);
     }
-    let p = 0; while (p < 8 && T >= PICK[p + 1]) p++; const X = 174 + p * 138; x.strokeStyle = '#2a2e24'; x.lineWidth = 5; x.strokeRect(X, 512, 154, 154); x.strokeStyle = '#d8e0cc'; x.lineWidth = 17; x.strokeRect(X + 11, 523, 132, 132); x.strokeStyle = '#8d9684'; x.lineWidth = 5; x.strokeRect(X + 21, 533, 112, 112);
+    let p = 0; while (p < 8 && T >= PICK[p + 1]) p++; const X = 174 + (p && p - 1 + seg(T, PICK[p], PICK[p] + .06, 'outQuad')) * 138; // slides over within four half frames
+    x.strokeStyle = '#2a2e24'; x.lineWidth = 5; x.strokeRect(X, 512, 154, 154); x.strokeStyle = '#d8e0cc'; x.lineWidth = 17; x.strokeRect(X + 11, 523, 132, 132); x.strokeStyle = '#8d9684'; x.lineWidth = 5; x.strokeRect(X + 21, 533, 112, 112);
   }
   return (x, T) => {
     const on = T > 39.985, s = curve(T, [39.985, 1.2, 40.03, 1.165, 40.13, 1.106, 40.26, 1.087, 40.46, 1.062, 40.6, 1.055, 40.83, 1.043, 41.53, 1.022, 42.47, 1.009, 43.4, 1.0, 44.05, .998]);
