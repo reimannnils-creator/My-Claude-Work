@@ -12,9 +12,9 @@ export async function load(pack) {
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const img = k => { const c = A.img.get(k); if (!c) throw new Error('Bild fehlt: ' + k); return c; };
 export const pixels = c => { c = typeof c === 'string' ? img(c) : c; return c.px ||= c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height); };
-export function tex(k, { smooth = false, repeat = false, mips = true } = {}) {
-  const key = typeof k === 'string' && `${k}|${smooth}|${repeat}|${mips}`; if (key && A.tex.has(key)) return A.tex.get(key);
-  const t = new THREE.CanvasTexture(typeof k === 'string' ? img(k) : k); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : t.magFilter;
+export function tex(k, { smooth = false, repeat = false, mips = true, ink = false } = {}) {
+  const key = typeof k === 'string' && `${k}|${smooth}|${repeat}|${mips}|${ink}`; if (key && A.tex.has(key)) return A.tex.get(key);
+  const t = new THREE.CanvasTexture(typeof k === 'string' ? img(k) : k); t.colorSpace = ink ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : t.magFilter;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (key) A.tex.set(key, t); return t;
 }
 /** Picture drawn by code: paint(ctx, w, h). */

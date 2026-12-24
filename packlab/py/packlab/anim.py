@@ -178,14 +178,37 @@ def mix(events, dur, stack, say=print):
             out[max(0, a):b] += pcm[o:o + b - max(0, a)] * vol * np.array([min(1, 1 - pan), min(1, 1 + pan)])
     for note in S.notes:
         say(note)
-    peak = np.abs(out).max() or 1
-    return np.tanh(out * min(1, 1.15 / peak) * 1.0) / np.tanh(1.15) * .9 if peak > .9 else out
+    return limit(out)
+
+
+def limit(x, top=.8, block=32, release=.09):
+    """Turns loud moments down just before they come and lets go slowly, so that hits stay round and nothing clips."""
+    n = -(-len(x) // block)
+    peak = np.abs(np.pad(x, ((0, n * block - len(x)), (0, 0)))).reshape(n, -1).max(1)
+    if peak.max(initial=0) <= top:
+        return x
+    ahead = int(.006 * RATE / block)
+    near = np.max([np.pad(peak, (ahead, ahead))[i:i + n] for i in range(2 * ahead + 1)], 0)
+    want, g, now, up = np.minimum(1, top / np.maximum(near, 1e-9)), np.empty(n), 1.0, 1 - np.exp(-block / RATE / release)
+    for i, w in enumerate(want):
+        now = w if w < now else now + (w - now) * up
+        g[i] = now
+    g = np.convolve(np.pad(g, ahead, mode="edge"), np.ones(2 * ahead + 1) / (2 * ahead + 1), "valid")  # no step in the gain
+    return np.clip(x * np.interp(np.arange(len(x)), (np.arange(n) + .5) * block, g)[:, None], -.9, .9)
 
 
 def track(events, dur, stack, out, say=print):
     x = mix(events, dur, stack, say)
-    codec = ["-c:a", "aac", "-b:a", "192k"] if str(out).endswith((".m4a", ".mp4")) else []
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", *codec, str(out)], input=x.astype("<f4").tobytes(), check=True)
+    if not str(out).endswith((".m4a", ".mp4")):
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", str(out)], input=x.astype("<f4").tobytes(), check=True)
+        return out
+    for _ in range(3):  # AAC draws hard hits a little higher than they were: listen to the result and turn it down where needed
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-", "-c:a", "aac", "-b:a", "224k", str(out)], input=x.astype("<f4").tobytes(), check=True)
+        got = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(out), "-f", "f32le", "-"], capture_output=True, check=True).stdout, "<f4")
+        peak = float(np.abs(got).max(initial=0))
+        if peak <= .891:  # -1 dBFS
+            break
+        x = limit(x, float(np.abs(x).max()) * .86 / peak)
     return out
 
 

@@ -71,6 +71,9 @@ void main() {
   #else
   vec4 a = texture(map, vUv, bias);
   #endif
+  #ifdef INK
+  a.rgb = mix(a.rgb / 12.92, pow((a.rgb + .055) / 1.055, vec3(2.4)), step(.04045, a.rgb)); if (cut < .01) a.a = 1. - pow(1. - a.a, 2.2);
+  #endif
   if (dot(vP, clip.xyz) > clip.w) discard; a *= tint; a.rgb *= vC; if (a.a < cut) discard; if (uPass == 1) { o = vec4(1.); return; }
   vec3 n = normalize(gl_FrontFacing ? vN : -vN), e = uEye - vP; float D = length(e); vec3 v = e / D, alb = mix(a.rgb, flash.rgb, flash.a);
   vec3 L = mix(uDn, uUp, n.y * .5 + .5) * (1. + lift) + sl(0, n, v) + sl(1, n, v);
@@ -82,12 +85,12 @@ void main() {
 }`;
 
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.colorSpace = THREE.SRGBColorSpace; white.needsUpdate = true;
-/** Material of everything in a scene. Colours are linear light; glow adds light of its own. */
+/** Material of everything in a scene. Colours are linear light; glow adds light of its own. ink: the picture comes from tex(…, { ink: true }), so that thin dark strokes stay dark when they get small. */
 export function mat(o = {}) {
   const { map = white, back, backTint = [1, 1, 1], tint = [1, 1, 1], alpha = 1, cut = .5, glow = 0, glowTint = [1, 1, 1], gloss = 0, unlit = 0, glint = 0, lift = 0, rim = 1, bias = 0, flash = [1, 0, 0, 0], add = 0, side = THREE.FrontSide, array, vertexColors = false, depthTest = true } = o;
   const see = o.blend || alpha < 1 || add > 0, u = { map: { value: map || (array ? null : white) }, tint: { value: new THREE.Vector4(...tint.slice(0, 3), alpha) }, flash: { value: new THREE.Vector4(...flash) }, glow: { value: glow }, glowTint: { value: new THREE.Vector3(...glowTint) }, cut: { value: see ? .004 : cut }, gloss: { value: gloss }, unlit: { value: unlit }, glint: { value: glint }, lift: { value: lift }, rim: { value: rim }, bias: { value: bias }, add: { value: add }, uvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4(0, 0, 0, 1) } };
   if (back) { u.back = { value: back }; u.backTint = { value: new THREE.Vector3(...backTint) }; }
-  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, ...G }, defines: { ...(array && { ARR: 1 }), ...(back && { BACK: 1 }) }, side, vertexColors, transparent: !!see, depthWrite: o.depthWrite ?? !see, depthTest,
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, ...G }, defines: { ...(array && { ARR: 1 }), ...(back && { BACK: 1 }), ...(o.ink && { INK: 1 }) }, side, vertexColors, transparent: !!see, depthWrite: o.depthWrite ?? !see, depthTest,
     blending: see ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
   m.u = m.uniforms; return m;
 }
