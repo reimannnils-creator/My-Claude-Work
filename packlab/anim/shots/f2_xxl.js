@@ -14,7 +14,7 @@ const X1 = [394, 221, 501, 221, 490, 313, 532, 313, 542, 221, 652, 221, 644, 337
 const X2 = [684, 221, 794, 221, 793, 310, 834, 310, 833, 221, 944, 221, 952, 338, 875, 341, 876, 376, 956, 376, 966, 551, 843, 551, 838, 437, 793, 437, 794, 551, 669, 551, 674, 376, 754, 374, 755, 341, 677, 338];
 const ELL = [982, 221, 1091, 221, 1133, 480, 1262, 482, 1274, 551, 1018, 551];
 // flight of each letter: time, place of its middle on screen, size, turn (the last key is its place in the logo)
-const FLY = [[489, [1.267, 0, 60, 1.9, .4, 1.3, 170, 150, 1.65, .24, 1.333, 378, 348, 1.2, .08, 1.367, null]], [812, [1.433, 1100, 990, 1.8, -.6, 1.467, 985, 830, 1.8, -.5, 1.5, 872, 718, 1.8, -.34, 1.533, 822, 598, 1.7, -.1, 1.567, 826, 505, 1.36, 0, 1.6, null]], [1128, [1.8, 1850, -20, 1.6, .4, 1.833, 1590, 160, 1.5, .3, 1.867, 1228, 335, 1.2, -.08, 1.9, null]]];
+const FLY = [[489, [1.267, -60, 60, 2.4, .1, 1.3, 190, 250, 2.1, .04, 1.327, null]], [812, [1.433, 1100, 990, 1.8, -.6, 1.467, 985, 830, 1.8, -.5, 1.5, 872, 718, 1.8, -.34, 1.533, 822, 598, 1.7, -.1, 1.567, 826, 505, 1.36, 0, 1.6, null]], [1128, [1.8, 1850, -20, 1.6, .4, 1.833, 1590, 160, 1.5, .3, 1.867, 1228, 335, 1.2, -.08, 1.9, null]]];
 
 const poly = (x, p) => { x.beginPath(); for (let i = 0; i < p.length; i += 2) x[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); x.closePath(); };
 const rgb = c => `rgb(${c.map(v => Math.round(clamp(v, 0, 255))).join()})`;
@@ -22,9 +22,9 @@ const tone = (t, keys) => [0, 1, 2].map(i => curve(t, keys.flatMap(k => [k[0], k
 
 /** Brick wall under a soft cone of light; h, w = size of one brick, bow = how much the rows bend. */
 function wall(x, t, zoom) {
-  const small = t >= 1.283, big = t >= 2.29, h = small ? (big ? 68 : 52) : 254, w = small ? (big ? 172 : 128) : 508, bow = big ? 26 : small ? 6 : 0;
-  const mid = tone(t, [[0, 30, 17, 18], [.3, 30, 19, 20], [.7, 43, 30, 29], [1.25, 46, 35, 34], [1.3, 44, 15, 15], [1.5, 50, 9, 9], [2.13, 46, 5, 4], [2.27, 44, 14, 14], [2.3, 190, 24, 17], [2.4, 160, 19, 14], [2.55, 100, 11, 8], [2.8, 68, 8, 7]]);
-  const rim = tone(t, [[0, 25, 15, 16], [.3, 15, 11, 12], [1.25, 11, 10, 11], [1.3, 12, 7, 8], [2.27, 10, 6, 7], [2.3, 100, 8, 7], [2.4, 80, 6, 5], [2.55, 55, 5, 4], [2.8, 40, 3, 4]]);
+  const small = t >= 1.32, big = t >= 2.29, h = small ? (big ? 68 : 52) : 254, w = small ? (big ? 172 : 128) : 508, bow = big ? 26 : small ? 6 : 0;
+  const mid = tone(t, [[0, 20, 12, 13], [.3, 20, 13, 14], [.7, 25, 16, 16], [1.3, 27, 18, 19], [1.33, 24, 13, 14], [1.5, 24, 11, 11], [2.13, 28, 6, 5], [2.27, 28, 10, 9], [2.3, 146, 17, 9], [2.333, 126, 15, 7], [2.4, 108, 13, 7], [2.55, 74, 7, 5], [2.8, 58, 6, 5]]);
+  const rim = tone(t, [[0, 23, 14, 15], [.3, 15, 11, 12], [1.3, 12, 11, 12], [1.33, 9, 7, 8], [2.27, 8, 5, 5], [2.3, 118, 20, 16], [2.4, 84, 12, 9], [2.55, 56, 5, 5], [2.8, 38, 4, 4]]);
   const g = x.createRadialGradient(800, 420, 60, 800, 430, 930); g.addColorStop(0, rgb(mid)); g.addColorStop(.45, rgb(mid.map((v, i) => mix(v, rim[i], .4)))); g.addColorStop(1, rgb(rim));
   x.fillStyle = g; x.fillRect(0, 0, 1600, 900); x.save(); x.translate(800, 450); x.scale(zoom, zoom); x.translate(-800, -450);
   const off = small ? 6 : 192, m = small ? Math.max(3, h * .08) : 14, y0 = off - Math.ceil((off + 100) / h) * h, sag = X => bow * ((X - 800) / 800) ** 2;
@@ -33,7 +33,7 @@ function wall(x, t, zoom) {
     for (let X = x0, i = 0; X < 1700; X += w, i++) {
       const v = hash(i, row + 40, 4) - .5, a = sag(X), b = sag(X + w);
       x.fillStyle = v > 0 ? `rgba(255,190,180,${v * (small ? .06 : .03)})` : `rgba(0,0,0,${-v * (small ? .2 : .14)})`; poly(x, [X + m, Y + a + m, X + w, Y + b + m, X + w, Y + b + h, X + m, Y + a + h]); x.fill();
-      x.strokeStyle = `rgba(0,0,0,${small ? .34 : .16})`; x.lineWidth = m; x.beginPath(); x.moveTo(X, Y + a + h); x.lineTo(X, Y + a); x.lineTo(X + w, Y + b); x.stroke();
+      x.strokeStyle = `rgba(0,0,0,${small ? .24 : .16})`; x.lineWidth = m; x.beginPath(); x.moveTo(X, Y + a + h); x.lineTo(X, Y + a); x.lineTo(X + w, Y + b); x.stroke();
       x.strokeStyle = `rgba(255,160,150,${small ? .07 : .025})`; x.lineWidth = 3; x.beginPath(); x.moveTo(X + m, Y + a + m); x.lineTo(X + w - 2, Y + b + m); x.stroke();
     }
   }
@@ -62,17 +62,18 @@ function sign(x, pic) {
 
 export default {
   title: 'XXL-Titel auf Ziegelwand', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .5, samples: 14, clear: true, shutter: .6, sans: [700], img: [], geo: [],
-  sound: [...WORDS.map(w => ({ t: w[1], syn: 'tick', vol: .6 })), ...[1.367, 1.6, 1.9].flatMap((t, i) => [{ t: t - .12, syn: 'whoosh', dur: .16, vol: .5 }, { t, syn: 'hit', vol: .9 }, { t, id: 'random.anvil_land', vol: .35, pitch: .6 + i * .06 }]), { t: 1.75, syn: 'rise', dur: .55, vol: .7 }, { t: 2.3, syn: 'boom', vol: 1 }, { t: 3.08, syn: 'whoosh', dur: .2, vol: .7 }],
+  sound: [...WORDS.map(w => ({ t: w[1], syn: 'tick', vol: .6 })), ...[1.333, 1.6, 1.9].flatMap((t, i) => [{ t: t - .12, syn: 'whoosh', dur: .16, vol: .5 }, { t, syn: 'hit', vol: .9 }, { t, id: 'random.anvil_land', vol: .35, pitch: .6 + i * .06 }]), { t: 1.75, syn: 'rise', dur: .55, vol: .7 }, { t: 2.3, syn: 'boom', vol: 1 }, { t: 3.08, syn: 'whoosh', dur: .2, vol: .7 }],
   async make({ stage: st }) {
     const pic = plate();
-    st.layer((x, t) => {
-      const exit = curve(t, [3.067, 1, 3.1, .97, 3.133, .73, 3.167, .57, 3.2, .45]), glow = [1.367, 1.6, 1.9].reduce((a, q) => a + (t >= q - .05 ? Math.exp(-Math.abs(t - q) * 9) : 0), 0);
+    st.layer((x, now) => {
+      const pic30 = Math.round(now * 30) / 30, t = pic30 + (now - pic30) * .45; // the letters jump far from picture to picture: a short trail instead of a row of ghosts
+      const exit = curve(t, [3.067, 1, 3.1, .97, 3.133, .73, 3.167, .57, 3.2, .45]), glow = [1.333, 1.6, 1.9].reduce((a, q) => a + (t >= q - .05 ? Math.exp(-Math.abs(t - q) * 9) : 0), 0);
       // on the way out the picture repeats itself past the edges
-      wall(x, t, (t < 1.283 ? 1 + .035 * seg(t, .3, 1.25) : t < 2.29 ? 1 + .02 * Math.sin((t - 1.28) * 2) : 1 + .012 * Math.sin((t - 2.3) * 3)) * exit);
-      if (t >= 1.3) { const R = x.createRadialGradient(780, 420, 80, 780, 420, 620); R.addColorStop(0, `rgba(190,10,5,${clamp(.02 + .1 * glow) * (t < 2.3 ? 1 : .3)})`); R.addColorStop(1, 'rgba(190,10,5,0)'); x.fillStyle = R; x.fillRect(0, 0, 1600, 900); }
+      wall(x, t, (t < 1.32 ? 1 + .035 * seg(t, .3, 1.25) : t < 2.29 ? 1 + .02 * Math.sin((t - 1.28) * 2) : 1 + .012 * Math.sin((t - 2.3) * 3)) * exit);
+      if (t >= 1.3) { const R = x.createRadialGradient(780, 420, 80, 780, 420, 620); R.addColorStop(0, `rgba(190,10,5,${clamp(.05 + .12 * glow) * (t < 2.3 ? 1 : .3)})`); R.addColorStop(1, 'rgba(190,10,5,0)'); x.fillStyle = R; x.fillRect(0, 0, 1600, 900); }
       // the sentence
       if (t < 1.9) {
-        x.save(); const from = t < 1.34 ? -100 : t < 1.6 ? 645 : 958; x.beginPath(); x.rect(from, 0, 1700, 900); x.clip();
+        x.save(); const from = t < 1.32 ? -100 : t < 1.52 ? 645 : 958; x.beginPath(); x.rect(from, 0, 1700, 900); x.clip();
         const L = curve(t, LX), s = curve(t, LS); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = '700 66px Sans, sans-serif';
         for (const [word, at, a, b] of WORDS) {
           const e = t - at; if (e < -.001) continue; const pop = e < .025 ? 1.3 : e < .058 ? 1.12 : e < .09 ? 1.03 : 1, w = x.measureText(word).width;
@@ -92,10 +93,10 @@ export default {
           const rx = cx + (mx - 800.5) * sx, ry = by + (386 - 551) * sy, K = []; for (let q = 0; q < keys.length; q += 5) { if (keys[q + 1] === null) K.push([keys[q], rx, ry, 1, 0]); else K.push(keys.slice(q, q + 5)); }
           const [X, Y, k, a] = [1, 2, 3, 4].map(c => curve(t, K.flatMap(v => [v[0], v[c]]))); x.translate(X, Y); x.rotate(a); x.scale(k, k); x.translate(-rx, -ry);
         }
-        group(); letter(x, p, Math.max(0, 16 * (glow - .4))); x.restore();
+        group(); letter(x, p, t < 2.29 ? Math.max(0, 16 * (glow - .4)) : curve(t, [2.29, 44, 2.333, 22, 2.4, 12, 2.6, -6, 3, -14])); x.restore();
       });
       if (t >= 2.22) {
-        const k = curve(t, [2.233, 1.75, 2.267, 1.13, 2.3, .965, 2.37, 1.01, 2.45, 1]), Y = curve(t, [2.233, 930, 2.267, 705, 2.3, 636, 2.37, 0, 2.45, 0]), own = seg(t, 2.3, 2.37);
+        const k = curve(t, [2.233, 1.75, 2.267, 1.13, 2.3, .965, 2.37, 1.01, 2.45, 1]), Y = curve(t, [2.233, 930, 2.267, 705, 2.3, 636, 2.37, 632]), own = seg(t, 2.3, 2.37);
         x.save(); if (own < 1) { const gy = by + (645 - 551) * sy, ky = mix(Y || gy, gy, own); x.translate(mix(800, cx, own), ky); x.scale(k, k * (t < 2.25 ? .8 : 1)); x.translate(-mix(800, cx, own), -gy); }
         group(); const f = Math.exp(-Math.max(0, t - 2.33) * 8) * (t > 2.27 ? 1 : .3); x.shadowColor = `rgba(255,90,80,${f})`; x.shadowBlur = 60 * f; x.fillStyle = '#220103'; x.fillRect(285, 590, 1030, 110); x.shadowBlur = 0; sign(x, pic);
         if (f > .02) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .4 * f; x.fillStyle = '#ff6a5a'; x.fillRect(268, 583, 1064, 125); }
@@ -103,7 +104,7 @@ export default {
       }
       x.restore();
       // ring of the red flash
-      const e = t - 2.31; if (e > 0 && e < .14) { x.strokeStyle = `rgba(255,30,20,${.3 * (1 - e / .14)})`; x.lineWidth = 46; x.beginPath(); x.ellipse(800, 480, 560 + e * 3600, 430 + e * 2800, 0, 0, Math.PI * 2); x.stroke(); }
+      const e = t - 2.29; if (e > 0 && e < .12) { x.strokeStyle = `rgba(255,44,26,${.5 * (1 - e / .14)})`; x.lineWidth = 64; x.shadowColor = 'rgba(255,40,20,.8)'; x.shadowBlur = 30; x.beginPath(); x.arc(806, 554, 420 + e * 8200, 0, Math.PI * 2); x.stroke(); x.shadowBlur = 0; }
       if (t > 3.12) { const k = seg(t, 3.12, 3.17); for (const [a, b] of [[0, 240], [1360, 1600]]) { x.fillStyle = `rgba(20,0,0,${.55 * k})`; x.fillRect(a, 0, b - a, 900); } }
       // darker corners
       const v = x.createRadialGradient(800, 450, 430, 800, 450, 1000); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = v; x.fillRect(0, 0, 1600, 900);

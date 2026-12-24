@@ -17,7 +17,7 @@ export function quad(x, H, x0, y0, x1, y1, fill) { x.fillStyle = fill; x.beginPa
 export function path(x, H, pts) { x.beginPath(); for (let i = 0; i < pts.length; i += 2) x[i ? 'lineTo' : 'moveTo'](...H(pts[i], pts[i + 1])); x.closePath(); }
 /** The rectangle filled with nu x nv copies of a picture. */
 export function tiles(x, H, pic, x0, y0, x1, y1, nu, nv) {
-  const w = (x1 - x0) / nu, h = (y1 - y0) / nv; x.imageSmoothingEnabled = false;
+  const w = (x1 - x0) / nu, h = (y1 - y0) / nv; x.imageSmoothingEnabled = false; if (pic.mean) quad(x, H, x0, y0, x1, y1, pic.mean); // no dark seams where the copies do not quite meet
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const X = x0 + i * w, Y = y0 + j * h, a = H(X, Y), b = H(X + w, Y), c = H(X, Y + h);
     x.save(); x.transform((b[0] - a[0]) / pic.width, (b[1] - a[1]) / pic.width, (c[0] - a[0]) / pic.height, (c[1] - a[1]) / pic.height, a[0], a[1]); x.drawImage(pic, 0, 0, pic.width + .12, pic.height + .12); x.restore();
@@ -26,7 +26,7 @@ export function tiles(x, H, pic, x0, y0, x1, y1, nu, nv) {
 /** A block texture repainted around one colour; k = how strong the pattern stays. */
 export function tinted(name, col, k = 1) {
   const s = img(name), w = s.width, src = draw(w, w, x => x.drawImage(s, 0, 0)).getContext('2d').getImageData(0, 0, w, w).data; let mean = 0; for (let i = 0; i < w * w; i++) mean += src[4 * i] + src[4 * i + 1] + src[4 * i + 2]; mean /= w * w;
-  return draw(w, w, x => { const d = x.createImageData(w, w); for (let i = 0; i < w * w; i++) { const f = 1 + ((src[4 * i] + src[4 * i + 1] + src[4 * i + 2]) / mean - 1) * k; for (let c = 0; c < 3; c++) d.data[4 * i + c] = clamp(col[c] * f, 0, 255); d.data[4 * i + 3] = 255; } x.putImageData(d, 0, 0); });
+  const out = draw(w, w, x => { const d = x.createImageData(w, w); for (let i = 0; i < w * w; i++) { const f = 1 + ((src[4 * i] + src[4 * i + 1] + src[4 * i + 2]) / mean - 1) * k; for (let c = 0; c < 3; c++) d.data[4 * i + c] = clamp(col[c] * f, 0, 255); d.data[4 * i + 3] = 255; } x.putImageData(d, 0, 0); }); out.mean = `rgb(${col.map(Math.round).join()})`; return out;
 }
 /** Width in font pixels with the spaces squeezed to `space` of their own width. */
 export const pixWidth = (s, gap = 1, space = 1) => s.split(' ').reduce((n, w) => n + textWidth(w, gap), 0) + (s.split(' ').length - 1) * ((glyph(' ')[0] + gap) * space + gap);

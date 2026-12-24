@@ -17,7 +17,11 @@ export function flattenGeometry(all, id, seen = new Set()) { // resolves legacy 
   const g = all.get(id); if (!g || !g.parent || seen.has(id)) return g || null; seen.add(id);
   const p = flattenGeometry(all, g.parent, seen); if (!p) return g;
   const bones = new Map(p.bones.map(b => [b.name, b]));
-  for (const b of g.bones) bones.set(b.name, b.reset ? b : { ...bones.get(b.name), ...b });
+  const box = (b, c) => [c.origin, c.size, c.inflate ?? b.inflate ?? 0].join();
+  for (const b of g.bones) { // cubes come on top of the inherited ones (the witch's wart on the villager's nose, the wool on the sheared sheep) unless the bone says "reset"; the same box twice counts once
+    const q = bones.get(b.name), own = new Set((b.cubes || []).map(c => box(b, c)));
+    bones.set(b.name, b.reset || !q ? b : { ...q, ...b, cubes: [...(q.cubes || []).filter(c => !own.has(box(q, c))).map(c => ({ ...c, inflate: c.inflate ?? q.inflate ?? 0, mirror: c.mirror ?? q.mirror })), ...(b.cubes || [])] });
+  }
   return { ...g, tw: g.tw || p.tw, th: g.th || p.th, bones: [...bones.values()] };
 }
 

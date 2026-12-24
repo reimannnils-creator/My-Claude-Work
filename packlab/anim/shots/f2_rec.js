@@ -6,7 +6,7 @@ import { smoke } from './f1_night.js';
 import { gentleman } from '../parts/people.js';
 import { homography, quad, tiles } from '../parts/film2.js';
 
-const V = 16.79, CUT = 5.2;
+const V = 16.79, CUT = 5.155;
 // the head: [time, middle, chin, width, tilt, pitch, turn]
 const HEAD = [0, 805, 605, 955, 0, 0, 0, .77, 805, 605, 955, 0, 0, 0, .83, 808, 545, 445, 0, 0, 0, .9, 808, 527, 362, 0, 0, 0, .97, 795, 528, 342, 0, 0, 0, 1.07, 797, 522, 318, 0, 0, 0, 1.33, 797, 518, 312, 1, 0, 0, 1.6, 797, 515, 318, -2, 0, 0, 1.73, 786, 500, 300, 0, -6, 0, 1.87, 800, 505, 310, 0, 0, 0, 2.13, 797, 525, 315, 2, 4, 0, 2.67, 795, 520, 315, -3, 0, 0, 2.93, 805, 515, 312, 3, 0, 0, 3.45, 801, 518, 321, 0, 0, 0, 3.6, 800, 520, 320, 0, 0, 0, 3.66, 800, 520, 316, 0, 4, 20, 3.74, 806, 522, 316, 8, 8, 84, 4.0, 812, 518, 312, 5, 6, 88, 4.27, 806, 520, 314, 8, 8, 86, 4.36, 797, 515, 318, 0, 0, 0, 4.73, 797, 515, 318, 2, 0, 0, 4.87, 792, 512, 312, 0, -4, -20, 4.93, 790, 512, 306, 0, -5, -44, 5.02, 766, 508, 302, 0, -4, -74, 5.1, 756, 512, 300, 0, -4, -84, 5.2, 746, 520, 300, 0, -4, -88];
 // gloves (the lower arms point at the lens): [time, left x, left y, size, roll, right x, right y, size, roll]; roll in degrees, + = anticlockwise
@@ -23,6 +23,8 @@ const CROWD = [
 // the pale pig jumps up behind his head once
 const HOP = [3.15, 1130, 700, 3.42, 1130, 700, 3.5, 870, 420, 3.56, 866, 418, 3.68, 866, 424, 3.76, 1068, 710];
 const LOOT = 'rotten_flesh bone string gunpowder feather ender_pearl arrow iron_ingot spider_eye beef_raw porkchop_raw chicken_raw slimeball emerald leather egg gold_ingot mutton_raw rabbit_hide fish_raw blaze_rod'.split(' ');
+
+const DUST = [[588, 512, 80, 0], [850, 430, 56, 0], [788, 475, 38, 0], [820, 452, 30, 0], [512, 555, 42, 0], [700, 570, 38, 0], [452, 540, 36, 0], [412, 612, 38, 0], [212, 588, 66, .066], [150, 612, 56, .066], [100, 625, 32, .066], [62, 675, 32, .05], [14, 688, 28, .05], [725, 415, 28, 0], [170, 660, 34, .066], [470, 600, 28, 0], [640, 470, 24, 0], [900, 440, 20, 0]];
 
 export default {
   title: 'Kamera-Selfie mit Zahl', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 8.35, gap: .5, samples: 14, shutter: .45, clear: true, sans: [800], text: { a: '70', b: '200' },
@@ -147,7 +149,8 @@ export default {
       } else {
         const k = zoomTop(t); x.save(); x.translate(800, 450); x.scale(k, k); x.translate(-800, -450); x.drawImage(hall, -100, -100); heap(x, t);
         x.filter = 'brightness(.8)'; HOT.forEach(([n, X, Y, s, a, f], i) => sprite(x, n, X + Math.sin(t * 5 + i) * 2.5, Y + Math.cos(t * 4.3 + i * 2) * 2.5, s, a + Math.sin(t * 3 + i) * .05, f)); x.filter = 'none';
-        for (let i = 0; i < 16; i++) { const e = (t - CUT) / .3 - hash(i, 41) * .4; if (e > 1) continue; x.fillStyle = '#d9d2cc'; x.fillRect(40 + hash(i, 42) * 560, 560 + hash(i, 43) * 80 - 120 * (1 - Math.max(0, e)) + 40 * e, 18 * (1 - e * .5), 18 * (1 - e * .5)); }
+        // the dust of the cubes that just burst: middle, size, how long it stays
+        for (const [X, Y, q, late] of DUST) { const k = curve(t - late, [5.167, 1, 5.2, .8, 5.267, .62, 5.333, .28, 5.4, .1, 5.45, 0]), w = q * k; if (w < 2) continue; x.fillStyle = '#8f8a80'; x.fillRect(X - w / 2 - w * .16, Y - w / 2 + w * .12, w, w); x.fillStyle = '#cfc9bd'; x.fillRect(X - w / 2, Y - w / 2, w, w); x.fillStyle = '#ebe6da'; x.fillRect(X - w / 2, Y - w / 2, w, w * .3); }
         x.restore();
       }
     }, { w: 1600, under: true });
@@ -190,7 +193,7 @@ export default {
       cam.fov = 2 * Math.atan(4.5 / V) * 180 / Math.PI; cam.position.set(0, 0, V); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0);
       let [hx, chin, hw, tilt, pitch, turn] = pick(HEAD, 7, Math.min(t, CUT)), [lx, ly, lg, lr, rx, ry, rg, rr] = pick(HANDS, 9, Math.min(t, CUT));
       const k = zoomTop(t), at = (X, Y) => [800 + (X - 800) * k, 450 + (Y - 450) * k];
-      if (!one) { [hx, chin] = at(515 + curve(t, [5.2, 6, 5.5, 0]), curve(t, [5.2, 306, 5.5, 296, 8.35, 294])); hw = 84 * k; tilt = curve(t, [5.2, -8, 5.9, -8, 6.07, -14]); pitch = curve(t, [5.2, -34, 5.9, -38, 6.07, -54]); turn = curve(t, [5.2, 22, 5.87, 24, 6.07, -12, 8.35, -8]); [lx, ly] = at(436, 372); [rx, ry] = at(curve(t, [6.35, 628, 6.47, 645, 8.35, 640]), curve(t, [6.35, 308, 6.47, 225, 6.8, 250, 7.2, 305])); lg = rg = 36 * k; lr = -20; rr = 15; }
+      if (!one) { [hx, chin] = at(515 + curve(t, [5.167, 6, 5.5, 0]), curve(t, [5.167, 306, 5.5, 296, 8.35, 294])); hw = 84 * k; tilt = curve(t, [5.167, -8, 5.9, -8, 6.07, -14]); pitch = curve(t, [5.167, -34, 5.9, -38, 6.07, -54]); turn = curve(t, [5.2, 22, 5.87, 24, 6.07, -12, 8.35, -8]); [lx, ly] = at(436, 372); [rx, ry] = at(curve(t, [6.35, 628, 6.47, 645, 8.35, 640]), curve(t, [6.35, 308, 6.47, 225, 6.8, 250, 7.2, 305])); lg = rg = 36 * k; lr = -20; rr = 15; }
       const s = hw / 50, u = s / 16, z = -4 * u, w = (V - z) / V, lean = 0, sy = 1;
       G.scale.set(s, s * sy, s); G.rotation.set(lean, 0, 0); G.position.set((hx - 800) / 100 * w, (450 - chin) / 100 * w - 24 * u * sy, z);
       G.position.y += 24 * u * sy * (1 - Math.cos(lean)); G.position.z -= 24 * u * sy * Math.sin(lean);

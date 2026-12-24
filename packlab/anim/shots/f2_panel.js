@@ -174,13 +174,23 @@ const IN = [28.87, 29.13, 29.47, 29.73, 29.95, 30.34, 30.68], OK = [32.02, 32.42
 // the reel: time a name arrives, spawn egg, name
 const REEL = [[0, 'spawn_eggs/spawn_egg_witch', 'Witch'], [35.82, 'spawn_eggs/spawn_egg_zombie', 'Zombie'], [35.87, 'spawn_eggs/spawn_egg_skeleton', 'Skeleton'], [35.9, 'spawn_eggs/spawn_egg_spider', 'Spider'], [35.93, 'spawn_eggs/spawn_egg_enderman', 'Enderman'], [35.96, 'spawn_eggs/spawn_egg_blaze', 'Blaze'], [36.0, 'spawn_eggs/spawn_egg_pillager', 'Pillager'], [36.04, 'spawn_eggs/spawn_egg_phantom', 'Phantom'], [36.08, 'spawn_eggs/spawn_egg_guardian', 'Guardian'], [36.12, 'spawn_eggs/spawn_egg_husk', 'Husk'], [36.16, 'spawn_eggs/spawn_egg_stray', 'Stray'], [36.21, 'spawn_eggs/spawn_egg_ghast', 'Ghast'], [36.25, 'spawn_eggs/spawn_egg_magma_cube', 'Magma Cube'], [36.29, 'spawn_eggs/spawn_egg_piglin', 'Piglin'], [36.36, 'spawn_eggs/spawn_egg_evoker', 'Evoker'], [36.43, 'spawn_eggs/spawn_egg_vindicator', 'Vindicator'], [36.55, 'spawn_eggs/spawn_egg_breeze', 'Breeze'], [36.7, 'spawn_eggs/spawn_egg_creeper', 'Creeper']];
 // notes: birth, place reached after 1.2 s, colour
-const NOTES = [[37.56, 858, 105, '#f2c41d'], [37.6, 1250, 195, '#4fd34a'], [37.66, 1082, 100, '#37e0c0'], [37.7, 872, 245, '#6b8cf5'], [37.74, 1095, 185, '#b05cf0'], [37.82, 940, 215, '#86ee4a'], [37.86, 1210, 160, '#ef5a96'], [37.92, 1005, 215, '#f58a2a'], [37.98, 1085, 185, '#ee3b3b'], [38.02, 1170, 215, '#4aa8e8']];
+// colour, way (time, x, y ...), fades from, gone
+const NOTES = [['#f2c41d', [37.5, 982, 445, 37.569, 968, 379, 37.669, 949, 305, 37.769, 916, 250, 37.869, 897, 201, 37.969, 881, 171, 38.1, 867, 138, 38.27, 856, 116], 38.12, 38.30],
+  ['#4fd34a', [37.5, 1029, 428, 37.569, 1067, 384, 37.669, 1127, 332, 37.769, 1163, 302, 37.869, 1193, 267, 37.969, 1215, 248, 38.069, 1231, 234, 38.25, 1248, 220], 38.07, 38.26],
+  ['#4aa8e8', [37.58, 1001, 456, 37.602, 1020, 423, 37.669, 1051, 384, 37.769, 1083, 346, 37.869, 1108, 308, 38.0, 1144, 269, 38.169, 1163, 242, 38.33, 1174, 228], 38.17, 38.33],
+  ['#37e0c0', [37.74, 996, 406, 37.769, 1012, 368, 37.835, 1034, 305, 37.902, 1048, 261, 38.0, 1056, 204, 38.102, 1067, 154, 38.235, 1078, 108, 38.369, 1081, 78, 38.53, 1083, 67], 38.32, 38.53],
+  ['#ef5a96', [37.69, 1072, 379, 37.735, 1100, 338, 37.835, 1114, 305, 37.902, 1138, 264, 38.0, 1166, 237, 38.135, 1193, 206, 38.302, 1198, 185, 38.43, 1204, 179], 38.20, 38.43],
+  ['#b05cf0', [37.65, 968, 434, 37.702, 988, 404, 37.769, 1001, 373, 37.835, 1015, 332, 37.902, 1034, 291, 38.0, 1042, 253, 38.135, 1056, 212, 38.302, 1070, 182, 38.45, 1075, 171], 38.25, 38.45],
+  ['#f58a2a', [37.78, 1004, 456, 37.835, 1020, 406, 37.935, 1026, 357, 38.035, 1020, 310, 38.135, 1009, 269, 38.302, 1009, 226, 38.435, 1012, 215, 38.58, 1012, 209], 38.42, 38.58],
+  ['#86ee4a', [37.85, 1007, 445, 37.902, 988, 395, 38.0, 960, 332, 38.102, 947, 280, 38.202, 933, 245, 38.335, 914, 209, 38.502, 900, 182, 38.602, 900, 176], 38.40, 38.95],
+  ['#ee3b3b', [37.9, 1007, 434, 37.969, 1029, 354, 38.069, 1040, 291, 38.169, 1061, 237, 38.302, 1089, 163, 38.402, 1097, 138, 38.502, 1103, 116, 38.602, 1108, 105], 38.50, 39.10],
+  ['#6b8cf5', [37.95, 963, 439, 38.0, 941, 384, 38.069, 911, 343, 38.169, 895, 283, 38.302, 867, 223, 38.435, 848, 193, 38.502, 837, 168, 38.602, 832, 160], 38.55, 39.20]];
 const NOTE = [[3, 0, 1, 7], [4, 1, 1, 1], [5, 2, 1, 1], [6, 3, 1, 2], [1, 5, 2, 3], [0, 6, 1, 1]];
 
 export default {
   title: 'Inventar mit Haken und Glücksrad', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 11.73, gap: .5, samples: 14, clear: true, shutter: .5, geo: [],
   img: [...DROPS, 'record_13', ...REEL.map(r => r[1])].map(n => 'items/' + n),
-  sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .6 }, { t: .2, id: 'random.chestopen', vol: .4 }, ...IN.map((t, i) => ({ t: t - 28.2, id: 'random.pop', vol: .6, pitch: .85 + i * .09 })), { t: 2.85, syn: 'whoosh', dur: .7, vol: .35 }, ...OK.map((t, i) => ({ t: t - 28.2, id: 'random.orb', vol: .55, pitch: .9 + i * .07 })), { t: 6.8, syn: 'whoosh', dur: .45, vol: .4 }, ...REEL.slice(1).map(r => ({ t: r[0] - 28.2, id: 'random.click', vol: .4, pitch: 1.4 })), { t: 8.52, id: 'note.pling', vol: .8, pitch: 1.4 }, { t: 8.86, syn: 'whoosh', dur: .3, vol: .5 }, { t: 8.75, syn: 'rise', dur: .4, vol: .5 }, { t: 9.17, syn: 'boom', vol: .7 }, ...NOTES.map((n, i) => ({ t: n[0] - 28.2, id: 'note.harp', vol: .55 - i * .03, pitch: 2 ** (([0, 4, 7, 11, 9, 7, 4, 7, 9, 12][i] - 3) / 12) }))],
+  sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .6 }, { t: .2, id: 'random.chestopen', vol: .4 }, ...IN.map((t, i) => ({ t: t - 28.2, id: 'random.pop', vol: .6, pitch: .85 + i * .09 })), { t: 2.85, syn: 'whoosh', dur: .7, vol: .35 }, ...OK.map((t, i) => ({ t: t - 28.2, id: 'random.orb', vol: .55, pitch: .9 + i * .07 })), { t: 6.8, syn: 'whoosh', dur: .45, vol: .4 }, ...REEL.slice(1).map(r => ({ t: r[0] - 28.2, id: 'random.click', vol: .4, pitch: 1.4 })), { t: 8.52, id: 'note.pling', vol: .8, pitch: 1.4 }, { t: 8.86, syn: 'whoosh', dur: .3, vol: .5 }, { t: 8.75, syn: 'rise', dur: .4, vol: .5 }, { t: 9.17, syn: 'boom', vol: .7 }, ...NOTES.map((n, i) => ({ t: n[1][0] - 28.2, id: 'note.harp', vol: .55 - i * .03, pitch: 2 ** (([0, 4, 7, 11, 9, 7, 4, 7, 9, 12][i] - 3) / 12) }))],
   async make({ stage: st }) {
     const witch = corners(WITCH), creeper = corners(CREEPER), ref8 = homography([0, 0, W8, HIGH], witch(7.55)), ref3 = homography([0, 0, W3, HIGH], creeper(10));
     const own = new Map(), pic = n => { if (!own.has(n)) own.set(n, img('items/' + n)); return own.get(n); }, dark = new Map(), black = n => { if (!dark.has(n)) { const s = pic(n); dark.set(n, draw(s.width, s.width, q => { q.drawImage(s, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, s.width, s.width); })); } return dark.get(n); };
@@ -229,18 +239,21 @@ export default {
         slot(x, H, 6); slot(x, H, 28.6); slot(x, H, 46.6);
         thing(x, H, 'spawn_eggs/spawn_egg_creeper', 6);
         thing(x, H, 'gunpowder', 28.6, pop(T - 37.33));
-        const lamp = curve(T, [37.3, 0, 37.37, 1, 37.55, 1, 37.8, .75, 38.0, .25, 38.3, 0]); if (lamp > 0) quad(x, H, 47.6, 17, 63.6, 33, `rgba(255,252,225,${lamp})`);
-        if (T > 37.4) thing(x, H, 'record_13', 46.6, curve(T, [37.4, .5, 37.5, 1.25, 37.63, 1.05, 37.72, 1]), curve(T, [37.4, -.9, 37.5, -1.45, 37.57, -.6, 37.65, 0]));
+        const lamp = curve(T, [37.3, 0, 37.37, 1, 37.8, 1, 37.835, .75, 37.87, .5, 37.9, .35, 37.97, .15, 38.07, 0]); if (lamp > 0) { const f = lamp * seg(T, 37.53, 37.58); for (const [o, a] of [[4.6, .16], [3.2, .3], [1.8, .5]]) if (f > 0) quad(x, H, 47.6 - o, 17 - o, 63.6 + o, 33 + o, `rgba(255,248,214,${a * f})`); quad(x, H, 47.6, 17, 63.6, 33, `rgba(255,254,246,${lamp})`); }
         // cross-shaped glint on the record
         const glint = curve(T, [37.55, 0, 37.65, .85, 38.3, .7, 38.7, .45, 39.0, 0]); if (glint > 0) { const flick = .8 + .2 * Math.sin(T * 23); for (const [a, b, c, d] of [[54.1, 12.6, 57.3, 19], [54.1, 31, 57.3, 37.6], [43.6, 23.4, 49.5, 26.6], [62, 23.4, 68, 26.6]]) quad(x, H, a, b, c, d, `rgba(255,232,170,${glint * flick * .7})`); }
-        // dashed ring of square pixels
-        // first a filled glow with a stepped rim of pixels around the record
-        const burst = T - 37.54; if (burst >= 0 && burst < .1) { const [cx, cy] = H(55.6, 25), R = mix(105, 190, burst / .1), c = 15, k = 1 - seg(burst, .06, .1); const g = x.createRadialGradient(cx, cy, 20, cx, cy, R); g.addColorStop(0, `rgba(255,255,255,${.3 * k})`); g.addColorStop(.7, `rgba(255,250,214,${.6 * k})`); g.addColorStop(1, 'rgba(255,240,170,0)'); x.fillStyle = g; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.shadowColor = '#fff3b0'; x.shadowBlur = 16; for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) { const d = Math.hypot(a, b) * c; if (d > R - c * 1.3 && d <= R) { x.fillStyle = hash(a, b) > .5 ? `rgba(255,255,255,${k})` : `rgba(255,236,150,${k})`; x.fillRect(cx + a * c - c / 2, cy + b * c - c / 2, c + 1, c + 1); } } x.shadowBlur = 0; }
-        const e = T - 37.63; if (e >= 0 && e < .28) { const [cx, cy] = H(55.6, 25), r = curve(e, [0, 205, .07, 280, .14, 335, .21, 405, .28, 440]), s = curve(e, [0, 17, .14, 12, .28, 6]); x.fillStyle = `rgba(255,246,190,${1 - seg(e, .18, .28)})`; x.shadowColor = '#fff3b0'; x.shadowBlur = 10; for (let i = 0; i < 96; i++) { if (e > .04 && hash(i, 3) < seg(e, .02, .24) * .8) continue; const a = i / 96 * Math.PI * 2; x.fillRect(cx + Math.cos(a) * r - s / 2, cy + Math.sin(a) * r - s / 2, s, s * (e < .02 ? 1.1 : 1)); } x.shadowBlur = 0; }
+        // a white disc, then a ring of square pixels that grows and falls apart: white on the panel, yellow on the wall
+        const b = T - 37.52; if (b >= 0 && b < .36) {
+          const [cx, cy] = H(55.6, 25), k = Math.floor((T + 1e-3) * 30 - 1126 + .5), q = Math.min(10, Math.max(0, k)), R = [131, 150, 185, 216, 253, 285, 316, 340, 375, 410, 450][q], thick = [131, 150, 30, 20, 17, 17, 17, 17, 17, 17, 17][q], keep = [1, 1, 1, 1, .97, .93, .74, .55, .36, .2, .1][q], c = 17.5, m = Math.ceil(R / c) + 1;
+          const [l, o] = H(0, 0), [rr, uu] = H(W3, HIGH); x.save(); x.shadowColor = '#fff3b0'; x.shadowBlur = 4; x.globalAlpha = q > 9 ? .35 : 1;
+          for (let u = -m; u <= m; u++) for (let v = -m; v <= m; v++) { const d = Math.hypot(u, v) * c + (q < 3 ? (hash(u, v, 9) - .5) * 14 : 0); if (d > R || d <= R - Math.max(thick, c) || hash(u, v, 11) > keep) continue; const X = cx + u * c, Y = cy + v * c; x.fillStyle = q < 2 || X > l && X < rr && Y > o && Y < uu && v < 6 ? '#ffffff' : '#fbf2ae'; x.fillRect(X - c / 2, Y - c / 2, c + .5, c + .5); }
+          x.restore();
+        }
+        if (T > 37.4) thing(x, H, 'record_13', 46.6, curve(T, [37.4, .5, 37.5, 1.25, 37.63, 1.05, 37.72, 1]), curve(T, [37.4, -.9, 37.5, -1.45, 37.57, -.6, 37.65, 0]));
       }
-      for (const [born, ex, ey, col] of NOTES) {
-        const q = T - born; if (q < 0 || q > 1.08) continue; const k = 1 - (1 - Math.min(1, q / 1.2)) ** 3, X = mix(998, ex, k) + 9 * Math.sin(q * 9 + ex), Y = mix(480, ey, k);
-        x.save(); x.translate(X, Y); x.scale(7.4 * Math.min(1, .4 + q * 6), 7.4 * Math.min(1, .4 + q * 6)); x.globalAlpha = 1 - seg(q, .65, 1.08); x.shadowColor = col; x.shadowBlur = 9; x.fillStyle = col; for (const [a, b, w, h] of NOTE) x.fillRect(a - 3.5, b - 4.5, w + .06, h + .06); x.restore();
+      for (const [col, way, fade, gone] of NOTES) {
+        const q = T - way[0]; if (q < 0 || T > gone) continue; const at = k => curve(Math.min(T, way[way.length - 3]), way.flatMap((_, i) => i % 3 ? [] : [way[i], way[i + k]])), size = 7.4 * Math.min(1, .5 + q * 7);
+        x.save(); x.translate(at(1), at(2)); x.scale(size, size); x.globalAlpha = 1 - seg(T, fade, gone); x.shadowColor = col; x.shadowBlur = 9; x.fillStyle = col; for (const [a, b, w, h] of NOTE) x.fillRect(a - 3.5, b - 4.5, w + .06, h + .06); x.restore();
       }
       const v = x.createRadialGradient(800, 420, 330, 800, 450, 1050); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${.34 - .2 * near})`); x.fillStyle = v; x.fillRect(0, 0, 1600, 900);
     }, { w: 1600 });
