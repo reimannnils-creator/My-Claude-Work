@@ -118,7 +118,7 @@ export default {
       x.restore();
     });
     return t => {
-      const o = t + .03; Object.assign(st.post, { bloom: 0, tone: 0, sat: 1, vig: 0, grain: 0, zoom: curve(o, [0, .03, .1, .02, .133, 0]), opacity: curve(o, [.03, 0, .067, .42, .1, .5, .133, 1, 4.63, 1, 4.7, .92, 4.77, .84, 4.83, .72, 4.9, .52, 4.93, .42, 5, .16, 5.07, .07]) });
+      const o = t + .03; Object.assign(st.post, { bloom: 0, tone: 0, sat: 1, vig: 0, grain: 0, zoom: curve(o, [0, .03, .1, .02, .133, 0]), opacity: curve(o, [.03, 0, .067, .42, .1, .5, .133, 1, 4.57, 1, 4.64, .92, 4.71, .84, 4.77, .72, 4.84, .52, 4.87, .42, 4.94, .16, 5.01, 0]) });
     };
   }
 };

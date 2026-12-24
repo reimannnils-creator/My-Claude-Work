@@ -2,16 +2,24 @@
 // pulling back fast. Numbers are pixels of a 1600 x 900 picture, T = film time. The player dimming after 29.45 is not rebuilt.
 import { draw, curve, hash, noise, gentleman, setMat } from './f1_kit.js';
 
-// Wing of this shot: long blades with a bright edge around a clump of small grey feathers at the shoulder. [tipX, tipY, width] outwards from the
-// middle of the head, 100 = width of the head, y from the top of the head.
-const ROOT = [88, 78], LEFT = [[251, 12, 26], [236, 36, 20], [222, 62, 20], [208, 86, 20], [198, 116, 21], [176, 131, 20], [150, 143, 20], [130, 150, 18], [112, 147, 16]], RIGHT = [[299, 18, 27], [262, 52, 22], [274, 98, 22], [256, 118, 21], [230, 142, 22], [204, 162, 21], [184, 172, 20], [152, 172, 19], [124, 168, 17]];
+// Wing of this shot: dark blue blades with a cyan rim, white crescents at their root, a clump of grey feathers at the shoulder with a dark tuft that
+// points up. [tipX, tipY, width] outwards from the middle of the head, 100 = width of the head, y from the top of the head.
+const ROOT = [110, 68], LEFT = [[251, 12, 26], [236, 36, 20], [222, 62, 20], [208, 86, 20], [198, 116, 21], [176, 131, 20], [150, 143, 20], [130, 150, 18], [112, 147, 16]], RIGHT = [[299, 18, 27], [262, 52, 22], [274, 98, 22], [256, 118, 21], [230, 142, 22], [204, 162, 21], [184, 172, 20], [152, 172, 19], [124, 168, 17]];
 function plume(x, list, side, cx, y0, k, seed) {
-  x.save(); x.translate(cx, y0); x.scale(side * k, k); x.lineJoin = 'round';
-  [...list].reverse().forEach(([tx, ty, w], n) => { const i = list.length - 1 - n, bx = ROOT[0] + 6 - i * 1.5, by = ROOT[1] - 8 + i * 5, dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, p = (a, b) => [bx + ux * L * a - uy * w * 1.35 * b, by + uy * L * a + ux * w * 1.35 * b - 9 * Math.sin(a * Math.PI) * (i < 2 ? -.8 : .5)];
-    const blade = (o, e) => { x.beginPath(); x.moveTo(...p(0, .3 * o)); x.bezierCurveTo(...p(.3, .8 * o), ...p(.72, .72 * o), ...p(e, 0)); x.lineTo(...p(.8, -.24 * o)); x.lineTo(...p(.78, -.42 * o)); x.lineTo(...p(.6, -.44 * o)); x.lineTo(...p(.57, -.62 * o)); x.bezierCurveTo(...p(.4, -.66 * o), ...p(.2, -.6 * o), ...p(0, -.3 * o)); x.closePath(); };
-    const g = x.createLinearGradient(...p(0, 0), ...p(1, 0)); g.addColorStop(0, '#39a9df'); g.addColorStop(.25, '#0a4784'); g.addColorStop(.7, '#083a72'); g.addColorStop(1, '#2d8fd0'); blade(1, 1); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(120,222,255,.9)'; x.lineWidth = 2.6; x.stroke();
-    x.strokeStyle = i % 2 ? 'rgba(190,245,255,.85)' : 'rgba(70,190,240,.9)'; x.lineWidth = 1.6; for (const b of i % 3 ? [-.1] : [.1]) { x.beginPath(); x.moveTo(...p(.1, b)); x.quadraticCurveTo(...p(.5, b * 2), ...p(.85, b * .4)); x.stroke(); } });
-  for (let i = 0; i < 95; i++) { const u = hash(i, seed, 1), v = hash(i, seed, 2), px = 44 + 66 * u, py = 62 + 34 * v - 16 * u + (u > .7 ? -8 * hash(i, 5) : 0), a = -.9 + 2.2 * hash(i, seed, 3), l = 9 + 11 * hash(i, seed, 4); x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = ['#ffffff', '#dfe6f2', '#aab4c6', '#7c8398', '#8d8078', '#f4f1f0', '#5b6c8c'][Math.floor(hash(i, seed, 6) * 7)]; x.beginPath(); x.moveTo(0, -2.6); x.quadraticCurveTo(l * .6, -4, l, 0); x.quadraticCurveTo(l * .6, 4, 0, 2.6); x.fill(); x.restore(); }
+  x.save(); x.translate(cx, y0); x.scale(side * k, k); x.lineJoin = 'round'; const light = [];
+  [...list].reverse().forEach(([tx, ty, w], n) => { const i = list.length - 1 - n, bx = ROOT[0] + 8 - i * 2.2, by = ROOT[1] - 6 + i * 5, dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, S = Math.min(1, 48 / L), p = (a, b) => [bx + ux * L * a - uy * w * 1.2 * b, by + uy * L * a + ux * w * 1.2 * b - 9 * Math.sin(a * Math.PI) * (i < 2 ? -.8 : .5)];
+    x.beginPath(); x.moveTo(...p(0, .32)); x.bezierCurveTo(...p(.3, .84), ...p(.72, .72), ...p(1, 0)); x.lineTo(...p(.86, -.12)); x.lineTo(...p(.9, -.34)); x.lineTo(...p(.7, -.3)); x.lineTo(...p(.72, -.56)); x.lineTo(...p(.5, -.48)); x.bezierCurveTo(...p(.4, -.7), ...p(.2, -.62), ...p(0, -.32)); x.closePath();
+    const low = i > 5, g = x.createLinearGradient(...p(0, 0), ...p(1, 0)); g.addColorStop(0, '#2fa6e4'); g.addColorStop(low ? .35 : .18, low ? '#1d86c8' : '#0a4a92'); g.addColorStop(.45, '#0a478f'); g.addColorStop(.75, '#0b3d7e'); g.addColorStop(1, low ? '#a9ecff' : '#3f9fdc'); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(56,190,240,.75)'; x.lineWidth = 1.6; x.stroke();
+    // a darker rib and a lighter one make the blade look like a bundle; the lower edge catches light near the tip
+    x.lineCap = 'round'; x.strokeStyle = 'rgba(24,130,220,.9)'; x.lineWidth = 3.4; x.beginPath(); x.moveTo(...p(.2, -.2)); x.quadraticCurveTo(...p(.5, -.3), ...p(.8, -.1)); x.stroke();
+    x.strokeStyle = i % 2 ? 'rgba(214,244,255,.95)' : 'rgba(110,220,250,.95)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(...p(.7, .6)); x.quadraticCurveTo(...p(.86, .42), ...p(1, 0)); x.stroke();
+    light.push(() => { x.save(); // white crescent along the upper edge; on the first blade it runs on as a long line
+    const up = i ? S : .62, m = i ? 5.5 : 6.5; x.beginPath(); x.moveTo(...p(.03, -.1)); x.quadraticCurveTo(...p(up * .5, i ? .05 : -.42), ...p(up, -.5)); x.quadraticCurveTo(...p(up * .45, i ? .05 + m / w : -.42 + m / w), ...p(.03, -.1)); x.fillStyle = low ? '#8fe6ff' : '#eef6ff'; x.fill(); if (i && !low) { x.beginPath(); x.moveTo(...p(.05, .1)); x.quadraticCurveTo(...p(up * .6, .5), ...p(up * 1.25, .2)); x.quadraticCurveTo(...p(up * .6, .22), ...p(.05, .1)); x.fillStyle = '#35c4f4'; x.fill(); } x.restore(); }); });
+  light.reverse().forEach(f => f());
+  for (let i = 0; i < 150; i++) {
+    const u = hash(i, seed, 1), v = hash(i, seed, 2), tuft = i > 112, px = tuft ? 104 + 30 * u : 42 + 74 * u, py = tuft ? 56 - 16 * u + 8 * v : 58 + 38 * v - 14 * u, a = tuft ? -.75 + .8 * hash(i, seed, 3) : -.9 + 2.4 * hash(i, seed, 3), l = tuft ? 16 + 20 * hash(i, seed, 4) : 8 + 11 * hash(i, seed, 4);
+    x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = (tuft ? ['#6d7488', '#8a8f9e', '#a9afbc', '#59627a', '#8b8794'] : ['#ffffff', '#e4e8f2', '#b9bfcc', '#9a9eab', '#a39a95', '#f4f1f0', '#7d8698', '#d9d4d6'])[Math.floor(hash(i, seed, 6) * (tuft ? 5 : 8))]; x.beginPath(); x.moveTo(0, -2.4); x.quadraticCurveTo(l * .6, -3.6, l, 0); x.quadraticCurveTo(l * .6, 3.6, 0, 2.4); x.fill(); x.restore();
+  }
   x.restore();
 }
 
@@ -20,7 +28,7 @@ const HEAD = [29.27, 385, 29.3, 308, 29.333, 275, 29.367, 250, 29.4, 233, 29.433
 const TOP = [29.27, 228, 29.3, 275, 29.333, 297, 29.367, 308, 29.4, 318, 29.433, 325, 29.533, 333, 29.6, 342, 29.65, 345];
 
 export default {
-  title: 'Flügel am Tag', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: .38, gap: .4, samples: 14, shutter: .5, clear: true, geo: [], img: [],
+  title: 'Flügel am Tag', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: .38, gap: .4, samples: 14, shutter: .2, clear: true, geo: [], img: [],
   sound: [{ t: 0, syn: 'boom', vol: .6 }, { t: 0, syn: 'whoosh', dur: .3, vol: .7 }, { t: .02, syn: 'shine', vol: .6 }, { t: .05, id: 'beacon.activate', vol: .4, pitch: 1.3 }],
   async make({ stage: st, scene, cam }) {
     const P = gentleman(); scene.add(P); P.gleam(0); setMat(P.F.M.iris, { tint: [1.6, 1.6, 1.6] }); setMat(P.F.M.white, { tint: [8.5, 1.9, 1.35] });
@@ -38,12 +46,13 @@ export default {
       for (let i = 0; i < 260; i++) { const a = -100 + hash(i, 11) * 1100, b = edge(a) - 26 + hash(i, 12) * 260; r(hash(i, 13) > .5 ? '#d9ef9e' : '#96c468', a, b, 5, 14 + hash(i, 14) * 24); }
       for (let i = 0; i < 90; i++) { const a = 1180 + hash(i, 15) * 420, b = 800 + hash(i, 16) * 100; r(hash(i, 17) > .5 ? '#cbe890' : '#98c4a0', a, b, 6, 14 + hash(i, 18) * 26); }
     });
-    const size = T => curve(T, HEAD), head = T => curve(T, TOP);
+    const tmp = document.createElement('canvas'), size = T => curve(T, HEAD), head = T => curve(T, TOP);
     st.layer((x, t) => {
-      const T = t + T0, H = size(T), k = 1 + (H / 225 - 1) * .3;
-      x.imageSmoothingEnabled = true; x.save(); x.translate(800, 420); x.scale(k, k); x.translate(-800, -420); x.filter = 'blur(5px)'; x.drawImage(land, -100, -100); x.filter = 'none'; x.restore();
+      const T = t + T0, H = size(T), k = 1 + (H / 225 - 1) * .3, px = x.canvas.width / 960;
+      x.imageSmoothingEnabled = true; x.save(); x.translate(800, 420); x.scale(k, k); x.translate(-800, -420); x.filter = `blur(${px * 5}px)`; x.drawImage(land, -100, -100); x.filter = 'none'; x.restore();
       // wings behind the shoulders
-      const k2 = H / 100 * (1 + .03 * Math.sin((T - T0) * 14)); x.filter = `blur(${(1.2 + H / 200).toFixed(1)}px)`; plume(x, LEFT, -1, 796, head(T), k2, 1); plume(x, RIGHT, 1, 796, head(T), k2, 2); x.filter = 'none';
+      const k2 = H / 100 * (1 + .03 * Math.sin((T - T0) * 14)), W = x.canvas.width, q = tmp.getContext('2d'); if (tmp.width !== W) { tmp.width = W; tmp.height = x.canvas.height; } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, tmp.height); q.setTransform(x.getTransform());
+      plume(q, LEFT, -1, 796, head(T), k2, 1); plume(q, RIGHT, 1, 796, head(T), k2, 2); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.filter = `blur(${(px * (.5 + H / 420)).toFixed(1)}px)`; x.drawImage(tmp, 0, 0); x.restore();
     }, { w: 1600, under: true });
     return t => {
       const T = t + T0, H = size(T), s = H / 50, u = s / 16, z = -4 * u, w = (V - z) / V;

@@ -102,9 +102,10 @@ export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 
 
 1. **Bilder herausziehen und die Zeiten messen.** Erst die Schnitte, dann jeden Auftritt: Bild davor, erstes Bild, größtes Bild, Ruhelage. Zeiten in Filmzeit aufschreiben und so auch im Code verwenden (`T = t + T0`). Beim Nachschlagen eines Bildes zu `k/30` eine Millisekunde zugeben, sonst liefert das Runden das Bild davor, und der Nachbau läuft ein Bild zu spät.
 2. **In den Pixeln der Vorlage bauen.** Lagen auf 1600×900 rechnen und Messwerte direkt eintragen: `curve(T, [zeit, wert, …])` für eine Größe, `homography` aus `parts/film2.js` für schräg stehende Flächen.
-3. **Paarweise vergleichen**, Vorlage links, Nachbau rechts, zur selben Zeit. Erst Lage und Größe, dann Farbe an denselben Stellen messen, zuletzt Unschärfe und Schein.
-4. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort. Dabei die Vorlage mit `fps=30:round=up` lesen: Ohne `round=up` zeigt ffmpeg sie bis zu ein halbes Bild zu früh.
-5. **Zeitversatz messen statt schätzen.** Jedes eigene Bild mit den Vorlagenbildern von −0,1 bis +0,1 s vergleichen (klein, grau, Helligkeit angeglichen) und je halbe Sekunde den besten Versatz ausgeben. Was mehr als ein halbes Bild abweicht, mit `shift` richten.
+3. **Haltung, Kamera und Licht messen, nicht schätzen.** Ein beschriftetes Koordinatennetz über den Ausschnitt der Vorlage legen und die Ecken ablesen. Bei 3D-Szenen Standort, Bildwinkel und Bildmitte so lange anpassen, bis die Ecken eines bekannten Körpers (Tisch, Würfel) aufeinanderliegen, dann erst Lichter setzen. Bei flachen Figuren die Eckpunkte jedes Körperteils zu drei bis fünf Zeiten eintragen und dazwischen gleiten lassen, wie in `parts/duel.js`.
+4. **Paarweise vergleichen**, Vorlage links, Nachbau rechts, zur selben Zeit. Erst Lage und Größe, dann Farbe an denselben Stellen messen, zuletzt Unschärfe und Schein.
+5. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort. Dabei die Vorlage mit `fps=30:round=up` lesen: Ohne `round=up` zeigt ffmpeg sie bis zu ein halbes Bild zu früh.
+6. **Zeitversatz messen statt schätzen.** Jedes eigene Bild mit den Vorlagenbildern von −0,1 bis +0,1 s vergleichen (klein, grau, Helligkeit angeglichen) und je halbe Sekunde den besten Versatz ausgeben. Was mehr als ein halbes Bild abweicht, mit `shift` richten.
 
 | Baustein | Wofür |
 |---|---|
@@ -116,6 +117,8 @@ export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 
 | `parts/framewall.js`, `parts/scroll.js` | Wand aus Item-Rahmen, Fahrt daran entlang |
 | `parts/ringbook.js` | Ringbuch mit gebogenen Seiten |
 | `parts/film2.js`, `parts/hotbar.js` | Pixelschrift, Ziegelwand, Federn, Hotbar mit Herzen und Hunger |
+| `parts/duel.js` | zwei Angreifer mit Schwert und Dreizack, aus gemessenen Eckpunkten |
+| `parts/table.js` | Verzauberungstisch, leuchtender Boden, Spiegelung, Zauberschrift, Lichtkreis |
 | `parts/snowland.js` | Schneeland aus der Höhe, aus echten Blocksäulen gemalt |
 | `gentleman({ dim })` aus `parts/people.js` | die Figur im Anzug, `dim` dunkelt Schlips und Brosche für Nachtszenen ab |
 
