@@ -80,7 +80,7 @@ export default {
       // light
       const B2 = seg(t, 3.24, 3.3), late = seg(t, 5.2, 5.6); st.ambient = [[.14, .15, .19], [.1, .105, .12]]; st.sun = open ? { dir: [.32, .82, -1], at: [9, 0, 4], size: 11, col: [1.7, 1.95, 1.9], soft: .02, far: 40 } : { dir: [-.75, 1.0, -.62], at: [10.4, 1, 3], size: 9, col: [.62, .7, .62], soft: .02, far: 40 }; st.rim = [.02, .03, .06]; st.fog = null;
       st.points = [{ pos: [9.6, 7.5, 10], col: [1.02, .98, .98], k: 28 * (1 + .45 * B2), r: 30 }, { pos: [12.6, 3, 7.6], col: [1, .96, .9], k: 6, r: 13 }, { pos: [4.5, 4, 8.5], col: [1, .96, .9], k: 6, r: 13 }, { pos: [at[0] + .4, 2.2, at[2] + 2.3], col: [.72, .95, 1.1], k: t > 3.28 && t < 5.2 ? .4 : .95, r: 4.2 }, { pos: [8.6, 1.9, 7.4], col: [1.1, 1.15, 1.4], k: .8 * late, r: 5 }];
-      const d = Math.hypot(at[0] - x, at[1] + 1 - y, at[2] - z); st.lens.focus = d; st.lens.size = track(t, [[0, .05], [.4, .1], [1, .24], [3.2, .24], [3.3, .04], [5.3, .035], [5.6, .07], [6.9, .08]]);
+      const d = Math.hypot(at[0] - x, at[1] + 1 - y, at[2] - z); st.lens.focus = d; st.lens.size = track(t, [[0, .05], [.4, .1], [1, .17], [3.2, .17], [3.3, .04], [5.3, .035], [5.6, .07], [6.9, .08]]);
       Object.assign(st.post, { bloom: .4, thr: .95, vig: .85, vigR: .2, slide: wh > 0 ? [16 * wh - .16 * (1 - Math.exp(-60 * wh)), Math.min(.3, 9 * wh)] : [0, 0], exposure: 1, contrast: .985, sat: .95 });
     };
   }

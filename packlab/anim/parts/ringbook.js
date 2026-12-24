@@ -1,7 +1,7 @@
 // Ring-bound book whose leaves can be in the air several at a time.
 import { THREE, plane, tex, draw, mat, Sheet, text, textWidth, hash, noise2, clamp, seg } from '../index.js';
 
-export const PAGE = [484, 600], PAPER = { unlit: .8, tint: [2.15, 2.12, 2.08] };
+export const PAGE = [484, 600], PAPER = { unlit: .8, tint: [2.2, 2.06, 1.9], bias: -.9 };
 const RINGS = 13, round = (x, w, h, r) => { x.beginPath(); x.roundRect(0, 0, w, h, r); };
 const Q = 2; let base = {};
 /** Blank old paper: cream with stains, grey towards the binding, worn at the outer edge, red rings. */
@@ -9,7 +9,7 @@ const blank = left => base[left] ||= draw(PAGE[0] * Q, PAGE[1] * Q, (x, w, h) =>
   const d = x.createImageData(w, h), L = left ? 40 : 0, edge = Array.from({ length: h }, (_, j) => { const b = Math.floor(j / 9); return 1 + 3 * hash(b, L, 5) + (hash(b >> 1, L, 6) < .2 ? 4 : 0); }), rim = Array.from({ length: h }, (_, j) => 20 + 14 * hash(Math.floor(j / 7), L, 9)), foot = Array.from({ length: w }, (_, i) => 1 + 1.6 * hash(Math.floor(i / 22), L, 7));
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const o = (j * w + i) * 4, q = (left ? w - 1 - i : i) / w, out = (1 - q) * w, tb = Math.min(j, h - 1 - j), n = noise2(i * .006 + L, j * .006, 7), v = Math.min(j, h - j) / h;
-    const stain = clamp((n - .44) * 1.1 + Math.max(0, .12 - v) * 2.2 + Math.max(0, q - .84) * 1.4) * .7, f = .992 + .01 * hash(i, j, 3), sh = clamp(1 - (q - .02) / .2), g = Math.min(.8, sh * sh * (3 - 2 * sh) * .85);
+    const stain = clamp((n - .44) * 1.1 + Math.max(0, .12 - v) * 2.2 + Math.max(0, q - .84) * 1.4) * .95, f = .992 + .01 * hash(i, j, 3), sh = clamp(1 - (q - .02) / .2), g = Math.min(.8, sh * sh * (3 - 2 * sh) * .85);
     let R = (255 - 30 * stain) * f, G = (250 - 42 * stain) * f, B = (233 - 66 * stain) * f; R = R * (1 - g) + 104 * g; G = G * (1 - g) + 108 * g; B = B * (1 - g) + 112 * g; let a = 255;
     const cx = 34 - Math.min(q * w, out), cy = 34 - tb; if (out < edge[j] || tb < foot[i] || (cx > 0 && cy > 0 && cx * cx + cy * cy > 1160)) a = 0; else if (out < edge[j] + 3 && hash(j >> 3, 4) < .6) { R *= .72; G *= .69; B *= .62; } else if (out < rim[j]) { const k = hash(j >> 4, i >> 2, 4) < .3 ? .66 : .93; R *= k; G *= k; B *= k; } else if (out < rim[j] + 2.5 && hash(j >> 3, 12) < .7) { R *= .8; G *= .78; B *= .72; }
     d.data[o] = R; d.data[o + 1] = G; d.data[o + 2] = B; d.data[o + 3] = a;

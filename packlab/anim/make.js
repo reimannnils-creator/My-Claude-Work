@@ -162,9 +162,9 @@ export function sky({ top = '#0a1240', mid = '#16307a', low = '#2a4f9a', stars =
   m.renderOrder = -100; m.frustumCulled = false; m.noShadow = true; m.set = o => { const f = (v, h) => { if (h) v.set(...lin(hex(h)).slice(0, 3).map(x => x * (o.gain ?? gain))); }; f(u.a.value, o.top); f(u.b.value, o.mid); f(u.c.value, o.low); if (o.stars !== undefined) u.st.value = o.stars; if (o.sun) u.sun.value.set(...o.sun); if (o.sunCol) u.sunC.value.set(...o.sunCol); return m; };
   return m.set({ top, mid, low, gain });
 }
-/** Blocky clouds: one flat box per cell of a noise field. */
-export function clouds({ y = 28, cell = 9, high = 3, reach = 13, seed = 5, cover = .56, tint = [1, 1, 1], glow = 0, unlit = .55, alpha = .75 } = {}) {
-  const q = new Quads(), on = (i, j) => noise2(i * .33, j * .33, seed) * .7 + hash(i, j, seed) * .3 > cover; for (let i = -reach; i < reach; i++) for (let j = -reach; j < reach; j++) { if (!on(i, j)) continue; const side = { east: on(i + 1, j), west: on(i - 1, j), south: on(i, j + 1), north: on(i, j - 1) }; boxInto(q, [i * cell, y, j * cell], [(i + 1) * cell, y + high, (j + 1) * cell], k => side[k] ? false : [0, 0, 1, 1]); }
+/** Blocky clouds: one flat box per cell of a noise field. open: within that many cells overhead only single small clouds are left. */
+export function clouds({ y = 28, cell = 9, high = 3, reach = 13, seed = 5, cover = .56, tint = [1, 1, 1], glow = 0, unlit = .55, alpha = .75, open = 0 } = {}) {
+  const q = new Quads(), on = (i, j) => { const o = open ? Math.exp(-(((i + .5) ** 2 + (j + .5) ** 2) / open ** 2)) : 0; return noise2(i * .33, j * .33, seed) * .7 * (1 - o) + hash(i, j, seed) * (.3 + .4 * o) > cover + .2 * o; }; for (let i = -reach; i < reach; i++) for (let j = -reach; j < reach; j++) { if (!on(i, j)) continue; const side = { east: on(i + 1, j), west: on(i - 1, j), south: on(i, j + 1), north: on(i, j - 1) }; boxInto(q, [i * cell, y, j * cell], [(i + 1) * cell, y + high, (j + 1) * cell], k => side[k] ? false : [0, 0, 1, 1]); }
   const m = new THREE.Mesh(q.geo(), mat({ tint, unlit, glow, alpha, blend: alpha < 1 })); m.noShadow = true; m.frustumCulled = false; m.renderOrder = -50; return m;
 }
 /** Square moon or sun from the game's picture, or a plain glowing square. */

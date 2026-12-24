@@ -48,7 +48,7 @@ uniform sampler2D map;
 uniform sampler2D back; uniform vec3 backTint;
 #endif
 in vec3 vN, vP, vC; in vec2 vUv; out vec4 o;
-uniform vec4 tint, flash, clip; uniform float glow, cut, gloss, unlit, glint, lift, add, rim; uniform vec3 glowTint;
+uniform vec4 tint, flash, clip; uniform float glow, cut, gloss, unlit, glint, lift, add, rim, bias; uniform vec3 glowTint;
 uniform int uPass, uPln; uniform vec3 uEye, uUp, uDn, uRim, uFog; uniform vec4 uJit, uFogD; uniform float uTexel, uTime; uniform vec4 uPl[${PL}]; uniform vec3 uPlc[${PL}]; uniform sampler2D uGlintMap;
 uniform mat4 uS0m, uS1m; uniform vec3 uS0c, uS1c, uS0d, uS1d; uniform vec4 uS0k, uS1k; uniform sampler2D uS0t, uS1t;
 float dark(sampler2D t, mat4 M, float bias, vec3 n) {
@@ -67,9 +67,9 @@ void main() {
   #ifdef ARR
   vec4 a = texture(map, vec3(vUv, vL));
   #elif defined(BACK)
-  vec4 a = gl_FrontFacing ? texture(map, vUv) : texture(back, vUv) * vec4(backTint, 1.);
+  vec4 a = gl_FrontFacing ? texture(map, vUv, bias) : texture(back, vUv, bias) * vec4(backTint, 1.);
   #else
-  vec4 a = texture(map, vUv);
+  vec4 a = texture(map, vUv, bias);
   #endif
   if (dot(vP, clip.xyz) > clip.w) discard; a *= tint; a.rgb *= vC; if (a.a < cut) discard; if (uPass == 1) { o = vec4(1.); return; }
   vec3 n = normalize(gl_FrontFacing ? vN : -vN), e = uEye - vP; float D = length(e); vec3 v = e / D, alb = mix(a.rgb, flash.rgb, flash.a);
@@ -84,8 +84,8 @@ void main() {
 const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.colorSpace = THREE.SRGBColorSpace; white.needsUpdate = true;
 /** Material of everything in a scene. Colours are linear light; glow adds light of its own. */
 export function mat(o = {}) {
-  const { map = white, back, backTint = [1, 1, 1], tint = [1, 1, 1], alpha = 1, cut = .5, glow = 0, glowTint = [1, 1, 1], gloss = 0, unlit = 0, glint = 0, lift = 0, rim = 1, flash = [1, 0, 0, 0], add = 0, side = THREE.FrontSide, array, vertexColors = false, depthTest = true } = o;
-  const see = o.blend || alpha < 1 || add > 0, u = { map: { value: map || (array ? null : white) }, tint: { value: new THREE.Vector4(...tint.slice(0, 3), alpha) }, flash: { value: new THREE.Vector4(...flash) }, glow: { value: glow }, glowTint: { value: new THREE.Vector3(...glowTint) }, cut: { value: see ? .004 : cut }, gloss: { value: gloss }, unlit: { value: unlit }, glint: { value: glint }, lift: { value: lift }, rim: { value: rim }, add: { value: add }, uvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4(0, 0, 0, 1) } };
+  const { map = white, back, backTint = [1, 1, 1], tint = [1, 1, 1], alpha = 1, cut = .5, glow = 0, glowTint = [1, 1, 1], gloss = 0, unlit = 0, glint = 0, lift = 0, rim = 1, bias = 0, flash = [1, 0, 0, 0], add = 0, side = THREE.FrontSide, array, vertexColors = false, depthTest = true } = o;
+  const see = o.blend || alpha < 1 || add > 0, u = { map: { value: map || (array ? null : white) }, tint: { value: new THREE.Vector4(...tint.slice(0, 3), alpha) }, flash: { value: new THREE.Vector4(...flash) }, glow: { value: glow }, glowTint: { value: new THREE.Vector3(...glowTint) }, cut: { value: see ? .004 : cut }, gloss: { value: gloss }, unlit: { value: unlit }, glint: { value: glint }, lift: { value: lift }, rim: { value: rim }, bias: { value: bias }, add: { value: add }, uvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4(0, 0, 0, 1) } };
   if (back) { u.back = { value: back }; u.backTint = { value: new THREE.Vector3(...backTint) }; }
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, ...G }, defines: { ...(array && { ARR: 1 }), ...(back && { BACK: 1 }) }, side, vertexColors, transparent: !!see, depthWrite: o.depthWrite ?? !see, depthTest,
     blending: see ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
