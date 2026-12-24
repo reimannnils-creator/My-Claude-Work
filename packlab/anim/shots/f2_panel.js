@@ -178,7 +178,7 @@ const NOTES = [[37.56, 858, 105, '#f2c41d'], [37.6, 1250, 195, '#4fd34a'], [37.6
 const NOTE = [[3, 0, 1, 7], [4, 1, 1, 1], [5, 2, 1, 1], [6, 3, 1, 2], [1, 5, 2, 3], [0, 6, 1, 1]];
 
 export default {
-  title: 'L2 Inventar Witch und Creeper', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 11.73, gap: .5, samples: 14, clear: true, shutter: .5, geo: [],
+  title: 'Inventar mit Haken und Glücksrad', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 11.73, gap: .5, samples: 14, clear: true, shutter: .5, geo: [],
   img: [...DROPS, 'record_13', ...REEL.map(r => r[1])].map(n => 'items/' + n),
   sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .6 }, { t: .2, id: 'random.chestopen', vol: .4 }, ...IN.map((t, i) => ({ t: t - 28.2, id: 'random.pop', vol: .6, pitch: .85 + i * .09 })), { t: 2.85, syn: 'whoosh', dur: .7, vol: .35 }, ...OK.map((t, i) => ({ t: t - 28.2, id: 'random.orb', vol: .55, pitch: .9 + i * .07 })), { t: 6.8, syn: 'whoosh', dur: .45, vol: .4 }, ...REEL.slice(1).map(r => ({ t: r[0] - 28.2, id: 'random.click', vol: .4, pitch: 1.4 })), { t: 8.52, id: 'note.pling', vol: .8, pitch: 1.4 }, { t: 8.86, syn: 'whoosh', dur: .3, vol: .5 }, { t: 8.75, syn: 'rise', dur: .4, vol: .5 }, { t: 9.17, syn: 'boom', vol: .7 }, ...NOTES.map((n, i) => ({ t: n[0] - 28.2, id: 'note.harp', vol: .55 - i * .03, pitch: 2 ** (([0, 4, 7, 11, 9, 7, 4, 7, 9, 12][i] - 3) / 12) }))],
   async make({ stage: st }) {

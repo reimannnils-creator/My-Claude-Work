@@ -73,11 +73,11 @@ const DEV = [8.35, 270, 660, 11, 380, 8.4, 280, 690, 12, 385, 8.47, 380, 780, 20
 const pick = (tab, n, t) => Array.from({ length: n - 1 }, (_, i) => curve(t, tab.flatMap((v, j) => j % n === 0 ? [v, tab[j + i + 1]] : [])));
 
 export default {
-  title: 'L2 Item-Wand wächst', group: 'Film 2', w: 1920, h: 1080, fps: 30, dur: 4.15, gap: .4, samples: 14, shutter: .35, clear: true, geo: [], sans: [800],
+  title: 'Item-Wand wächst', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 4.15, gap: .4, samples: 14, shutter: .35, clear: true, geo: [], sans: [800],
   img: [...new Set(ROWS.flatMap(r => r.slice(1)).filter(n => n && n[0] !== '#'))].map(n => 'items/' + n).concat(['blocks/planks_birch', 'blocks/itemframe_background', 'blocks/deadbush']),
   sound: [{ t: .12, syn: 'whoosh', dur: .2, vol: .4 }, { t: .48, id: 'armor.equip_generic', vol: .5 }, { t: 1.12, syn: 'whoosh', dur: .3, vol: .8 }, ...Array.from({ length: 24 }, (_, i) => ({ t: 1.19 + i * .037, id: 'block.itemframe.add_item', vol: .45, pitch: .8 + i * .028, pan: (hash(i, 3) - .5) * 1.2 })), { t: 3.05, syn: 'whoosh', dur: .35, vol: .6 }, { t: 4.0, syn: 'whoosh', dur: .2, vol: .8 }],
   async make({ stage: st, scene, cam }) {
-    const G = gentleman(), J = G.joint; scene.add(G);
+    const G = gentleman({ dim: .55 }), J = G.joint; scene.add(G);
     const F = []; ROWS.forEach(([first, ...names], j) => names.forEach((n, k) => { if (!n) return; const i = first + k, d = Math.hypot(.66 * i, j - 1); F.push({ i, j, n: HEADS[n] ? HEADS[n]() : n, at: curve(d, [0, 9.55, 1.4, 9.6, 1.9, 9.66, 2.6, 9.8, 3.3, 9.87, 4.1, 10.0, 5.1, 10.13, 6.1, 10.27, 6.8, 10.38, 8, 10.47]) + (hash(i + 9, j) - .5) * .03 }); }));
     const FW = new FrameWall(F.map(f => f.n), { unlit: 1, tint: [1.0, .9, .8] }); FW.noShadow = true; FW.renderOrder = -1; scene.add(FW);
     // the backs in the atlas are repainted in the warm orange of the original

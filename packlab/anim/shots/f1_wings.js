@@ -20,7 +20,7 @@ const HEAD = [29.27, 385, 29.3, 308, 29.333, 275, 29.367, 250, 29.4, 233, 29.433
 const TOP = [29.27, 228, 29.3, 275, 29.333, 297, 29.367, 308, 29.4, 318, 29.433, 325, 29.533, 333, 29.6, 342, 29.65, 345];
 
 export default {
-  title: 'Flügel am Tag', group: 'Film 1', w: 1920, h: 1080, fps: 30, dur: .38, gap: .4, samples: 14, shutter: .5, clear: true, geo: [], img: [],
+  title: 'Flügel am Tag', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: .38, gap: .4, samples: 14, shutter: .5, clear: true, geo: [], img: [],
   sound: [{ t: 0, syn: 'boom', vol: .6 }, { t: 0, syn: 'whoosh', dur: .3, vol: .7 }, { t: .02, syn: 'shine', vol: .6 }, { t: .05, id: 'beacon.activate', vol: .4, pitch: 1.3 }],
   async make({ stage: st, scene, cam }) {
     const P = gentleman(); scene.add(P); P.gleam(0); setMat(P.F.M.iris, { tint: [1.6, 1.6, 1.6] }); setMat(P.F.M.white, { tint: [8.5, 1.9, 1.35] });

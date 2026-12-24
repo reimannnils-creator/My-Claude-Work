@@ -55,7 +55,7 @@ const circle = (o, f) => {
   }
 };
 export default {
-  title: 'Server beitreten', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .8, samples: 12, clear: true, shutter: .7, text: { top: 'PLAY EVENTS', name: 'Server Name', sub: 'PLAY.SERVER.NET', left: 'LEFT BUTTON', right: 'RIGHT BUTTON', load: 'JOINING EVENT' }, img: [], geo: [],
+  title: 'Server beitreten', group: 'Nachgemacht: Clips', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .8, samples: 12, clear: true, shutter: .7, text: { top: 'PLAY EVENTS', name: 'Server Name', sub: 'PLAY.SERVER.NET', left: 'LEFT BUTTON', right: 'RIGHT BUTTON', load: 'JOINING EVENT' }, img: [], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .45, vol: .7, from: 250, to: 1800 }, { t: .58, syn: 'whoosh', dur: .35, vol: .4 }, ...Array.from({ length: 9 }, (_, i) => ({ t: .8 + i * .03, syn: 'tick', vol: .22, pitch: 1 + i * .03 })), { t: 1.51, id: 'random.click', vol: 1 }, { t: 1.7, syn: 'hit', vol: .5 }, { t: 1.7, id: 'random.pop', vol: .7, pitch: .8 }, ...Array.from({ length: 10 }, (_, i) => ({ t: 1.93 + i * .025, syn: 'tick', vol: .2, pitch: 1.4 })), { t: 2.1, syn: 'rise', dur: .7, vol: .5 }, { t: 2.8, id: 'random.levelup', vol: .6, pitch: 1.3 }, { t: 2.8, syn: 'whoosh', dur: .4, vol: .8 }],
   async make({ stage: st }) {
     const T = this.text, ic = icon(), card = canvas(880, 270);

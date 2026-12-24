@@ -192,7 +192,7 @@ def track(events, dur, stack, out, say=print):
 # ---- page ----
 def scenes():
     """name -> group and title of every scene that comes with PackLab, in the order of the gallery."""
-    order = ("Player-Kill mit Mace", "Neu", "Nachgemacht")
+    order = ("Nachgemacht: ganze Filme", "Nachgemacht: Clips", "Nachgemacht: Einstellungen", "Player-Kill mit Mace", "Neu")
     got = {}
     for f in (ROOT / "scenes").glob("*.js"):
         m = re.search(r"title: '([^']*)', group: '([^']*)'", f.read_text())

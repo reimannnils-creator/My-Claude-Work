@@ -1,90 +1,88 @@
-// Long film 2, 44.05-46.6: a white winged silhouette with one sentence over the blurred hotbar; then the hero in T-pose on a white block above
+// Long film 2, 44.02-46.6: a white winged silhouette with one sentence over the blurred hotbar; then the hero in T-pose on a white block above
 // a snow land under a turquoise sky, the camera pulling back. Numbers are pixels of a 1600 x 900 picture, T = film time.
-import { img, draw, curve, seg, hash, noise } from '../index.js';
+import { draw, curve, seg, hash } from '../index.js';
 import { gentleman } from '../parts/people.js';
-import { pix, pixWidth, wing, WING, WINGCOL } from '../parts/film2.js';
+import { pix, pixWidth } from '../parts/film2.js';
+import { hotbar, HOTBAR_IMG } from '../parts/hotbar.js';
+import { snowland } from '../parts/snowland.js';
 
-const T0 = 44.05, CUT = 45.855;
-// the silhouette: feather tips of the left wing around its root (650, 420), mirrored for the right one
-const SIL = [[-690, -225, 150], [-560, -262, 120], [-430, -278, 110], [-300, -255, 120], [-190, -235, 90], [-720, -110, 160], [-700, -30, 190], [-660, 60, 180], [-575, 165, 150], [-470, 175, 140], [-390, 200, 130], [-320, 280, 120], [-230, 290, 130], [-180, 385, 110], [-120, 470, 130], [-560, -60, 280], [-330, -110, 300], [-150, -130, 200], [-250, 90, 300]];
+const T0 = 44.02, CUT = 45.855;
+// outline of the winged figure in pixels around the middle of the head's top edge; the head is 247 wide there
+const LEFT = [[-123, 178], [-144, 173], [-161, 150], [-191, 120], [-213, 114], [-211, 133], [-201, 150], [-246, 128], [-301, 103], [-379, 84], [-371, 106], [-446, 96], [-436, 113], [-491, 103], [-531, 93], [-648, 48], [-631, 73], [-601, 108], [-571, 138], [-593, 153], [-581, 173], [-541, 203], [-511, 223], [-611, 238], [-571, 263], [-511, 283], [-476, 298], [-506, 323], [-471, 353], [-431, 361], [-483, 383], [-411, 397], [-371, 388], [-376, 403], [-350, 398], [-341, 398], [-351, 433], [-311, 473], [-300, 448], [-271, 448], [-276, 488], [-241, 458], [-231, 498], [-201, 463], [-211, 513], [-216, 563], [-191, 568], [-161, 538], [-141, 608]];
+const RIGHT = [[124, 178], [150, 173], [160, 150], [196, 116], [206, 118], [198, 140], [216, 138], [246, 118], [286, 100], [366, 86], [356, 108], [426, 96], [416, 112], [476, 100], [516, 92], [616, 52], [596, 88], [560, 118], [530, 142], [571, 150], [546, 178], [500, 200], [476, 222], [601, 232], [566, 262], [520, 282], [474, 296], [472, 358], [370, 361], [441, 376], [396, 408], [330, 432], [306, 456], [246, 472], [206, 500], [181, 530], [194, 560], [166, 548], [139, 480], [126, 426], [124, 440], [146, 520], [153, 608]];
 
 export default {
-  title: 'L2 Flügel', group: 'Film 2', w: 1920, h: 1080, fps: 30, dur: 2.55, gap: .4, samples: 14, shutter: .5, clear: true, geo: [], text: { line: 'Also man kann behaupten' },
-  img: ['items/slimeball', 'items/feather', 'items/dye_powder_black', 'items/string', 'items/potion_bottle_empty'],
+  title: 'Flügel-Outro', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 2.58, gap: .4, samples: 14, shutter: .5, clear: true, geo: [], text: { line: 'Also man kann behaupten' },
+  img: HOTBAR_IMG,
   sound: [{ t: 0, syn: 'whoosh', dur: .2, vol: .6 }, { t: .05, syn: 'shine', vol: .5 }, { t: .1, id: 'beacon.activate', vol: .4, pitch: 1.3 }, { t: 1.7, syn: 'whoosh', dur: .25, vol: .7 }, { t: 1.82, id: 'item.trident.riptide_1', vol: .45 }, { t: 1.85, syn: 'shine', vol: .5 }],
   async make({ stage: st, scene, cam }) {
     const T1 = this.text, P = gentleman(); scene.add(P); P.gleam(.08); P.scale.y = .945; P.position.y = .11;
     // behind the silhouette: the hotbar of the shot before, close and out of focus
-    const behind = draw(400, 225, x => {
-      x.scale(.25, .25); x.fillStyle = '#141414'; x.fillRect(0, 0, 1600, 900);
-      const r = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; r('#3c3c3c', 0, 565, 1600, 270);
-      for (let i = -1; i < 8; i++) { const X = i * 228 + 8; r('#4e4e4e', X, 580, 214, 240); r('#1d1c10', X + 24, 606, 166, 190); }
-      r('#7a2a2a', 0, 340, 90, 60); r('#7a2a2a', 1510, 340, 90, 60); x.imageSmoothingEnabled = false;
-      for (const [n, X] of [['slimeball', -60], ['string', 170], ['potion_bottle_empty', 398], ['feather', 1222], ['dye_powder_black', 1450]]) x.drawImage(img('items/' + n), X + 8, 625, 170, 170);
-      r('rgba(0,0,0,.28)', 0, 0, 1600, 900);
-    });
+    const paint = hotbar('Wir können nur Mob drops einsammeln..'); let behind = null;
     const soft = draw(800, 450, () => {}).getContext('2d'), line = T1.line;
-    // the land: snow peaks, snow forest, stone flats and frozen water, painted once a little larger than the picture
-    const land = draw(1800, 560, x => {
-      x.translate(100, -440); const r = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
-      const g = x.createLinearGradient(0, 495, 0, 640); g.addColorStop(0, '#cfe4f2'); g.addColorStop(.3, '#4f93c4'); g.addColorStop(1, '#8fb4dc'); r(g, -100, 497, 1800, 180); // sea
-      r('#c3d3ee', -100, 640, 1800, 360);
-      for (let i = 0; i < 900; i++) { const a = -100 + hash(i, 1) * 1000, b = 650 + hash(i, 2) * 300, s = 8 + (b - 640) * .09; r(noise(a * .009, b * .02) > .52 ? '#7880c8' : hash(i, 3) > .5 ? '#c9d9f2' : '#b4c6e8', a, b, s * (1.5 + 2 * hash(i, 4)), s * .6); }
-      // forest on the right: a band of dark spruces with snow on them, farther ones smaller and paler
-      x.fillStyle = '#d9e2ee'; x.beginPath(); [[860, 640], [930, 575], [1150, 560], [1400, 590], [1700, 640], [1700, 760], [1350, 720], [1100, 700], [960, 690]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.fill();
-      for (let j = 0; j < 9; j++) for (let i = 0; i < 46; i++) { const a = 880 + i * 19 + hash(i, j) * 22 + j * 3, b = 556 + j * 17 + hash(j, i) * 10 + Math.sin(i * .25) * 10 + (i > 30 ? (i - 30) * 2 : 0); if (j < 2 && (a < 960 || hash(i, j, 2) < .3)) continue; const s = 8 + j * 2, far = j < 3; for (let n = 0; n < 4; n++) { const w = s * (.6 + n * .55); r(far ? '#8fa3bd' : hash(i, j, n) > .4 ? '#2c3f42' : '#46584f', a - w / 2, b + n * s * .55, w, s * .55); r(far ? '#e6eefa' : '#e2e9f2', a - w / 2, b + n * s * .55, w * (.35 + .4 * hash(n, i, j)), s * .18); } r('#4a3a30', a - 1.5, b + s * 2.2, 3, s * .7); }
-      // stone flats with terraces
-      x.fillStyle = '#9d9ca4'; x.beginPath(); [[960, 690], [1100, 700], [1350, 718], [1700, 750], [1700, 1000], [1120, 1000], [1040, 820], [980, 760]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.fill();
-      for (let i = 0; i < 260; i++) { const a = 1080 + hash(i, 7) * 560, b = 715 + hash(i, 8) * 230, w = 20 + hash(i, 9) * 70; if (a < 1060 + (b - 720) * .5) continue; r(['#aaa8b0', '#8f8d95', '#bab9c2', '#a39b98'][i % 4], a, b, w, 9); r('rgba(60,55,70,.35)', a, b + 9, w, 4); }
-      for (let i = 0; i < 70; i++) r(hash(i, 12) > .5 ? '#b57d55' : '#8c6a54', 1000 + hash(i, 10) * 220, 660 + hash(i, 10) * 190 + hash(i, 11) * 40, 16, 8);
-      x.fillStyle = '#3f74b8'; x.beginPath(); [[1400, 1000], [1430, 890], [1540, 850], [1600, 800], [1700, 790], [1700, 1000]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.fill();
-      // snow peaks on the left: stepped columns
-      const peak = (cx, top, base, half, seed) => { for (let a = -half; a < half; a += 9) { const k = 1 - Math.abs(a) / half, h = Math.round((base - top) * Math.pow(k, .7) * (.82 + .36 * noise((cx + a) * .05, seed)) / 9) * 9; for (let b = 0; b < h; b += 9) { const v = hash(a, b, seed), lit = a < -half * .1; r(v > .82 ? '#707c9e' : lit ? (v > .4 ? '#dbe4f4' : '#bac8e4') : (v > .4 ? '#93a4cb' : '#7f90bc'), cx + a, base - b - 9, 9, 9); r('rgba(90,100,150,.28)', cx + a, base - b - 2, 9, 2); } } };
-      peak(350, 540, 700, 135, 1); peak(515, 568, 725, 150, 2); peak(195, 565, 750, 165, 3); peak(30, 620, 740, 130, 4); peak(545, 670, 780, 100, 5); peak(205, 778, 825, 28, 6); peak(-30, 780, 870, 60, 7);
+    // the land, painted once; and the wings: feathers in deep blue and light cyan inside the outline of the silhouette
+    const land = draw(1600, 900, snowland);
+    const wings = draw(1320, 640, x => {
+      x.translate(660, 8);
+      for (const [side, pts] of [[-1, LEFT], [1, RIGHT]]) {
+        x.save(); x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.clip();
+        const g = x.createLinearGradient(0, 40, 0, 600); g.addColorStop(0, '#4a5a78'); g.addColorStop(.3, '#4f86b4'); g.addColorStop(.62, '#2f74b2'); g.addColorStop(1, '#5aa6d8'); x.fillStyle = g; x.fillRect(-660, 0, 1320, 640);
+        for (let i = 0; i < 46; i++) {
+          const a = -.12 + 1.78 * (i % 23) / 22 + .05 * (hash(i, 1) - .5), L = (a < .45 ? 640 - 250 * a : 560 - 120 * a) * (i < 23 ? 1 : .6), w = 26 + 20 * hash(i, 2), c = a < .5 ? ['#27344f', '#7fc3dc', '#39597f', '#b5dfe8', '#1d2a44'][i % 5] : ['#1f5f9c', '#8fd2f0', '#2b7fc0', '#164a80', '#6fbbe4'][i % 5];
+          x.save(); x.translate(side * 60, 215); x.scale(side, 1); x.rotate(a - .22); x.fillStyle = c; x.beginPath(); x.moveTo(40, -w * .3); x.quadraticCurveTo(L * .6, -w, L, 0); x.quadraticCurveTo(L * .6, w * .7, 40, w * .3); x.fill(); x.fillStyle = 'rgba(12,20,40,.35)'; x.fillRect(60, w * .25, L * .8, 3); x.restore();
+        }
+        // pale twigs beside the head
+        x.strokeStyle = '#cfc9c6'; x.lineCap = 'round'; for (const [w, ...l] of [[17, 130, 210, 200, 178, 215, 120], [13, 190, 190, 260, 165, 330, 172], [11, 170, 200, 185, 150, 160, 158], [10, 250, 168, 268, 132]]) { x.lineWidth = w; x.beginPath(); for (let i = 0; i < l.length; i += 2) x[i ? 'lineTo' : 'moveTo'](side * l[i], l[i + 1]); x.stroke(); }
+        x.restore();
+      }
     });
-    const CLOUD = [[345, 112, 60, 42, -.2], [645, 135, 52, 78, -.55], [1057, 128, 34, 26, -.3], [1008, 172, 42, 20, -.5], [1230, 175, 185, 46, -.47], [880, 238, 90, 30, -.15], [300, 247, 76, 17, .28], [985, 273, 36, 17, -.4], [463, 273, 28, 9, .2], [808, 300, 36, 11, -.1], [105, 253, 90, 16, .3], [330, 320, 90, 10, .1], [535, 325, 60, 17, .35], [1450, 292, 190, 14, -.3], [20, 150, 50, 20, .1]];
+    const CLOUD = [[345, 112, 60, 42, -.2], [640, 128, 40, 82, -.35], [1057, 128, 34, 26, -.3], [1008, 172, 42, 20, -.5], [1230, 175, 185, 46, -.47], [880, 238, 90, 30, -.15], [300, 247, 76, 17, .28], [985, 273, 36, 17, -.4], [463, 273, 28, 9, .2], [808, 300, 36, 11, -.1], [105, 253, 90, 16, .3], [330, 320, 90, 10, .1], [535, 325, 60, 17, .35], [1450, 292, 190, 14, -.3], [20, 150, 50, 20, .1]];
     function sky(x, hot) {
-      const g = x.createLinearGradient(0, 0, 0, 540), stops = [[0, [40, 170, 222], [96, 240, 250]], [.3, [96, 212, 240], [158, 248, 252]], [.62, [186, 236, 248], [226, 253, 254]], [.86, [244, 251, 253], [254, 255, 255]], [1, [216, 238, 248], [244, 252, 253]]];
+      const g = x.createLinearGradient(0, 0, 0, 540), stops = [[0, [26, 134, 194], [70, 224, 250]], [.24, [44, 160, 212], [96, 232, 250]], [.45, [84, 190, 228], [150, 246, 252]], [.66, [140, 208, 236], [226, 253, 254]], [.84, [226, 236, 244], [254, 255, 255]], [1, [214, 228, 238], [246, 253, 254]]];
       for (const [p, a, b] of stops) g.addColorStop(p, `rgb(${a.map((v, i) => v + (b[i] - v) * hot | 0)})`); x.fillStyle = g; x.fillRect(-200, -200, 2000, 1300);
-      CLOUD.forEach(([cx, cy, rx, ry, a], i) => { x.save(); x.translate(cx, cy); x.rotate(a); for (let n = 0; n < 9; n++) { const u = (hash(i, n) - .5) * 1.5 * rx, v = (hash(n, i) - .5) * ry * .7, s = .35 + .35 * hash(i, n, 3); x.save(); x.translate(u, v); x.scale(rx * s, ry * s * 1.15); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,.85)'); q.addColorStop(.6, 'rgba(250,253,255,.6)'); q.addColorStop(1, 'rgba(250,253,255,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } x.restore(); });
+      CLOUD.forEach(([cx, cy, rx, ry, a], i) => { x.save(); x.translate(cx, cy); x.rotate(a); for (let n = 0; n < 26; n++) { const u = (hash(i, n) - .5) * 1.75 * rx, v = (hash(n, i) - .5) * ry * 1.05 * Math.sqrt(1 - (u / rx) ** 2), s = n < 9 ? .3 + .3 * hash(i, n, 3) : .1 + .16 * hash(i, n, 3); x.save(); x.translate(u, v); x.scale(rx * s * (n < 9 ? 1 : .8), ry * s * (n < 9 ? 1.15 : 1.9)); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, n < 9 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.7)'); q.addColorStop(.6, 'rgba(250,253,255,.6)'); q.addColorStop(1, 'rgba(250,253,255,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } x.restore(); });
     }
     st.layer((x, t) => {
       const T = t + T0;
       if (T < CUT) {
-        x.imageSmoothingEnabled = true; x.save(); x.filter = `blur(${x.canvas.width / 1600 * 9}px)`; x.drawImage(behind, -150, -120, 1900, 1069); x.restore();
-        const s = curve(T, [44.05, .9, 44.13, .94, 44.6, 1.0, 45.07, 1.035, 45.47, 1.0, 45.6, .94, 45.73, .895, 45.8, .8, 45.855, .7]), a = seg(T, 44.04, 44.12);
-        const q = soft; q.clearRect(0, 0, 800, 450); q.save(); q.scale(.5, .5); q.translate(800, 520); q.scale(s * 1.08, s); q.translate(-800, -520);
-        for (const side of [1, -1]) wing(q, side > 0 ? 650 : 955, 420, SIL, { side, notch: .2 });
-        q.fillStyle = '#fff'; q.fillRect(622, 6, 363, 400); q.beginPath(); [[560, 250], [1040, 250], [1085, 560], [1080, 830], [1000, 1000], [590, 1000], [485, 815], [490, 560]].forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...p)); q.fill();
-        q.strokeStyle = '#fff'; q.lineWidth = 9; for (let i = 0; i < 6; i++) { q.beginPath(); q.ellipse(262 - i * 3, 610 + i * 40, i % 2 ? 9 : 15, 25, .12, 0, Math.PI * 2); q.stroke(); }
+        behind ??= draw(1600, 900, q => paint(q, 44.0));
+        const U = x.canvas.width / 1600, zb = curve(T, [44.02, 1.6, 44.1, 1.64, 45.76, 1.68, 45.8, 1.62, 45.834, 1.06]), k = curve(T, [44.05, 1.087, 44.2, 1.13, 44.36, 1.16, 44.67, 1.22, 44.99, 1.255, 45.3, 1.243, 45.61, 1.17, 45.77, 1.085, 45.8, 1, 45.834, .62]) * 1.25, top = curve(T, [44.05, 52, 44.2, 35, 44.36, 15, 44.67, -5, 44.99, -12, 45.3, -8, 45.61, 30, 45.77, 100, 45.8, 140, 45.834, 270]);
+        x.fillStyle = '#121212'; x.fillRect(0, 0, 1600, 900); x.imageSmoothingEnabled = true; x.save(); x.filter = `blur(${U * 8}px)`; x.translate(800, 453); x.scale(zb, zb); x.drawImage(behind, -800, -453); x.restore(); x.fillStyle = 'rgba(8,8,8,.38)'; x.fillRect(0, 0, 1600, 900);
+        const q = soft; q.clearRect(0, 0, 800, 450); q.save(); q.scale(.5, .5); q.translate(800, top); q.scale(k, k); q.fillStyle = q.strokeStyle = '#fff';
+        for (const pts of [LEFT, RIGHT]) { const n = pts[0][0] < 0 ? 1 : -1; q.beginPath(); q.moveTo(n * 20, 178); pts.forEach(p => q.lineTo(...p)); q.lineTo(n * 20, 608); q.fill(); }
+        q.fillRect(-123, 0, 247, 290); q.fillRect(-141, 500, 294, 107); if (T < 45.81) q.fillRect(-141, 600, 294, 300);
+        else { q.beginPath(); [[-141, 600], [-137, 667], [-484, 742], [-481, 812], [126, 770], [126, 668], [150, 600]].forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...p)); q.fill(); }
+        q.lineWidth = 5; for (let i = 0; i < 6; i++) { q.beginPath(); q.ellipse(-370 - 5 * Math.sin(i * .8), 408 + i * 25, i % 2 ? 4 : 8, 15, .1, 0, Math.PI * 2); q.stroke(); }
         q.restore();
-        x.save(); x.globalAlpha = a; const u = x.canvas.width / 1600;
-        x.filter = `blur(${48 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.filter = `blur(${11 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.filter = `blur(${5 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.restore();
-        { const w = curve(T, [44.07, 905, 44.13, 930, 44.4, 1000, 44.67, 1040, 45.07, 1075, 45.47, 1096, 45.855, 1112]), h = w * .056; pix(x, line, 801, 447, h, '#030303', { thin: .022, space: .55, sx: w / (pixWidth(line, 1, .55) * h / 7) }); }
+        // the glow comes with it: a wide soft one, a narrow one, and the sharp shape on top
+        x.save(); x.globalAlpha = curve(T, [44.02, .22, 44.055, .3, 44.085, .52, 44.115, .85, 44.15, 1]);
+        for (const b of [44, 15, 3]) { x.filter = `blur(${b * U}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); } x.restore();
+        { const w = curve(T, [44.07, 905, 44.13, 930, 44.4, 1000, 44.67, 1040, 45.07, 1075, 45.47, 1096, 45.855, 1112]), h = w * .056; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 5; pix(x, line, 801, 447, h, '#030303', { thin: .01, space: .55, sx: w / (pixWidth(line, 1, .55) * h / 7) }); x.shadowBlur = 0; }
         return;
       }
       const z = curve(T, [45.855, 1.75, 45.93, 1.42, 46.0, 1.22, 46.07, 1.12, 46.2, 1.07, 46.33, 1.03, 46.53, 1.0, 46.6, .985]), hot = curve(T, [45.87, 1, 46.0, .6, 46.25, 0]);
       const zoom = k => { x.translate(800, 450); x.scale(k, k); x.translate(-800, -450); };
       x.save(); zoom(1 + (z - 1) * .25); sky(x, hot); x.restore();
-      x.save(); zoom(1 + (z - 1) * .45); x.imageSmoothingEnabled = true; x.drawImage(land, -100, 440);
-      let g = x.createLinearGradient(0, 455, 0, 640); g.addColorStop(0, 'rgba(228,240,252,0)'); g.addColorStop(.3, 'rgba(228,240,252,.5)'); g.addColorStop(1, 'rgba(210,228,250,0)'); x.fillStyle = g; x.fillRect(-200, 455, 2000, 185);
-      g = x.createRadialGradient(80, 500, 10, 80, 500, 330); g.addColorStop(0, 'rgba(235,244,255,.6)'); g.addColorStop(1, 'rgba(235,244,255,0)'); x.fillStyle = g; x.fillRect(-200, 200, 900, 700); x.restore();
+      x.save(); zoom(1 + (z - 1) * .45);
+      { const g = x.createLinearGradient(0, 470, 0, 640); g.addColorStop(0, 'rgba(214,228,238,0)'); g.addColorStop(.2, 'rgba(120,184,214,.8)'); g.addColorStop(.6, '#4a9cc8'); g.addColorStop(1, '#6fb0d6'); x.fillStyle = g; x.fillRect(-200, 470, 2000, 180); } x.imageSmoothingEnabled = true; x.drawImage(land, 0, 0);
+      let g = x.createLinearGradient(0, 440, 0, 640); g.addColorStop(0, 'rgba(236,241,248,0)'); g.addColorStop(.3, 'rgba(236,241,248,.6)'); g.addColorStop(1, 'rgba(226,234,250,0)'); x.fillStyle = g; x.fillRect(-200, 440, 1050, 200);
+      x.restore();
       x.save(); zoom(z);
       // the white block the hero stands on, and a chain hanging from his wrist
       const face = (c, pts) => { x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.fill(); };
-      face('#f8f9fb', [[596, 708], [730, 674], [991, 760], [850, 828]]); face('#e4e5ea', [[596, 708], [850, 828], [850, 1100], [600, 940]]); face('#d6d8de', [[850, 828], [991, 760], [991, 1040], [850, 1100]]);
+      face('#f4f4f3', [[596, 708], [730, 674], [991, 760], [850, 828]]); face('#d8d9d8', [[596, 708], [850, 828], [850, 1100], [600, 940]]); face('#ececec', [[850, 828], [991, 760], [991, 1040], [850, 1100]]);
       x.strokeStyle = '#8b94a4'; x.lineWidth = 2.6; for (let i = 0; i < 13; i++) { const u = i / 12; x.beginPath(); x.ellipse(668 + 22 * u * u + 10 * Math.sin(u * 3), 568 + u * 152, i % 2 ? 2 : 5, 8, -.15, 0, Math.PI * 2); x.stroke(); }
       const flap = .05 * Math.sin((T - CUT) * 9);
-      wing(x, 752, 497, WING, { turn: flap, colors: WINGCOL }); wing(x, 848, 497, WING, { side: -1, turn: flap, colors: WINGCOL });
+      x.save(); x.translate(800, 389); x.scale(100 / 247, 100 / 247); for (const n of [-1, 1]) { x.save(); x.rotate(-n * flap * .5); x.drawImage(wings, n < 0 ? 0 : 660, 0, 660, 640, n < 0 ? -660 : 0, -8, 660, 640); x.restore(); } x.restore();
       x.restore();
     }, { w: 1600, under: true });
     return t => {
-      const T = t + T0, on = T >= CUT, br = Math.sin(t * 2.6); P.visible = on; P.flash(on ? .13 : 0, [.62, .72, .86]);
+      const T = t + T0, on = T >= CUT, br = Math.sin(t * 2.6); P.visible = on; P.flash(on ? curve(T, [45.87, .08, 46.2, .05, 46.6, .02]) : 0, [.62, .72, .86]);
       P.set({ armR: [br, 0, 90 + br, 0], armL: [-br, 0, 90 + br, 0], legR: [0, 0, 0, 0], legL: [0, 0, 0, 0], head: [0, 0, 0] });
       const z = curve(T, [45.855, 1.75, 45.93, 1.42, 46.0, 1.22, 46.07, 1.12, 46.2, 1.07, 46.33, 1.03, 46.53, 1.0, 46.6, .985]);
       cam.fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) / z) * 180 / Math.PI; cam.position.set(0, 1.55, 5.08); cam.up.set(0, 1, 0); cam.lookAt(0, 1.55 + 5.08 * .031, 0);
-      st.ambient = [[.55, .66, .86], [.42, .45, .55]]; st.sun = { dir: [.35, .8, .6], at: [0, 1, 0], size: 5, col: [.6, .58, .56], soft: .02, far: 30 }; st.rim = [.2, .3, .45]; st.points = []; st.fog = null; st.lens.size = 0;
-      Object.assign(st.post, on ? { bloom: .25 + curve(T, [45.87, .6, 46.1, 0]), thr: .93, vig: 0, tone: 0, grain: 0, sat: 1, exposure: 1, contrast: .97, zoom: T < 45.93 ? .22 : T < 45.97 ? .1 : 0, fade: [.86, .96, 1, curve(T, [45.87, .45, 46.05, .24, 46.6, .17])] } : { bloom: .15, thr: .9, vig: 0, tone: 0, grain: .01, sat: 1, exposure: 1, contrast: 1, zoom: 0, fade: [0, 0, 0, 0] });
+      st.ambient = [[.6, .61, .64], [.48, .48, .5]]; st.sun = { dir: [.35, .8, .6], at: [0, 1, 0], size: 5, col: [.6, .58, .56], soft: .02, far: 30 }; st.rim = [.2, .3, .45]; st.points = []; st.fog = null; st.lens.size = 0;
+      Object.assign(st.post, on ? { bloom: .25 + curve(T, [45.87, .6, 46.1, 0]), thr: .93, vig: 0, tone: 0, grain: 0, sat: 1, exposure: curve(T, [45.87, 1.75, 45.94, 1.55, 46.02, 1.3, 46.15, 1.08, 46.3, 1]), contrast: .97, zoom: T < 45.93 ? .07 : 0, fade: [.86, .96, 1, curve(T, [45.87, .2, 46.05, .13, 46.2, .11, 46.6, .06])] } : { bloom: .15, thr: .9, vig: 0, tone: 0, grain: .01, sat: 1, exposure: 1, contrast: 1, zoom: 0, fade: [0, 0, 0, 0] });
     };
   }
 };

@@ -61,7 +61,7 @@ function sign(x, pic) {
 }
 
 export default {
-  title: 'L2 XXL-Titel', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .5, samples: 14, clear: true, shutter: .6, sans: [700], img: [], geo: [],
+  title: 'XXL-Titel auf Ziegelwand', group: 'Nachgemacht: Einstellungen', w: 1920, h: 1080, fps: 30, dur: 3.2, gap: .5, samples: 14, clear: true, shutter: .6, sans: [700], img: [], geo: [],
   sound: [...WORDS.map(w => ({ t: w[1], syn: 'tick', vol: .6 })), ...[1.367, 1.6, 1.9].flatMap((t, i) => [{ t: t - .12, syn: 'whoosh', dur: .16, vol: .5 }, { t, syn: 'hit', vol: .9 }, { t, id: 'random.anvil_land', vol: .35, pitch: .6 + i * .06 }]), { t: 1.75, syn: 'rise', dur: .55, vol: .7 }, { t: 2.3, syn: 'boom', vol: 1 }, { t: 3.08, syn: 'whoosh', dur: .2, vol: .7 }],
   async make({ stage: st }) {
     const pic = plate();

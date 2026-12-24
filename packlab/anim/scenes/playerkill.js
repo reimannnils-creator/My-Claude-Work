@@ -113,7 +113,7 @@ const backdrop = () => draw(1920, 1080, x => {
 });
 
 export default {
-  title: 'Player-Kill', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: T, gap: .5, samples: 10, clear: true, text: { name: 'Username' }, img: ['items/diamond_sword'], geo: [],
+  title: 'Player-Kill', group: 'Nachgemacht: Clips', w: 1920, h: 1080, fps: 30, dur: T, gap: .5, samples: 10, clear: true, text: { name: 'Username' }, img: ['items/diamond_sword'], geo: [],
   sound: [{ t: 0, syn: 'hit', vol: .7 }, { t: 0, syn: 'boom', vol: .5 }, { t: .02, id: 'beacon.activate', vol: .3, pitch: 1.6 }, { t: .5, syn: 'whoosh', dur: .5, vol: .5, pan: -.5 }, { t: .55, syn: 'whoosh', dur: .5, vol: .5, pan: .5, to: 2000 }, { t: 1.72, syn: 'whoosh', dur: .3, vol: .9, to: 4200 }, { t: 1.93, id: 'game.player.attack.strong', vol: 1 }, { t: 1.95, id: 'item.trident.hit', vol: .8 }],
   async make({ stage: st }) {
     const bg = backdrop(), sword = img('items/diamond_sword'), sheet = canvas(1920, 1080);

@@ -1,6 +1,0 @@
-// Small mobs for boards, crowds and selfies: name -> [model, picture, height in blocks].
-import { Mob, THREE, Player, skin } from '../index.js';
-export const MOB = { chicken: ['geometry.chicken.v1.12', 'chicken/chicken', .95], zombie: ['geometry.zombie.v1.8', 'zombie/zombie', 2], skeleton: ['geometry.skeleton.v1.8', 'skeleton/skeleton', 2], spider: ['geometry.spider.v1.8', 'spider/spider', 1.1], creeper: ['geometry.creeper.v1.8', 'creeper/creeper', 1.7], enderman: ['geometry.enderman.v1.8', 'enderman/enderman', 2.9], blaze: ['geometry.blaze', 'blaze', 1.8], cow: ['geometry.cow.v1.8', 'cow/cow', 1.4], pig: ['geometry.pig.v1.8', 'pig/pig', .95] };
-export const mobNeed = names => ({ geo: names.map(n => 'entity/' + n), img: names.map(n => 'entity/' + MOB[n][1]) });
-/** Mob centred on its own middle, height h (0 = natural size, standing on y=0). */
-export function mob(name, h = 0, o = {}) { const [id, t, H] = MOB[name], m = new Mob(id, t, o), g = new THREE.Group(); g.add(m); if (h) { const s = Math.min(h / H, h / 1.35); m.scale.setScalar(s); m.position.y = -H / 2 * s; } g.mob = m; if (name === 'zombie') m.rot('rightarm', -88).rot('leftarm', -88); if (name === 'skeleton') m.rot('rightarm', -80, -10).rot('leftarm', -80, 25); return g; }

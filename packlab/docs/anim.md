@@ -23,9 +23,13 @@ Beim ersten Mal lädt `anim` three.js, esbuild und die Schrift für Untertitel �
 
 | Gruppe | Szenen |
 |---|---|
+| Nachgemacht: ganze Filme | `film1` (30 s, Item-Wand, Ringbuch, Nacht am See, Flügel), `film2` (47 s, Selfie, Item-Wand, Titel, Tafel, Inventar, Hotbar, Flügel) |
+| Nachgemacht: Clips | `playerkill`, `map`, `crafting`, `plan`, `armorset`, `server`, `enchant`, `launcher` |
+| Nachgemacht: Einstellungen | aus Film 1 `itemwall`, `book`, `tridentdeath`; aus Film 2 `rec`, `growwall`, `xxl`, `board`, `panel`, `hotbar`, `wings` |
 | Player-Kill mit Mace | `macekill` (kurz, durchsichtig), `macesmash` (Anlauf, Salto, Schlag von oben) |
 | Neu | `intro`, `totemsave`, `chestloot`, `levelup` (durchsichtig), `creepercut` (durchsichtiger Übergang, Schnitt bei 1,5 s), `shortfilm` (39 s) |
-| Nachgemacht | `playerkill`, `map`, `crafting`, `plan`, `armorset`, `server`, `enchant`, `launcher`, `itemwall`, `book`, `wings`, `tridentdeath`, `rec`, `xxl`, `board`, `panel`, `hotbar` |
+
+Die nachgemachten Szenen folgen ihren Vorlagen auf das Bild genau: Schnitte, Zeiten, Kamera, Licht und Wortlaut sind ausgemessen. Die Figur im Anzug, die Karte, die Bauwerke und die Zeichnungen sind eigene, die Texturen von Mojang. Eine eigene Figur setzt man in `parts/people.js` ein.
 
 ## Was den Stil ausmacht
 
@@ -82,6 +86,36 @@ export default {
 | `parts/` | fertige Figuren, Wiese am See, Ziegelwand, Tisch, Papier, Buch, Tafel, Truhe, HUD |
 
 **Töne:** `id` ist ein Ton aus dem Spiel (`random.levelup`, `note.harp` …), `syn` ein gerechneter: `whoosh`, `rise`, `boom`, `hit`, `shine`, `tick`, `sub`, `night` (leise Nacht mit Wind und Grillen, damit Pausen nicht tot klingen). Musik liefert Mojang nicht mit. Melodien entstehen aus Notenblock-Tönen: `pitch: 2 ** (halbtöne / 12)`.
+
+## Mehrere Einstellungen zu einem Film schneiden
+
+Jede Einstellung ist eine eigene Szene und lässt sich allein rechnen und prüfen. `reel` schneidet sie zusammen, samt Tönen:
+
+```js
+import { reel } from '/pfad/zu/packlab/anim/index.js'; import wand from './wand.js'; import buch from './buch.js';
+export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 }], { title: 'Mein Film', dur: 16, sound: [{ t: 0, syn: 'night', dur: 16, vol: .6 }] });
+```
+
+`at` ist die Filmzeit des Schnitts, `from` die Sekunde, bei der die Szene einsteigt. Die Bewegungsunschärfe reicht nie über einen Schnitt. Schnitte innerhalb einer Szene stehen in ihrem Feld `cuts`. Die beiden langen Filme liegen als Beispiel in `scenes/film1.js` und `scenes/film2.js`, ihre Einstellungen in `shots/`.
+
+## Eine Vorlage nachmachen
+
+1. **Bilder herausziehen und die Zeiten messen.** Erst die Schnitte, dann jeden Auftritt: Bild davor, erstes Bild, größtes Bild, Ruhelage. Zeiten in Filmzeit aufschreiben und so auch im Code verwenden (`T = t + T0`).
+2. **In den Pixeln der Vorlage bauen.** Lagen auf 1600×900 rechnen und Messwerte direkt eintragen: `curve(T, [zeit, wert, …])` für eine Größe, `homography` aus `parts/film2.js` für schräg stehende Flächen.
+3. **Paarweise vergleichen**, Vorlage links, Nachbau rechts, zur selben Zeit. Erst Lage und Größe, dann Farbe an denselben Stellen messen, zuletzt Unschärfe und Schein.
+4. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort.
+
+| Baustein | Wofür |
+|---|---|
+| `curve(t, [t0, v0, t1, v1, …])` | gemessene Werte, weich verbunden |
+| `stage.layer(draw, { under, gain, w, erase })` | Lage unter oder über der Szene, `gain: 1.35` ergibt reines Weiß, `erase` stanzt ein Loch |
+| `stage.post` | `vigA` macht die Vignette rund oder breit, `zoom` zieht radial, `fade: [r, g, b, a]` blendet in eine Farbe, `opacity` blendet aus |
+| `mat(…, { rim, bias })`, `stage.rim` | heller Rand am Umriss, je Material abschwächbar; `bias` schiebt gegen Flimmern nach vorn |
+| `parts/framewall.js`, `parts/scroll.js` | Wand aus Item-Rahmen, Fahrt daran entlang |
+| `parts/ringbook.js` | Ringbuch mit gebogenen Seiten |
+| `parts/film2.js`, `parts/hotbar.js` | Pixelschrift, Ziegelwand, Federn, Hotbar mit Herzen und Hunger |
+| `parts/snowland.js` | Schneeland aus der Höhe, aus echten Blocksäulen gemalt |
+| `gentleman({ dim })` aus `parts/people.js` | die Figur im Anzug, `dim` dunkelt Schlips und Brosche für Nachtszenen ab |
 
 ## Prüfen, bevor es fertig ist
 

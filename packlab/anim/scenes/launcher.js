@@ -60,7 +60,7 @@ function stone(word, W, H, depth, { gap = .35, chunky = true } = {}) {
 const quad = (x, c, y, h, at, n = 90) => { for (let i = 0; i < n; i++) { const [X, w] = at((i + .5) / n); x.drawImage(c, 0, c.height * i / n, c.width, c.height / n, X, y + h * i / n, w, h / n + .6); } };
 
 export default {
-  title: 'Launcher', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 5.04, gap: .6, samples: 8, clear: true, text: { a: 'MINECRAFT', b: 'MODDED LAUNCHER', mod: 'Better Than Wolves', ver: 'Minecraft 1.5.2', play: 'PLAY' }, img: ['items/diamond_pickaxe', ...PICS.map(B)], geo: [], sans: [300, 500],
+  title: 'Launcher', group: 'Nachgemacht: Clips', w: 1920, h: 1080, fps: 30, dur: 5.04, gap: .6, samples: 8, clear: true, text: { a: 'MINECRAFT', b: 'MODDED LAUNCHER', mod: 'Better Than Wolves', ver: 'Minecraft 1.5.2', play: 'PLAY' }, img: ['items/diamond_pickaxe', ...PICS.map(B)], geo: [], sans: [300, 500],
   sound: [{ t: 0, syn: 'whoosh', dur: .6, vol: .7 }, { t: .1, syn: 'hit', vol: .4 }, ...Array.from({ length: 22 }, (_, i) => ({ t: .12 + 1.25 * (i / 22) ** 1.5, syn: 'tick', vol: .22 * (1 - i / 34), pitch: 1 + i * .03 })), { t: 1.38, id: 'note.pling', vol: .35, pitch: 1.5 }, { t: .5, id: 'random.pop', vol: .5 }, { t: 4.6, syn: 'whoosh', dur: .44, vol: .6, to: 2600 }],
   async make({ stage: st }) {
     const T = this.text, pics = [picture(false), picture(true)], word = stone(T.a, 1100, 97, 30), under = stone(T.b, 928, 40, 12, { gap: 1.1, chunky: false }), cc = canvas(1600, 340);

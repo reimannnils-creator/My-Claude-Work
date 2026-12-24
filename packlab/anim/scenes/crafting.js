@@ -19,7 +19,7 @@ const BOW = () => draw(30, 25, x => {
   line('#c631c4', 2, 4, 16, 10, 14); line('#e8702a', 2, 18, 8, 19, 8); line('#3a2028', 2, 20, 12, 21, 15);
 });
 export default {
-  title: 'Crafting', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 3.3, gap: .7, samples: 24, clear: true, shutter: .65, text: { title: 'Crafting' }, img: ['items/diamond'], geo: [],
+  title: 'Crafting', group: 'Nachgemacht: Clips', w: 1920, h: 1080, fps: 30, dur: 3.3, gap: .7, samples: 24, clear: true, shutter: .65, text: { title: 'Crafting' }, img: ['items/diamond'], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .35, vol: .7 }, ...Array.from({ length: 9 }, (_, i) => ({ t: .27 + i * .118, id: 'random.pop', vol: .5, pitch: .85 + i * .06, seed: 1 })), { t: 1.43, id: 'random.levelup', vol: .45, pitch: 1.2 }, { t: 1.43, id: 'random.pop', vol: .9, pitch: .7 }, { t: 3.08, syn: 'whoosh', dur: .2, vol: .7 }],
   async make({ stage: st }) {
     const T = this.text, [red, blue] = PEN(), link = LINK(), bow = BOW(), D = 'items/diamond', IN = [D, red, D, blue, link, blue, D, red, D];

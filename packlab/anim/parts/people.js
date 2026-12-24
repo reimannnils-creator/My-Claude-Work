@@ -16,16 +16,16 @@ export const kito = () => {
 E.kito = { row: 3, h: 2, white: '#ffffff', iris: '#0f8f98', skin: '#e8b48c', mouth: '#7a2f2a', brow: '#2c1d2b', my: 0 };
 
 /** The gentleman of the long films: black suit, white collar and gloves, navy tie, stepped navy hair, glowing eyes, no mouth. */
-export const suit = () => draw(64, 64, x => {
-  const f = (c, ...r) => { x.fillStyle = c; x.fillRect(...r); }, speck = (X, Y, W, H, cols, seed) => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) f(cols[Math.floor(hash(i, j, seed) * cols.length)], X + i, Y + j, 1, 1); };
+export const suit = (dim = 1) => draw(64, 64, x => {
+  const dark = c => { const n = parseInt(c.slice(1), 16); return `rgb(${[16, 8, 0].map(s => Math.round((n >> s & 255) * dim)).join()})`; }, f = (c, ...r) => { x.fillStyle = c; x.fillRect(...r); }, speck = (X, Y, W, H, cols, seed) => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) f(cols[Math.floor(hash(i, j, seed) * cols.length)], X + i, Y + j, 1, 1); };
   const hair = ['#0a163c', '#0b1a47', '#091437', '#0d2054', '#0a1840'], cloth = ['#0b0b0d', '#0d0d10', '#09090b', '#0f0f12'], pale = ['#dfe2ee', '#e3e6f1', '#dcdfec'];
   speck(8, 0, 16, 8, hair, 1); speck(0, 8, 32, 8, hair, 2); // head: face with a stepped hairline
-  speck(8, 12, 8, 4, pale, 3); speck(9, 11, 6, 1, pale, 4); speck(10, 10, 4, 1, pale, 5); speck(4, 12, 4, 4, pale, 6); speck(16, 12, 4, 4, pale, 7); speck(5, 11, 3, 1, pale, 8); speck(16, 11, 3, 1, pale, 9); speck(16, 0, 8, 8, ['#c9cde0', '#c4c8dc'], 10); f('#0b1c4e', 16, 0, 8, 2);
+  speck(8, 12, 8, 4, pale, 3); speck(9, 11, 6, 1, pale, 4); speck(10, 10, 4, 1, pale, 5); speck(2, 12, 6, 4, pale, 6); speck(0, 13, 2, 3, pale, 7); speck(16, 12, 3, 4, pale, 8); speck(19, 13, 13, 3, pale, 9); f('#0b1a47', 20, 13, 1, 1); speck(16, 0, 8, 8, ['#c9cde0', '#c4c8dc'], 10); f('#0b1c4e', 16, 0, 8, 2);
   for (const [X, Y, W, H, s] of [[16, 16, 24, 16, 11], [40, 16, 16, 16, 12], [32, 48, 16, 16, 13], [0, 16, 16, 16, 14], [16, 48, 16, 16, 15]]) speck(X, Y, W, H, cloth, s); // suit
-  f('#eceef6', 21, 20, 6, 2); f('#dfe2ee', 22, 22, 1, 1); f('#dfe2ee', 25, 22, 1, 1); f('#eceef6', 20, 16, 8, 1); f('#101a44', 23, 20, 2, 5); f('#0c1436', 23, 21, 1, 3); f('#141f50', 24, 24, 1, 2); 
-  f('#1c50c4', 26, 22, 1, 1); f('#2a63dd', 27, 23, 1, 1); f('#3c6b52', 25, 23, 1, 1); f('#1c50c4', 26, 23, 1, 1); f('#4c7f62', 26, 24, 1, 1); f('#17171b', 23, 27, 2, 1); // collar, tie, brooch
+  f('#eceef6', 21, 20, 6, 2); f('#dfe2ee', 22, 22, 1, 1); f('#dfe2ee', 25, 22, 1, 1); f('#eceef6', 20, 16, 8, 1); f(dark('#0d153a'), 23, 20, 2, 5); f(dark('#0a1130'), 23, 21, 1, 3); f(dark('#101a46'), 24, 24, 1, 2); 
+  f(dark('#1c50c4'), 26, 22, 1, 1); f(dark('#2a63dd'), 27, 23, 1, 1); f(dark('#3c6b52'), 25, 23, 1, 1); f(dark('#1c50c4'), 26, 23, 1, 1); f(dark('#4c7f62'), 26, 24, 1, 1); f('#17171b', 23, 27, 2, 1); // collar, tie, brooch
   for (const [X, Y, s] of [[40, 29, 16], [32, 61, 17]]) speck(X, Y, 16, 3, pale, s); f('#dfe2ee', 48, 16, 4, 4); f('#dfe2ee', 40, 48, 4, 4); // gloves
 });
 E.suit = { row: 5, h: 1, w: 2, x: [1, 5], white: '#58c8ea', iris: '#ffffff', skin: '#e0e3ef', mouth: '#0b1c4e', brow: '#0b1c4e' };
-/** The gentleman as an actor; eyes(k) sets how strongly the eyes glow. */
-export function gentleman(o = {}) { const p = new Player(suit(), { over: false, eyes: E.suit, gloss: .06, ...o }), M = p.F.M; p.gleam = (k = 1) => { setMat(M.white, { glow: .4 * k, glowTint: [.4, 1.0, 1.55] }); setMat(M.iris, { glow: .28 * k, glowTint: [1.1, 1.2, 1.35] }); return p; }; return p.gleam(1); }
+/** The gentleman as an actor; gleam(k) sets how strongly the eyes glow, dim < 1 darkens tie and brooch; both eyes look to his left like in the films. */
+export function gentleman({ dim = 1, ...o } = {}) { const p = new Player(suit(dim), { over: false, eyes: E.suit, gloss: .06, ...o }), M = p.F.M; p.gleam = (k = 1) => { setMat(M.white, { glow: .4 * k, glowTint: [.4, 1.0, 1.55] }); setMat(M.iris, { glow: .28 * k, glowTint: [1.1, 1.2, 1.35] }); return p; }; const set = p.set.bind(p); p.set = q => set({ look: [1, 0], ...q }); return p.gleam(1); }

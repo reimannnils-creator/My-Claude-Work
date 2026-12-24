@@ -4,7 +4,7 @@ import { boards } from '../parts/paper.js'; import { table, letters, halo, NEED 
 /** time, angle around, angle down, distance, aim x, aim y */
 const CAM = [[0, 45, 15.4, 3.34, -.25, .42], [.18, 43.8, 15.8, 3.28, -.25, .43], [.73, 31.5, 21.9, 2.25, -.04, .65], [.93, 29.6, 21.6, 1.98, -.06, .7], [1.33, 29.4, 22.9, 1.83, -.06, .72], [2.3, 28.2, 24.8, 1.87, 0, .74], [3, 28.4, 28, 1.72, -.02, .72], [4, 28.9, 31.1, 1.6, -.04, .69], [5.23, 29.3, 31.6, 1.58, -.04, .69]];
 export default {
-  title: 'Verzaubern', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 5.23, gap: 1.2, samples: 20, clear: true, img: [...NEED, 'blocks/planks_spruce', 'items/diamond_sword', 'items/dye_powder_blue'], geo: [],
+  title: 'Verzaubern', group: 'Nachgemacht: Clips', w: 1920, h: 1080, fps: 30, dur: 5.23, gap: 1.2, samples: 20, clear: true, img: [...NEED, 'blocks/planks_spruce', 'items/diamond_sword', 'items/dye_powder_blue'], geo: [],
   sound: [{ t: 0, syn: 'whoosh', dur: .3, vol: .4 }, { t: .46, id: 'block.itemframe.add_item', vol: .8 }, { t: .6, id: 'block.itemframe.add_item', vol: .7, pitch: 1.2 }, { t: 2.05, syn: 'rise', dur: .4, vol: .6 }, { t: 2.43, id: 'block.enchanting_table.use', vol: 1 }, { t: 2.45, syn: 'boom', vol: .5 }, { t: 2.49, syn: 'shine', vol: .4 }, { t: 4.98, syn: 'whoosh', dur: .3, vol: .35 }],
   async make({ stage: st, scene, cam }) {
     const f = boards('planks_spruce', 40, 40, [1.25, 1.15, 2.3]); f.rotation.x = -Math.PI / 2; f.position.y = 0; scene.add(f); const T = table({ glow: .8, o: { gloss: .35 } }); scene.add(T); T.children.forEach((m, i) => { if (i > 1 && !(i & 1)) setMat(m.material, { tint: [.72, .6, .75] }); });
