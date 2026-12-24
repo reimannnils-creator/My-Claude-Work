@@ -251,11 +251,11 @@ def film(name, page, info, out, stack, size=None, samples=None, clear=False, lan
     n = round(s["dur"] * s["fps"])
     with tempfile.TemporaryDirectory(prefix="packlab-anim-") as d:
         raw = Path(d) / ("a.mov" if clear else "a.mp4")
+        t = track(s["sound"], s["dur"], stack, Path(d) / "t.m4a", say) if s.get("sound") else None  # before the slow part, so that a wrong name shows at once
         r = shoot(page, [{"scene": name, "out": str(raw), "w": w, "h": h, "fps": s["fps"], "samples": samples or s.get("samples", 16), "from": 0, "to": n, "clear": clear, "lanes": lanes, "crf": crf}], say)
         if not (r and r[-1].get("ok")):
             raise packs.PackError(f"Aufnahme fehlgeschlagen: {name}")
-        if s.get("sound"):
-            t = track(s["sound"], s["dur"], stack, Path(d) / "t.m4a", say)
+        if t:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-i", str(t), "-c", "copy", "-shortest", *([] if clear else ["-movflags", "+faststart"]), str(out)], check=True)
         else:
             shutil.copy(raw, out)

@@ -1,7 +1,7 @@
 // Long film 2, 39.93-44.05: the heads-up display slides over the blurred Creeper panel with a line of text; drops jump into the hotbar.
 // Drawn flat; numbers are pixels of a 1600 x 900 picture as it rests at the end, times are film times (T = t + 39.93).
-import { img, draw, curve, seg, textWidth } from '../index.js';
-import { homography, quad, pix, greywall, EGGS } from '../parts/film2.js';
+import { img, draw, curve, seg } from '../index.js';
+import { homography, quad, pix, pixWidth, greywall } from '../parts/film2.js';
 
 const T0 = 39.93, ITEMS = ['rotten_flesh', 'slimeball', 'stick', 'dye_powder_white', 'potion_bottle_empty', 'string', 'feather', 'dye_powder_black', null];
 // when each drop comes, whether it grows in, and when the selection frame reaches its slot
@@ -9,10 +9,10 @@ const IN = [[40.53, 0], [40.87, 1], [41.27, 0], [41.6, 1], [42.0, 0], [42.4, 0],
 
 export default {
   title: 'L2 Hotbar füllt sich', group: 'Nachgemacht', w: 1920, h: 1080, fps: 30, dur: 4.12, gap: .5, samples: 14, clear: true, shutter: .4, geo: [], text: { line: 'Wir können nur Mob drops einsammeln..' },
-  img: [...ITEMS.filter(Boolean).map(n => 'items/' + n), 'items/record_13', 'items/gunpowder', 'blocks/flower_rose', 'ui/heart', 'ui/heart_background', 'ui/hunger_full', 'ui/hunger_background'],
+  img: [...ITEMS.filter(Boolean).map(n => 'items/' + n), 'items/record_13', 'items/gunpowder', 'items/spawn_eggs/spawn_egg_creeper', 'blocks/flower_rose', 'ui/heart', 'ui/heart_background', 'ui/hunger_full', 'ui/hunger_background'],
   sound: [{ t: .05, syn: 'whoosh', dur: .25, vol: .5 }, { t: .1, id: 'random.toast', vol: .4 }, ...IN.flatMap(([at], i) => [{ t: PICK[i] - T0, id: 'random.click', vol: .35, pitch: 1.3 }, { t: at - T0, id: 'random.pop', vol: .6, pitch: .85 + i * .07 }]), { t: 3.75, id: 'random.levelup', vol: .4, pitch: 1.3 }, { t: 3.95, syn: 'whoosh', dur: .25, vol: .6 }],
   async make({ stage: st }) {
-    const T1 = this.text, egg = EGGS.egg_creeper(), id = [0, 0, 1600, 900], wall = draw(1600, 900, x => greywall(x, homography(id, [0, 0, 1600, 0, 1600, 900, 0, 900])));
+    const T1 = this.text, egg = img('items/spawn_eggs/spawn_egg_creeper'), id = [0, 0, 1600, 900], wall = draw(1600, 900, x => greywall(x, homography(id, [0, 0, 1600, 0, 1600, 900, 0, 900])));
     // wall and panel are painted apart first: blurring one finished picture is far quicker than blurring every brick
     const behind = draw(800, 450, () => {}).getContext('2d');
     /** The Creeper panel from the front: middle (X, Y), u pixels per unit. */
@@ -44,7 +44,7 @@ export default {
       if (!on) return;
       x.save(); x.translate(801, 325); x.scale(s, s); x.translate(-801, -325);
       const a = curve(T, [40.02, 0, 40.06, .65, 40.12, 1]); if (a > 0) { x.save(); x.globalAlpha = a; hud(x, T); x.restore(); }
-      const l = T1.line; pix(x, l, 803, 328, 46, '#ffffff', { shadow: '#2a2a2a', sx: 1235 / (textWidth(l) * 46 / 7) }); x.restore();
+      const l = T1.line; pix(x, l, 803, 328, 46, '#ffffff', { shadow: '#2a2a2a', thin: .045, space: .5, sx: 1235 / (pixWidth(l, 1, .5) * 46 / 7) }); x.restore();
     }, { w: 1600 });
     return () => Object.assign(st.post, { bloom: .1, thr: .9, vig: 0, tone: 0, grain: 0, sat: 1 });
   }

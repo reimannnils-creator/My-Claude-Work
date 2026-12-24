@@ -1,7 +1,7 @@
 // Long film 2, 8.35-12.5: the big "200" of the shot before is now on a tablet in the hero's hand (close-up, mesa at dusk); the camera
 // jumps back, a wall of item frames with nothing behind it grows from the bottom middle, then it pushes in on the hero again.
 // Numbers are pixels of a 1600 x 900 picture, T = film time.
-import { THREE, img, draw, curve, seg, mix, hash, noise } from '../index.js';
+import { THREE, img, draw, curve, seg, mix, hash, noise, setMat } from '../index.js';
 import { gentleman } from '../parts/people.js';
 import { FrameWall, place } from '../parts/framewall.js';
 import { homography } from '../parts/film2.js';
@@ -65,11 +65,11 @@ const P = 'potion_bottle_drinkable', ROWS = [
 const head = (base, dots) => () => draw(16, 16, x => { x.fillStyle = base; x.fillRect(3, 3, 10, 10); for (const [c, ...r] of dots) { x.fillStyle = c; x.fillRect(...r); } });
 const HEADS = { '#zombie': head('#4f7d3e', [['#1c2a18', 4, 7, 3, 2], ['#1c2a18', 9, 7, 3, 2], ['#39602f', 6, 10, 4, 2]]), '#skeleton': head('#c4c4c4', [['#3c3c3c', 4, 7, 3, 2], ['#3c3c3c', 9, 7, 3, 2], ['#6a6a6a', 6, 11, 4, 1]]), '#wither': head('#2a2a2a', [['#0c0c0c', 4, 7, 3, 2], ['#0c0c0c', 9, 7, 3, 2], ['#4a4a4a', 5, 11, 6, 1]]) };
 // the hero: [time, middle of the head, chin, width of the head, tilt]
-const HERO = [8.35, 972, 437, 592, 3, 8.47, 960, 504, 590, 5, 8.54, 961, 483, 556, 6, 8.67, 950, 483, 548, 6, 8.8, 942, 520, 533, 6, 8.87, 939, 458, 528, 3, 9.07, 925, 525, 540, 7, 9.14, 920, 545, 535, 9, 9.27, 937, 512, 540, 6, 9.4, 967, 545, 550, 10, 9.47, 945, 490, 480, 6, 9.54, 902, 508, 304, 6, 9.6, 840, 529, 155, 0, 9.67, 821, 646, 108, 0, 9.87, 818, 642, 101, 0, 10.67, 822, 660, 100, 0, 11.27, 822, 660, 101, 0, 11.4, 818, 628, 106, 0, 11.53, 828, 600, 124, 4, 11.67, 866, 522, 292, 14, 11.8, 884, 570, 385, 7, 11.93, 902, 590, 445, 3, 12.07, 915, 587, 495, 3, 12.2, 924, 596, 528, 4, 12.33, 925, 617, 542, 4, 12.4, 900, 590, 440, 2, 12.47, 877, 550, 330, 0];
+const HERO = [8.35, 972, 437, 592, 3, 8.47, 960, 504, 590, 5, 8.54, 961, 483, 556, 6, 8.67, 950, 483, 548, 6, 8.8, 942, 520, 533, 6, 8.87, 939, 458, 528, 3, 9.07, 925, 522, 540, 6, 9.14, 920, 540, 535, 8, 9.27, 937, 505, 540, 5, 9.35, 950, 505, 545, 6, 9.4, 967, 540, 550, 8, 9.47, 945, 490, 480, 6, 9.54, 902, 508, 304, 6, 9.6, 840, 529, 155, 0, 9.67, 821, 646, 108, 0, 9.87, 818, 642, 101, 0, 10.67, 822, 660, 100, 0, 11.27, 822, 660, 101, 0, 11.4, 818, 628, 106, 0, 11.53, 828, 600, 124, 4, 11.67, 866, 522, 292, 14, 11.8, 884, 570, 385, 7, 11.93, 902, 590, 445, 3, 12.07, 915, 587, 495, 3, 12.2, 924, 596, 528, 4, 12.33, 925, 617, 542, 4, 12.4, 900, 590, 440, 2, 12.47, 877, 550, 330, 0];
 // close-up: where the two gloves are [time, x, y, how much closer to the lens than the face]
 const LEFT = [8.35, 1420, 1150, 1.3, 8.47, 1380, 1050, 1.35, 8.54, 1360, 790, 1.4, 8.6, 1360, 790, 1.4, 8.67, 1240, 560, 1.35, 8.74, 1262, 565, 1.3, 8.8, 1248, 570, 1.3, 8.87, 1530, 815, 1.15, 9.0, 1575, 890, 1.15, 9.07, 1500, 850, 1.1, 9.27, 1520, 870, 1.1, 9.4, 1470, 860, 1.1, 9.47, 1440, 780, 1.1, 9.54, 1262, 606, 1.0];
 // the tablet: [time, x, y, tilt, width]
-const DEV = [8.35, 270, 660, 11, 380, 8.4, 280, 690, 12, 385, 8.47, 380, 765, 20, 390, 8.54, 437, 768, 22, 390, 8.67, 425, 752, 23, 392, 8.8, 425, 755, 23, 392, 8.87, 442, 648, 20, 385, 9.0, 440, 742, 21, 390, 9.07, 437, 755, 22, 390, 9.27, 440, 750, 22, 390, 9.34, 445, 700, 20, 385, 9.47, 425, 722, 21, 385, 9.54, 617, 625, 16, 215, 9.6, 700, 640, 12, 120];
+const DEV = [8.35, 270, 660, 11, 380, 8.4, 280, 690, 12, 385, 8.47, 380, 780, 20, 390, 8.54, 437, 805, 22, 392, 8.67, 425, 802, 23, 395, 8.8, 425, 800, 23, 395, 8.87, 442, 690, 20, 388, 9.0, 440, 780, 21, 392, 9.07, 437, 785, 22, 392, 9.27, 440, 765, 22, 390, 9.34, 428, 712, 20, 385, 9.47, 425, 722, 21, 385, 9.54, 617, 625, 16, 215, 9.6, 700, 640, 12, 120];
 const pick = (tab, n, t) => Array.from({ length: n - 1 }, (_, i) => curve(t, tab.flatMap((v, j) => j % n === 0 ? [v, tab[j + i + 1]] : [])));
 
 export default {
@@ -90,18 +90,19 @@ export default {
     // mesa at dusk: stepped ridges in bands of terracotta, a plain with dead bushes
     const land = draw(2000, 900, x => {
       const r = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
-      const ridge = (base, amp, seed, cols) => { for (let a = 0; a < 2000; a += 14) { const top = base - Math.round((noise(a * .0036, seed) * amp + noise(a * .021, seed + 3) * amp * .25) / 12) * 12; r(cols[0], a, top, 15, 900 - top); for (let b = top, n = 0; b < 640; b += 14, n++) { r(cols[(n + (noise(a * .008, seed + 9) * 3 | 0)) % cols.length], a, b, 15, 14); if (hash(a, b, seed) > .72) r('rgba(0,0,0,.28)', a, b, 14, 13); } } };
-      ridge(190, 110, 1, ['#43201c', '#4a2520', '#3a1c1a', '#53301f', '#41201e']); ridge(260, 80, 2, ['#3a1e1a', '#47261c', '#5a4018', '#2e1716', '#3c1d19']); ridge(370, 60, 4, ['#2a1514', '#3b1d17', '#241212', '#33201a']);
+      // terraces: flat steps with a lit edge; the layers of clay run level through every hill
+      const ridge = (base, amp, seed, cols) => { for (let a = 0; a < 2000; a += 14) { const step = Math.round((noise(a * .0022, seed) * amp + noise(a * .016, seed + 3) * amp * .2) / 34) * 34, top = base - step; for (let b = top; b < 640; b += 14) r(cols[((b / 14 | 0) + (noise(a * .004, seed + 9) > .72 ? 1 : 0) + 700) % cols.length], a, b, 15, 15); r('rgba(235,150,100,.34)', a, top, 15, 6); r('rgba(0,0,0,.35)', a, top + 6, 15, 8); if (hash(a, seed) > .6) r('rgba(0,0,0,.3)', a, top + 20 + hash(a, seed + 1) * 90, 14, 26); if (hash(a, seed + 2) > .86) r('#2c2a14', a, top - 9, 13, 10); } };
+      ridge(225, 110, 1, ['#4a201c', '#4a201c', '#63371f', '#41201e', '#6c4c1c', '#3f1f1c', '#53241c', '#53241c', '#57403a']); ridge(300, 100, 2, ['#3a1c1a', '#4a261a', '#3a1c1a', '#5e4416', '#2c1514', '#44201a', '#2c1514']); ridge(385, 60, 4, ['#2a1514', '#3b1d17', '#241212', '#33201a']);
       let g = x.createLinearGradient(0, 380, 0, 900); g.addColorStop(0, '#3a1d16'); g.addColorStop(.25, '#8a4a32'); g.addColorStop(.45, '#96553c'); g.addColorStop(.75, '#5c2f20'); g.addColorStop(1, '#2c1610'); r(g, 0, 410, 2000, 490);
       for (let i = 0; i < 500; i++) { const a = hash(i, 1) * 2000, b = 420 + hash(i, 2) * 440; r(hash(i, 3) > .5 ? 'rgba(40,16,10,.3)' : 'rgba(200,120,80,.14)', a, b, 20 + hash(i, 4) * 50, 6 + (b - 400) * .03); }
-      x.imageSmoothingEnabled = false; const bush = img('blocks/deadbush'); x.globalAlpha = .75; for (let i = 0; i < 70; i++) { const a = hash(i, 5) * 2000, b = 390 + hash(i, 6) ** 2 * 380, s = 34 + (b - 390) * .25; x.drawImage(bush, a, b - s, s, s); } x.globalAlpha = 1;
+      x.imageSmoothingEnabled = false; const bush = img('blocks/deadbush'); for (let i = 0; i < 110; i++) { const a = hash(i, 5) * 2000, b = 392 + hash(i, 6) ** 2 * 380, s = 42 + (b - 390) * .3; x.fillStyle = 'rgba(30,10,6,.5)'; x.fillRect(a + s * .1, b - 4, s * .8, 8); x.drawImage(bush, a, b - s, s, s); }
       r('rgba(20,10,10,.25)', 0, 0, 2000, 900);
     });
     st.layer((x, t) => {
       const T = t + T0;
       x.fillStyle = '#1a2030'; x.fillRect(0, 0, 1600, 900);
       // the land: [ridge height on screen, size]
-      const top = curve(T, [8.35, 300, 9.47, 300, 9.54, 370, 9.67, 455, 10.67, 500, 11.4, 500, 11.53, 440, 11.8, 290, 12.5, 290]), k = curve(T, [8.35, 1.3, 9.47, 1.3, 9.67, 1.0, 11.4, 1.0, 11.8, 1.2, 12.5, 1.22]);
+      const top = curve(T, [8.35, 300, 9.47, 300, 9.54, 370, 9.67, 420, 10.67, 470, 11.4, 470, 11.53, 440, 11.8, 290, 12.5, 290]), k = curve(T, [8.35, 1.3, 9.47, 1.3, 9.67, 1.0, 11.4, 1.0, 11.8, 1.2, 12.5, 1.22]);
       x.imageSmoothingEnabled = false; x.drawImage(land, 800 - 1000 * k, top - 130 * k, 2000 * k, 900 * k);
       const dusk = x.createLinearGradient(0, 690, 0, 900); dusk.addColorStop(0, 'rgba(8,4,6,0)'); dusk.addColorStop(1, 'rgba(8,4,6,.6)'); x.fillStyle = dusk; x.fillRect(0, 690, 1600, 210);
     }, { w: 1600, under: true });
@@ -114,10 +115,10 @@ export default {
     const screen = draw(640, 400, x => {
       const r = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); }; r('#3a2014', 0, 0, 640, 400); r('#5a3018', 0, 0, 640, 140); r('#8a7a68', 420, 40, 90, 110);
       for (let i = 0; i < 700; i++) { const a = 60 + hash(i, 1) * 460, b = 170 + hash(i, 2) * 220 - a * .08; r(['#c8321c', '#e0521f', '#a82414', '#d8d0c0', '#7a9a50', '#e87828'][hash(i, 3) * 6 | 0], a, b, 9 + hash(i, 4) * 14, 6 + hash(i, 5) * 7); }
-      x.fillStyle = '#f2f0f0'; x.font = '800 190px Sans'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.fillText('200', 326, 280);
+      x.fillStyle = '#f2f0f0'; x.font = '800 250px Sans'; x.textAlign = 'center'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 12; x.fillText('200', 322, 300);
     });
     st.layer((x, t) => {
-      const T = t + T0; if (T > 9.575) return; const [cx, cy, ang, W] = pick(DEV, 5, T), H = W * .66;
+      const T = t + T0; if (T > 9.575) return; const [cx, cy, ang, W] = pick(DEV, 5, T), H = W * .74;
       x.save(); x.translate(cx, cy); x.rotate(ang * Math.PI / 180); const poly = (c, pts) => { x.fillStyle = c; x.beginPath(); pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * W, p[1] * H)); x.closePath(); x.fill(); };
       poly('#c9c4c4', [[-.5, -.5], [-.43, -.65], [.57, -.65], [.5, -.5]]); poly('#a39c9c', [[.5, -.5], [.57, -.65], [.57, .35], [.5, .5]]); poly('#0e0b0c', [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]);
       x.imageSmoothingEnabled = true; x.drawImage(screen, -.445 * W, -.42 * H, .89 * W, .84 * H);
@@ -131,13 +132,15 @@ export default {
       const breathe = Math.sin(T * 7), arm = curve(T, [9.55, 8, 9.67, 40, 9.74, 86, 11.27, 86, 11.4, 70, 11.53, 38, 11.8, 6]), blink = curve(T, [8.5, 0, 8.56, .55, 8.66, .7, 8.73, .88, 8.82, .88, 8.86, 0, 11.82, 0, 11.86, .7, 12.5, .7]);
       G.scale.setScalar(s); G.position.set((hx - 800) / 100 * w, (450 - chin) / 100 * w - 24 * u, z);
       G.set({ armR: [0, 0, arm + (arm > 60 ? breathe * 6 : 0), 0], armL: [0, 0, arm - (arm > 60 ? breathe * 6 : 0), 0], legR: [0, 0, 2, 0], legL: [0, 0, 2, 0], head: [0, T > 11.4 ? curve(T, [11.4, 0, 11.6, 18, 11.85, 0]) : 0, roll + (T > 9.7 && T < 11.3 ? Math.sin(T * 5) * 4 : 0)], lid: blink });
-      for (const k of ['armR', 'armL']) { J[k].position.set((k === 'armR' ? -6 : 6) / 16, 10 / 16, 0); }
+      for (const k of ['armR', 'armL']) { J[k].position.set((k === 'armR' ? -6 : 6) / 16, 10 / 16, 0); J[k].scale.setScalar(1); }
       if (close) {
         const [lx, ly, near] = pick(LEFT, 4, T), [dx, dy] = pick(DEV, 5, T);
-        for (const [k, X, Y, n] of [['armL', lx, ly, near], ['armR', dx + 20, dy + 60, .97]]) {
+        for (const [k, X, Y, n] of [['armL', lx, ly, near], ['armR', dx + 20, dy + 75, .93]]) {
           const zg = V - V / n + z * .2; world(X, Y, zg); G.updateWorldMatrix(true, true); J[k].parent.worldToLocal(goal);
           from.set((k === 'armR' ? -6 : 6) / 16, 10 / 16, 0); dir.copy(goal).sub(from).normalize(); J[k].quaternion.setFromUnitVectors(down, dir); J[k].position.copy(goal).addScaledVector(dir, -8 / 16);
         }
+        // 8.7: the other hand comes up in front of the face, seen side on
+        if (T > 8.62 && T < 8.84) { world(1255, 364, 1); G.updateWorldMatrix(true, true); J.armL.parent.worldToLocal(goal); J.armL.quaternion.setFromAxisAngle(dir.set(0, 0, 1), Math.PI); J.armL.scale.setScalar(1.08); J.armL.position.copy(goal); J.armL.position.y -= 10 / 16 * 1.08; }
       }
       // the wall
       const Q = camera(Math.max(9.9, Math.min(12.4, T))), M = homography([300, 200, 1300, 700], Q), wk = (V - WZ) / V;
@@ -147,8 +150,8 @@ export default {
         FW.put(n, `${X.toFixed(1)}|${Y.toFixed(1)}|${size.toFixed(1)}|${pop.toFixed(2)}`, place([(X - 800) / 100 * wk * shrink, (450 - Y) / 100 * wk * shrink, WZ], [0, 0, -Math.atan2(Y1 - Y, X1 - X) * 180 / Math.PI], size / 100 * wk * pop), e < 0 ? 0 : 1);
       }); FW.done();
       // light: warm from the low sun on the left, cool from the sky on the right
-      st.ambient = [[.25, .29, .4], [.15, .12, .11]]; st.sun = { dir: [-.55, .25, .8], at: [0, 0, 0], size: 14, col: [.5, .37, .28], soft: .02, far: 60 }; st.rim = [.16, .24, .38]; st.points = []; st.fog = null; st.lens.size = 0;
-      const gl = curve(T, [9.6, .02, 9.7, .1, 11.4, .1, 11.8, .02]); G.gleam(gl);
+      st.ambient = [[.24, .24, .29], [.15, .11, .09]]; st.sun = { dir: [-.55, .25, .8], at: [0, 0, 0], size: 14, col: [.5, .39, .27], soft: .02, far: 60 }; st.rim = [.08, .09, .12]; st.points = []; st.fog = null; st.lens.size = 0;
+      const gl = curve(T, [9.6, .02, 9.7, .1, 11.4, .1, 11.8, .02]); G.gleam(gl); setMat(G.F.M.white, { tint: [3.2, 1.3, 1.12] });
       Object.assign(st.post, { bloom: .2, thr: .92, vig: .4, vigR: .3, tone: 0, grain: .01, sat: 1, exposure: 1, contrast: 1, slide: T > 12.39 ? [curve(T, [12.39, 0, 12.5, .04]), curve(T, [12.39, 0, 12.43, .02, 12.5, .07])] : [0, 0] });
     };
   }

@@ -19,7 +19,7 @@ const PAN = [18.3, 0, 18.9, -100, 19.0, -116, 19.033, -132, 19.067, -235];
 const NUM = [[19.2, '100'], [20.6, '90'], [20.667, '78'], [20.733, '67'], [20.8, '56'], [20.933, '47'], [21.0, '38'], [21.067, '31'], [21.133, '25'], [21.267, '20'], [21.333, '16'], [21.4, '13'], [21.467, '10'], [21.6, '8,1'], [21.667, '6,3'], [21.733, '4,9'], [21.8, '3,8'], [21.933, '3,0'], [22.0, '2,3'], [22.067, '1,8'], [22.133, '1,3'], [22.267, '1,0'], [22.333, '0,78'], [22.4, '0,59'], [22.467, '0,45'], [22.533, '0,34'], [22.667, '0,20'], [22.8, '0,14'], [22.867, '0,11'], [23.0, '0,08'], [23.067, '0,06'], [23.133, '0,05']];
 // pairs: start, mob model, picture, height of the model in blocks, middle, height in the picture, drop, middle, size
 const PAIRS = [[20.47, 'geometry.zombie.v1.8', 'entity/zombie/zombie', 2, 529, 427, 285, 'rotten_flesh', 1050, 400, 235],
-  [20.86, 'geometry.skeleton.v1.8', 'entity/skeleton/skeleton', 2, 537, 432, 290, 'bone', 1063, 395, 265],
+  [20.86, 'geometry.skeleton.v1.8', 'entity/skeleton/skeleton', 2, 537, 432, 290, 'bone', 1063, 395, 200],
   [21.22, 'geometry.spider.v1.8', 'entity/spider/spider', 1, 522, 428, 118, 'string', 1075, 428, 205],
   [21.56, 'geometry.creeper.v1.8', 'entity/creeper/creeper', 1.62, 560, 455, 262, 'gunpowder', 1105, 408, 190],
   [21.87, 'geometry.enderman.v1.8', 'entity/enderman/enderman', 2.9, 579, 450, 510, 'ender_pearl', 1145, 385, 215],
@@ -39,10 +39,10 @@ export default {
     { t: 6.9, syn: 'rise', dur: .5, vol: .7 }, { t: 7.44, syn: 'boom', vol: 1 }, { t: 7.47, id: 'game.player.hurt', vol: .6 }, { t: 7.76, id: 'random.pop', vol: .7, pitch: .7 }, { t: 9.8, id: 'random.fizz', vol: .45 }, { t: 9.8, syn: 'whoosh', dur: .35, vol: .4 }, { t: 10.5, syn: 'whoosh', dur: .25, vol: .5 }, { t: 11.08, id: 'random.pop', vol: .7, pitch: .9 }, { t: 12.22, syn: 'whoosh', dur: .28, vol: .8 }],
   async make({ stage: st, scene, cam }) {
     const P = gentleman(), J = P.joint; scene.add(P);
-    const mobOf = (id, tx, H) => { const g = new THREE.Group(), m = new Mob(id, tx.replace('entity/', '')); m.position.y = -H / 2; g.add(m); g.H = H; g.m = m; scene.add(g); return g; };
-    const chicken = mobOf('geometry.chicken.v1.12', 'entity/chicken/chicken', .95), mobs = PAIRS.map(p => mobOf(p[1], p[2], p[3]));
-    mobs[0].m.rot('rightarm', -4).rot('leftarm', -4);
-    const TX = { wall: tinted('blocks/concrete_white', [97, 94, 101], 2.6), wallD: tinted('blocks/concrete_white', [70, 66, 72], 2.6), wain: tinted('blocks/planks_spruce', [100, 72, 40]), frame: tinted('blocks/spruce_trapdoor', [70, 46, 24], .75), cap: tinted('blocks/spruce_trapdoor', [94, 66, 37], .6), green: tinted('blocks/concrete_white', [70, 68, 32], 2.5),
+    const mobOf = (id, tx, H, o) => { const g = new THREE.Group(), m = new Mob(id, tx.replace('entity/', ''), o); m.position.y = -H / 2; g.add(m); g.H = H; g.m = m; scene.add(g); return g; };
+    const chicken = mobOf('geometry.chicken.v1.12', 'entity/chicken/chicken', .95, { tint: [1.75, 1.75, 1.75] }), mobs = PAIRS.map((p, i) => mobOf(p[1], p[2], p[3], i === 1 ? { tint: [1.35, 1.35, 1.35] } : undefined));
+    mobs[1].fit = [1, 1.05]; mobs[6].fit = [.68, .91]; mobs[0].m.rot('rightarm', -4).rot('leftarm', -4);
+    const TX = { wall: tinted('blocks/concrete_white', [97, 94, 101], 2.6), wallD: tinted('blocks/concrete_white', [70, 66, 72], 2.6), wain: tinted('blocks/planks_spruce', [100, 72, 40]), frame: tinted('blocks/spruce_trapdoor', [52, 37, 23], .75), cap: tinted('blocks/spruce_trapdoor', [78, 57, 35], .6), green: tinted('blocks/concrete_white', [70, 68, 32], 2.5),
       ledge: tinted('blocks/dark_oak_trapdoor', [56, 28, 13], .8), step: tinted('blocks/planks_big_oak', [38, 24, 12]), barrel: tinted('blocks/barrel_side', [78, 58, 34], .9), shelf: tinted('blocks/planks_spruce', [66, 44, 24]), green2: tinted('blocks/concrete_white', [64, 68, 27], 2.2), door: tinted('blocks/planks_spruce', [66, 44, 26]), lintel: tinted('blocks/spruce_trapdoor', [80, 54, 28], .7), bench: tinted('blocks/dark_oak_trapdoor', [46, 27, 12], .8), low: tinted('blocks/planks_big_oak', [28, 17, 9]) };
     const flat = (X, Y) => [X, Y];
     const shade = (x, H, x0, y0, x1, y1, a, b) => { const p = H(x0, y0), q = H(x0, y1), g = x.createLinearGradient(p[0], p[1], q[0], q[1]); g.addColorStop(0, a); g.addColorStop(1, b); quad(x, H, x0, y0, x1, y1, g); };
@@ -76,7 +76,7 @@ export default {
       tiles(x, H, TX.ledge, 385, 648, 1245, 708, 10, 1); quad(x, H, 385, 704, 1245, 716, 'rgba(0,0,0,.5)'); tiles(x, H, TX.step, 415, 716, 1215, 778, 5, 1); tiles(x, H, TX.step, 385, 778, 1245, 878, 5, 1); shade(x, H, 385, 716, 1245, 778, 'rgba(0,0,0,.45)', 'rgba(0,0,0,.05)');
       for (const X of [212, 1248]) for (const Y of [702, 790]) { tiles(x, H, TX.barrel, X, Y, X + 172, Y + 88, 1, 1); quad(x, H, X, Y, X + 172, Y + 10, 'rgba(255,220,150,.16)'); quad(x, H, X + 16, Y + 18, X + 156, Y + 74, 'rgba(0,0,0,.42)'); for (const q of [52, 108]) quad(x, H, X + q, Y + 26, X + q + 12, Y + 70, '#4a351d'); }
       // lamp light over the frame, colder once the riddle is gone
-      const L = H(800, 190), g = x.createRadialGradient(L[0], L[1], 10, L[0], L[1], 430); g.addColorStop(0, `rgba(200,110,30,${T < 26.1 ? .16 : .06})`); g.addColorStop(1, 'rgba(200,110,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 1600, 900);
+      const L = H(800, 190), g = x.createRadialGradient(L[0], L[1], 10, L[0], L[1], 430); g.addColorStop(0, `rgba(200,110,30,${T < 26.1 ? .09 : .04})`); g.addColorStop(1, 'rgba(200,110,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 1600, 900);
       if (T > 26.1) { x.fillStyle = `rgba(40,40,120,${.1 * seg(T, 26.1, 26.4) * (1 - .5 * seg(T, 27.0, 27.4))})`; x.fillRect(0, 0, 1600, 900); }
       const v = x.createRadialGradient(800, 430, 320, 800, 450, 1000); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,8,.42)'); x.fillStyle = v; x.fillRect(0, 0, 1600, 900);
     }
@@ -84,7 +84,7 @@ export default {
     const drop = (x, n, X, Y, s, rot = 0) => { x.imageSmoothingEnabled = false; x.save(); x.translate(X, Y); x.rotate(rot); x.globalAlpha = .45; for (let q = 1; q <= 4; q++) x.drawImage(silhouette(n), -s / 2 + q * 4, -s / 2 + q * 11, s, s); x.globalAlpha = 1; x.drawImage(img('items/' + n), -s / 2, -s / 2, s, s); x.restore(); };
     const glow = (x, on, k = 14) => { x.shadowColor = on; x.shadowBlur = k; };
     const equals = (x, X, Y, w) => { const h = w * .84; x.fillStyle = '#121214'; x.fillRect(X - w / 2, Y - h / 2, w, h); glow(x, 'rgba(255,255,230,.8)'); x.fillStyle = '#fbfbf6'; for (const d of [-.26, .17]) x.fillRect(X - w * .36, Y + d * h, w * .72, h * .18); x.shadowBlur = 0; };
-    const percent = (x, s, X, Y, h, col) => { x.save(); glow(x, 'rgba(0,0,0,.5)', 8); pix(x, s + '%', X, Y, h, col, { edge: '#17120f', sx: 1.06 }); glow(x, col, h * .14); pix(x, s + '%', X, Y, h, col, { sx: 1.06 }); x.restore(); };
+    const percent = (x, s, X, Y, h, col) => { x.save(); glow(x, 'rgba(0,0,0,.5)', 8); const o = { sx: 1.04, space: .35 }, n = s + ' %'; pix(x, n, X, Y, h, col, { ...o, edge: '#17120f' }); glow(x, col, h * .14); pix(x, n, X, Y, h, col, o); x.restore(); };
     /** Black sea creature as a shadow: middle (X, Y), body size s. */
     const guardian = (x, X, Y, s) => { x.save(); x.translate(X, Y); x.scale(s / 140, s / 140); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-60, -40, 140, 140); x.fillStyle = '#0d0c0b'; x.fillRect(-68, -68, 140, 138); for (const [a, l] of [[-2.36, 70], [-.8, 70], [2.4, 74], [.75, 70], [-1.53, 45], [1.6, 45], [3.14, 40], [0, 44]]) { x.save(); x.rotate(a); x.fillRect(62, -12, l, 22); x.restore(); } x.restore(); };
     // over the figure and the mobs
@@ -102,13 +102,14 @@ export default {
       // the riddle
       const e = T - 23.13; if (e >= 0 && T < 25.47) { const [ex, ey] = [curve(T, [23.13, 520, 23.2, 500, 23.3, 560, 23.5, 605]), curve(T, [23.13, 355, 23.2, 370, 23.3, 385, 23.5, 385])]; guardian(x, ex, ey, curve(T, [23.13, 26, 23.2, 185, 23.27, 150, 23.4, 128, 23.55, 140])); }
       if (T >= 23.3 && T < 25.47) { const k = curve(T, [23.3, .12, 23.4, .2, 23.45, 1.1, 23.53, 1]), [X, Y] = [curve(T, [23.3, 1030, 23.5, 950]), curve(T, [23.3, 380, 23.5, 390])]; x.save(); pix(x, '?', X, Y, 135 * k, '#ffffff', { edge: '#17120f', sx: 1.1 }); glow(x, '#fff', 8); pix(x, '?', X, Y, 135 * k, '#ffffff', { sx: 1.1 }); x.restore(); }
-      // shock wave: rings, flying cubes, white veil
-      if (e >= 0 && e < .75) {
-        const veil = curve(T, [23.13, 0, 23.2, 0, 23.27, .32, 23.34, .42, 23.4, .58, 23.47, .36, 23.55, .24, 23.65, .1, 23.75, 0]); x.fillStyle = `rgba(245,243,250,${veil})`; x.fillRect(0, 0, 1600, 900);
-        const hot = curve(T, [23.13, .35, 23.2, .5, 23.4, .12, 23.6, 0]), R = x.createRadialGradient(813, 420, 60, 813, 420, 900); R.addColorStop(0, `rgba(255,205,110,${hot})`); R.addColorStop(1, 'rgba(255,150,40,0)'); x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = R; x.fillRect(0, 0, 1600, 900); x.restore();
-        if (e < .5) for (const [r, a] of [[curve(e, [0, 90, .07, 500, .14, 440, .27, 490, .4, 620, .5, 700]), curve(e, [0, .2, .07, .55, .2, .45, .34, .3, .5, 0])], [curve(e, [0, 60, .07, 230, .2, 290, .5, 500]), curve(e, [0, .7, .07, .4, .2, .2, .35, 0])]]) { x.fillStyle = `rgba(255,250,215,${a * (e > .12 ? .65 : 1)})`; x.beginPath(); x.arc(813, 420, r, 0, 7); x.fill(); }
-        for (let i = 0; i < 90; i++) { const a = hash(i, 1) * 6.283, v = 300 + hash(i, 2) * 1100, q = e + .02, d = v * (1 - Math.exp(-q * 4)) / 2.6, X = 813 + Math.cos(a) * d * 1.15, Y = 420 + Math.sin(a) * d * .8 + 260 * q * q, s = (18 + hash(i, 3) * 40) * Math.max(0, 1 - e / (.45 + hash(i, 4) * .3)); if (s <= 0) continue; x.save(); x.translate(X, Y); x.rotate(a * 3 + e * 6); glow(x, '#fff6d0', 10); x.fillStyle = i % 4 ? '#fffdf4' : '#ffeeb0'; x.fillRect(-s / 2, -s / 2, s, s); x.restore(); }
-      } else if (e >= .75 && T < 24.6) for (let i = 0; i < 24; i++) { const q = T - 23.5, X = 250 + hash(i, 5) * 1100 + 30 * Math.sin(q * 3 + i), Y = 180 + hash(i, 6) * 560 + q * 130, s = 9 * Math.max(0, 1 - q / (.5 + hash(i, 7) * .7)); x.fillStyle = '#e9e6ee'; x.fillRect(X, Y, s, s); }
+      // shock wave: rings, yellow-green light, flying white cubes, a short cold white flash
+      if (e >= 0 && e < .85) {
+        const veil = curve(T, [23.13, 0, 23.2, 0, 23.27, .32, 23.34, .42, 23.4, .58, 23.47, .36, 23.55, .16, 23.62, 0]); x.fillStyle = `rgba(${T > 23.385 && T < 23.445 ? '214,240,250' : '245,244,246'},${veil})`; x.fillRect(0, 0, 1600, 900);
+        const hot = curve(T, [23.13, .34, 23.2, .34, 23.4, .08, 23.55, 0]), R = x.createRadialGradient(813, 420, 60, 813, 420, 950); R.addColorStop(0, `rgba(245,240,135,${hot})`); R.addColorStop(1, 'rgba(215,200,70,0)'); x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = R; x.fillRect(0, 0, 1600, 900); x.restore();
+        if (e < .5) for (const [r, a] of [[curve(e, [0, 180, .07, 500, .14, 440, .27, 490, .4, 620, .5, 700]), curve(e, [0, .25, .07, .55, .2, .45, .34, .3, .5, 0])], [curve(e, [0, 90, .07, 230, .2, 290, .5, 500]), curve(e, [0, .7, .07, .4, .2, .2, .35, 0])]]) { x.fillStyle = `rgba(250,255,205,${a * (e > .12 ? .65 : 1)})`; x.beginPath(); x.arc(813, 420, r, 0, 7); x.fill(); }
+        const d = curve(e, [0, 270, .1, 350, .2, 430, .35, 510, .5, 590, .65, 660, .85, 700]), size = curve(e, [0, 56, .25, 50, .4, 36, .55, 26, .7, 16, .85, 0]);
+        for (let i = 0; i < 34; i++) { const a = hash(i, 1) * 6.283, k = .45 + .7 * hash(i, 2), X = 813 + Math.cos(a) * d * k * 1.15, Y = 420 + Math.sin(a) * d * k * .72 + 330 * e * e, q = size * (.45 + .8 * hash(i, 3)); if (q < 1) continue; x.save(); x.translate(X, Y); x.rotate(hash(i, 4) * 1.6 + e * 3 * (hash(i, 5) - .5)); glow(x, '#ffffe0', 9); x.fillStyle = '#fdfdf8'; x.fillRect(-q / 2, -q / 2, q, q); x.shadowBlur = 0; x.fillStyle = 'rgba(150,150,140,.28)'; x.fillRect(-q / 2, q * .22, q, q * .28); x.restore(); }
+      }
       // everything bursts into white cubes, which gather again
       const d = T - 25.47; if (d >= 0 && d < .75) [[605, 385], [801, 408], [950, 390], [800, 567]].forEach(([cx, cy], g) => { for (let i = 0; i < 9; i++) { const a = hash(g, i) * 6.283, r = (18 + 80 * hash(i, g, 2)) * Math.min(1, d * 7), s = d < .2 ? curve(d, [0, 14, .07, 52, .13, 34, .2, 14]) * (.5 + .7 * hash(i, g, 3)) : 7 * (1 - seg(d, .5, .75)) * (.5 + hash(i, g, 4)); x.fillStyle = `rgba(232,232,240,${d < .2 ? .85 : .9})`; x.fillRect(cx + Math.cos(a) * r - s / 2, cy + Math.sin(a) * r * .8 - s / 2 + d * 30, s, s); } });
       if (T >= 26.13 && T < 26.3) for (let i = 0; i < 12; i++) { const k = seg(T, 26.13, 26.22), a = hash(i, 8) * 6.283, r = (1 - k) * 200 + 36 * hash(i, 9), s = 18 + 20 * hash(i, 4); glow(x, '#c8b8ff', 14); x.fillStyle = '#d8d0f4'; x.fillRect(800 + Math.cos(a) * r - s / 2, 408 + Math.sin(a) * r - s / 2, s, s); x.shadowBlur = 0; }
@@ -138,26 +139,40 @@ export default {
       else greywall(x, homography([0, 0, 1600, 900], [0, 0, 1600, 0, 1600, 900, 0, 900]), .9 + .1 * seg(T, 28.095, 28.2));
     }, { w: 1600, under: true });
     st.layer((x, t) => { const T = t + T0; if (T >= 28.095) return; x.save(); x.translate(0, curve(T, WHIP)); front(x, t); x.restore(); if (T < 28.095) smear(x, curve(T, STREAK)); }, { w: 1600 });
+    const HOME = ['armR', 'armL'].map(k => [J[k], J[k].parent, J[k].position.clone()]);
+    // the forearms leave the body, so two plain black upper sleeves stay at the shoulders
+    const SLEEVES = HOME.map(([, parent, home], i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.25, .56, .25).translate(0, -.24, 0), new THREE.MeshBasicMaterial({ color: '#08080b' })); m.position.copy(home); m.rotation.z = i ? .2 : -.2; parent.add(m); return m; });
+    const A = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), N = new THREE.Vector3(), M4 = new THREE.Matrix4();
+    /** A lower arm that points at the lens: glove centre at (X, Y), size g on screen, the sleeve leaves towards the shoulder. */
+    const reach = (k, X, Y, g, roll, sx, down) => {
+      const z = 2.2, goal = new THREE.Vector3(...W(X, Y, z)); scene.add(J[k]); A.set(-goal.x, -goal.y, V - goal.z).normalize(); A.x -= sx; A.y += down; A.normalize();
+      const r = roll * Math.PI / 180; R.set(Math.cos(r), Math.sin(r), 0); R.addScaledVector(A, -R.dot(A)).normalize(); U.copy(A).negate(); N.crossVectors(R, U);
+      J[k].quaternion.setFromRotationMatrix(M4.makeBasis(R, U, N)); const m = .9 * g / 100 * (V - z) / V / .25; J[k].scale.set(m, m * 1.05, m); J[k].position.copy(goal).addScaledVector(A, -10 / 16 * m * 1.05);
+    };
     const q = new THREE.Quaternion(), D = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
     return t => {
       const T = t + T0; const [cx, chin, w, turn] = HEAD(T), s = w / 50, u = s / 16, yaw = turn * Math.PI / 180;
       const fly = seg(T, 23.22, 23.32) * (1 - seg(T, 23.9, 23.95)); P.visible = T < 23.9;
       P.set({ armR: [0, 0, 0, 0], armL: [0, 0, 0, 0], legR: [2, 0, 3, 3], legL: [-2, 0, 3, 3], head: [2 * wobble(t, 3, .8) + (T > 20.55 && T < 23.13 ? -6 : 0), 3 * wobble(t, 4, .7), 1.5 * wobble(t, 5, .6)], ground: 0 });
       P.scale.setScalar(s); P.rotation.set(0, yaw, curve(T, [23.13, 0, 23.27, .5, 23.4, 1.2, 23.6, 1.5, 23.9, 1.9]));
-      const head = W(cx, chin); P.position.set(head[0], head[1] - 24 * u, -4 * u); P.updateMatrixWorld(true);
+      // thrown back, he turns about his head, not his feet
+      const head = W(cx + curve(T, [23.3, 0, 23.42, -300, 23.55, -500, 23.9, -560]), chin), roll = P.rotation.z; P.position.set(head[0] + 24 * u * Math.sin(roll), head[1] - 24 * u * Math.cos(roll), -4 * u); P.updateMatrixWorld(true);
       const [rx, ry, lx, ly] = ARMS(T), near = curve(T, [18.3, .75, 19.0, .65, 19.1, .15, 23.13, .2, 23.3, 1]), inv = P.quaternion.clone().invert();
-      for (const [k, X, Y] of [['armR', rx, ry], ['armL', lx, ly]]) {
+      for (const [j, parent, home] of HOME) { if (j.parent !== parent) parent.add(j); j.position.copy(home); j.scale.setScalar(1); }
+      SLEEVES.forEach(m => m.visible = T < 18.6);
+      for (const [k, X, Y, side, g, roll] of [['armR', rx, ry, -1, 210, -10], ['armL', lx, ly, 1, 186, 18]]) {
+        if (T < 18.6) { reach(k, X, Y + 150 * (1 - seg(T, 15.83, 15.97)), g * Math.min(w / 313, 1.2), roll + 3 * Math.sin(T * 3 + side), clamp((cx + side * .75 * w - X) / 420, -.9, .9), .42); continue; }
         const S = J[k].getWorldPosition(new THREE.Vector3()), L = 8 * u; let z = S.z; for (let i = 0; i < 6; i++) { const p = W(X, Y, z), dd = Math.hypot(p[0] - S.x, p[1] - S.y); z = S.z + Math.sqrt(Math.max(0, L * L - dd * dd)) * near; }
         const p = W(X, Y, z); D.set(p[0] - S.x, p[1] - S.y, z - S.z).normalize().applyQuaternion(inv); J[k].quaternion.setFromUnitVectors(down, D);
       }
       P.gleam(.15); P.flash(.85 * fly, [.75, .12, .1]);
       // mobs
-      const put = (g, X, Y, h, e, ry) => { g.visible = e; if (!e) return; const p = W(X, Y, .4); g.position.set(...p); g.scale.setScalar(h / 100 / g.H * (V - .4) / V); g.rotation.set(.05, ry, .03 * Math.sin(T * 6)); };
+      const put = (g, X, Y, h, e, ry) => { g.visible = e; if (!e) return; const p = W(X, Y, .4); g.position.set(...p); g.scale.setScalar(h / 100 / g.H * (V - .4) / V); if (g.fit) { g.scale.x *= g.fit[0]; g.scale.z *= g.fit[0]; g.scale.y *= g.fit[1]; } g.rotation.set(.05, ry, .03 * Math.sin(T * 6)); };
       const [chx, chy, chh] = CHICKEN(T); put(chicken, chx, chy, chh * .93, T >= 18.367 && T < 20.47, .06 + .12 * Math.sin(T * 4));
       PAIRS.forEach((p, i) => { const end = PAIRS[i + 1]?.[0] ?? 23.13, e = T - p[0], k = e < .11 ? .18 : curve(e, [.11, 1.45, .2, 1]); put(mobs[i], p[4], p[5] + (k > 1 ? (1 - k) * 60 : 0), p[6] * k, e >= 0 && T < end, (p[1].includes('spider') ? 0 : .12) + .12 * Math.sin(T * 4 + i)); });
       cam.fov = 2 * Math.atan(4.5 / V) * 180 / Math.PI; cam.up.set(0, 1, 0); cam.position.set(0, 0, V); cam.lookAt(0, 0, 0);
       st.ambient = [[.25, .24, .32], [.14, .12, .12]]; st.sun = { dir: [-.4, .55, 1], at: [0, 0, 0], size: 14, col: [.33, .3, .27], soft: .02 }; st.rim = [.03, .03, .06];
-      st.points = fly > 0 || (T > 23.13 && T < 23.7) ? [{ pos: [0, 0, 3], col: [3, 2.8, 2.2], k: 1 - seg(T, 23.2, 23.7), r: 14 }] : [];
+      st.points = fly > 0 || (T > 23.13 && T < 23.7) ? [{ pos: [0, 0, 3], col: [2.5, 2.9, 1.3], k: 1 - seg(T, 23.2, 23.7), r: 14 }] : [];
       Object.assign(st.post, { bloom: .1, thr: .9, vig: 0, tone: 0, grain: 0, sat: 1, zoom: T > 15.7 && T < 15.77 ? .08 : 0 });
     };
   }

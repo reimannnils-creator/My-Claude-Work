@@ -1,8 +1,8 @@
 // Long film 2, 44.05-46.6: a white winged silhouette with one sentence over the blurred hotbar; then the hero in T-pose on a white block above
 // a snow land under a turquoise sky, the camera pulling back. Numbers are pixels of a 1600 x 900 picture, T = film time.
-import { img, draw, curve, seg, hash, noise, textWidth } from '../index.js';
+import { img, draw, curve, seg, hash, noise } from '../index.js';
 import { gentleman } from '../parts/people.js';
-import { pix, wing, WING, WINGCOL } from '../parts/film2.js';
+import { pix, pixWidth, wing, WING, WINGCOL } from '../parts/film2.js';
 
 const T0 = 44.05, CUT = 45.855;
 // the silhouette: feather tips of the left wing around its root (650, 420), mirrored for the right one
@@ -44,23 +44,23 @@ export default {
     });
     const CLOUD = [[345, 112, 60, 42, -.2], [645, 135, 52, 78, -.55], [1057, 128, 34, 26, -.3], [1008, 172, 42, 20, -.5], [1230, 175, 185, 46, -.47], [880, 238, 90, 30, -.15], [300, 247, 76, 17, .28], [985, 273, 36, 17, -.4], [463, 273, 28, 9, .2], [808, 300, 36, 11, -.1], [105, 253, 90, 16, .3], [330, 320, 90, 10, .1], [535, 325, 60, 17, .35], [1450, 292, 190, 14, -.3], [20, 150, 50, 20, .1]];
     function sky(x, hot) {
-      const g = x.createLinearGradient(0, 0, 0, 540), stops = [[0, [52, 148, 206], [86, 232, 250]], [.3, [90, 180, 228], [140, 240, 252]], [.62, [160, 208, 238], [214, 250, 254]], [.86, [228, 238, 248], [252, 254, 254]], [1, [206, 228, 244], [240, 250, 252]]];
+      const g = x.createLinearGradient(0, 0, 0, 540), stops = [[0, [40, 170, 222], [96, 240, 250]], [.3, [96, 212, 240], [158, 248, 252]], [.62, [186, 236, 248], [226, 253, 254]], [.86, [244, 251, 253], [254, 255, 255]], [1, [216, 238, 248], [244, 252, 253]]];
       for (const [p, a, b] of stops) g.addColorStop(p, `rgb(${a.map((v, i) => v + (b[i] - v) * hot | 0)})`); x.fillStyle = g; x.fillRect(-200, -200, 2000, 1300);
       CLOUD.forEach(([cx, cy, rx, ry, a], i) => { x.save(); x.translate(cx, cy); x.rotate(a); for (let n = 0; n < 9; n++) { const u = (hash(i, n) - .5) * 1.5 * rx, v = (hash(n, i) - .5) * ry * .7, s = .35 + .35 * hash(i, n, 3); x.save(); x.translate(u, v); x.scale(rx * s, ry * s * 1.15); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,.85)'); q.addColorStop(.6, 'rgba(250,253,255,.6)'); q.addColorStop(1, 'rgba(250,253,255,0)'); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); } x.restore(); });
     }
     st.layer((x, t) => {
       const T = t + T0;
       if (T < CUT) {
-        x.imageSmoothingEnabled = true; x.drawImage(behind, 0, 0, 1600, 900);
+        x.imageSmoothingEnabled = true; x.save(); x.filter = `blur(${x.canvas.width / 1600 * 9}px)`; x.drawImage(behind, -150, -120, 1900, 1069); x.restore();
         const s = curve(T, [44.05, .9, 44.13, .94, 44.6, 1.0, 45.07, 1.035, 45.47, 1.0, 45.6, .94, 45.73, .895, 45.8, .8, 45.855, .7]), a = seg(T, 44.04, 44.12);
-        const q = soft; q.clearRect(0, 0, 800, 450); q.save(); q.scale(.5, .5); q.translate(800, 520); q.scale(s, s); q.translate(-800, -520);
+        const q = soft; q.clearRect(0, 0, 800, 450); q.save(); q.scale(.5, .5); q.translate(800, 520); q.scale(s * 1.08, s); q.translate(-800, -520);
         for (const side of [1, -1]) wing(q, side > 0 ? 650 : 955, 420, SIL, { side, notch: .2 });
         q.fillStyle = '#fff'; q.fillRect(622, 6, 363, 400); q.beginPath(); [[560, 250], [1040, 250], [1085, 560], [1080, 830], [1000, 1000], [590, 1000], [485, 815], [490, 560]].forEach((p, i) => q[i ? 'lineTo' : 'moveTo'](...p)); q.fill();
         q.strokeStyle = '#fff'; q.lineWidth = 9; for (let i = 0; i < 6; i++) { q.beginPath(); q.ellipse(262 - i * 3, 610 + i * 40, i % 2 ? 9 : 15, 25, .12, 0, Math.PI * 2); q.stroke(); }
         q.restore();
         x.save(); x.globalAlpha = a; const u = x.canvas.width / 1600;
         x.filter = `blur(${48 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.filter = `blur(${11 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.filter = `blur(${5 * u}px)`; x.drawImage(q.canvas, 0, 0, 1600, 900); x.restore();
-        { const w = curve(T, [44.07, 905, 44.13, 930, 44.4, 1000, 44.67, 1040, 45.07, 1075, 45.47, 1096, 45.855, 1112]), h = w * .056; pix(x, line, 801, 447, h, '#030303', { sx: w / (textWidth(line) * h / 7) }); }
+        { const w = curve(T, [44.07, 905, 44.13, 930, 44.4, 1000, 44.67, 1040, 45.07, 1075, 45.47, 1096, 45.855, 1112]), h = w * .056; pix(x, line, 801, 447, h, '#030303', { thin: .022, space: .55, sx: w / (pixWidth(line, 1, .55) * h / 7) }); }
         return;
       }
       const z = curve(T, [45.855, 1.75, 45.93, 1.42, 46.0, 1.22, 46.07, 1.12, 46.2, 1.07, 46.33, 1.03, 46.53, 1.0, 46.6, .985]), hot = curve(T, [45.87, 1, 46.0, .6, 46.25, 0]);
@@ -79,12 +79,12 @@ export default {
       x.restore();
     }, { w: 1600, under: true });
     return t => {
-      const T = t + T0, on = T >= CUT, br = Math.sin(t * 2.6); P.visible = on;
+      const T = t + T0, on = T >= CUT, br = Math.sin(t * 2.6); P.visible = on; P.flash(on ? .13 : 0, [.62, .72, .86]);
       P.set({ armR: [br, 0, 90 + br, 0], armL: [-br, 0, 90 + br, 0], legR: [0, 0, 0, 0], legL: [0, 0, 0, 0], head: [0, 0, 0] });
       const z = curve(T, [45.855, 1.75, 45.93, 1.42, 46.0, 1.22, 46.07, 1.12, 46.2, 1.07, 46.33, 1.03, 46.53, 1.0, 46.6, .985]);
       cam.fov = 2 * Math.atan(Math.tan(25 * Math.PI / 180) / z) * 180 / Math.PI; cam.position.set(0, 1.55, 5.08); cam.up.set(0, 1, 0); cam.lookAt(0, 1.55 + 5.08 * .031, 0);
       st.ambient = [[.55, .66, .86], [.42, .45, .55]]; st.sun = { dir: [.35, .8, .6], at: [0, 1, 0], size: 5, col: [.6, .58, .56], soft: .02, far: 30 }; st.rim = [.2, .3, .45]; st.points = []; st.fog = null; st.lens.size = 0;
-      Object.assign(st.post, on ? { bloom: .25 + curve(T, [45.87, .6, 46.1, 0]), thr: .93, vig: 0, tone: 0, grain: 0, sat: 1, exposure: 1, contrast: .97, zoom: T < 45.93 ? .22 : T < 45.97 ? .1 : 0, fade: [.86, .93, 1, curve(T, [45.87, .4, 46.05, .15, 46.6, .08])] } : { bloom: .15, thr: .9, vig: 0, tone: 0, grain: .01, sat: 1, exposure: 1, contrast: 1, zoom: 0, fade: [0, 0, 0, 0] });
+      Object.assign(st.post, on ? { bloom: .25 + curve(T, [45.87, .6, 46.1, 0]), thr: .93, vig: 0, tone: 0, grain: 0, sat: 1, exposure: 1, contrast: .97, zoom: T < 45.93 ? .22 : T < 45.97 ? .1 : 0, fade: [.86, .96, 1, curve(T, [45.87, .45, 46.05, .24, 46.6, .17])] } : { bloom: .15, thr: .9, vig: 0, tone: 0, grain: .01, sat: 1, exposure: 1, contrast: 1, zoom: 0, fade: [0, 0, 0, 0] });
     };
   }
 };
