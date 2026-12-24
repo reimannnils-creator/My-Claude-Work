@@ -13,6 +13,8 @@ DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 
 
 TEXTUR = 0.15    # feine Körnung in den Höhen
+# Eigene Einstellungen einzelner Stimmen (nach Gehör gewählt)
+KORREKTUR = {"leo": {"mix": {"Leo": 0.75, "Ben": 0.25}, "textur": 0.0, "brillanz": 0.0, "temperatur": 0.5}}  # weniger kratzig
 BRILLANZ = "auto"  # Höhenanhebung: "auto" gleicht die Neigung an Studioaufnahmen an, oder Zahl (log-Mel-Einheiten)
 
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
@@ -176,6 +178,10 @@ class SprachKI:
         """Name, Vektor, Voreinstellung (z. B. "Max") oder Mischung wie "Alex:0.6+Noah:0.4"."""
         if isinstance(stimme, np.ndarray):
             return stimme
+        k = KORREKTUR.get(str(stimme).strip().lower())
+        if k and all(n in self.voices for n in k["mix"]):
+            v = sum(self.voices[n] * w for n, w in k["mix"].items())
+            return (v / max(1e-8, float(np.linalg.norm(v)))).astype(np.float32)
         if stimme in self.voices:
             return self.voices[stimme]
         low = {k.lower(): k for k in self.voices}
@@ -406,7 +412,10 @@ class SprachKI:
             raise ValueError("sprache muss de, en oder auto sein")
         schritte = self.distilliert or max(1, int(schritte))
         v0 = self._vorgabe(stimme)
-        textur = TEXTUR if textur is None else float(textur)
+        k = KORREKTUR.get(stimme.strip().lower(), {}) if isinstance(stimme, str) else {}
+        textur = k.get("textur", TEXTUR) if textur is None else float(textur)
+        temperatur = k.get("temperatur") if temperatur is None else temperatur
+        brillanz = k.get("brillanz") if brillanz is None and "brillanz" in k else brillanz
         brillanz = BRILLANZ if brillanz is None else (brillanz if brillanz == "auto" else float(brillanz))
         lebendig = v0.get("lebendig", 0.0) if lebendig is None else float(lebendig)
         ausdruck = v0.get("ausdruck", 1.0) if ausdruck is None else float(ausdruck)
