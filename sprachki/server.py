@@ -1,7 +1,7 @@
 """HTTP-Schnittstelle mit Schlüssel. Lauscht nur lokal; HTTPS übernimmt ein vorgeschalteter Webserver (Caddy).
 
-Umgebung: SPRACHKI_KEY_SHA256 (Pflicht), SPRACHKI_MODELL, SPRACHKI_PORT (8801), SPRACHKI_MAX_ZEICHEN (3000)
-GET /health (ohne Schlüssel), GET /v1/voices, POST /v1/audio/speech (Aufbau wie bei OpenAI)"""
+Umgebung: SPRACHKI_KEY_SHA256 (Pflicht), SPRACHKI_MODELL, SPRACHKI_HOST (127.0.0.1), SPRACHKI_PORT (8801), SPRACHKI_MAX_ZEICHEN (3000)
+GET /health und /v1/health (ohne Schlüssel), GET /v1/voices, POST /v1/audio/speech (Aufbau wie bei OpenAI)"""
 import hashlib
 import hmac
 import io
@@ -103,7 +103,7 @@ class Anfrage(BaseHTTPRequestHandler):
 
     def do_GET(self):
         def f():
-            if self.path == "/health":
+            if self.path in ("/health", "/v1/health"):
                 return self.antwort(200, {"status": "ok"})
             self.pruefen()
             if self.path != "/v1/voices":
@@ -135,11 +135,14 @@ def main():
     global KI
     if not re.fullmatch(r"[0-9a-f]{64}", KEY):
         raise SystemExit("SPRACHKI_KEY_SHA256 fehlt")
+    import onnxruntime
+    onnxruntime.disable_telemetry_events()
     KI = SprachKI(os.environ.get("SPRACHKI_MODELL", DEFAULT_MODEL))
     KI.sprich("Ready.", stimme="Max", schritte=4, sprache="en")
     port = int(os.environ.get("SPRACHKI_PORT", "8801"))
-    print("bereit auf 127.0.0.1:%d" % port, flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Anfrage).serve_forever()
+    host = os.environ.get("SPRACHKI_HOST", "127.0.0.1")
+    print("bereit auf %s:%d" % (host, port), flush=True)
+    ThreadingHTTPServer((host, port), Anfrage).serve_forever()
 
 
 if __name__ == "__main__":
