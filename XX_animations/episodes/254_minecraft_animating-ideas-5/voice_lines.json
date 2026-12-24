@@ -1,0 +1,32 @@
+{
+ "a0": {
+  "text": "Animating your Minecraft ideas, part five!",
+  "voice": "coral (gpt_4o_mini_tts, atempo 1.3)",
+  "file": "audio/voice/a0.mp3"
+ },
+ "r1": {
+  "text": "Ooh, shiny! No, you can't have it!",
+  "voice": "honey",
+  "file": "audio/voice/r1.mp3"
+ },
+ "r2": {
+  "text": "Ow. I missed.",
+  "voice": "honey",
+  "file": "audio/voice/r2.mp3"
+ },
+ "r3": {
+  "text": "It's alive! It's alive!",
+  "voice": "honey",
+  "file": "audio/voice/r3.mp3"
+ },
+ "r4": {
+  "text": "B-b-b-brr! So c-cold!",
+  "voice": "honey",
+  "file": "audio/voice/r4.mp3"
+ },
+ "z0": {
+  "text": "Drop your ideas in the comments for part six!",
+  "voice": "honey",
+  "file": "audio/voice/z0.mp3"
+ }
+}
