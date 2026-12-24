@@ -103,6 +103,8 @@ export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 
 1. **Bilder herausziehen und die Zeiten messen.** Erst die Schnitte, dann jeden Auftritt: Bild davor, erstes Bild, größtes Bild, Ruhelage. Zeiten in Filmzeit aufschreiben und so auch im Code verwenden (`T = t + T0`). Beim Nachschlagen eines Bildes zu `k/30` eine Millisekunde zugeben, sonst liefert das Runden das Bild davor, und der Nachbau läuft ein Bild zu spät.
 2. **In den Pixeln der Vorlage bauen.** Lagen auf 1600×900 rechnen und Messwerte direkt eintragen: `curve(T, [zeit, wert, …])` für eine Größe, `homography` aus `parts/film2.js` für schräg stehende Flächen.
 3. **Haltung, Kamera und Licht messen, nicht schätzen.** Ein beschriftetes Koordinatennetz über den Ausschnitt der Vorlage legen und die Ecken ablesen. Bei 3D-Szenen Standort, Bildwinkel und Bildmitte so lange anpassen, bis die Ecken eines bekannten Körpers (Tisch, Würfel) aufeinanderliegen, dann erst Lichter setzen. Bei flachen Figuren die Eckpunkte jedes Körperteils zu drei bis fünf Zeiten eintragen und dazwischen gleiten lassen, wie in `parts/duel.js`.
+   **Ränder und Formen zuerst in Mojangs Texturen suchen.** Kanten, die auf einem gleichmäßigen Pixelraster liegen, sind fast immer eine Originaltextur (`textures/map`, `textures/ui`, `textures/gui`). Rasterweite messen, Zelle für Zelle mit der Datei vergleichen und nur ergänzen, was dort fehlt.
+   **Schwingt eine gerade Kante leicht, läuft eine Welle durch die Lage.** Höhe, Länge und Tempo aus mehreren Bildern bestimmen, herausrechnen und das Bild mitteln: Danach ist die Vorlage scharf genug zum Ablesen. Aufnahmen haben oft ungleiche Bildabstände, deshalb die echten Zeitstempel aus `ffprobe` nehmen, nicht Bildnummer durch Bildrate.
 4. **Paarweise vergleichen**, Vorlage links, Nachbau rechts, zur selben Zeit. Erst Lage und Größe, dann Farbe an denselben Stellen messen, zuletzt Unschärfe und Schein.
 5. **Den ganzen Film klein rechnen** und als Bildfolge neben die Vorlage legen. Fehler an Schnitten sieht man nur dort. Dabei die Vorlage mit `fps=30:round=up` lesen: Ohne `round=up` zeigt ffmpeg sie bis zu ein halbes Bild zu früh.
 6. **Zeitversatz messen statt schätzen.** Jedes eigene Bild mit den Vorlagenbildern von −0,1 bis +0,1 s vergleichen (klein, grau, Helligkeit angeglichen) und je halbe Sekunde den besten Versatz ausgeben. Was mehr als ein halbes Bild abweicht, mit `shift` richten.
@@ -111,10 +113,12 @@ export default reel([{ at: 0, scene: wand }, { at: 7.13, scene: buch, from: 0.5 
 |---|---|
 | `curve(t, [t0, v0, t1, v1, …])` | gemessene Werte, weich verbunden |
 | `stage.layer(draw, { under, gain, w, erase })` | Lage unter oder über der Szene, `gain: 1.35` ergibt reines Weiß, `erase` stanzt ein Loch |
+| `shutter` in der Szene | Belichtung in Bildlängen, Zahl oder `t => …`. Beim Fallen etwa .25, beim Aufrollen von Papier fast 0. Im Original messen: Bild scharf rechnen, verwischen, bis es passt, durch das Tempo teilen |
 | `stage.post` | `vigA` macht die Vignette rund oder breit, `zoom` zieht radial, `fade: [r, g, b, a]` blendet in eine Farbe, `opacity` blendet aus |
 | `mat(…, { rim, bias })`, `stage.rim` | heller Rand am Umriss, je Material abschwächbar; `bias` schiebt gegen Flimmern nach vorn |
 | `tex(…, { ink: true })` mit `mat(…, { ink: true })` | feine dunkle Schrift auf hellem Papier: bleibt dunkel, auch wenn sie klein oder schräg im Bild steht |
-| `parts/framewall.js`, `parts/scroll.js` | Wand aus Item-Rahmen, Fahrt daran entlang |
+| `parts/framewall.js` | Wand aus Item-Rahmen, Fahrt daran entlang |
+| `mappaper(paint, { inset, tone })` aus `parts/scroll.js` | Kartenpapier: Enden Pixel für Pixel aus `textures/map/map_background`, die Mitte verlängert. Das Bild wird mit derselben Papierform, nur kleiner, ausgeschnitten. Daher kommt der gezackte Innenrand |
 | `parts/ringbook.js` | Ringbuch mit gebogenen Seiten |
 | `parts/film2.js`, `parts/hotbar.js` | Pixelschrift, Ziegelwand, Federn, Hotbar mit Herzen und Hunger |
 | `parts/duel.js` | zwei Angreifer mit Schwert und Dreizack, aus gemessenen Eckpunkten |

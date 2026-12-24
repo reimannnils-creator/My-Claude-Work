@@ -24,7 +24,7 @@ export function reel(shots, o = {}) {
         const local = t => t - s.at + s.from + (s.shift ? curve(t, s.shift) : 0); sub.layer = (draw, q) => Stage.prototype.layer.call(sub, (x, t, W, H) => draw(x, local(t), W, H), q); if (words) s.scene.text = { ...s.scene.text, ...words };
         parts.push({ ...s, g, sub, local, upd: await s.scene.make({ ...env, stage: sub, scene: g, cam, post: () => sub.post }) });
       }
-      const now = t => { let i = parts.length - 1; while (i > 0 && t < parts[i].at) i--; return parts[i]; }; stage.prep = t => { const d = now(t + 1e-3).scene.shutter; stage.shutter = d === undefined ? .5 : d; };
+      const now = t => { let i = parts.length - 1; while (i > 0 && t < parts[i].at) i--; return parts[i]; }; stage.prep = t => { const p = now(t + 1e-3), d = p.scene.shutter; stage.shutter = d === undefined ? .5 : typeof d === 'function' ? d(p.local(t)) : d; };
       return t => {
         const p = now(t); for (const q of parts) q.g.visible = q === p; p.sub.post = stage.post; p.sub.jit = stage.jit; p.sub.now = p.local(t); p.upd(p.local(t));
         for (const k of ['cam', 'layers', 'points', 'lens', 'sun', 'spot', 'fog', 'rim', 'ambient', 'post']) stage[k] = p.sub[k];

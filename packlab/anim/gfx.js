@@ -81,6 +81,7 @@ void main() {
   float fr = pow(1. - max(dot(n, v), 0.), 3.); vec3 c = alb * mix(L, vec3(1.), unlit) + uRim * fr * rim * (1. - unlit) * (.3 + alb) + a.rgb * glowTint * glow;
   if (glint > 0.) { vec2 g = vUv * 1.6 + vec2(uTime * .07, uTime * .11); vec3 q = texture(uGlintMap, g).rgb + texture(uGlintMap, vec2(-g.y, g.x) * .7 - uTime * .05).rgb; c += q * vec3(.55, .28, 1.) * glint; }
   float fg = uFogD.x > 0. ? 1. - exp(-pow(max(D - uFogD.y, 0.) * uFogD.x, uFogD.z)) : 0.; c = mix(c, uFog, fg * (1. - uFogD.w * step(1.5, glow)));
+  if (cut > .01) a.a = tint.a; // cut-out pictures are solid up to the edge, also over a transparent ground
   o = vec4(min(c, 24.) * a.a, a.a * (1. - add));
 }`;
 
@@ -190,8 +191,9 @@ export class Stage {
   /** One finished frame at time t, as the mean of n samples across the open shutter. */
   frame(t, fps, n, update) {
     const r = this.r; r.info.reset(); r.setRenderTarget(this.acc); r.clear(); this.prep?.(t);
+    const open = typeof this.shutter === 'function' ? this.shutter(t) : this.shutter;
     const lo = Math.max(0, ...(this.cuts || []).filter(c => c <= t + 1e-3).map(c => c + 1e-4)), hi = Math.min(1e9, ...(this.cuts || []).filter(c => c > t + 1e-3)) - 1e-4; // a frame never mixes two shots
-    for (let i = 0; i < n; i++) { const q = Math.min(hi, Math.max(lo, t + ((i + .5) / n - .5) * this.shutter / fps)); this.now = q; const r5 = Math.sqrt((i + .5) / n), a5 = i * 2.39996; this.jit = [Math.cos(a5) * r5, Math.sin(a5) * r5]; G.uTime.value = q; this.post = CLEAN(); update(q); this.scene.updateMatrixWorld(); this.sample(i, n, 1); }
+    for (let i = 0; i < n; i++) { const q = Math.min(hi, Math.max(lo, t + ((i + .5) / n - .5) * open / fps)); this.now = q; const r5 = Math.sqrt((i + .5) / n), a5 = i * 2.39996; this.jit = [Math.cos(a5) * r5, Math.sin(a5) * r5]; G.uTime.value = q; this.post = CLEAN(); update(q); this.scene.updateMatrixWorld(); this.sample(i, n, 1); }
     t = Math.min(hi, Math.max(lo, t)); this.now = t; this.jit = [0, 0]; this.post = CLEAN(); update(t); this.finish(t, fps);
   }
   finish(t, fps) {
