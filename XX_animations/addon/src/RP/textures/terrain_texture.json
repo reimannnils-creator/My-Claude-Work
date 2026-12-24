@@ -12,6 +12,15 @@
     },
     "xx_fir_snow": {
       "textures": "textures/blocks/xx_fir_snow"
+    },
+    "xx_present_paper": {
+      "textures": "textures/blocks/xx_present_paper"
+    },
+    "xx_present_lid": {
+      "textures": "textures/blocks/xx_present_lid"
+    },
+    "xx_present_ribbon": {
+      "textures": "textures/blocks/xx_present_ribbon"
     }
   }
 }

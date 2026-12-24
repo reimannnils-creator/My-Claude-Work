@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "XX Viewer Addon 0.1.0 preview",
-    "description": "You decide what goes in. Part 1: the snowy little fir.",
-    "uuid": "f45423c0-5044-4aa5-8360-727692ec1edb",
+    "name": "XX Viewer Addon 0.1.1 preview",
+    "description": "You decide what goes in. Snowy little fir + mystery present (gift or boom).",
+    "uuid": "dbe98bb8-caa3-4d5b-a3d4-3ca107f9a9d8",
     "version": [
       0,
       1,
-      0
+      1
     ],
     "min_engine_version": [
       1,
@@ -18,22 +18,37 @@
   "modules": [
     {
       "type": "data",
-      "uuid": "e48c5ff5-92c0-4fcb-bcee-1de4cdb9a836",
+      "uuid": "6ed1fd10-7241-49c7-92b7-e3afba971d97",
       "version": [
         0,
         1,
-        0
+        1
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "cfba030a-faef-4e23-b932-64c742c7fad3",
+      "entry": "scripts/main.js",
+      "version": [
+        0,
+        1,
+        1
       ]
     }
   ],
   "dependencies": [
     {
-      "uuid": "b77b601c-0575-4454-adaa-40bc5446e11d",
+      "uuid": "5eb4ff8d-5c7d-4b29-9971-fb031e92f6a6",
       "version": [
         0,
         1,
-        0
+        1
       ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
     }
   ]
 }

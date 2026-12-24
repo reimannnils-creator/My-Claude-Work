@@ -122,6 +122,21 @@ W3.sky = (t, top = '#6fb7ff', bottom = '#cfeaff', clouds = true) => {
   ctx.restore();
 };
 
+// Frostbite (26.4 'Deep Freeze'): zombie body with overlay layers; arms/legs swing around the shoulder/hip
+W3.frostbite = (o = {}) => {
+  const img = IMG.frostbite, sw = o.swing ?? 0, ar = o.armR ?? -1.45, al = o.armL ?? -1.45;
+  const b = (x0, y0, z0, w, h, d, u, v, extra) => Object.assign({ x0, y0, z0, w, h, d, u, v, img }, extra);
+  const pair = (x0, y0, z0, w, h, d, u, v, u2, v2, g, extra) => [b(x0, y0, z0, w, h, d, u, v, extra), b(x0, y0, z0, w, h, d, u2, v2, Object.assign({ inflate: g }, extra))];
+  return [
+    ...pair(-4, 24, -4, 8, 8, 8, 0, 0, 32, 0, .5),
+    ...pair(-4, 12, -2, 8, 12, 4, 16, 16, 16, 32, .25),
+    ...pair(-8, 12, -2, 4, 12, 4, 40, 16, 40, 32, .25, { swingX: { cy: 22, cz: 0, a: ar } }),
+    ...pair(4, 12, -2, 4, 12, 4, 32, 48, 48, 48, .25, { swingX: { cy: 22, cz: 0, a: al } }),
+    ...pair(-4, 0, -2, 4, 12, 4, 0, 16, 0, 32, .25, { swingX: { cy: 12, cz: 0, a: sw } }),
+    ...pair(0, 0, -2, 4, 12, 4, 16, 48, 0, 48, .25, { swingX: { cy: 12, cz: 0, a: -sw } }),
+  ];
+};
+
 W3.villager = (o = {}) => {
   const img = IMG.villager, parts = [];
   parts.push({ x0: -4, y0: 24, z0: -4, w: 8, h: 10, d: 8, u: 0, v: 0, img });

@@ -1,0 +1,22 @@
+{
+ "m0": {
+  "text": "Nine presents under the tree. In how many different orders can you open them?",
+  "voice": "storm (Claude Hub eleven_multilingual_v2), atempo 1.15",
+  "file": "audio/voice/m0.mp3"
+ },
+ "m1": {
+  "text": "Nine choices first, times eight, times seven, all the way down: three hundred sixty-two thousand orders!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2), atempo 1.15",
+  "file": "audio/voice/m1.mp3"
+ },
+ "m2": {
+  "text": "One new order every night would take almost a thousand years!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2), atempo 1.15",
+  "file": "audio/voice/m2.mp3"
+ },
+ "m3": {
+  "text": "With just twelve presents, it's four hundred seventy-nine million. How many presents did you get?",
+  "voice": "storm (Claude Hub eleven_multilingual_v2), atempo 1.15",
+  "file": "audio/voice/m3.mp3"
+ }
+}

@@ -31,6 +31,26 @@ block.sand.hit block.grass.hit block.wool.hit block.note_block.pling block.note_
 entity.pig.ambient entity.pig.hurt entity.pig.death entity.creeper.primed entity.creeper.hurt entity.creeper.death entity.cow.ambient entity.sheep.ambient entity.chicken.ambient entity.cat.ambient entity.cat.purr entity.wolf.ambient entity.villager.hurt entity.villager.celebrate entity.snow_golem.ambient entity.snow_golem.hurt entity.snow_golem.shoot entity.iron_golem.hurt entity.enderman.stare entity.zombie.ambient entity.player.burp entity.player.breath entity.generic.drink entity.player.hurt_drown block.water.ambient block.lava.ambient entity.firework_rocket.large_blast entity.goat.screaming.ambient entity.player.levelup entity.item.break block.snow.break block.snow.hit block.snow.step block.snow.place block.snow.fall item.armor.equip_netherite block.chest.open""".split()
 
 
+# added with "Deep Freeze": only in the newer sounds.json
+NEW_VERSION = "26.4"
+NEW_EVENTS = """entity.frostbite.ambient entity.frostbite.hurt entity.frostbite.step entity.ice_ball.throw entity.ice_ball.break""".split()
+
+
+def fetch_new(manifest):
+    host = f"https://assets.mcasset.cloud/{NEW_VERSION}/assets/minecraft"
+    with urllib.request.urlopen(f"{host}/sounds.json", timeout=60) as r:
+        sj = json.loads(r.read())
+    for ev in NEW_EVENTS:
+        names = [s["name"] if isinstance(s, dict) else s for s in sj[ev]["sounds"]]
+        for n in names:
+            dst = OUT / f"{n}.ogg"
+            if not dst.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                with urllib.request.urlopen(f"{host}/sounds/{n}.ogg", timeout=60) as r:
+                    dst.write_bytes(r.read())
+        manifest[ev] = names
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with urllib.request.urlopen(f"{HOST}/sounds.json", timeout=60) as r:
@@ -60,6 +80,7 @@ def main():
             got.append(n)
             ok += 1
         manifest[ev] = got
+    fetch_new(manifest)
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1))
     print(f"minecraft {VERSION}: {len(manifest)} events, {ok} files present, {fail} failed -> {OUT}")
     sys.exit(1 if fail else 0)

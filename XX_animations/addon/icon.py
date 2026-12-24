@@ -28,3 +28,9 @@ tree.save(HERE / "fir_item.png")               # the tree alone (used in the vid
 bg.alpha_composite(tree, (12, 14))
 bg.save(HERE / "icon.png")
 print("icon ->", HERE / "icon.png")
+
+# part 2: the mystery present alone (recipe slot and hands in the video)
+pgeo = next(iter(G.load_geometries([RP / "models" / "blocks" / "mystery_present.geo.json"]).values()))
+ptex = {k: G.load_texture_array(RP / "textures" / "blocks" / f"xx_present_{k}.png") for k in ("paper", "lid", "ribbon")}
+ptex["default"] = ptex["paper"]
+G.render(G.geometry_faces(pgeo, per_face_key=True), ptex, (232, 232), 38, 24, margin=6).save(HERE / "present_item.png")

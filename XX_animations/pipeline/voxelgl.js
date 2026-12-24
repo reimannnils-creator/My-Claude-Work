@@ -118,11 +118,11 @@ VG.parts = function (parts, o = {}) {
     const X = x * k * KX, Z = z * k * KX; return [ex + X * cy + Z * sy, ey + y * k * KY, ez - X * sy + Z * cy];
   };
   for (const part of parts) {
-    const { x0, y0, z0, w, h, d } = part, u = part.u || 0, v = part.v || 0;
+    const { w, h, d } = part, u = part.u || 0, v = part.v || 0, g = part.inflate || 0, x0 = part.x0 - g, y0 = part.y0 - g, z0 = part.z0 - g, gw = w + 2 * g, gh = h + 2 * g, gd = d + 2 * g;
     const F = [
-      ['front', [x0, y0 + h, z0 + d], [w, 0, 0], [0, -h, 0], [u + d, v + d, w, h], .86], ['back', [x0 + w, y0 + h, z0], [-w, 0, 0], [0, -h, 0], [u + 2 * d + w, v + d, w, h], .7],
-      ['right', [x0, y0 + h, z0], [0, 0, d], [0, -h, 0], [u, v + d, d, h], .78], ['left', [x0 + w, y0 + h, z0 + d], [0, 0, -d], [0, -h, 0], [u + d + w, v + d, d, h], .78],
-      ['top', [x0, y0 + h, z0], [w, 0, 0], [0, 0, d], [u + d, v, w, d], 1.0], ['bottom', [x0, y0, z0 + d], [w, 0, 0], [0, 0, -d], [u + d + w, v, w, d], .55]];
+      ['front', [x0, y0 + gh, z0 + gd], [gw, 0, 0], [0, -gh, 0], [u + d, v + d, w, h], .86], ['back', [x0 + gw, y0 + gh, z0], [-gw, 0, 0], [0, -gh, 0], [u + 2 * d + w, v + d, w, h], .7],
+      ['right', [x0, y0 + gh, z0], [0, 0, gd], [0, -gh, 0], [u, v + d, d, h], .78], ['left', [x0 + gw, y0 + gh, z0 + gd], [0, 0, -gd], [0, -gh, 0], [u + d + w, v + d, d, h], .78],
+      ['top', [x0, y0 + gh, z0], [gw, 0, 0], [0, 0, gd], [u + d, v, w, d], 1.0], ['bottom', [x0, y0, z0 + gd], [gw, 0, 0], [0, 0, -gd], [u + d + w, v, w, d], .55]];
     for (const [name, O, U, V, r, sh] of F) {
       let img = part.img, rr = part.region || r; const ft = part.faceTex && part.faceTex[name]; if (ft) { img = ft.img; rr = ft.r; } else if (part.faceTex && name === 'bottom') { img = (part.faceTex.top || part.faceTex.front).img; rr = (part.faceTex.top || part.faceTex.front).r; }
       if (!img) continue;

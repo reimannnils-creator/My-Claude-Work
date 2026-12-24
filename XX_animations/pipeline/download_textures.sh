@@ -10,6 +10,9 @@
 set -euo pipefail
 
 MC_VERSION="${MC_VERSION:-1.21.11}"
+# things added later ("Deep Freeze", 26.4) come from the newer version
+NEW_VERSION="26.4"
+NEW_FILES=(entity/zombie/frostbite.png item/ice_ball.png)
 HOST="https://assets.mcasset.cloud/${MC_VERSION}/assets/minecraft/textures"
 OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/minecraft/textures"
 
@@ -25,6 +28,7 @@ FILES=(
   block/destroy_stage_8.png block/destroy_stage_9.png
   item/wooden_pickaxe.png item/stone_pickaxe.png item/iron_pickaxe.png item/diamond_pickaxe.png
   item/diamond.png item/stick.png block/torch.png item/diamond_spear.png block/deepslate_coal_ore.png block/deepslate_iron_ore.png
+  item/paper.png item/red_dye.png
   entity/creeper/creeper.png
   font/ascii.png
   environment/celestial/sun.png environment/clouds.png
@@ -113,3 +117,9 @@ if src.exists() and not dst.exists():
             r, g, b, a = px[x, y]; px[x, y] = (r * 119 // 255, g * 171 // 255, b * 47 // 255, a)
     bg.alpha_composite(im); bg.save(dst)
 PY
+
+for f in "${NEW_FILES[@]}"; do
+  [ -s "$OUT/$f" ] && continue
+  mkdir -p "$(dirname "$OUT/$f")"
+  curl -fsS -o "$OUT/$f" "https://assets.mcasset.cloud/${NEW_VERSION}/assets/minecraft/textures/$f"
+done

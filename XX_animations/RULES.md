@@ -110,3 +110,7 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 ## Titel-Ansage (Inhaber 23.12.2026)
 * Ideen-Folgen („Animating your Minecraft ideas …“) beginnen **immer** damit, dass eine **helle Stimme den Titel sehr schnell** spricht; das Intro dauert höchstens 4 Sekunden.
 * So gebaut: Claude Hub `gpt_4o_mini_tts`, Stimme `coral` (hell, fröhlich), Stille abschneiden, `atempo=1.3`, 0,2 s Nachlauf, als Cue `a0`; Effekte unter der Ansage leise, keine Mob-Laute darüber.
+
+## Neue Spiel-Inhalte in Kommentaren (Inhaber 24.12.2026)
+* Unbekannte Begriffe in Kommentaren **zuerst im Netz prüfen**: es kann etwas Neues aus einem Update sein. Beispiel: „FROSTBITE“ ist die neue Zombie-Variante aus „Deep Freeze“ (26.4, seit 08.12.2026: wirft Eisbälle, friert ein), nicht einfach „Frostbeulen“.
+* Neue Mobs/Items mit den Originalen der neuen Version darstellen (`download_textures.sh` / `download_sounds.py`, Abschnitt `NEW_VERSION`); 3D-Modell `W3.frostbite` in `pipeline/world3d.js`.

@@ -157,6 +157,98 @@ function ideas3d(cfg) {
       if (u > 2.4) sweat(J, s, t);
       tag('BENBEN ARMOR', 560, '#ffd23f', prog(u, .8, 1.1));
     },
+    // ---- episode 254 (part 5)
+    emerald(u, t, sx, cam, react) {
+      const w = walk(u, t, sx - 3.2, sx - .8), T = [1.0, 1.35, 1.7, 2.05], on = i => u > T[i], drop = i => (1 - ease.out(prog(u, T[i], T[i] + .28))) * -560;
+      const vm = Motion.travel(u, 3.3, 4.4, .25), vx = lerp(sx + 3.9, sx + .85, vm.p), sword = prog(u, 2.5, 2.8), shy = prog(u, 4.5, 4.9);
+      world3(cam, () => { if (u > 3.3) VG.draw(VG.parts(W3.villager(), { x: vx, y: GY + Math.abs(Math.sin(u * 13)) * .06 * vm.amt, z: 6.4, yaw: -Math.PI * .66, scale: 1.1 })); });
+      if (u > 3.3) shadow(vx, 6.4, .4);
+      let p = w.pose;
+      if (on(3)) p = mixPose(p, pose(t, { armF: [30, 95], armB: [-30, 95], lean: -4 }), prog(u, 2.1, 2.4));
+      if (sword > 0) p = mixPose(p, pose(t, { armF: [128 + Math.sin(t * 5) * 6, 16], armB: [-30, 60], lean: -3 }), sword);
+      if (shy > 0) p = mixPose(p, pose(t, { lean: -12, armF: [46, 112], armB: [34, 100], legF: [20, -12], legB: [-16, -4] }), shy);
+      const m = man(w.x, 6.2, { t, pose: p, face: shy > .3 ? { eyes: 'flat', mouth: talk(t, react) || 'frown', look: 8 } : (sword > .5 ? { eyes: 'happy', mouth: talk(t, react) || 'big', look: 4 } : { eyes: on(0) ? 'wide' : 'happy', mouth: 'smile', look: 2 }) });
+      const J = m.J, s = m.s, G = '#2fd36b', E = '#0d5c2b';
+      const bits = (x, y, r, n) => { for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#b5ffd0' : '#178f45'; ctx.fillRect(x + Math.sin(i * 7.3) * r - 4 * s, y + Math.cos(i * 4.1) * r - 4 * s, 7 * s, 7 * s); } };
+      if (on(1)) { const d = drop(1); limb([[J.sh[0], J.sh[1] + d + 6 * s], [J.hip[0], J.hip[1] + d - 6 * s]], 28 * s, G, E); bits((J.sh[0] + J.hip[0]) / 2, (J.sh[1] + J.hip[1]) / 2 + d, 9 * s, 6); limb(J.armF, 9 * s, '#fff', '#111'); }
+      if (on(2)) for (const leg of [J.legB, J.legF]) { const d = drop(2); limb(leg.map(q => [q[0], q[1] + d]), 18 * s, G, E); }
+      if (on(3)) for (const leg of [J.legB, J.legF]) { const d = drop(3), f = leg[2]; limb([[f[0] - 5 * s, f[1] - 3 * s + d], [f[0] + 16 * s, f[1] - 3 * s + d]], 20 * s, G, E); }
+      if (on(0)) { const d = drop(0), hx = J.hd[0], hy = J.hd[1] + d - 7 * s, r = 34 * s; ctx.fillStyle = G; ctx.strokeStyle = E; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(hx, hy - 7 * s, r, Math.PI * .94, Math.PI * .06); ctx.closePath(); ctx.fill(); ctx.stroke(); bits(hx, hy - 24 * s, 12 * s, 4); }
+      if (sword > 0) { const h = J.armF[2]; ctx.save(); ctx.filter = 'hue-rotate(-55deg) saturate(1.5)'; IK3.item('diamond_sword', h[0] + 30 * s, h[1] - 40 * s - (1 - ease.out(sword)) * 400, 110 * s, 0); ctx.restore(); }
+      for (let i = 0; i < 8; i++) { const q = (u * .9 + i / 8) % 1; if (u < 1) break; ctx.fillStyle = 'rgba(190,255,210,' + (1 - q) + ')'; const x = J.hip[0] + Math.sin(i * 4.7) * 120 * s, y = J.hip[1] - q * 260 * s + 60; ctx.fillRect(x - 2, y - 11, 4, 22); ctx.fillRect(x - 11, y - 2, 22, 4); }
+      if (u > 4.4) { const p2 = VG.proj(vx, GY + 2.25, 6.4); IK3.bubble(p2[0], p2[1], 'HRMM!', ease.outBack(prog(u, 4.4, 4.65))); }
+      if (u > 4.6) { const q = VG.proj(vx - .5, GY + 1.15, 6.0); IK3.item('emerald', q[0], q[1] + Math.sin(t * 6) * 8, 80, 0); }
+      tag('EMERALD ARMOR', 560, '#3ee07a', prog(u, .8, 1.1));
+    },
+    clutch(u, t, sx, cam, react) {
+      const land = 2.3, k = Math.pow(prog(u, .35, land), 1.7), lift = lerp(3.5, 0, k), down = u >= land, up = prog(u, 3.6, 4.2), bump = down ? Math.max(0, 1 - (u - land) * 3) : 0;
+      const c2 = Object.assign({}, cam, { pos: [cam.pos[0], cam.pos[1] + .35 + Math.sin(u * 40) * .06 * bump, cam.pos[2] - 2.6] });
+      world3(c2);
+      const wx = sx + 1.45, placed = u > land - .35;
+      if (placed) { const a = ease.out(prog(u, land - .35, land)); ctx.save(); ctx.globalAlpha = .8 * a; ctx.fillStyle = '#3f76e4'; ctx.beginPath(); [[-.55, -.5], [.55, -.5], [.55, .5], [-.55, .5]].forEach(([dx, dz], i) => { const q = VG.proj(wx + dx * a, GY + .03, 6.3 + dz * a); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#bfe4ff'; ctx.lineWidth = 6; ctx.stroke(); ctx.restore(); const c = VG.proj(wx, GY + .04, 6.3); for (let i = 0; i < 2; i++) { const q = (u * .8 + i * .5) % 1; ctx.strokeStyle = 'rgba(220,245,255,' + (1 - q) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(c[0], c[1], 20 + q * 90, 6 + q * 22, 0, 0, 7); ctx.stroke(); } }
+      let p = down ? pose(t, { armF: [165, 8], armB: [-165, -8], legF: [16, -4], legB: [-16, -4] }) : pose(t, { armF: [128 + Math.sin(u * 19) * 46, 30], armB: [-128 - Math.sin(u * 19 + 2) * 46, -30], legF: [30 + Math.sin(u * 15) * 28, -40], legB: [-30 - Math.sin(u * 15) * 28, -40], lean: Math.sin(u * 7) * 6 });
+      if (u > land - .5 && !down) p = mixPose(p, pose(t, { armF: [70, 8], armB: [-140, -30], lean: 8 }), prog(u, land - .5, land - .3));
+      if (up > 0) p = mixPose(p, pose(t, { armF: [60, 110], armB: [-25, 25] }), up);
+      const m = man(down ? sx + .45 : sx + .15, 6.2, { t, pose: p, lift, fall: down ? 1 - ease.inOut(up) : 0, face: down ? (up > .5 ? { eyes: 'flat', mouth: talk(t, react) || 'frown', look: 9 } : { eyes: 'x', mouth: 'o' }) : { eyes: 'wide', mouth: 'open', look: 8 } });
+      const s = m.s, h = m.J.armF[2];
+      if (u < land - .35) IK3.item('water_bucket', h[0] + 10 * s, h[1] - 10 * s, 70 * s, Math.sin(u * 9) * .3);
+      if (!down) for (let i = 0; i < 9; i++) { const x = m.p0[0] - 140 + i * 36, y = m.J.hd[1] - 120 - ((u * 900 + i * 137) % 380); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x, y, 6, 90); }
+      if (down) { const a = u - land; for (let i = 0; i < 14; i++) { const q = Math.min(1, a * 1.5); ctx.fillStyle = 'rgba(150,120,80,' + .8 * (1 - q) + ')'; ctx.beginPath(); ctx.arc(m.p0[0] - 60 + Math.sin(i * 2.3) * 280 * q, m.p0[1] - Math.abs(Math.cos(i * 1.3)) * 90 * q, 18 + q * 30, 0, 7); ctx.fill(); }
+        if (up < .5) for (let i = 0; i < 4; i++) { const a2 = t * 5 + i * 1.57, hx = m.p0[0] - 250 * s, hy = m.p0[1] - 80 * s; mcText('*', hx + Math.cos(a2) * 60, hy + Math.sin(a2) * 20, { k: 7, color: '#FFD60A', outline: true }); } }
+      tag('WATER BUCKET CLUTCH', 560, '#7cc7ff', prog(u, .5, .8));
+    },
+    robot(u, t, sx, cam, react) {
+      const rm = Motion.travel(u, .3, 2.8, .25), rx = lerp(sx + 4.1, sx + 1.0, rm.p), ph = rm.p * 17, sw = Math.sin(ph) * .55 * rm.amt, wave = prog(u, 3.0, 3.35);
+      const bx = (x0, y0, z0, w, h, d, img, o = {}) => Object.assign({ x0, y0, z0, w, h, d, img, region: [0, 0, 16, 16] }, o);
+      const I = IMG.iron_block, R = IMG.redstone_block;
+      const parts = [bx(-6, 0, -2, 4, 13, 4, I, { swingX: { cy: 13, cz: 0, a: sw } }), bx(2, 0, -2, 4, 13, 4, I, { swingX: { cy: 13, cz: 0, a: -sw } }),
+        bx(-7, 13, -4, 14, 15, 8, I), bx(-2, 19, 4, 4, 4, 1, R), bx(-11, 13, -2, 4, 15, 4, I, { swingX: { cy: 27, cz: 0, a: -sw * .9 } }),
+        bx(7, 13, -2, 4, 15, 4, I, { swingX: { cy: 27, cz: 0, a: wave > 0 ? -(2.5 + Math.sin(u * 10) * .35) * wave : sw * .9 } }),
+        bx(-6, 29, -5, 12, 10, 10, I), bx(-4, 33, 5, 3, 3, 1, R), bx(1, 33, 5, 3, 3, 1, R), bx(-1, 39, -1, 2, 4, 2, I), bx(-2, 43, -2, 4, 4, 4, IMG.glowstone)];
+      const yaw = -Math.PI * lerp(.62, .86, wave);
+      world3(cam, () => VG.draw(VG.parts(parts, { x: rx, y: GY + Math.abs(Math.sin(ph)) * .05 * rm.amt, z: 6.6, yaw, scale: .9 })));
+      shadow(rx, 6.6, .55);
+      const w = walk(u, t, sx - 3.2, sx - .9);
+      let p = w.pose;
+      if (u > 1.6 && u < 3.1) p = mixPose(p, pose(t, { lean: -10, armF: [100, 40], armB: [70, 60], legF: [18, -14], legB: [-16, -6] }), prog(u, 1.6, 2.0));
+      if (u >= 3.1) p = mixPose(p, pose(t, { armF: [148 + Math.sin(t * 11) * 18, 20], armB: [-148 - Math.sin(t * 11) * 18, -20], lean: -3 }), prog(u, 3.1, 3.4));
+      man(w.x, 6.2, { t, pose: p, lift: u > 3.3 ? Math.abs(Math.sin((u - 3.3) * 7)) * .14 : 0, face: u > 3.1 ? { eyes: 'happy', mouth: talk(t, react) || 'big', look: 8 } : (u > 1.6 ? { eyes: 'wide', mouth: 'o', look: 9 } : { eyes: 'dot', mouth: 'flat', look: 8 }) });
+      if (u > 3.3) { const q = VG.proj(rx, GY + 3.05, 6.6); IK3.bubble(q[0], q[1], 'BEEP!', ease.outBack(prog(u, 3.3, 3.55))); }
+      tag('MOVING ROBOT', 560, '#d9d9e6', prog(u, .8, 1.1));
+    },
+    frost(u, t, sx, cam, react) {
+      const w = walk(u, t, sx - 3.2, sx - .75), hitT = 2.85, hit = u > hitT, froz = prog(u, hitT, 3.15), crack = u > 4.0, a = u - 4.0, chill = Math.max(prog(u, .3, 1.6) * .35, prog(u, hitT, 3.0));
+      const zm = Motion.travel(u, .2, 2.0, .2), zx = lerp(sx + 4.0, sx + 1.2, zm.p), ph = zm.p * 11, sw = Math.sin(ph) * .5 * zm.amt;
+      const wind = prog(u, 1.95, 2.4), rel = prog(u, 2.42, 2.56), back = prog(u, 2.7, 3.0), party = u > 3.2 && u < 4.0;
+      let armR = -1.45 + Math.sin(t * 3) * .05; armR = lerp(armR, -2.9, ease.inOut(wind)); armR = lerp(armR, -1.0, ease.out(rel)); armR = lerp(armR, -1.45, back);
+      if (party) armR = -2.9 + Math.sin(u * 14) * .25;
+      const zy = GY + Math.abs(Math.sin(ph)) * .05 * zm.amt + (party ? Math.abs(Math.sin(u * 9)) * .16 : 0);
+      world3(cam, () => VG.draw(VG.parts(W3.frostbite({ swing: sw, armR, armL: party ? -2.9 - Math.sin(u * 14) * .25 : -1.45 - Math.sin(t * 3) * .05 }), { x: zx, y: zy, z: 6.4, yaw: -Math.PI * .66, scale: .98 })));
+      shadow(zx, 6.4, .42);
+      ctx.fillStyle = 'rgba(150,205,255,' + chill * (crack ? .16 : .24) + ')'; ctx.fillRect(0, 0, W, H);
+      let p = w.pose;
+      const see = prog(u, 1.3, 1.7);
+      if (see > 0) p = mixPose(p, pose(t, { lean: -9, armF: [96, 70], armB: [70, 80], legF: [18, -12], legB: [-16, -6] }), see);
+      if (hit) p = mixPose(p, pose(t, { lean: 8, armF: [62, 122], armB: [50, 128], legF: [8, -14], legB: [-6, -14] }), prog(u, hitT, 3.05));
+      const jit = crack ? Math.sin(t * 55) * .03 : 0;
+      const m = man(w.x + jit, 6.2, { t: hit && !crack ? 3 : t, pose: p, face: hit && !crack ? { eyes: 'wide', mouth: 'flat' } : (crack ? { eyes: 'flat', mouth: talk(t, react) || 'open' } : (see > .3 ? { eyes: 'wide', mouth: 'o', look: 9 } : { eyes: 'happy', mouth: 'smile', look: 5 })) });
+      const J = m.J, s = m.s;
+      if (froz > 0) { ctx.fillStyle = 'rgba(80,140,255,' + .55 * froz * (crack ? .8 : 1) + ')'; ctx.beginPath(); ctx.arc(J.hd[0], J.hd[1], 25 * s, 0, 7); ctx.fill(); }
+      // the ice ball: from the zombie's raised hand to the figure's head
+      const hand = VG.proj(zx - .35, GY + 1.75, 6.2);
+      if (u > 2.0 && u < hitT) { const k = prog(u, 2.45, hitT), x = lerp(hand[0], J.hd[0], k), y = lerp(hand[1], J.hd[1], k) - Math.sin(k * Math.PI) * 130; IK3.item('ice_ball', x, y, 84, k * 9);
+        if (k > 0) for (let i = 1; i < 6; i++) { const q = Math.max(0, k - i * .07); ctx.fillStyle = 'rgba(220,245,255,' + (.8 - i * .12) + ')'; ctx.fillRect(lerp(hand[0], J.hd[0], q) - 7, lerp(hand[1], J.hd[1], q) - Math.sin(q * Math.PI) * 130 - 7, 14, 14); } }
+      if (hit && u < hitT + .5) { const d = (u - hitT) / .5; for (let i = 0; i < 16; i++) { ctx.fillStyle = 'rgba(230,248,255,' + (1 - d) + ')'; ctx.fillRect(J.hd[0] + Math.cos(i * .39) * (30 + 220 * ease.out(d)) - 9, J.hd[1] + Math.sin(i * .39) * (30 + 180 * ease.out(d)) - 9, 18, 18); } }
+      const bw = 190 * s, top = J.headTop - 34 * s, bot = m.p0[1] + 12, x0 = J.hip[0] - bw / 2;
+      if (froz > 0 && !crack) { const y0 = lerp(bot, top, ease.out(froz)); ctx.save(); ctx.globalAlpha = .55; ctx.imageSmoothingEnabled = false; ctx.beginPath(); ctx.rect(x0, y0, bw, bot - y0); ctx.clip(); for (let y = top; y < bot; y += bw) ctx.drawImage(IMG.ice, x0, y, bw, bw); ctx.restore(); ctx.strokeStyle = '#e6f6ff'; ctx.lineWidth = 8; ctx.strokeRect(x0, y0, bw, bot - y0);
+        if (u > 3.5) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; const c = prog(u, 3.5, 4.0); ctx.beginPath(); ctx.moveTo(x0, top + (bot - top) * .35); ctx.lineTo(x0 + bw * .4 * c, top + (bot - top) * .42); ctx.lineTo(x0 + bw * .55 * c, top + (bot - top) * .3); ctx.moveTo(x0 + bw, top + (bot - top) * .6); ctx.lineTo(x0 + bw - bw * .5 * c, top + (bot - top) * .55); ctx.stroke(); } }
+      if (crack && a < .8) for (let i = 0; i < 18; i++) { const d = ease.out(Math.min(1, a * 1.6)); ctx.save(); ctx.globalAlpha = 1 - a / .8; ctx.translate(J.hip[0] + Math.sin(i * 2.4) * (bw * .4 + 260 * d), (top + bot) / 2 + Math.cos(i * 1.7) * (bot - top) * .4 + 420 * a * a - 160 * d); ctx.rotate(a * 8 + i); ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG.ice, -26, -26, 52, 52); ctx.restore(); }
+      for (let i = 0; i < 130; i++) { const sp = 260 + (i % 5) * 70, x = ((i * 173.3 + u * (60 + i % 7 * 14)) % 1120) - 20, y = (i * 311.7 + u * sp) % 1650; ctx.fillStyle = 'rgba(255,255,255,' + .8 * prog(u, .2 + (i % 10) * .1, .8 + (i % 10) * .1) + ')'; const d = 6 + i % 4 * 3; ctx.fillRect(x, y, d, d); }
+      if (hit) { const g = ctx.createRadialGradient(W / 2, H / 2, 560, W / 2, H / 2, 1120); g.addColorStop(0, 'rgba(225,245,255,0)'); g.addColorStop(1, 'rgba(225,245,255,' + .85 * prog(u, hitT, 3.2) * (crack ? 1 - prog(u, 4.0, 5.2) * .6 : 1) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+      if (crack && u > 4.3) { const q = (u * 1.4) % 1; ctx.fillStyle = 'rgba(240,248,255,' + .7 * (1 - q) + ')'; ctx.beginPath(); ctx.arc(J.hd[0] + 40 * s + q * 60, J.hd[1] + 8 * s, 8 + q * 20, 0, 7); ctx.fill(); }
+      if (u > 3.3) { const q = VG.proj(zx, GY + 2.3, 6.4); IK3.bubble(q[0], q[1], 'GRRR!', ease.outBack(prog(u, 3.3, 3.55))); }
+      tag(hit ? 'FREEZING!' : 'NEW: FROSTBITE', 560, '#9fd8ff', prog(u, .7, 1.0));
+    },
   };
   // ---------------------------------------------------------------- frame
   const caps = buildCaptions([...cfg.ideas.map(x => ({ cue: x.react, text: cfg.captions[x.react], color: '#ffe14d' })), { cue: 'z0', text: cfg.captions.z0 }]);
@@ -193,7 +285,7 @@ function ideas3d(cfg) {
       let p = mixPose(w.pose, pose(t, { armF: [60, 125], armB: [-10, 20], lean: -3 }), think);
       p = mixPose(p, pose(t, { armF: [55, 75], armB: [-55, -75] }), shrug);
       man(w.x, 6.2, { t, pose: p, face: shrug > .5 ? { eyes: 'wide', mouth: 'o', look: Math.sin(u * 9) * 5 } : { eyes: think > .5 ? 'flat' : 'happy', mouth: think > .5 ? 'flat' : 'smile', look: 4 } });
-      card(u, '@xx_animations', 'What is your Christmas idea?', '#e8453c');
+      card(u, '@xx_animations', cfg.ask || 'What is your Christmas idea?', '#e8453c');
       followButton(t, TO + 1.2, 1500, 'FOLLOW + COMMENT!');
     }
     const cut = [...cfg.ideas.map(x => C[x.cue].start - .1), TO - .1];    // short white flash on every change of place
