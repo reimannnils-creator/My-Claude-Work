@@ -1,0 +1,12 @@
+{
+  "resource_pack_name": "xx",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "xx_santa_hat": {
+      "textures": "textures/items/xx_santa_hat"
+    },
+    "xx_santa_egg": {
+      "textures": "textures/items/xx_santa_egg"
+    }
+  }
+}

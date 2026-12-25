@@ -1,2 +1,9 @@
 tile.xx:snowy_fir.name=Verschneite Mini-Tanne
 tile.xx:mystery_present.name=Überraschungsgeschenk
+item.xx:santa_hat=Weihnachtsmann-Mütze
+entity.xx:santa_villager.name=Weihnachtsmann-Dorfbewohner
+item.spawn_egg.entity.xx:santa_villager.name=Weihnachtsmann-Spawn-Ei
+action.interact.xx_santa=Geschenk abholen
+xx.santa.good=§aDu warst brav: ein Diamant für dich!
+xx.santa.naughty=§cDa war jemand unartig: Kohle für dich!
+xx.santa.wait=Weihnachtsmann: Komm morgen wieder!

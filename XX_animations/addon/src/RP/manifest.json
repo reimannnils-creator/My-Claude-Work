@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "XX Viewer Addon 0.1.1 preview",
-    "description": "You decide what goes in. Part 1: the snowy little fir.",
-    "uuid": "5eb4ff8d-5c7d-4b29-9971-fb031e92f6a6",
+    "name": "XX Viewer Addon 0.1.2 preview",
+    "description": "You decide what goes in. Little fir, mystery present, Santa villager and Santa hat.",
+    "uuid": "0b6479c9-b6eb-4a53-98be-7ddc00ee09c9",
     "version": [
       0,
       1,
-      1
+      2
     ],
     "min_engine_version": [
       1,
@@ -18,21 +18,21 @@
   "modules": [
     {
       "type": "resources",
-      "uuid": "a17fbda7-b4f4-47f7-ace1-41535e8f5633",
+      "uuid": "3b2dd3ac-6cb9-4556-a57b-e267147e6311",
       "version": [
         0,
         1,
-        1
+        2
       ]
     }
   ],
   "dependencies": [
     {
-      "uuid": "dbe98bb8-caa3-4d5b-a3d4-3ca107f9a9d8",
+      "uuid": "1b48def7-9780-4803-912d-4b710858aadd",
       "version": [
         0,
         1,
-        1
+        2
       ]
     }
   ]

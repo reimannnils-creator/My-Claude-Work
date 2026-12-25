@@ -1,2 +1,9 @@
 tile.xx:snowy_fir.name=Snowy Little Fir
 tile.xx:mystery_present.name=Mystery Present
+item.xx:santa_hat=Santa Hat
+entity.xx:santa_villager.name=Santa Villager
+item.spawn_egg.entity.xx:santa_villager.name=Santa Villager Spawn Egg
+action.interact.xx_santa=Get a present
+xx.santa.good=§aYou were good: a diamond for you!
+xx.santa.naughty=§cSomeone was naughty: coal for you!
+xx.santa.wait=Santa: come back tomorrow!

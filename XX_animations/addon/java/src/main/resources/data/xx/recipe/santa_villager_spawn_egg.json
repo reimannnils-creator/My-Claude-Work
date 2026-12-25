@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cookie",
+    "minecraft:emerald",
+    "minecraft:red_wool"
+  ],
+  "result": {
+    "count": 1,
+    "id": "xx:santa_villager_spawn_egg"
+  }
+}

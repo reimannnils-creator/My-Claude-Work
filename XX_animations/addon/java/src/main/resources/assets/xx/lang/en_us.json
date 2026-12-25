@@ -1,0 +1,10 @@
+{
+  "block.xx.snowy_fir": "Snowy Little Fir",
+  "block.xx.mystery_present": "Mystery Present",
+  "item.xx.santa_hat": "Santa Hat",
+  "item.xx.santa_villager_spawn_egg": "Santa Villager Spawn Egg",
+  "entity.xx.santa_villager": "Santa Villager",
+  "xx.santa.good": "§aYou were good: a diamond for you!",
+  "xx.santa.naughty": "§cSomeone was naughty: coal for you!",
+  "xx.santa.wait": "Santa: come back tomorrow!"
+}

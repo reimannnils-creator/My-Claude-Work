@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""The viewer add-on ("you decide what goes in"): writes behavior + resource pack into addon/src/.
+"""The viewer add-on ("you decide what goes in"): writes the Bedrock packs into addon/src/ and the
+assets + data of the Java (Fabric) mod into addon/java/src/. Shapes, chances and names live only here.
 
     python3 addon/gen.py <folder with vanilla templates>
 
 Templates (from Mojang/bedrock-samples, fetched with the skill's fetch_vanilla.py, never stored in this repo):
-blocks_leaves_spruce_opaque.png, blocks_log_spruce.png, blocks_snow.png, blocks_wool_colored_red.png, blocks_gold_block.png
+blocks_leaves_spruce_opaque.png, blocks_log_spruce.png, blocks_snow.png, blocks_wool_colored_red.png, blocks_gold_block.png,
+entity_villager2_villager.png, items_egg_villager.png
 The cube list CUBES is the single source of truth: the Minecraft model and the video (episode 252) use the same numbers.
 """
 import json
 import pathlib
 import sys
 import uuid
+
+import part3
+import javagen
 
 from PIL import Image
 
@@ -106,8 +111,8 @@ def geometry(cubes=CUBES, ident="snowy_fir", height=2.5):
 
 def script():
     gifts = "\n".join(f'  ["{i}", {n}, {p}],' for i, n, p in GIFTS)
-    return f'''// XX Viewer Addon: the mystery present. Tap it: {100 - BOOM}% a gift, {BOOM}% a bang (hurts, breaks no blocks).
-import {{ system, ItemStack }} from "@minecraft/server";
+    return f'''// XX Viewer Addon. The mystery present. Tap it: {100 - BOOM}% a gift, {BOOM}% a bang (hurts, breaks no blocks).
+import {{ system, world, ItemStack }} from "@minecraft/server";
 
 // [item, amount, percent]
 const GIFTS = [
@@ -137,7 +142,7 @@ system.beforeEvents.startup.subscribe((event) => {{
     }},
   }});
 }});
-'''
+''' + part3.script()
 
 
 def present():
@@ -186,9 +191,10 @@ def main():
                          ("fir_needles", "fir_log", "fir_snow", "present_paper", "present_lid", "present_ribbon")}})
     put(SRC / "RP" / "blocks.json", {"format_version": "1.19.30", f"{NS}:snowy_fir": {"sound": "grass"}, f"{NS}:mystery_present": {"sound": "cloth"}})
     present()
+    part3.bedrock(van, SRC)
     put(SRC / "RP" / "texts" / "languages.json", ["en_US", "de_DE"])
-    put(SRC / "RP" / "texts" / "en_US.lang", f"tile.{NS}:snowy_fir.name=Snowy Little Fir\ntile.{NS}:mystery_present.name=Mystery Present\n")
-    put(SRC / "RP" / "texts" / "de_DE.lang", f"tile.{NS}:snowy_fir.name=Verschneite Mini-Tanne\ntile.{NS}:mystery_present.name=Überraschungsgeschenk\n")
+    put(SRC / "RP" / "texts" / "en_US.lang", f"tile.{NS}:snowy_fir.name=Snowy Little Fir\ntile.{NS}:mystery_present.name=Mystery Present\n" + part3.lang("en"))
+    put(SRC / "RP" / "texts" / "de_DE.lang", f"tile.{NS}:snowy_fir.name=Verschneite Mini-Tanne\ntile.{NS}:mystery_present.name=Überraschungsgeschenk\n" + part3.lang("de"))
     # manifests (release.py of the skill replaces UUIDs, version and name on every release)
     for pack, kind, other in (("BP", "data", "RP"), ("RP", "resources", "BP")):
         path = SRC / pack / "manifest.json"
@@ -202,11 +208,12 @@ def main():
     # script module (part 2): added to the existing behaviour pack manifest
     path = SRC / "BP" / "manifest.json"
     man = json.loads(path.read_text(encoding="utf-8"))
-    man["header"]["description"] = "You decide what goes in. Snowy little fir + mystery present (gift or boom)."
+    man["header"]["description"] = "You decide what goes in. Little fir, mystery present, Santa villager and Santa hat."
     if not any(m["type"] == "script" for m in man["modules"]):
         man["modules"].append({"type": "script", "language": "javascript", "uuid": str(uuid.uuid4()), "entry": "scripts/main.js", "version": man["header"]["version"]})
         man["dependencies"].append({"module_name": "@minecraft/server", "version": "2.0.0"})
         put(path, man)
+    javagen.write(van, SRC, HERE / "java", CUBES, PRESENT, GIFTS, FUSE_TICKS, POWER)
     print(f"{len(CUBES)} + {len(PRESENT)} cubes, gift {100 - BOOM}% / boom {BOOM}% -> {SRC}")
 
 

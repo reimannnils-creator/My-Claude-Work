@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "XX Viewer Addon 0.1.1 preview",
-    "description": "You decide what goes in. Snowy little fir + mystery present (gift or boom).",
-    "uuid": "dbe98bb8-caa3-4d5b-a3d4-3ca107f9a9d8",
+    "name": "XX Viewer Addon 0.1.2 preview",
+    "description": "You decide what goes in. Little fir, mystery present, Santa villager and Santa hat.",
+    "uuid": "1b48def7-9780-4803-912d-4b710858aadd",
     "version": [
       0,
       1,
-      1
+      2
     ],
     "min_engine_version": [
       1,
@@ -18,32 +18,32 @@
   "modules": [
     {
       "type": "data",
-      "uuid": "6ed1fd10-7241-49c7-92b7-e3afba971d97",
+      "uuid": "2680b45b-3673-421c-9bc9-a06c89c9e996",
       "version": [
         0,
         1,
-        1
+        2
       ]
     },
     {
       "type": "script",
       "language": "javascript",
-      "uuid": "cfba030a-faef-4e23-b932-64c742c7fad3",
+      "uuid": "dd3e2614-203e-4366-adb1-b216b9235c6b",
       "entry": "scripts/main.js",
       "version": [
         0,
         1,
-        1
+        2
       ]
     }
   ],
   "dependencies": [
     {
-      "uuid": "5eb4ff8d-5c7d-4b29-9971-fb031e92f6a6",
+      "uuid": "0b6479c9-b6eb-4a53-98be-7ddc00ee09c9",
       "version": [
         0,
         1,
-        1
+        2
       ]
     },
     {
