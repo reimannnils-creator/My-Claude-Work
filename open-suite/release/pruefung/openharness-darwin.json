@@ -1,0 +1,31 @@
+{
+ "system": "Darwin 24.6.0 arm64",
+ "schritte": {
+  "Oberfläche geladen": "darwin arm64",
+  "Schlüssel verschlüsselt ablegen": "macOS-Schlüsselbund (safeStorage)",
+  "Neustart: Einstellungen und Schlüssel da": "ok",
+  "Antwort streamen": "ok",
+  "Datei schreiben": "ok",
+  "Datei ändern": "ok",
+  "Befehl ausführen": "ok",
+  "Python": "Ende mit Code 0 nach 45 ms (Netz: nicht isoliert)",
+  "Artefakt": "ok",
+  "Gedächtnis": "ok",
+  "Websuche (live)": "Suche (DuckDuckGo) nach „Wikipedia Hamburg“: | 1. Hamburg - Wikipedia |    https://de.wikipedia.org/wiki/Hamburg",
+  "Verlauf anzeigen": "ok",
+  "Schlüssel löschen": "ok"
+ },
+ "info": {
+  "host": "desktop",
+  "platform": "darwin arm64",
+  "ablage": "macOS-Schlüsselbund (safeStorage)",
+  "dive": true
+ },
+ "log": [
+  "2026-12-25 23:35:30.869 OpenHarness Helper[23008:31330] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
+  "2026-12-25 23:35:30.870 OpenHarness Helper[23008:31338] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
+  "2026-12-25 23:35:30.871 OpenHarness Helper[23008:31330] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
+  "[23000:1225/233536.193540:ERROR:base/process/process_mac.cc:45] task_policy_set TASK_CATEGORY_POLICY: (os/kern) invalid argument (4)",
+  "[23000:1225/233536.193578:ERROR:base/process/process_mac.cc:90] task_policy_set TASK_SUPPRESSION_POLICY: (os/kern) invalid argument (4)"
+ ]
+}

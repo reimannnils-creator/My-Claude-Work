@@ -1,0 +1,25 @@
+{
+ "system": "Windows_NT 10.0.26100 x64",
+ "schritte": {
+  "Oberfläche geladen": "win32 x64",
+  "Schlüssel verschlüsselt ablegen": "Windows DPAPI (safeStorage)",
+  "Neustart: Einstellungen und Schlüssel da": "ok",
+  "Antwort streamen": "ok",
+  "Datei schreiben": "ok",
+  "Datei ändern": "ok",
+  "Befehl ausführen": "ok",
+  "Python": "Ende mit Code 0 nach 96 ms (Netz: nicht isoliert)",
+  "Artefakt": "ok",
+  "Gedächtnis": "ok",
+  "Websuche (live)": "Suche (DuckDuckGo) nach „Wikipedia Hamburg“: | 1. Hamburg - Wikipedia |    https://de.wikipedia.org/wiki/Hamburg",
+  "Verlauf anzeigen": "ok",
+  "Schlüssel löschen": "ok"
+ },
+ "info": {
+  "host": "desktop",
+  "platform": "win32 x64",
+  "ablage": "Windows DPAPI (safeStorage)",
+  "dive": true
+ },
+ "log": []
+}
