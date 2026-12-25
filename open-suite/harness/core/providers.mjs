@@ -6,6 +6,9 @@
 // Rückgabe: {content, stop:'end'|'tool_use'|'max_tokens'|'refusal'|'error', usage:{in,out}, model}
 import Anthropic from '@anthropic-ai/sdk';
 
+// Nur für die eigenständige Datei und die iOS-App (web-local/host-local.js); Server und Desktop laufen in Node
+const BROWSER = typeof window !== 'undefined';
+
 export const EXCLUDED_ORIGIN = /(grok|x-ai|xai|qwen|qwq|deepseek|glm|chatglm|kimi|moonshot|\byi-|baichuan|minimax|internlm|hunyuan|ernie|doubao|step-?\d|bge-|baai)/i;
 
 export const PROVIDERS = {
@@ -38,7 +41,7 @@ export async function listModels(provider, key, { fetch: f = globalThis.fetch, b
   const b = base || P.base;
   const keep = id => !EXCLUDED_ORIGIN.test(id);
   if (provider === 'anthropic') {
-    const client = new Anthropic({ apiKey: key, fetch: f, baseURL: base || undefined, maxRetries: 1 });
+    const client = new Anthropic({ apiKey: key, fetch: f, baseURL: base || undefined, maxRetries: 1, dangerouslyAllowBrowser: BROWSER });
     const out = [];
     for await (const m of client.models.list({ limit: 100 })) out.push({ id: m.id, name: m.display_name || m.id, created: m.created_at });
     return out.filter(m => keep(m.id)).map(m => ({ ...m, caps: capsFor(provider, m.id) }));
@@ -151,7 +154,9 @@ function msgsGemini(messages) {
 // ---------- SSE-Leser ----------
 async function* sse(res) {
   const dec = new TextDecoder(); let buf = '';
-  for await (const chunk of res.body) {
+  // WebKit kann ReadableStream (noch) nicht mit for-await lesen
+  const it = res.body[Symbol.asyncIterator] ? res.body : (async function* (r) { for (;;) { const { done, value } = await r.read(); if (done) return; yield value; } })(res.body.getReader());
+  for await (const chunk of it) {
     buf += dec.decode(chunk, { stream: true });
     let i;
     while ((i = buf.indexOf('\n\n')) >= 0 || (i = buf.indexOf('\r\n\r\n')) >= 0) {
@@ -173,7 +178,7 @@ export async function chatStream(req, onEvent = () => {}) {
 }
 
 async function streamAnthropic(req, onEvent) {
-  const client = new Anthropic({ apiKey: req.key, fetch: req.fetch, baseURL: req.base || undefined, maxRetries: 2, timeout: 10 * 60 * 1000 });
+  const client = new Anthropic({ apiKey: req.key, fetch: req.fetch, baseURL: req.base || undefined, maxRetries: 2, dangerouslyAllowBrowser: BROWSER, timeout: 10 * 60 * 1000 });
   const model = req.model;
   const params = {
     model, max_tokens: req.maxTokens || 32000, system: req.system,

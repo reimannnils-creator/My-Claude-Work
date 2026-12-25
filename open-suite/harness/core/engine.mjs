@@ -10,6 +10,7 @@ import { McpHub } from './mcp.mjs';
 import { Memory } from './memory.mjs';
 import { chatToolDefs } from './chat-tools.mjs';
 import { codeToolDefs } from './code-tools.mjs';
+import { loadHooks, runHook } from './hooks.mjs';
 import { TYPE_IDS } from './artifacts.mjs';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
@@ -202,7 +203,7 @@ export class Harness {
         // Werkzeuge ausführen: alle Ergebnisse in EINER Nutzernachricht zurückgeben
         const results = [];
         for (const b of res.content.filter(b => b.type === 'tool_use')) {
-          results.push(await this.execTool(b, { s, root, tools, skills, ac, out, state, msgId }));
+          results.push(await this.execTool(b, { s, root, tools, skills, ac, out, state, msgId, req, key, total }));
         }
         const rm = { id: rid(), role: 'user', content: results, ts: Date.now() };
         s.messages.push(rm); await this.saveSession(s);
@@ -228,7 +229,47 @@ export class Harness {
     return messages.map(m => ({ ...m, content: m.content.map(b => b.type === 'image' ? { type: 'text', text: `[Bild ${b.name || ''} nicht übertragen: Modell ohne Bildeingabe]` } : b) }));
   }
 
-  async execTool(b, { s, root, tools, skills, ac, out, state, msgId }) {
+  // Rückfrage an die Person; liefert 'once' | 'always' | 'deny'
+  async askPerson({ ac, out, state }, ev) {
+    const aid = rid(); state.pending.add(aid);
+    const waiting = new Promise(res => { this.approvals.set(aid, res); ac.signal.addEventListener('abort', () => res('deny'), { once: true }); });
+    out({ t: 'approval', id: aid, ...ev }); const ans = await waiting; this.approvals.delete(aid); state.pending.delete(aid); out({ t: 'approval_done', id: aid, answer: ans }); return ans;
+  }
+  // Hooks nur mit Freigabe: einmal für diesen Chat oder dauerhaft für genau diese Fassung der Datei
+  async hooksFor(root, s, env, toolId) {
+    if (!root || this.settings.permMode === 'plan') return null;
+    const h = await loadHooks(root); if (!h) return null;
+    if (h.error) { if (s.hookErr !== h.error) { s.hookErr = h.error; env.out({ t: 'notice', level: 'warn', text: h.error }); } return null; }
+    if (this.settings.trustedHooks?.[root] === h.sha || s.hooksOk === h.sha) return h;
+    if (s.hooksNo === h.sha) return null;
+    const ans = await this.askPerson(env, { tool: toolId, name: 'Projekt-Hooks', kind: 'exec', input: {}, preview: { command: h.summary, lang: '.openharness/hooks.json' } });
+    if (ans === 'always') { await this.saveSettings({ trustedHooks: { ...(this.settings.trustedHooks || {}), [root]: h.sha } }); return h; }
+    if (ans === 'once') { s.hooksOk = h.sha; return h; }
+    s.hooksNo = h.sha; return null;
+  }
+  // Teilaufgabe mit eigenem, leerem Verlauf; nur lesende Werkzeuge, Ergebnis ist ein Bericht
+  async runTask(prompt, { req, key, root, ac, total, out }) {
+    const tools = (await this.toolset(root, 'code')).defs.filter(t => t.kind === 'read' && !['todo_write', 'memory', 'artifact', 'view_upload', 'use_skill', 'shell_output', 'task'].includes(t.name) && !t.name.startsWith('browser_'));
+    const system = `Du bearbeitest eine abgegrenzte Teilaufgabe für einen anderen Assistenten. Du siehst nur diesen Auftrag, nicht das übrige Gespräch. Du hast nur lesende Werkzeuge im Projektordner ${root}. Arbeite selbstständig, frage nicht zurück. Antworte am Ende mit einem knappen Bericht: Ergebnis, Belege mit Datei und Zeile, was offen oder unsicher ist.`;
+    const messages = [{ role: 'user', content: [{ type: 'text', text: prompt }] }]; let steps = 0;
+    for (let turn = 0; turn < 25; turn++) {
+      if (ac.signal.aborted) throw new Error('Abgebrochen.');
+      const res = await chatStream({ provider: req.provider, key, model: req.model, system, tools, messages, maxTokens: Math.min(16000, this.settings.maxTokens), effort: this.settings.effort, signal: ac.signal, base: req.provider === 'local' ? this.localBase() : undefined }, () => {});
+      total.in += res.usage?.in || 0; total.out += res.usage?.out || 0; messages.push({ role: 'assistant', content: res.content, provider: req.provider, model: res.model });
+      if (res.stop === 'pause') continue;
+      if (res.stop !== 'tool_use') { const text = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim(); return `${text || '(kein Bericht)'}\n\n[Teilaufgabe: ${steps} Werkzeugaufrufe]`; }
+      const results = [];
+      for (const b of res.content.filter(b => b.type === 'tool_use')) {
+        const def = tools.find(t => t.name === b.name); steps++; let content, err = false;
+        try { if (!def) throw new Error('Dieses Werkzeug gibt es in Teilaufgaben nicht.'); const bad = validate(def.schema, b.input); if (bad) throw new Error('Ungültige Eingabe: ' + bad); const r = def.run ? await def.run(b.input, { root, signal: ac.signal, harness: this, session: {}, emit() {} }) : await runTool(b.name, b.input, { root, signal: ac.signal, skills: [], checkpoint() {} }); content = typeof r === 'string' ? r : r.text; }
+        catch (e) { content = redact(e.message); err = true; }
+        results.push({ type: 'tool_result', tool_use_id: b.id, name: b.name, content, ...(err ? { is_error: true } : {}) });
+      }
+      messages.push({ role: 'user', content: results });
+    }
+    throw new Error('Die Teilaufgabe wurde nach 25 Schritten beendet, ohne fertig zu werden. Teile sie kleiner auf.');
+  }
+  async execTool(b, { s, root, tools, skills, ac, out, state, msgId, req, key, total }) {
     const def = tools.find(t => t.name === b.name);
     const fail = text => { out({ t: 'tool_result', id: b.id, text, is_error: true }); return { type: 'tool_result', tool_use_id: b.id, name: b.name, content: text, is_error: true }; };
     if (!def) return fail(`Werkzeug ${b.name} ist in dieser Sitzung nicht verfügbar.`);
@@ -239,22 +280,19 @@ export class Harness {
     out({ t: 'tool_call', id: b.id, name: b.name, input: b.input, kind: def.kind, decision: d, msg: msgId });
     if (d === 'deny') return fail(`Im Modus „Nur planen“ sind ${def.kind === 'write' ? 'Änderungen' : 'Befehle'} gesperrt.`);
     if (d === 'ask') {
-      const aid = rid(); state.pending.add(aid);
       const preview = await this.preview(def, b.input, root).catch(() => null);
-      const waiting = new Promise(res => { this.approvals.set(aid, res); ac.signal.addEventListener('abort', () => res('deny'), { once: true }); });
-      out({ t: 'approval', id: aid, tool: b.id, name: b.name, kind: def.kind, input: b.input, preview });
-      const ans = await waiting;
-      this.approvals.delete(aid); state.pending.delete(aid);
-      out({ t: 'approval_done', id: aid, answer: ans });
+      const ans = await this.askPerson({ ac, out, state }, { tool: b.id, name: b.name, kind: def.kind, input: b.input, preview });
       if (ans === 'always') { s.allow = [...new Set([...(s.allow || []), def.name])]; }
       else if (ans !== 'once') return fail(ac.signal.aborted ? 'Abgebrochen.' : 'Die Person hat diese Aktion abgelehnt.');
     }
     try {
-      const t0 = Date.now();
+      const hooks = await this.hooksFor(root, s, { ac, out, state }, b.id); const t0 = Date.now();
+      for (const h of hooks?.before || []) if (h.re.test(b.name)) { const x = await runHook(h, { tool: b.name, input: b.input }, root, ac.signal); if (x.code === 2) return fail(`Vom Projekt-Hook gesperrt (${h.command}): ${x.err || x.out || 'ohne Begründung'}`); if (x.code) out({ t: 'notice', level: 'warn', text: `Hook „${h.command}“ endete mit Code ${x.code}: ${x.err.slice(0, 200)}` }); }
       const r = def.run
-        ? await def.run(b.input, { root, signal: ac.signal, harness: this, session: s, emit: out })
+        ? await def.run(b.input, { root, signal: ac.signal, harness: this, session: s, emit: out, task: p => this.runTask(p, { req, key, root, ac, total, out }) })
         : await runTool(b.name, b.input, { root, signal: ac.signal, skills, mcp: this.mcp, checkpoint: c => s.checkpoints.push({ ...c, msg: msgId, ts: Date.now() }) });
-      const text = typeof r === 'string' ? r : r.text;
+      let text = typeof r === 'string' ? r : r.text;
+      for (const h of hooks?.after || []) if (h.re.test(b.name)) { const x = await runHook(h, { tool: b.name, input: b.input, result: text.slice(0, 20000) }, root, ac.signal); const o = [x.out, x.err].filter(Boolean).join('\n'); if (o || x.code) text += `\n\n[Projekt-Hook „${h.command}“, Code ${x.code}]\n${o}`; }
       const content = r?.images?.length ? [{ type: 'text', text }, ...r.images.map(i => ({ type: 'image', mime: i.mime, data: i.data }))] : text;
       out({ t: 'tool_result', id: b.id, text, diff: r?.diff, images: r?.images?.length || 0, ms: Date.now() - t0, data: r?.data });
       return { type: 'tool_result', tool_use_id: b.id, name: b.name, content };

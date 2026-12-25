@@ -91,28 +91,28 @@ class DesktopHost {
 }
 
 // ---------- Artefakt: eingebautes Modell über window.claude ----------
-const IDB = (() => {
+export const IDB = (() => {
   let db;
   const open = () => db ||= new Promise((res, rej) => { const r = indexedDB.open('openharness', 1); r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('s', mode); const st = t.objectStore('s'); const r = fn(st); t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); }); };
   return { all: () => tx('readonly', s => s.getAll()), get: id => tx('readonly', s => s.get(id)), put: v => tx('readwrite', s => s.put(v)), del: id => tx('readwrite', s => s.delete(id)) };
 })();
-const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
+export const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
 
 // Artefakt-Ansicht: das eingebaute Modell hat keine Werkzeugaufrufe. Artefakte und Gedächtnis laufen deshalb über Textblöcke
 // (```artifact … ``` / ```memory … ```), die hier mit denselben Prüfungen wie im Kern ausgewertet werden.
 const MEMKEY = 'oh:memory';
-const memLoad = () => { try { return JSON.parse(localStorage.getItem(MEMKEY) || '[]'); } catch { return []; } };
+export const memLoad = () => { try { return JSON.parse(localStorage.getItem(MEMKEY) || '[]'); } catch { return []; } };
 const memSave = l => localStorage.setItem(MEMKEY, JSON.stringify(l));
 const SECRET = /(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{20,}|xi-[a-z0-9]{10,}|ghp_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|\b(?:api[_ -]?key|passwort|password|kennwort|token|secret|schlüssel)\b\s*[:=])/i;
 const BLOCK = /```(artifact|memory)[ \t]*\n([\s\S]*?)\n```/g;
 
-class ArtifactHost {
+export class ArtifactHost {
   kind = 'artifact';
   constructor(claude) { this.claude = claude; this.runs = new Map(); }
   async info() {
     return {
-      host: 'artifact', platform: navigator.platform, promptVersion: '1.2.0', settings: { permMode: 'plan', network: false },
+      host: 'artifact', platform: navigator.platform, promptVersion: '1.3.0', settings: { permMode: 'plan', network: false },
       providers: { claude: { label: 'Claude (in diesem Artefakt)', chat: true, nokey: true, hasKey: true } },
       features: { fs: false, shell: false, git: false, localModels: false, opendive: false, keyStorage: 'Nicht nötig: das Artefakt nutzt das Claude-Konto der angemeldeten Person.', byokHint: 'Eigene Schlüssel (OpenAI, Anthropic, Google, Scaleway, ElevenLabs) gehen in der Desktop-App und mit dem lokalen Server (npm run web).' },
     };
@@ -127,7 +127,7 @@ class ArtifactHost {
   async setKey() { throw new Error('Im Artefakt werden keine Schlüssel gespeichert.'); }
   async testKey() { return { ok: true, count: 1, sample: ['claude'] }; }
   async models() { return { models: [{ id: 'claude', name: 'Claude (eingebaut)', caps: { text: true, vision: true, tools: false } }] }; }
-  async prompt() { return { system: this.system(), version: '1.2.0', tools: [] }; }
+  async prompt() { return { system: this.system(), version: '1.3.0', tools: [] }; }
   system() {
     return this.base() + this.extras();
   }
@@ -204,7 +204,7 @@ class ArtifactHost {
         const lastImgs = [...s.messages].reverse().find(m => m.role === 'user')?.content.filter(b => b.type === 'image') || [];
         const images = lastImgs.map(b => new Blob([Uint8Array.from(atob(b.data), c => c.charCodeAt(0))], { type: b.mime }));
         const msgId = rid(); let text = '';
-        ev({ t: 'turn', n: 0, promptVersion: '1.2.0' });
+        ev({ t: 'turn', n: 0, promptVersion: '1.3.0' });
         const opts = { signal: ac.signal, cache: false, onText: ({ text: whole }) => { if (whole && whole.startsWith(text) && whole !== 'Thinking...') { const d = whole.slice(text.length); text = whole; if (d) ev({ t: 'text', d, msg: msgId }); } } };
         if (images.length) opts.images = images;
         const r = await this.claude(msgs, opts);
@@ -227,6 +227,7 @@ class ArtifactHost {
 }
 
 export async function connectHost() {
+  if (window.__ohLocal) return window.__ohLocal(); // einzelne Datei und iOS-App
   if (window.oh) return new DesktopHost(window.oh);
   if (location.protocol.startsWith('http')) {
     try { const r = await fetch('/api/info', { cache: 'no-store' }); if (r.ok && (r.headers.get('content-type') || '').includes('json')) return new ServerHost(); } catch {}

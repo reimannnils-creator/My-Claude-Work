@@ -4,6 +4,7 @@
 // Zusammenfügen (Strg+E), Frei transformieren (Strg+T). Auswahl: alles (Strg+A), aufheben (Strg+D), umkehren (Umschalt+F7 / Umschalt+Strg+I),
 // füllen (Alt+Rücktaste), löschen. Anpassungen: Helligkeit/Kontrast, Belichtung, Sättigung/Dynamik, Farbton, Temperatur, Tonwerte, Weichzeichnen,
 // Schärfen, Schwarzweiß, Sepia, Umkehren, Rauschen. Bild-/Arbeitsflächengröße, Drehen, Spiegeln. Export PNG/JPEG/WebP mit Qualität und Größe.
+import { HAS_FILTER, applyFilter } from '../../shared/canvasfx.js';
 import { createApp, $, $$, esc, ic, uid, readText, readURL, toast, dialog, ask, mod, isMac, B, M, S, NUM, CL, T, IC } from '../../shared/core.js';
 import * as FX from './fx.js';
 
@@ -57,7 +58,7 @@ function mount(work, a) {
   $('#fg').oninput = e => fg = e.target.value; $('#bgc').oninput = e => bg = e.target.value;
   $('#zi').onclick = () => setZoom(zoom * 1.25); $('#zo').onclick = () => setZoom(zoom / 1.25); $('#z1').onclick = () => setZoom(1); $('#zf').onclick = fit;
   ov.addEventListener('pointerdown', down); ov.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) setZoom(zoom * Math.exp(-e.deltaY * .002)); else { pan.x -= e.deltaX; pan.y -= e.deltaY; composite(); } }, { passive: false });
-  ov.addEventListener('pointermove', e => { const p = docPt(e); $('#info').textContent = `${doc.w} × ${doc.h} px · x ${Math.floor(p.x)} y ${Math.floor(p.y)}`; if (tool === 'brush' || tool === 'eraser' || tool === 'clone') { cursorRing = p; if (!drag) drawOverlay(); } });
+  ov.addEventListener('pointermove', e => { if (!doc) return; const p = docPt(e); $('#info').textContent = `${doc.w} × ${doc.h} px · x ${Math.floor(p.x)} y ${Math.floor(p.y)}`; if (tool === 'brush' || tool === 'eraser' || tool === 'clone') { cursorRing = p; if (!drag) drawOverlay(); } });
   document.addEventListener('keydown', key); document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHand) { spaceHand = false; setTool(prevTool); } });
   document.addEventListener('paste', paste);
   new ResizeObserver(resize).observe($('#wrap'));
@@ -209,7 +210,7 @@ async function adjust(name) {
       case 'Farbton': pix(l, (d, i) => { const [h, s, ll] = rgb2hsl(d[i], d[i + 1], d[i + 2]); const [r, g, bb] = hsl2rgb((h + a / 360 + 1) % 1, s, ll); d[i] = r; d[i + 1] = g; d[i + 2] = bb; }); break;
       case 'Temperatur': pix(l, (d, i) => { d[i] = clamp8(d[i] + a * .6); d[i + 2] = clamp8(d[i + 2] - a * .6); d[i + 1] = clamp8(d[i + 1] + b * .5); }); break;
       case 'Tonwerte': { const lut = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) lut[v] = 255 * Math.pow(Math.max(0, Math.min(1, (v - a) / Math.max(1, c - a))), 100 / b); pix(l, (d, i) => { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }); break; }
-      case 'Weichzeichnen': maskedOp(l, (g, cc) => { const t = mk(cc.width, cc.height), tg = t.getContext('2d'); tg.filter = `blur(${a}px)`; tg.drawImage(cc, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(t, 0, 0); }); break;
+      case 'Weichzeichnen': maskedOp(l, (g, cc) => { const t = mk(cc.width, cc.height), tg = t.getContext('2d'); if (HAS_FILTER) tg.filter = `blur(${a}px)`; tg.drawImage(cc, 0, 0); if (!HAS_FILTER) applyFilter(tg, `blur(${a}px)`); g.globalCompositeOperation = 'copy'; g.drawImage(t, 0, 0); }); break;
       case 'Schärfen': conv(l, [0, -1, 0, -1, 5, -1, 0, -1, 0]); break;
       case 'Schwarzweiß': pix(l, (d, i) => { const v = .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = v; }); break;
       case 'Sepia': pix(l, (d, i) => { const r = d[i], g = d[i + 1], bb = d[i + 2]; d[i] = clamp8(r * .393 + g * .769 + bb * .189); d[i + 1] = clamp8(r * .349 + g * .686 + bb * .168); d[i + 2] = clamp8(r * .272 + g * .534 + bb * .131); }); break;
@@ -267,7 +268,8 @@ async function flatCanvas(withBg) { const c = mk(doc.w, doc.h), g = c.getContext
 async function exportImg(type) {
   const v = await dialog({ title: `Exportieren als ${type.split('/')[1].toUpperCase()}`, body: `<div class="field"><label>Breite px</label><input type="number" id="w" value="${doc.w}"></div>${type !== 'image/png' ? '<div class="field"><label>Qualität</label><input type="range" id="q" min="10" max="100" value="88"></div>' : ''}<p class="mute">Höhe proportional: ${doc.h} px bei Originalbreite. ${type === 'image/jpeg' ? 'JPEG hat keine Transparenz; transparente Flächen werden weiß.' : ''}</p>`, actions: [{ label: 'Abbrechen', value: null }, { label: 'Exportieren', pri: true, value: d => ({ w: +$('#w', d).value, q: +($('#q', d)?.value || 92) / 100 }) }] });
   if (!v) return null; const src = await flatCanvas(type === 'image/jpeg'); const w = Math.max(1, v.w), h = Math.round(w * doc.h / doc.w); const c = mk(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
-  return new Promise(r => c.toBlob(r, type, v.q));
+  const b = await new Promise(r => c.toBlob(r, type, v.q)); if (b && b.type !== type) { toast('Dieses System kann kein ' + type.split('/')[1].toUpperCase() + ' schreiben. PNG und JPEG gehen immer.'); return null; } // WebKit liefert sonst still ein PNG
+  return b;
 }
 // ---------- Datenmodell ↔ Speicher ----------
 function serialize() { return { w: doc.w, h: doc.h, active: doc.active, tol: doc.tol, contig: doc.contig, tsize: doc.tsize, layers: doc.layers.map(l => { if (!urlCache.has(l.id) || dirty.has(l.id)) { urlCache.set(l.id, cv.get(l.id).toDataURL('image/png')); dirty.delete(l.id); } return { ...l, src: urlCache.get(l.id), cw: cv.get(l.id).width, ch: cv.get(l.id).height }; }) }; }

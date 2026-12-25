@@ -1,4 +1,5 @@
 // Artefakte → Dateien. Alles lokal im Browser: eigener ZIP-Schreiber (ohne Kompression) und eigene OOXML-Schreiber.
+import { saveFile } from './save.js';
 import { esc, safeColor, sheetModel, sheetGrid, picSVG, boardSVG, flowSVG, graphSVG, iconSVG, siteHTML, renderHTML, noteMidi } from './artifacts-render.js';
 
 const enc = new TextEncoder();
@@ -262,4 +263,4 @@ export function exportsFor(a) {
   out.push({ label: 'Rohdaten (.json)', ext: 'json', run: async () => file(title, `${type}.json`, 'application/json', JSON.stringify({ openharness: 'artefakt', type, title, version: a.version, content: c }, null, 2)) });
   return out;
 }
-export function download({ name, blob }) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+export const download = ({ name, blob }) => saveFile(name, blob);

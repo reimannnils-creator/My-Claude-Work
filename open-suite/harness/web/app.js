@@ -5,6 +5,7 @@ import hljs from './vendor/hljs.js';
 import { FONTS, applyFont, DEFAULT_FONT, stack as fontStack } from './fonts.js';
 import * as Art from './artifacts.js';
 import { showToast } from './toast1.js';
+import { saveFile } from './save.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -156,7 +157,7 @@ function exportChat(s) {
     for (const b of m.content) { if (b.type === 'text' && !b.attachment) md.push(b.text); if (b.type === 'tool_use') md.push('`' + b.name + '` ' + '```json\n' + JSON.stringify(b.input, null, 2) + '\n```'); }
     md.push('');
   }
-  const a = h('<a></a>'); a.href = URL.createObjectURL(new Blob([md.join('\n')], { type: 'text/markdown' })); a.download = (s.title || 'chat').replace(/[\\/:*?"<>|]+/g, '_') + '.md'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  saveFile((s.title || 'chat').replace(/[\\/:*?"<>|]+/g, '_') + '.md', new Blob([md.join('\n')], { type: 'text/markdown' })).catch(e => toast(e.message));
 }
 $('#rail-toggle').addEventListener('click', () => toggleRail());
 $('#rail-open').addEventListener('click', () => toggleRail(false));
@@ -230,7 +231,7 @@ function updateChips() {
   const code = curMode() === 'code' && fs;
   $('#project-chip').hidden = !code;
   $$('#mode-seg button').forEach(b => { b.classList.toggle('on', b.dataset.m === (code ? 'code' : 'chat')); if (b.dataset.m === 'code') b.disabled = !fs; });
-  document.body.dataset.work = code ? 'code' : 'chat';
+  document.body.dataset.work = code ? 'code' : 'chat'; document.body.classList.toggle('nofs', !fs);
   const bl = $('.brandlogo'); if (bl) bl.src = code ? 'shared/brand/openharness-logo-rauschen.png' : 'shared/brand/openharness-logo-chat.png';
   if (code && st.root !== S._cmdRoot) { S._cmdRoot = st.root; loadCommands(); } else if (!code) S.commands = [];
   $('#perm-chip').innerHTML = `${I.shield}<span>${esc(MODES[st.permMode]?.[0] || 'Nachfragen')}</span>`;
@@ -618,7 +619,7 @@ const TABS = [
 let settingsTab = 'keys';
 export function openSettings(tab) {
   if (tab) settingsTab = tab;
-  const sh = h(`<div class="sheet" role="dialog" aria-modal="true" aria-label="Einstellungen"><nav><h3>Einstellungen</h3>${TABS.filter(([k]) => (k !== 'local' || S.info.features.modelManager) && (k !== 'dive' || S.info.features.opendive)).map(([k, l]) => `<button data-tab="${k}">${esc(l)}</button>`).join('')}</nav><div class="pane"></div></div>`);
+  const sh = h(`<div class="sheet" role="dialog" aria-modal="true" aria-label="Einstellungen"><nav><h3>Einstellungen</h3>${TABS.filter(([k]) => (k !== 'local' || S.info.features.modelManager) && (k !== 'dive' || S.info.features.opendive) && (k !== 'project' || S.info.features.fs)).map(([k, l]) => `<button data-tab="${k}">${esc(l)}</button>`).join('')}</nav><div class="pane"></div></div>`);
   const m = modal(sh);
   const pane = sh.querySelector('.pane');
   const show = async k => { settingsTab = k; sh.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === k)); pane.innerHTML = ''; pane.append(h(`<button class="ib x" aria-label="Schließen">${I.x}</button>`)); pane.querySelector('.x').onclick = () => m.close(); await PANES[k](pane); };
@@ -725,7 +726,7 @@ const PANES = {
     catch (e) { p.append(h(`<p>${esc(e.message)}</p>`)); }
   },
   async about(p) {
-    p.append(h(`<div><h3>OpenHarness</h3><p class="lead">Version 1.0.0 · ${esc({ desktop: 'Desktop', server: 'Web (lokaler Server)', artifact: 'Web (Artefakt)' }[S.info.host] || S.info.host)} · ${esc(S.info.platform)}</p></div>`));
+    p.append(h(`<div><h3>OpenHarness</h3><p class="lead">Version 1.1.0 · ${esc({ desktop: 'Desktop', server: 'Web (lokaler Server)', artifact: 'Web (Artefakt)', mobile: 'iOS', page: 'eigenständige Datei' }[S.info.host] || S.info.host)} · ${esc(S.info.platform)}</p></div>`));
     const k = [['Enter', 'Senden'], ['Umschalt+Enter', 'Neue Zeile'], ['Esc', 'Anhalten'], ['Strg+N', 'Neuer Chat'], ['Strg+B', 'Seitenleiste'], ['Strg+M', 'Modell wählen'], ['Strg+,', 'Einstellungen'], ['Umschalt+Tab', 'Freigabemodus wechseln'], ['Strg+Umschalt+C', 'Letzte Antwort kopieren']];
     p.append(h(`<div class="group">${k.map(([a, b]) => `<div class="r"><div class="l">${esc(b)}</div><kbd style="font-size:12px">${esc(isMac ? a.replace('Strg', '⌘').replace('Umschalt', '⇧') : a)}</kbd></div>`).join('')}</div>`));
   },
@@ -776,7 +777,7 @@ addEventListener('pointermove', e => { const c = $('#composer'); const r = c.get
   try { S.info = await S.host.info(); } catch (e) { toast('Verbindung fehlgeschlagen: ' + e.message, 8000); return; }
   window.OH = { S, Art, prefs, savePrefs, openSettings, registerPane, toast, h, esc, I, modal, popover, confirmDialog, stopRun,
     ask: (text, attachments = [], extra = {}) => new Promise((res, rej) => { if (S.running) return rej(new Error('Es läuft bereits eine Antwort.')); if (!prefs.model) return rej(new Error('Kein Modell gewählt.')); startRun({ text, attachments, ...extra }, null, (t, ev) => res(t)); }) };
-  $('#host-badge').textContent = { desktop: 'Desktop · ' + S.info.platform, server: 'Web · lokaler Server', artifact: 'Web · Artefakt' }[S.info.host] || '';
+  $('#host-badge').textContent = { desktop: 'Desktop · ' + S.info.platform, server: 'Web · lokaler Server', artifact: 'Web · Artefakt', mobile: 'iOS', page: 'Eine Datei · Browser' }[S.info.host] || '';
   if (S.info.host === 'artifact' && !prefs.model) savePrefs({ provider: 'claude', model: 'claude' });
   if (prefs.provider && !S.info.providers[prefs.provider]) savePrefs({ provider: null, model: null });
   welcome(); updateChips(); await loadSessions(); autosize();

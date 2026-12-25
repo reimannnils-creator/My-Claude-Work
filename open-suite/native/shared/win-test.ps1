@@ -21,3 +21,4 @@ foreach ($exe in Get-ChildItem "$dir\Open*.exe") {
 Start-Process "$dir\Uninstall.exe" '/S' -Wait; Start-Sleep 4
 $rep['_deinstalliert'] = -not (Test-Path "$dir\OpenDocs.exe"); $rep['_verknuepfungen_weg'] = -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Open Suite")
 [IO.File]::WriteAllText("$Out\win.json", ($rep | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+$bad = @($rep.Keys | Where-Object { $_ -notlike '_*' -and ($rep[$_] | Where-Object { -not $_.ok }) }); if ($bad.Count -or -not $rep['_deinstalliert']) { "FEHLER: $($bad -join ', ') deinstalliert=$($rep['_deinstalliert'])"; exit 1 }

@@ -23,3 +23,23 @@ for (const a of apps) {
   fs.mkdirSync(path.join(out, a.name), { recursive: true }); fs.writeFileSync(path.join(out, a.name, 'index.html'), html);
   console.log(`${a.name}/index.html ${(html.length / 1024).toFixed(0)} KB`);
 }
+
+// ---------- OpenHarness als eine Datei (Chat-Modus, eigene Schlüssel; dieselbe Datei steckt in der iOS-App) ----------
+if (!only.length || only.includes('openharness')) {
+  const H = path.join(suite, 'harness'), W = path.join(H, 'web'), read = f => fs.readFileSync(path.join(W, f));
+  const mime = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webm': 'video/webm', '.woff2': 'font/woff2' }; const cache = {};
+  const data = f => cache[f] ||= `data:${mime[path.extname(f)]};base64,${read(f).toString('base64')}`;
+  const inline = s => s.replace(/(?:\.\/)?((?:shared\/brand|fonts)\/[\w.-]+\.(?:svg|png|webm|woff2))/g, (m, f) => fs.existsSync(path.join(W, f)) ? data(f) : m);
+  const prompt = fs.readdirSync(path.join(H, 'prompts')).sort().at(-1); const shim = path.join(H, 'web-local', 'shims.mjs');
+  const r = await build({ stdin: { contents: `import './web-local/host-local.js'; import './web/app.js'; import './web/composer.js';`, resolveDir: H, loader: 'js' }, bundle: true, format: 'iife', minify: true, target: ['chrome110', 'safari16'], write: false, charset: 'utf8', legalComments: 'none',
+    plugins: [{ name: 'eigenstaendig', setup(b) {
+      b.onResolve({ filter: /^node:|pyrun\.mjs$/ }, () => ({ path: shim }));
+      b.onLoad({ filter: /core[\\/]systemprompt\.mjs$/ }, x => ({ loader: 'js', contents: fs.readFileSync(x.path, 'utf8').replace(/^import .*node:.*$/gm, '').replace(/^const here = .*$/m, '').replace(/let TEMPLATE = null;/, `let TEMPLATE = ${JSON.stringify(fs.readFileSync(path.join(H, 'prompts', prompt), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, ''))};`).replace(/  if \(!TEMPLATE\) TEMPLATE = .*\n/, '') }));
+      b.onLoad({ filter: /harness[\\/]web[\\/]app\.js$/ }, x => ({ loader: 'js', contents: inline(fs.readFileSync(x.path, 'utf8')) }));
+    } }] });
+  const css = (await transform(['fonts.css', 'app.css', 'acb.css'].map(f => read(f).toString('utf8')).join('\n'), { loader: 'css', minify: true })).code;
+  let html = read('index.html').toString('utf8').replace(/<link rel="stylesheet"[^>]*>\s*/g, '').replace(/<script type="module"[^>]*><\/script>\s*/g, '').replace(/<meta name="claude:search"[^>]*>\s*/, '');
+  html = inline(html).replace('</head>', () => `<style>${inline(css).replace(/<\/style/gi, '<\\/style')}</style>\n</head>`).replace('</body>', () => `<script>${r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>\n</body>`);
+  fs.mkdirSync(path.join(out, 'OpenHarness'), { recursive: true }); fs.writeFileSync(path.join(out, 'OpenHarness', 'index.html'), html);
+  console.log(`OpenHarness/index.html ${(html.length / 1024).toFixed(0)} KB`);
+}

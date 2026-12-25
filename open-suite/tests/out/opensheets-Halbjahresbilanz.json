@@ -1,0 +1,102 @@
+[
+  {
+    "Monat": "Januar",
+    "Umsatz": 12400,
+    "Kosten": 8100,
+    "Gewinn": 4300,
+    "Marge": 0.3467741935483871,
+    "F": "",
+    "Monate über 15.000 €": "März",
+    "H": 15100
+  },
+  {
+    "Monat": "Februar",
+    "Umsatz": 13900,
+    "Kosten": 8600,
+    "Gewinn": 5300,
+    "Marge": 0.381294964028777,
+    "F": "",
+    "Monate über 15.000 €": "Mai",
+    "H": 16850
+  },
+  {
+    "Monat": "März",
+    "Umsatz": 15100,
+    "Kosten": 9050,
+    "Gewinn": 6050,
+    "Marge": 0.40066225165562913,
+    "F": "",
+    "Monate über 15.000 €": "Juni",
+    "H": 18200
+  },
+  {
+    "Monat": "April",
+    "Umsatz": 14300,
+    "Kosten": 8800,
+    "Gewinn": 5500,
+    "Marge": 0.38461538461538464,
+    "F": "",
+    "Monate über 15.000 €": "",
+    "H": ""
+  },
+  {
+    "Monat": "Mai",
+    "Umsatz": 16850,
+    "Kosten": 9900,
+    "Gewinn": 6950,
+    "Marge": 0.4124629080118694,
+    "F": "",
+    "Monate über 15.000 €": "Status",
+    "H": "Rang"
+  },
+  {
+    "Monat": "Juni",
+    "Umsatz": 18200,
+    "Kosten": 10400,
+    "Gewinn": 7800,
+    "Marge": 0.42857142857142855,
+    "F": "",
+    "Monate über 15.000 €": "erledigt",
+    "H": "Juni"
+  },
+  {
+    "Monat": "",
+    "Umsatz": "",
+    "Kosten": "",
+    "Gewinn": "",
+    "Marge": "",
+    "F": "",
+    "Monate über 15.000 €": "",
+    "H": ""
+  },
+  {
+    "Monat": "Summe",
+    "Umsatz": 90750,
+    "Kosten": 54850,
+    "Gewinn": 35900,
+    "Marge": 0.3955922865013774,
+    "F": "",
+    "Monate über 15.000 €": "",
+    "H": ""
+  },
+  {
+    "Monat": "Mittelwert",
+    "Umsatz": 15125,
+    "Kosten": "",
+    "Gewinn": "",
+    "Marge": "",
+    "F": "",
+    "Monate über 15.000 €": "",
+    "H": ""
+  },
+  {
+    "Monat": "Bester Monat",
+    "Umsatz": 7800,
+    "Kosten": "",
+    "Gewinn": "",
+    "Marge": "",
+    "F": "",
+    "Monate über 15.000 €": "",
+    "H": ""
+  }
+]

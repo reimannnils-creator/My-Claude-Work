@@ -3,6 +3,7 @@
 // Werkzeuge A (Auswahl), B (Klinge), T (Trimmen); ⌘B/Strg+B teilen, E anhängen, W einfügen, D überschreiben, Q verbinden, J/K/L, I/O, M,
 // N Einrasten, ⌘T Überblendung, Umschalt+Z einpassen; Inspektor: Lautstärke, Deckkraft, Position/Skalierung, Ken-Burns, Titeltext, Tempo;
 // Export in Echtzeit per MediaRecorder (MP4, wenn der Browser es kann, sonst WebM), Einzelbild PNG, Projekt als ZIP mit Medien.
+import { HAS_FILTER, applyFilter } from '../../shared/canvasfx.js';
 import { ask, createApp, $, $$, esc, ic, uid, zip, unzip, readText, readBuf, toast, dialog, mod, isMac, clone, pickFile, IC, B, M, S, NUM, CL, T } from '../../shared/core.js';
 
 let doc, api, vc, vg, els = new Map(), urls = new Map(), thumbs = new Map(), playhead = 0, playing = null, pxs = 60, scrollX = 0, selClip = null, tool = 'select', range = null, snapOn = true, jkl = 0, loopOn = false, clipboard = null;
@@ -48,13 +49,24 @@ function drawTitle(g, c, local) {
   const lines = text.split('\n'), lh = base * 1.1, total = lines.length * lh; const align = c.align || 'center'; const x = align === 'left' ? W() * .08 : align === 'right' ? W() * .92 : W() / 2;
   let yc = H() * (c.pos ?? .5) + dy; if (an === 'roll') yc = H() + total / 2 - (local / c.dur) * (H() + total); const y0 = yc - (lines.length - 1) * base * .6;
   g.save(); g.globalAlpha *= al; if (sc !== 1) { g.translate(W() / 2, H() / 2); g.scale(sc, sc); g.translate(-W() / 2, -H() / 2); } g.translate(dx, 0);
-  g.textAlign = align; g.textBaseline = 'middle'; try { g.letterSpacing = (c.spacing || 0) + 'px'; } catch {}
+  g.textAlign = align; g.textBaseline = 'middle'; const ls = c.spacing || 0, hasLS = 'letterSpacing' in g; if (hasLS) g.letterSpacing = ls + 'px';
+  // Laufweite ohne Browserunterstützung: Zeichen einzeln setzen
+  const put = (fn, l, y) => { if (hasLS || !ls) return g[fn](l, x, y); const ch = [...l], tw = g.measureText(l).width + ls * ch.length; let cx = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2; g.textAlign = 'left'; for (const z of ch) { g[fn](z, cx, y); cx += g.measureText(z).width + ls; } g.textAlign = align; };
   const fnt = i => `${c.italic ? 'italic ' : ''}${i ? 500 : (c.weight ?? 800)} ${base * (i ? .45 : 1)}px ${fam}`;
   if (c.box) { let mw = 0; lines.forEach((l, i) => { g.font = fnt(i); mw = Math.max(mw, g.measureText(l).width); }); const bx = align === 'left' ? x - 24 : align === 'right' ? x - mw - 24 : x - mw / 2 - 24; g.fillStyle = c.box; g.beginPath(); g.roundRect(bx, y0 - lh * .6, mw + 48, (lines.length - 1) * lh + lh * 1.2, 12); g.fill(); }
   g.fillStyle = c.color || '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = (c.bg || c.box || c.shadow === false) ? 0 : 18;
-  lines.forEach((l, i) => { g.font = fnt(i); if (c.stroke > 0) { g.lineWidth = c.stroke * 2; g.lineJoin = 'round'; g.strokeStyle = c.strokeColor || '#000000'; g.strokeText(l, x, y0 + i * lh); } g.fillText(l, x, y0 + i * lh); });
+  lines.forEach((l, i) => { g.font = fnt(i); if (c.stroke > 0) { g.lineWidth = c.stroke * 2; g.lineJoin = 'round'; g.strokeStyle = c.strokeColor || '#000000'; put('strokeText', l, y0 + i * lh); } put('fillText', l, y0 + i * lh); });
   g.restore(); }
+let live = false, fxC = null; // Zwischenfläche für Filter ohne Browserunterstützung (WebKit); beim Abspielen in halber Auflösung
+function drawClipSoft(g, c, t, alpha, tin, f) {
+  const k = !playing && !live ? 1 : f.includes('blur') ? .25 : .5, w = Math.round(W() * k), h = Math.round(H() * k); fxC ||= document.createElement('canvas'); if (fxC.width !== w || fxC.height !== h) { fxC.width = w; fxC.height = h; }
+  const q = fxC.getContext('2d', { willReadFrequently: true }); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.clearRect(0, 0, w, h); q.setTransform(w / W(), 0, 0, h / H(), 0, 0);
+  drawClip(q, { ...c, filter: '', bright: 0, contrast: 0, sat: 0, hue: 0, blur: 0, opacity: 1, fadeIn: 0, fadeOut: 0 }, t, 1, tin); applyFilter(q, f, w / W());
+  const local = t - c.start; let fade = 1; if (c.fadeIn && local < c.fadeIn) fade = local / c.fadeIn; if (c.fadeOut && local > c.dur - c.fadeOut) fade = Math.min(fade, (c.dur - local) / c.fadeOut);
+  g.save(); g.globalAlpha = alpha * (c.opacity ?? 1) * Math.max(0, fade); g.drawImage(fxC, 0, 0, W(), H()); g.restore();
+}
 function drawClip(g, c, t, alpha = 1, tin = null) {
+  const soft = !(window.__noFilter ?? !HAS_FILTER) ? '' : filterStr(c); if (soft) return drawClipSoft(g, c, t, alpha, tin, soft);
   const a = c.asset && doc.assets[c.asset]; const local = t - c.start; g.save(); g.globalAlpha = alpha * (c.opacity ?? 1);
   let fade = 1; if (c.fadeIn && local < c.fadeIn) fade = local / c.fadeIn; if (c.fadeOut && local > c.dur - c.fadeOut) fade = Math.min(fade, (c.dur - local) / c.fadeOut); g.globalAlpha *= Math.max(0, fade);
   let sc = (c.scale ?? 1) * (c.kb ? 1 + .12 * (local / c.dur) : 1), ox = c.x || 0, oy = c.y || 0;
@@ -216,14 +228,14 @@ async function exportVideo() {
   const types = [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm', 'webm']].filter(([t]) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!types.length) { toast('Dieser Browser kann kein Video aufnehmen'); return null; }
   const o = await dialog({ title: 'Video exportieren', body: `<div class="field"><label>Format</label><select id="vt">${types.map(([t, e]) => `<option value="${t}">${e.toUpperCase()} · ${esc(t.split(';')[1] || 'Standard')}</option>`).join('')}</select></div><div class="field"><label>Bitrate</label><select id="vb"><option value="4000000">4 Mbit/s</option><option value="8000000" selected>8 Mbit/s</option><option value="16000000">16 Mbit/s</option></select></div><div class="field"><label>Bereich</label><select id="vr"><option value="all">Ganzes Projekt</option>${range ? '<option value="r">I/O-Bereich</option>' : ''}</select></div><p class="mute">Der Export läuft in Echtzeit (${fmtT(projLen())}). Das Fenster bitte offen lassen.</p>`, actions: [{ label: 'Abbrechen', value: null }, { label: 'Exportieren', pri: true, value: d => ({ type: $('#vt', d).value, br: +$('#vb', d).value, r: $('#vr', d).value === 'r' ? range : null }) }] });
-  if (!o) return null; const [from, to] = o.r || [0, projLen()]; stop();
+  if (!o) return null; const [from, to] = o.r || [0, projLen()]; stop(); live = true;
   const actx = new AudioContext(); const dest = actx.createMediaStreamDestination(); const nodes = [];
   for (const el of new Set(doc.tracks.flatMap(t => t.clips.filter(c => c.asset && doc.assets[c.asset].type !== 'image').map(c => mediaEl(c.asset))))) { try { const n = actx.createMediaElementSource(el); n.connect(dest); n.connect(actx.destination); nodes.push(n); } catch {} }
   const stream = new MediaStream([...vc.captureStream(FPS()).getVideoTracks(), ...dest.stream.getAudioTracks()]); const rec = new MediaRecorder(stream, { mimeType: o.type, videoBitsPerSecond: o.br }); const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const done = new Promise(r => rec.onstop = r); playhead = from; syncMedia(from, false); render(); await new Promise(r => setTimeout(r, 300)); rec.start(250);
   const ov = document.createElement('div'); ov.className = 'os-dlg'; ov.innerHTML = '<div><h2>Export läuft</h2><div class="prog"><i></i></div><p class="mute" id="ep"></p><div class="acts"><button class="os-btn">Abbrechen</button></div></div>'; document.body.appendChild(ov); let cancel = false; $('button', ov).onclick = () => cancel = true;
   const t0 = performance.now(); await new Promise(res => { const loop = () => { playhead = from + (performance.now() - t0) / 1000; if (playhead >= to || cancel) return res(); syncMedia(playhead, true); render(); $('.prog i', ov).style.width = ((playhead - from) / (to - from) * 100) + '%'; $('#ep', ov).textContent = `${fmtT(playhead - from)} von ${fmtT(to - from)}`; requestAnimationFrame(loop); }; loop(); });
-  rec.stop(); await done; syncMedia(playhead, false); ov.remove(); actx.close(); if (cancel) { toast('Export abgebrochen'); return null; }
+  rec.stop(); await done; live = false; syncMedia(playhead, false); ov.remove(); actx.close(); if (cancel) { toast('Export abgebrochen'); return null; }
   const ext = o.type.includes('mp4') ? 'mp4' : 'webm'; exportExt = ext; return new Blob(chunks, { type: o.type.split(';')[0] });
 }
 let exportExt = 'mp4';

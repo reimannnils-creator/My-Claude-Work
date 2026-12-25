@@ -43,7 +43,7 @@ function ensure() {
     if (b.dataset.a === 'copy') { const ok = await navigator.clipboard.writeText(sourceOf(a.type, a.versions[curV - 1])).then(() => true, () => false); OH().toast(ok ? 'Quelle kopiert' : 'Kopieren nicht möglich'); }
     if (b.dataset.a === 'export') {
       const ex = exportsFor({ ...a, content: a.versions[curV - 1], version: curV });
-      OH().popover(b, ex.map(x => ({ label: x.label, run: async () => { try { download(await x.run()); } catch (err) { OH().toast('Export fehlgeschlagen: ' + err.message); } } })));
+      OH().popover(b, ex.map(x => ({ label: x.label, run: async () => { try { await download(await x.run()); } catch (err) { OH().toast('Export fehlgeschlagen: ' + err.message); } } })));
     }
   });
   $('.aver').onchange = e => { curV = +e.target.value; draw(); };
@@ -68,7 +68,7 @@ function draw() {
   const key = `${a.id}:${curV}`; if (frameKey === key && body.querySelector('iframe')) return; frameKey = key;
   let html; try { html = renderHTML(a.type, c, a.title); } catch (e) { body.innerHTML = `<div class="empty-note">Vorschau nicht möglich: ${esc(e.message)}</div>`; return; }
   const fr = document.createElement('iframe'); fr.className = 'aframe'; fr.title = 'Vorschau'; fr.setAttribute('sandbox', 'allow-scripts'); fr.setAttribute('referrerpolicy', 'no-referrer');
-  if (OH().S.info.host === 'artifact') fr.srcdoc = html;
+  if (['artifact', 'mobile', 'page'].includes(OH().S.info.host)) fr.srcdoc = html;
   else { fr.src = 'preview.html'; fr.addEventListener('load', () => fr.contentWindow?.postMessage({ oh: 'preview', html }, '*')); }
   body.replaceChildren(fr);
 }

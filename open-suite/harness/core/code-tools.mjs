@@ -22,6 +22,10 @@ export function codeToolDefs() {
         const open = todos.filter(t => t.status !== 'completed').length;
         return `Aufgabenliste aktualisiert: ${todos.length - open} von ${todos.length} erledigt${open ? `, nächste: ${(todos.find(t => t.status === 'in_progress') || todos.find(t => t.status === 'pending')).content}` : '.'}`;
       } },
+    { name: 'task', kind: 'read',
+      description: 'Gibt eine abgegrenzte Lese- oder Suchaufgabe an einen eigenen Durchlauf mit leerem Verlauf und liefert nur dessen Bericht. Nutze es, wenn viele Dateien gelesen werden müssten und nur das Ergebnis zählt. Der Auftrag muss allein verständlich sein (Ziel, Pfade, was zurückkommen soll). Der Durchlauf kann nichts ändern und keine Befehle ausführen.',
+      schema: S({ description: { type: 'string' }, prompt: { type: 'string' } }, ['description', 'prompt']),
+      async run(i, ctx) { if (!ctx.task) throw new Error('Teilaufgaben sind hier nicht verfügbar.'); if (String(i.prompt).trim().length < 20) throw new Error('Der Auftrag ist zu knapp. Beschreibe Ziel, Ort und gewünschtes Ergebnis.'); return ctx.task(String(i.prompt).slice(0, 20000)); } },
     { name: 'shell_start', kind: 'exec',
       description: `Startet einen Befehl im Hintergrund im Projektordner (Dev-Server, Watcher, lange Tests) und gibt sofort eine ID zurück. Ausgabe mit shell_output lesen, mit shell_stop beenden. Höchstens ${MAX_BG} gleichzeitig; beim Beenden der App werden alle gestoppt.`,
       schema: S({ command: { type: 'string' } }, ['command']),

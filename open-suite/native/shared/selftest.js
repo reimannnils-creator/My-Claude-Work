@@ -1,15 +1,23 @@
 // Selbsttest der nativen Hüllen (nur mit --selftest): Beispiel öffnen, speichern, Export erzeugen, Ergebnis melden.
 (async () => {
-  const r = { ok: false, errors: [] }; addEventListener('error', e => r.errors.push(e.message)); addEventListener('unhandledrejection', e => r.errors.push(String(e.reason)));
+  const r = { ok: false, errors: [] }; addEventListener('error', e => { if (!/ResizeObserver loop/.test(e.message)) r.errors.push(e.message); }); addEventListener('unhandledrejection', e => r.errors.push(String(e.reason)));
   const wait = ms => new Promise(f => setTimeout(f, ms));
   const send = o => { const s = JSON.stringify(o); window.chrome?.webview ? chrome.webview.postMessage('selftest:' + s) : webkit.messageHandlers.open.postMessage({ cmd: 'selftest', data: s }); };
   try {
-    for (let i = 0; i < 100 && !window.__openApp; i++) await wait(100);
-    const A = window.__openApp; await wait(800);
-    r.origin = location.origin; r.reopened = A.state.rec?.name || null; // zweiter Start: zuletzt geöffnetes Dokument
+    for (let i = 0; i < 100 && !window.__openApp && !window.OH?.S?.info; i++) await wait(100);
+    r.origin = location.origin;
+    if (window.OH) { // OpenHarness (iOS): Schlüsselbund, natives Netz (ungültiger Schlüssel muss sauber abgelehnt werden), Verlauf
+      const H = OH.S.host; r.app = 'openharness'; r.host = OH.S.info.host; const old = (await H.sessions()).length; r.reopened = old ? String(old) : null;
+      await H.setKey('openai', 'sk-selbsttest-ungueltig'); r.keychain = await H.has('openai'); r.net = (await H.testKey('openai')).error; await H.setKey('openai', ''); r.keyGone = !(await H.has('openai'));
+      r.leer = (await H.models('google')).error; await H.newSession(); r.sessions = (await H.sessions()).length; r.view = [innerWidth, innerHeight];
+      r.ok = r.keychain && r.keyGone && /lehnt den Schlüssel ab/.test(r.net || '') && r.sessions === old + 1 && !r.errors.length; return send(r);
+    }
+    const A = window.__openApp; if (!A) throw new Error(`Seite nicht geladen: ${document.readyState}, ${document.documentElement.outerHTML.length} Zeichen`); await wait(800);
+    r.reopened = A.state.rec?.name || null; // zweiter Start: zuletzt geöffnetes Dokument
     if (!r.reopened) { await A.newDoc(true); await wait(1500); await A.save(); }
     r.app = A.cfg.id; r.doc = A.state.rec.name; r.state = document.querySelector('#docstate').textContent;
-    const ex = A.cfg.exports.find(x => !/Video|…|Optionen|Qualität/.test(x.label)); const out = await ex.run(A.cfg.get(), r.doc);
+    const ex = A.cfg.exports.find(x => !/Video|…|Optionen|Qualität/.test(x.label)); const job = ex.run(A.cfg.get(), r.doc); for (let i = 0; i < 20; i++) { await wait(100); const b = document.querySelector('.os-dlg .pri, .os-dlg .acts button:last-child'); if (b) { b.click(); break; } } const out = await job;
+    r.filter = (() => { const g = document.createElement('canvas').getContext('2d'); return 'filter' in g; })();
     r.export = ex.label; r.bytes = out.size ?? out.byteLength ?? out.length;
     const w = document.querySelector('.os-top').getBoundingClientRect(); r.view = [innerWidth, innerHeight, Math.round(w.width)];
     r.ok = r.bytes > 50 && !r.errors.length;

@@ -9,7 +9,6 @@ out = ['name: OpenSuite', 'options: {bundleIdPrefix: com.nilsreimann, createInte
 for a in apps:
     d = os.path.join(B, a['name']); r = os.path.join(d, 'Web'); ic = os.path.join(d, 'Assets.xcassets/AppIcon.appiconset'); os.makedirs(r, exist_ok=True); os.makedirs(ic, exist_ok=True)
     shutil.copy(os.path.join(S, 'release/html', a['name'], 'index.html'), os.path.join(r, 'app.html')); shutil.copy(os.path.join(S, 'native/shared/selftest.js'), r)
-    if a.get('net'): shutil.copy(os.path.join(S, 'harness/web/preview.html'), r)
     json.dump(a, open(os.path.join(r, 'app.json'), 'w')); json.dump({'info': {'author': 'xcode', 'version': 1}}, open(os.path.join(d, 'Assets.xcassets/Contents.json'), 'w'))
     shutil.copy(os.path.join(S, 'native/icons', a['id'], 'ios-1024.png'), os.path.join(ic, 'icon.png'))
     json.dump({'images': [{'filename': 'icon.png', 'idiom': 'universal', 'platform': 'ios', 'size': '1024x1024'}], 'info': {'author': 'xcode', 'version': 1}}, open(os.path.join(ic, 'Contents.json'), 'w'))

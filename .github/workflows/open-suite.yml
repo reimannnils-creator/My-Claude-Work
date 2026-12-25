@@ -40,24 +40,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: r-macos, path: 'open-suite/release/macos/*.dmg' }
   ios:
+    strategy:
+      fail-fast: false
+      matrix: { geraet: [ iphone, ipad ] }
     runs-on: macos-15
-    timeout-minutes: 50
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Xcode und XcodeGen
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)" && xcodebuild -version && brew install xcodegen
       - name: IPAs bauen
+        if: matrix.geraet == 'iphone'
         run: mkdir -p "$RUNNER_TEMP/out" && set -o pipefail && open-suite/native/apple/build-ios.sh 2>&1 | tee "$RUNNER_TEMP/out/ios-build.txt"
       - name: Für den Simulator bauen
         run: |
+          mkdir -p "$RUNNER_TEMP/out"; [ -d open-suite/native/apple/build/OpenSuite.xcodeproj ] || { python3 open-suite/native/apple/project.py && (cd open-suite/native/apple/build && xcodegen generate --quiet); }
           cd open-suite/native/apple/build
-          xcodebuild -project OpenSuite.xcodeproj -scheme Alle -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ddsim CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | tee "$RUNNER_TEMP/out/ios-sim-build.txt"
+          xcodebuild -project OpenSuite.xcodeproj -scheme Alle -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ddsim CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | tee "$RUNNER_TEMP/out/ios-sim-${{ matrix.geraet }}.txt"
       - name: Im Simulator starten und fotografieren
-        run: python3 open-suite/native/shared/ios-test.py "$RUNNER_TEMP/out"
+        run: python3 open-suite/native/shared/ios-test.py "$RUNNER_TEMP/out" ${{ matrix.geraet }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: p-ios, path: '${{ runner.temp }}/out' }
+        with: { name: 'p-ios-${{ matrix.geraet }}', path: '${{ runner.temp }}/out' }
       - uses: actions/upload-artifact@v4
+        if: matrix.geraet == 'iphone'
         with: { name: r-ios, path: 'open-suite/release/ios/*.ipa' }
   ablegen:
     needs: [ windows, macos, ios ]

@@ -93,7 +93,8 @@ function boot() {
   function intro() {
     const done = () => { body.classList.remove('intro'); body.classList.add('ready'); setTimeout(() => window.OH_startPlaceholder?.(), 400); };
     const toEnd = () => { try { mark.currentTime = Math.max(0, (mark.duration || 3.9) - .02); } catch {} };
-    const seen = sessionStorage.getItem('oh:intro');
+    let wm = 'chat'; try { wm = JSON.parse(localStorage.getItem('oh:prefs') || '{}').workMode || 'chat'; } catch {}
+    const seen = wm !== 'code' || sessionStorage.getItem('oh:intro'); // Eule-Animation gehört zum Code-Modus; im Chat sofort bereit
     if (reduce || !body.classList.contains('empty') || seen) { if (mark.readyState >= 1) toEnd(); else mark.addEventListener('loadedmetadata', toEnd, { once: true }); done(); return; }
     sessionStorage.setItem('oh:intro', '1');
     body.classList.add('intro');
@@ -115,7 +116,7 @@ function boot() {
     sb.where.textContent = st.root ? '~/' + st.root.split(/[\\/]/).filter(Boolean).pop() : '';
     sb.run.textContent = OH.S.running ? 'esc anhalten' : '';
     const u = OH.S.usage; sb.tok.textContent = u && (u.in || u.out) ? `${u.in >= 1000 ? (u.in / 1000).toFixed(1) + 'k' : u.in} ein · ${u.out >= 1000 ? (u.out / 1000).toFixed(1) + 'k' : u.out} aus` : '';
-    sb.host.textContent = OH.S.info.host === 'desktop' ? 'Desktop' : OH.S.info.host === 'server' ? 'Web' : 'Artefakt';
+    sb.host.textContent = OH.S.info.host === 'desktop' ? 'Desktop' : ({ server: 'Web', mobile: 'iOS', page: 'Browser' })[OH.S.info.host] || 'Artefakt';
   }
   setInterval(status, 400); status();
 }

@@ -1,0 +1,5 @@
+Projektnotiz: Umzug des LagersInhaltProjektnotiz: Umzug des LagersZielAblaufZuständigkeitenOffene PunkteStand 19. Dezember 20261. Dieses Beispiel zeigt Überschriften, Listen, ein Zitat und eine Tabelle. Alles lässt sich bearbeiten, lokal speichern und als DOCX, ODT oder PDF exportieren.
+ZielDas Lager zieht bis Ende Februar in die neue Halle. Der Betrieb läuft dabei ohne Lieferpause weiter.
+AblaufBestand zählen und Regale beschriftenKleinteile in der ersten Woche umziehenGroßgeräte am Wochenende transportieren
+ZuständigkeitenAufgabeTeamTerminInventurLager12.01.TransportLogistik07.02.AbnahmeLeitung28.02.
+Offene PunkteVersicherung für den Transport klärenZugang für Lieferanten neu ausschildernLieber zwei Tage Puffer als ein Wochenende Stillstand.

@@ -23,7 +23,7 @@ test('Chat-Modus: nur Chat-Werkzeuge, keine Datei-/Shell-Werkzeuge, Prompt nennt
   for (const n of ['web_search', 'web_fetch', 'python_run', 'view_upload', 'artifact', 'memory']) assert.ok(names.includes(n), n);
   for (const n of ['shell', 'write_file', 'edit_file', 'read_file']) assert.ok(!names.includes(n), n);
   const sys = r.messages[0].content;
-  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.2\.0">/);
+  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.3\.0">/);
   for (const t of TYPE_IDS) assert.ok(sys.includes(t), t);
 });
 
@@ -118,6 +118,26 @@ test('Eigene Befehlsvorlagen werden aus .openharness/commands gelesen', async ()
   await fs.mkdir(path.join(proj, '.openharness', 'commands'), { recursive: true });
   await fs.writeFile(path.join(proj, '.openharness', 'commands', 'review.md'), '---\ndescription: Code prüfen\n---\nPrüfe $ARGUMENTS auf Fehler.');
   const c = (await H.commands(proj)).find(x => x.name === 'review'); assert.equal(c.description, 'Code prüfen'); assert.match(c.template, /\$ARGUMENTS/);
+});
+
+test('Teilaufgabe (task): eigener Verlauf, nur lesende Werkzeuge, Bericht als Ergebnis', async () => {
+  const n = fake.requests.length; const evs = await go({ text: 'teilauftrag bitte', workMode: 'code', project: proj });
+  const r = evs.find(e => e.t === 'tool_result'); assert.ok(!r.is_error, r.text); assert.match(r.text, /\[Teilaufgabe: 1 Werkzeugaufrufe\]/);
+  const sub = fake.requests.slice(n).find(q => /abgegrenzte Teilaufgabe/.test(q.messages[0].content)); const names = toolNames(sub);
+  assert.ok(names.includes('read_file') && names.includes('grep')); for (const x of ['write_file', 'edit_file', 'shell', 'shell_start', 'python_run', 'git_commit', 'task', 'memory', 'web_fetch']) assert.ok(!names.includes(x), x);
+  assert.ok(!JSON.stringify(sub.messages).includes('teilauftrag bitte'));
+});
+
+test('Projekt-Hooks: laufen nur nach Freigabe, sperren mit Code 2, hängen Ausgabe an, Änderung fragt neu', async () => {
+  const p2 = path.join(tmp, 'hooks'); await fs.mkdir(path.join(p2, '.openharness'), { recursive: true }); const cfg = path.join(p2, '.openharness', 'hooks.json');
+  const run = async ans => { const evs = []; const asked = []; await H.run({ provider: 'local', model: 'test-modell', text: 'schreibtest', workMode: 'code', project: p2 }, e => { evs.push(e); if (e.t === 'approval') { asked.push(e); setTimeout(() => H.approve(e.id, ans), 5); } }, keys); return { r: evs.find(e => e.t === 'tool_result'), asked }; };
+  await fs.writeFile(cfg, JSON.stringify({ before: [{ match: 'write_file', command: 'echo gesperrt-weil >&2; exit 2' }] }));
+  let x = await run('deny'); assert.equal(x.asked.length, 1); assert.match(x.asked[0].preview.command, /gesperrt-weil/); assert.ok(!x.r.is_error, 'abgelehnte Hooks laufen nicht'); await fs.rm(path.join(p2, 'neu.txt'));
+  x = await run('always'); assert.ok(x.r.is_error); assert.match(x.r.text, /Vom Projekt-Hook gesperrt.*gesperrt-weil/); await assert.rejects(fs.stat(path.join(p2, 'neu.txt')));
+  x = await run('deny'); assert.equal(x.asked.length, 0, 'dauerhaft freigegeben'); assert.ok(x.r.is_error);
+  await fs.writeFile(cfg, JSON.stringify({ after: [{ match: 'write_.*', command: 'node -e "let s=\'\';process.stdin.on(\'data\',d=>s+=d).on(\'end\',()=>console.log(\'geprüft:\'+JSON.parse(s).input.path))"' }] }));
+  x = await run('once'); assert.equal(x.asked.length, 1, 'geänderte Datei fragt neu'); assert.match(x.r.text, /geprüft:neu\.txt/);
+  await fs.writeFile(cfg, '{kaputt'); x = await run('once'); assert.equal(x.asked.length, 0); assert.ok(!x.r.is_error);
 });
 
 test.after(() => { fake.close(); fake.srv.closeAllConnections?.(); });

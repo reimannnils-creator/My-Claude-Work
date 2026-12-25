@@ -186,6 +186,9 @@ func main() {
 			body, code, reason, typ = page, 200, "OK", "text/html; charset=utf-8"
 		}
 		if res, err := c.Environment().CreateWebResourceResponse(body, code, reason, "Content-Type: "+typ+"\r\nCache-Control: no-store"); err == nil {
+			if len(body) > 0 { // go-webview2 1.0.23 verliert den Inhalt in CreateWebResourceResponse, deshalb getrennt setzen
+				res.PutByteContent(body)
+			}
 			args.PutResponse(res)
 			res.Release()
 		}

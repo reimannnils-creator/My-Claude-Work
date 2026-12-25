@@ -1,7 +1,7 @@
 {
   "name": "openharness",
   "productName": "OpenHarness",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OpenHarness – lokale Agentenumgebung mit BYOK, lokalen Modellen und OpenDive",
   "main": "desktop/main.cjs",
   "type": "module",

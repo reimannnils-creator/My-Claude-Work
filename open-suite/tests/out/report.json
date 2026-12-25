@@ -1,0 +1,337 @@
+[
+ {
+  "app": "opensites",
+  "sample": "Café am Hafen",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Website als ZIP (alle Seiten)",
+    "file": "opensites-download",
+    "bytes": 12012
+   },
+   {
+    "label": "Aktuelle Seite als eine HTML-Datei",
+    "file": "opensites-download",
+    "bytes": 10384
+   },
+   {
+    "label": "OpenSites-Datei (.json)",
+    "file": "opensites-download",
+    "bytes": 5003
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openboards",
+  "sample": "Sommerfest-Board",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Vektorgrafik (.svg)",
+    "file": "openboards-Sommerfest-Board.svg",
+    "bytes": 8132
+   },
+   {
+    "label": "Bild (.png, 2×)",
+    "file": "openboards-Sommerfest-Board.png",
+    "bytes": 298969
+   },
+   {
+    "label": "OpenBoards-Datei (.json)",
+    "file": "openboards-Sommerfest-Board.json",
+    "bytes": 4841
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openforms",
+  "sample": "Feedback Sommerfest",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Antworten als CSV (.csv)",
+    "file": "openforms-Feedback Sommerfest.csv",
+    "bytes": 443
+   },
+   {
+    "label": "Antworten als Excel (.xlsx)",
+    "file": "openforms-Feedback Sommerfest.xlsx",
+    "bytes": 5125
+   },
+   {
+    "label": "Formular als HTML-Seite (.html)",
+    "file": "openforms-Feedback Sommerfest.html",
+    "bytes": 10449
+   },
+   {
+    "label": "OpenForms-Datei (.json)",
+    "file": "openforms-Feedback Sommerfest.json",
+    "bytes": 2360
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openslides",
+  "sample": "Fahrradstadt 2030",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "PowerPoint (.pptx)",
+    "file": "openslides-Fahrradstadt 2030.pptx",
+    "bytes": 23390
+   },
+   {
+    "label": "PDF, alle Folien (.pdf)",
+    "file": "openslides-Fahrradstadt 2030.pdf",
+    "bytes": 203423
+   },
+   {
+    "label": "Aktuelle Folie als PNG (.png)",
+    "file": "openslides-Fahrradstadt 2030.png",
+    "bytes": 105564
+   },
+   {
+    "label": "OpenSlides-Datei (.json)",
+    "file": "openslides-Fahrradstadt 2030.json",
+    "bytes": 3318
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openvids",
+  "sample": "Ein Tag am See",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Video (MP4 oder WebM) …",
+    "skipped": "Echtzeit-Export separat getestet"
+   },
+   {
+    "label": "Aktuelles Bild als PNG",
+    "file": "openvids-Ein Tag am See.png",
+    "bytes": 193988
+   },
+   {
+    "label": "Projekt mit Medien (.zip)",
+    "file": "openvids-Ein Tag am See.zip",
+    "bytes": 99845
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "opengraphs",
+  "sample": "Umsatz nach Kanal",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Vektorgrafik (.svg)",
+    "file": "opengraphs-Umsatz nach Kanal.svg",
+    "bytes": 5933
+   },
+   {
+    "label": "Bild (.png, 2400 × 1350)",
+    "file": "opengraphs-Umsatz nach Kanal.png",
+    "bytes": 143304
+   },
+   {
+    "label": "PDF (.pdf)",
+    "file": "opengraphs-Umsatz nach Kanal.pdf",
+    "bytes": 127905
+   },
+   {
+    "label": "Daten als CSV (.csv)",
+    "file": "opengraphs-Umsatz nach Kanal.csv",
+    "bytes": 161
+   },
+   {
+    "label": "OpenGraphs-Datei (.json)",
+    "file": "opengraphs-Umsatz nach Kanal.json",
+    "bytes": 700
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "opensheets",
+  "sample": "Halbjahresbilanz",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Excel (.xlsx)",
+    "file": "opensheets-Halbjahresbilanz.xlsx",
+    "bytes": 8293
+   },
+   {
+    "label": "CSV, Semikolon (.csv)",
+    "file": "opensheets-Halbjahresbilanz.csv",
+    "bytes": 502
+   },
+   {
+    "label": "JSON-Liste (.json)",
+    "file": "opensheets-Halbjahresbilanz.json",
+    "bytes": 1843
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "opensounds",
+  "sample": "Hafenlied (Skizze)",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Mixdown als WAV …",
+    "file": "opensounds-Hafenlied (Skizze).wav",
+    "bytes": 5751404
+   },
+   {
+    "label": "Spuren einzeln (ZIP mit WAV)",
+    "file": "opensounds-Hafenlied (Skizze).zip",
+    "bytes": 17254530
+   },
+   {
+    "label": "OpenSounds-Projekt (.json)",
+    "file": "opensounds-Hafenlied (Skizze).json",
+    "bytes": 15361185
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "opendocs",
+  "sample": "Projektnotiz Lagerumzug",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Word (.docx)",
+    "file": "opendocs-Projektnotiz Lagerumzug.docx",
+    "bytes": 11443
+   },
+   {
+    "label": "PDF (.pdf)",
+    "file": "opendocs-Projektnotiz Lagerumzug.pdf",
+    "bytes": 2914
+   },
+   {
+    "label": "OpenDocument (.odt)",
+    "file": "opendocs-Projektnotiz Lagerumzug.odt",
+    "bytes": 4159
+   },
+   {
+    "label": "Markdown (.md)",
+    "file": "opendocs-Projektnotiz Lagerumzug.md",
+    "bytes": 939
+   },
+   {
+    "label": "Webseite (.html)",
+    "file": "opendocs-Projektnotiz Lagerumzug.html",
+    "bytes": 1859
+   },
+   {
+    "label": "Nur Text (.txt)",
+    "file": "opendocs-Projektnotiz Lagerumzug.txt",
+    "bytes": 764
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "opennotes",
+  "sample": "Mein Notizbuch",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "Aktuelle Seite als Markdown (.md)",
+    "file": "opennotes-Mein Notizbuch.md",
+    "bytes": 231
+   },
+   {
+    "label": "Aktuelle Seite als PDF (.pdf)",
+    "file": "opennotes-Mein Notizbuch.pdf",
+    "bytes": 1481
+   },
+   {
+    "label": "Abschnitt als HTML (.html)",
+    "file": "opennotes-Mein Notizbuch.html",
+    "bytes": 1390
+   },
+   {
+    "label": "Ganzes Notizbuch als ZIP (.zip)",
+    "file": "opennotes-Mein Notizbuch.zip",
+    "bytes": 1605
+   },
+   {
+    "label": "Aktuelle Seite als HTML-Fragment in Markdown zurück (.md)",
+    "file": "opennotes-Mein Notizbuch.md",
+    "bytes": 217
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openicons",
+  "sample": "Cloud-Upload-Icon",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "SVG mit Optionen …",
+    "file": "openicons-Cloud-Upload-Icon.svg",
+    "bytes": 820
+   },
+   {
+    "label": "PNG 512 px",
+    "file": "openicons-Cloud-Upload-Icon.png",
+    "bytes": 31261
+   },
+   {
+    "label": "PNG-Satz 16–1024 px (.zip)",
+    "file": "openicons-Cloud-Upload-Icon.zip",
+    "bytes": 164916
+   },
+   {
+    "label": "Windows-Symbol (.ico)",
+    "file": "openicons-Cloud-Upload-Icon.ico",
+    "bytes": 24397
+   },
+   {
+    "label": "OpenIcons-Projekt (.json)",
+    "file": "openicons-Cloud-Upload-Icon.json",
+    "bytes": 1098
+   }
+  ],
+  "errors": []
+ },
+ {
+  "app": "openpics",
+  "sample": "Abendlicht",
+  "reopened": true,
+  "exports": [
+   {
+    "label": "PNG (verlustfrei, transparent)",
+    "file": "openpics-Abendlicht.png",
+    "bytes": 236777
+   },
+   {
+    "label": "JPEG mit Qualität …",
+    "file": "openpics-Abendlicht.jpg",
+    "bytes": 57860
+   },
+   {
+    "label": "WebP mit Qualität …",
+    "file": "openpics-Abendlicht.webp",
+    "bytes": 25332
+   },
+   {
+    "label": "OpenPics-Projekt mit Ebenen (.json)",
+    "file": "openpics-Abendlicht.json",
+    "bytes": 317225
+   }
+  ],
+  "errors": []
+ }
+]

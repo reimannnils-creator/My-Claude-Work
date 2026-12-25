@@ -1,0 +1,138 @@
+{
+ "title": "Feedback zum Sommerfest",
+ "desc": "Drei Minuten, die uns beim nächsten Fest helfen. Danke!",
+ "anonymous": false,
+ "shuffle": false,
+ "questions": [
+  {
+   "id": "q1",
+   "type": "single",
+   "title": "Waren Sie beim Sommerfest?",
+   "help": "",
+   "required": true,
+   "options": [
+    "Ja",
+    "Nein"
+   ],
+   "branch": {
+    "Nein": "q5"
+   }
+  },
+  {
+   "id": "q2",
+   "type": "rating",
+   "title": "Wie hat Ihnen das Fest gefallen?",
+   "help": "1 = gar nicht, 5 = sehr gut",
+   "required": true,
+   "options": [],
+   "branch": {}
+  },
+  {
+   "id": "q3",
+   "type": "multi",
+   "title": "Was hat Ihnen besonders gefallen?",
+   "help": "Mehrere Antworten möglich",
+   "required": false,
+   "options": [
+    "Essen",
+    "Musik",
+    "Kinderprogramm",
+    "Ort"
+   ],
+   "branch": {}
+  },
+  {
+   "id": "q4",
+   "type": "nps",
+   "title": "Würden Sie das Fest Freunden empfehlen?",
+   "help": "",
+   "required": false,
+   "options": [],
+   "branch": {}
+  },
+  {
+   "id": "s2",
+   "type": "section",
+   "title": "Ausblick",
+   "help": "Zwei Fragen zum nächsten Fest",
+   "required": false,
+   "options": [],
+   "branch": {}
+  },
+  {
+   "id": "q6",
+   "type": "ranking",
+   "title": "Was ist Ihnen am wichtigsten?",
+   "help": "Wichtigstes nach oben",
+   "required": false,
+   "options": [
+    "Essen",
+    "Musik",
+    "Preis",
+    "Schatten"
+   ],
+   "branch": {}
+  },
+  {
+   "id": "q7",
+   "type": "likert",
+   "title": "Wie sehr stimmen Sie zu?",
+   "help": "",
+   "required": false,
+   "options": [
+    "Der Termin passt",
+    "Die Lautstärke war angenehm"
+   ],
+   "branch": {}
+  },
+  {
+   "id": "q5",
+   "type": "long",
+   "title": "Was sollen wir nächstes Mal anders machen?",
+   "help": "",
+   "required": false,
+   "options": [],
+   "branch": {}
+  }
+ ],
+ "responses": [
+  {
+   "id": 1,
+   "t": "2026-07-06T10:12:00.000Z",
+   "name": "Aylin",
+   "a": {
+    "q1": "Ja",
+    "q2": "5",
+    "q3": [
+     "Essen",
+     "Musik"
+    ],
+    "q4": "9",
+    "q5": "Mehr Sitzplätze im Schatten."
+   }
+  },
+  {
+   "id": 2,
+   "t": "2026-07-06T11:40:00.000Z",
+   "name": "",
+   "a": {
+    "q1": "Ja",
+    "q2": "4",
+    "q3": [
+     "Kinderprogramm"
+    ],
+    "q4": "8",
+    "q5": ""
+   }
+  },
+  {
+   "id": 3,
+   "t": "2026-07-07T08:05:00.000Z",
+   "name": "Jonas",
+   "a": {
+    "q1": "Nein",
+    "q5": "Früher ankündigen."
+   }
+  }
+ ]
+}

@@ -502,11 +502,11 @@ export function createApp(cfg) {
   function mountPanels() {
     const box = $('#panelbtns'); box.innerHTML = '';
     const sides = $$('.side', work).filter(s => !s.classList.contains('tools-col'));
-    const close = () => sides.forEach(s => s.classList.remove('sheet'));
+    const close = () => sides.forEach(s => s.classList.remove('panel-open'));
     sides.forEach(s => {
       const label = s.getAttribute('aria-label') || $('h3', s)?.textContent.trim() || 'Eigenschaften';
       const b = document.createElement('button'); b.className = 'os-btn icon'; b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = ic(s.classList.contains('left') ? 'list' : 'sliders');
-      b.onclick = e => { e.stopPropagation(); const on = !s.classList.contains('sheet'); close(); s.classList.toggle('sheet', on); };
+      b.onclick = e => { e.stopPropagation(); const on = !s.classList.contains('panel-open'); close(); s.classList.toggle('panel-open', on); };
       box.appendChild(b);
     });
     box.hidden = !sides.length;
@@ -577,34 +577,46 @@ export function createApp(cfg) {
 
 // ---------- Touch: Zwei-Finger-Zoom/-Verschieben, langes Drücken, Doppeltipp ----------
 // Die Apps kennen Strg+Mausrad (Zoom), Mausrad (Verschieben), Kontextmenü und Doppelklick; Gesten werden darauf abgebildet.
+// Beim Neuzeichnen kann das angetippte Element aus der Seite fallen, seine Touch-Ereignisse erreichen dann kein übergeordnetes Element mehr.
+// Deshalb wird schon bei pointerdown (kommt vor touchstart) direkt am Element gelauscht und seine Zeichenfläche gemerkt.
 function touchGestures(api) {
   if (!matchMedia('(any-pointer: coarse)').matches) return;
-  const SEL = '#ov,#ed,#svg,#cv,#tl,.stage,#wrap'; let g = null, lp = null, tap = null;
+  const SEL = '#ov,#ed,#svg,#cv,#tl,.stage,#wrap,.grid', host = new WeakMap(); let g = null, lp = null, tap = null, base = 0;
   const mid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
-  addEventListener('touchstart', e => {
-    clearTimeout(lp); const el = e.target.closest?.(SEL); if (!el) return;
+  const start = e => {
+    clearTimeout(lp); const el = host.get(e.currentTarget); if (!el || el.matches('.grid') && e.touches.length > 1) return;
     if (e.touches.length === 2) {
       // Begonnene Einfinger-Aktion beenden; hat sie schon etwas geändert (Punkt beim Aufsetzen), zurücknehmen
-      const n = api.hist.u.length; for (const t of ['pointerup', 'pointercancel']) el.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, pointerType: 'touch' }));
-      if (api.hist.u.length > n) api.undo(); g = { el, ...mid(e.touches) }; e.preventDefault();
+      for (const t of ['pointerup', 'pointercancel']) el.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, pointerType: 'touch' }));
+      if (api.hist.u.length > base) api.undo(); g = { el, ...mid(e.touches) }; e.preventDefault();
     } else if (e.touches.length === 1) {
       const t = e.touches[0], p = { clientX: t.clientX, clientY: t.clientY }; g = null;
-      lp = setTimeout(() => { lp = null; e.target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...p })); }, 600);
+      lp = setTimeout(() => { lp = null; const at = document.elementFromPoint(p.clientX, p.clientY) || el; at.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...p })); }, 600);
     }
-  }, { passive: false, capture: true });
-  addEventListener('touchmove', e => {
+  };
+  const move = e => {
     clearTimeout(lp); if (!g || e.touches.length !== 2) return; e.preventDefault(); e.stopPropagation();
     const m = mid(e.touches), o = { bubbles: true, cancelable: true, clientX: m.x, clientY: m.y };
     if (Math.abs(m.d - g.d) > 2) g.el.dispatchEvent(new WheelEvent('wheel', { ...o, ctrlKey: true, deltaY: -Math.log(m.d / g.d) * 200 }));
     if (Math.abs(m.x - g.x) + Math.abs(m.y - g.y) > 1) g.el.dispatchEvent(new WheelEvent('wheel', { ...o, deltaX: g.x - m.x, deltaY: g.y - m.y }));
     Object.assign(g, m);
-  }, { passive: false, capture: true });
-  addEventListener('touchend', e => {
-    clearTimeout(lp); if (g) { if (!e.touches.length) g = null; tap = null; return; }
-    const t = e.changedTouches[0], now = Date.now(); if (!e.target.closest?.(SEL + ',.grid')) return;
+  };
+  const end = e => {
+    clearTimeout(lp); const src = e.currentTarget, all = !e.touches.length;
+    if (all) for (const [t, f] of [['touchstart', start], ['touchmove', move], ['touchend', end], ['touchcancel', end]]) src.removeEventListener(t, f);
+    if (g) { if (all) setTimeout(() => { g = null; }, 0); tap = null; return; }
+    const t = e.changedTouches[0], now = Date.now(); if (e.type !== 'touchend' || !t) return;
     if (tap && now - tap.t < 350 && Math.hypot(tap.x - t.clientX, tap.y - t.clientY) < 24) {
-      let native = false; const on = () => { native = true; }; addEventListener('dblclick', on, { once: true, capture: true }); const el = e.target; tap = null;
-      setTimeout(() => { removeEventListener('dblclick', on, true); if (!native) el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY })); }, 90);
+      let native = false; const on = () => { native = true; }; addEventListener('dblclick', on, { once: true, capture: true }); tap = null;
+      setTimeout(() => { removeEventListener('dblclick', on, true); if (!native) (document.elementFromPoint(t.clientX, t.clientY) || src).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY })); }, 90);
     } else tap = { t: now, x: t.clientX, y: t.clientY };
+  };
+  addEventListener('pointerdown', e => {
+    if (!e.isTrusted || e.pointerType !== 'touch') return; const el = e.target.closest?.(SEL); if (!el) return;
+    if (e.isPrimary) base = api.hist.u.length; host.set(e.target, el);
+    for (const [t, f] of [['touchstart', start], ['touchmove', move], ['touchend', end], ['touchcancel', end]]) e.target.addEventListener(t, f, { passive: false });
+    if (!e.isPrimary) e.stopImmediatePropagation(); // ein zweiter Finger beginnt nie eine eigene Werkzeugaktion
   }, true);
+  // Während der Zwei-Finger-Geste bekommen die Werkzeuge keine Zeigerereignisse
+  for (const t of ['pointermove', 'pointerup']) addEventListener(t, e => { if (g && e.isTrusted && e.pointerType === 'touch') e.stopImmediatePropagation(); }, true);
 }

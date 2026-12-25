@@ -621,3 +621,20 @@ html{min-height:100%}
 .mark.mark-chat{aspect-ratio:auto;width:112px;height:112px;object-fit:contain}
 body[data-work=code] .mark-chat,body:not([data-work=code]) #hero-mark{display:none}
 .brand img.brandlogo{height:26px}
+
+/* ---- Ohne Projektordner (einzelne Datei, iOS, Artefakt): Code-Schalter und Projekte entfallen ---- */
+body.nofs #mode-seg,body.nofs .lists>section:first-child{display:none}
+.md th{overflow-wrap:normal;word-break:normal;hyphens:none}
+/* ---- Telefon und Touch ---- */
+@media (pointer:coarse){.newchat kbd,.cmeta .keys{display:none}.composer textarea,.field,.search input{font-size:16px!important}.ib{width:36px;height:36px}.chip,.modeseg{height:34px}.modeseg button{height:30px}}
+html.narrow .topbar .title{visibility:hidden}
+html.narrow .statusbar{display:none}
+html.narrow .scroller{padding:64px 16px 210px;-webkit-mask-image:linear-gradient(transparent 46px,#000 70px,#000 calc(100% - 160px),transparent calc(100% - 60px));mask-image:linear-gradient(transparent 46px,#000 70px,#000 calc(100% - 160px),transparent calc(100% - 60px))}
+html.narrow .composer{width:calc(100% - 20px);bottom:12px}
+html.narrow .sheet{width:calc(100 * var(--vw) - 16px);height:calc(100 * var(--vh) - 24px);border-radius:18px}
+html.narrow .sheet nav{padding:10px 48px 10px 10px;scrollbar-width:none}html.narrow .sheet nav button{flex:none;white-space:nowrap}
+html.narrow .sheet .pane .x{position:absolute;top:10px;right:10px;z-index:2}
+html.narrow .sheet .r{flex-wrap:wrap}html.narrow .sheet .r .field{width:100%;min-width:0}
+html.narrow .prov{display:flex;flex-direction:column;align-items:stretch}html.narrow .prov .kr{display:flex;flex-wrap:wrap;gap:8px}html.narrow .prov .kr .field{flex:1 1 100%;min-width:0}
+html.narrow .hero h1{font-size:26px}html.narrow .hero p{padding:0 18px}
+html.narrow body.empty .composer{top:60%}html.narrow .hero{bottom:calc(40% + 86px)}

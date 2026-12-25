@@ -23,13 +23,10 @@ let selftestPath: String? = {
 final class PageHandler: NSObject, WKURLSchemeHandler {
     func webView(_ w: WKWebView, start task: WKURLSchemeTask) {
         let path = task.request.url?.path ?? "/"
-        let names = ["": "app.html", "/": "app.html", "/index.html": "app.html", "/preview.html": "preview.html"]
-        guard let n = names[path], let u = Bundle.main.url(forResource: n, withExtension: nil), let d = try? Data(contentsOf: u) else {
+        guard ["", "/", "/index.html"].contains(path), let u = Bundle.main.url(forResource: "app", withExtension: "html"), let d = try? Data(contentsOf: u) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
-        var h = ["Content-Type": "text/html; charset=utf-8", "Content-Length": "\(d.count)", "Cache-Control": "no-store"]
-        // Artefakt-Vorschau (OpenHarness): eigener Rahmen ohne Netzzugriff
-        if n == "preview.html" { h["Content-Security-Policy"] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'" }
+        let h = ["Content-Type": "text/html; charset=utf-8", "Content-Length": "\(d.count)", "Cache-Control": "no-store"]
         task.didReceive(HTTPURLResponse(url: task.request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: h)!)
         task.didReceive(d); task.didFinish()
     }
@@ -68,8 +65,9 @@ final class Net: NSObject, URLSessionDataDelegate {
         for (k, v) in m["headers"] as? [String: String] ?? [:] { r.setValue(v, forHTTPHeaderField: k) }
         if let b = m["body"] as? String { r.httpBody = Data(b.utf8) }
         // Der Schlüssel wird erst hier eingesetzt und nur für die Adresse seines Anbieters
-        if let p = m["key"] as? String, let h = Net.keyHeaders[p] {
-            guard Net.keyHosts[p] == u.host, let k = Keys.get(p) else { return "Kein Schlüssel hinterlegt" }
+        // („<anbieter>.neu“ ist ein eingegebener, noch ungeprüfter Schlüssel)
+        if let slot = m["key"] as? String, let p = slot.split(separator: ".").first.map(String.init), let h = Net.keyHeaders[p] {
+            guard Net.keyHosts[p] == u.host, let k = Keys.get(slot) else { return "Kein Schlüssel hinterlegt" }
             r.setValue(h.1 + k, forHTTPHeaderField: h.0)
         }
         let t = session.dataTask(with: r); ids[t.taskIdentifier] = id; tasks[id] = t; t.resume(); return nil
@@ -107,6 +105,10 @@ final class Shell: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNa
         c.mediaTypesRequiringUserActionForPlayback = []
         #if os(iOS)
         c.allowsInlineMediaPlayback = true
+        #endif
+        #if os(iOS)
+        // Kein ungewolltes Heranzoomen beim Antippen von Eingabefeldern
+        c.userContentController.addUserScript(WKUserScript(source: "{const m=document.querySelector('meta[name=viewport]');if(m)m.content+=',maximum-scale=1,user-scalable=no'}", injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         #endif
         web = WKWebView(frame: CGRect(x: 0, y: 0, width: 1360, height: 860), configuration: c)
         super.init()

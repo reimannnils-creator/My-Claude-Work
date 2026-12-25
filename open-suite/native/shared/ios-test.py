@@ -9,7 +9,7 @@ def find(pat):
         if 'iOS-' not in rt: continue
         for d in sims[rt]:
             if d['name'].startswith(pat): return d['udid'], d['name'], rt.split('.')[-1]
-devs = {'iphone': find('iPhone 1'), 'ipad': find('iPad Pro') or find('iPad')}; print(devs, flush=True)
+KIND = sys.argv[2]; devs = {KIND: find('iPhone 1') if KIND == 'iphone' else find('iPad Pro') or find('iPad')}; print(devs, flush=True)
 apps = sorted(glob.glob(os.path.join(S, 'native/apple/build/ddsim/Build/Products/Release-iphonesimulator/*.app'))); rep = {}
 for kind, dev in devs.items():
     if not dev: continue
@@ -30,4 +30,5 @@ for kind, dev in devs.items():
             time.sleep(.8); run('xcrun', 'simctl', 'terminate', u, b)
         rep[key] = res; print(key, json.dumps(res, ensure_ascii=False), flush=True)
     run('xcrun', 'simctl', 'shutdown', u)
-json.dump(rep, open(os.path.join(OUT, 'ios.json'), 'w'), ensure_ascii=False, indent=1)
+json.dump(rep, open(os.path.join(OUT, f'{KIND}.json'), 'w'), ensure_ascii=False, indent=1)
+sys.exit(0 if rep and all(x.get('ok') for r in rep.values() for x in r) and all(r[1].get('reopened') for k, r in rep.items() if k.startswith('iphone')) else 1)

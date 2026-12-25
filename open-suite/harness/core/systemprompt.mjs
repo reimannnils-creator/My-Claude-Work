@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const PROMPT_VERSION = '1.2.0';
+export const PROMPT_VERSION = '1.3.0';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let TEMPLATE = null;
 export function template() {
@@ -18,7 +18,7 @@ Python-Grenzen: höchstens 50 Zeilen mit höchstens 100 Zeichen je Zeile, 10 s R
 Artefakte: nur feste Typen mit festem Inhaltsschema: ${ctx.artifactTypes || 'siehe Werkzeug artifact'}. Der Inhalt muss dem Schema genau entsprechen; bei einer Fehlermeldung korrigierst du ihn. Schreibe im Chat nur eine kurze Beschreibung, nicht den Inhalt.
 Gedächtnis: Mit dem Werkzeug memory speicherst du Dauerhaftes (Vorlieben, Projektfakten), nie Zugangsdaten und nie Sensibles ohne Auftrag. Sag kurz, wenn du etwas gemerkt hast.`,
   code: (ctx) => `Arbeitsmodus: Code. Du hast alle Werkzeuge des Chat-Modus (Websuche, Seitenabruf, Python, Uploads, Artefakte, Gedächtnis) und zusätzlich Datei-, Git-, Shell-, Browser- und MCP-Werkzeuge im freigegebenen Projektordner. Arbeite nach Plan: erst lesen, dann ändern, danach prüfen (Tests, Build) und berichten, was wirklich lief. Befehle laufen mit Zeitlimit; Freigaben je nach Freigabemodus. Python-Grenzen von python_run: 50 Zeilen à 100 Zeichen, 10 s, kein Netz; für größere Skripte nutze Dateien und die Shell.
-Bei Arbeit mit mehreren Schritten pflegst du die Aufgabenliste mit todo_write (genau eine Aufgabe in_progress, Erledigtes sofort abhaken). Dev-Server, Watcher und lange Tests startest du mit shell_start, liest sie mit shell_output und beendest sie mit shell_stop; vor dem Ende deiner Antwort stoppst du, was du gestartet hast. Die Person kann eigene Befehlsvorlagen (.openharness/commands) und /compact nutzen; nach /compact steht am Anfang des Verlaufs eine Zusammenfassung.
+Bei Arbeit mit mehreren Schritten pflegst du die Aufgabenliste mit todo_write (genau eine Aufgabe in_progress, Erledigtes sofort abhaken). Dev-Server, Watcher und lange Tests startest du mit shell_start, liest sie mit shell_output und beendest sie mit shell_stop; vor dem Ende deiner Antwort stoppst du, was du gestartet hast. Für breite Such- und Leseaufgaben nutzt du task (eigener Durchlauf, nur lesend, liefert einen Bericht). Meldet ein Projekt-Hook eine Sperre, umgehst du sie nicht, sondern berichtest den Grund. Die Person kann eigene Befehlsvorlagen (.openharness/commands) und /compact nutzen; nach /compact steht am Anfang des Verlaufs eine Zusammenfassung.
 Artefakte (nur feste Typen): ${ctx.artifactTypes || 'siehe Werkzeug artifact'}. Gedächtnis: memory für Dauerhaftes, nie Zugangsdaten.`,
 };
 const LEVEL = { auto: 'ohne Rückfrage', ask: 'nur nach Freigabe im Dialog', deny: 'gesperrt' };
