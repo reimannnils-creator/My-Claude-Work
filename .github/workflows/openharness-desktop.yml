@@ -1,0 +1,65 @@
+name: OpenHarness Desktop
+# Baut OpenHarness (Electron), installiert und startet es auf echtem Windows und macOS und bedient es (tests/desktop-e2e.mjs).
+on:
+  push:
+    branches: [ claude/stoic-keller-n67iyl ]
+    paths: [ 'open-suite/harness/core/**', 'open-suite/harness/web/**', 'open-suite/harness/desktop/**', 'open-suite/harness/package*.json', 'open-suite/harness/installer/**', 'open-suite/harness/tests/desktop-e2e.mjs', '.github/workflows/openharness-desktop.yml' ]
+permissions:
+  contents: write
+concurrency:
+  group: openharness-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh, working-directory: open-suite/harness } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/prepare-web.mjs; npx electron-builder --win dir --x64 --publish never
+      - name: Installer bauen
+        run: |
+          $n = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"; if (-not (Test-Path $n)) { choco install nsis -y --no-progress | Out-Null }
+          & $n /V2 installer/setup.nsi; Get-ChildItem dist/*Setup*.exe | Select-Object Name, Length
+      - name: Installieren, bedienen, deinstallieren
+        run: |
+          $s = Get-ChildItem dist/OpenHarness-Setup-*.exe | Select-Object -First 1; Start-Process $s.FullName '/S' -Wait
+          $d = "$env:LOCALAPPDATA\Programs\OpenHarness"; node tests/desktop-e2e.mjs "$d\OpenHarness.exe" "$env:RUNNER_TEMP/out"; $c = $LASTEXITCODE
+          $u = Get-ChildItem "$d\*ninstall*.exe" | Select-Object -First 1; Start-Process $u.FullName '/S' -Wait; Start-Sleep 6
+          "deinstalliert: $(-not (Test-Path "$d\OpenHarness.exe"))"; exit $c
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: p-windows, path: '${{ runner.temp }}/out' }
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults: { run: { working-directory: open-suite/harness } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/prepare-web.mjs && npx electron-builder --mac dmg --arm64 --publish never -c.mac.identity=-
+      - name: Aus dem DMG installieren und bedienen
+        run: |
+          ls -la dist/*.dmg; M=$(hdiutil attach -nobrowse dist/*.dmg | grep -o '/Volumes/.*' | tail -1); cp -R "$M/OpenHarness.app" /Applications/; hdiutil detach "$M" -quiet
+          codesign -dv /Applications/OpenHarness.app 2>&1 | head -6; node tests/desktop-e2e.mjs /Applications/OpenHarness.app/Contents/MacOS/OpenHarness "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: p-macos, path: '${{ runner.temp }}/out' }
+  ablegen:
+    needs: [ windows, macos ]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'p-*', path: /tmp/p, merge-multiple: true }
+      - run: |
+          mkdir -p open-suite/release/pruefung; cp /tmp/p/* open-suite/release/pruefung/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A open-suite/release/pruefung; git commit -qm "OpenHarness Desktop: Prüfbericht ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

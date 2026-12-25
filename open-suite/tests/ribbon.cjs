@@ -11,6 +11,7 @@ for(const t of tabs){p=await open();await p.click(`#ostabs .tab[data-tab="${t}"]
   const info=await p.evaluate(i=>{const bs=[...document.querySelectorAll('.os-rib .pane:not([hidden]) .rgi button')];const b=bs[i];if(!b)return null;return {label:b.dataset.rl||b.title||b.textContent.trim(),menu:!!b.closest('.os-menu')}},i);if(!info)continue;
   const btn=(await p.$$('.os-rib .pane:not([hidden]) .rgi button'))[i];
   const run=async(lab)=>{total++;await p.waitForTimeout(60);const errs=p.__err.splice(0);if(errs.length)bad.push(`${t} › ${lab}: ${errs[0].slice(0,140)}`);
+    if(await p.$('.present')){await p.keyboard.press('Escape');await p.waitForTimeout(80);}
     const dlg=await p.$('.os-dlg');if(dlg){await p.keyboard.press('Escape');await p.waitForTimeout(40);} const dl2=await p.$('.os-dlg');if(dl2)await dl2.evaluate(e=>e.remove());};
   try{
    if(info.menu){await btn.click({timeout:2000});const items=await p.$$('body > .os-pop.open button');const cnt=items.length;

@@ -1,7 +1,7 @@
 ; OpenHarness Installer (Windows x64), gebaut mit makensis aus dem entpackten Electron-Paket.
 Unicode true
 !define APP "OpenHarness"
-!define VER "1.0.0"
+!define VER "1.1.0"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenHarness"
 !include "MUI2.nsh"
 !include "x64.nsh"
@@ -13,7 +13,7 @@ InstallDirRegKey HKCU "Software\OpenHarness" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "OpenHarness ${VER}"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey /LANG=1031 "ProductName" "OpenHarness"
 VIAddVersionKey /LANG=1031 "FileDescription" "OpenHarness Installer"
 VIAddVersionKey /LANG=1031 "FileVersion" "${VER}"

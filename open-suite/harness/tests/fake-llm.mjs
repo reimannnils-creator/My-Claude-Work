@@ -22,6 +22,7 @@ export function startFake(port = 0) {
       if (/pythontest/i.test(said)) { call('python_run', { code: 'print(sum(range(101)))' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/pythonlang/i.test(said)) { call('python_run', { code: Array(51).fill('x=1').join('\n') }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/merktest/i.test(said)) { call('memory', { action: 'write', name: 'Lieblingsfarbe', description: 'Mag Grün', type: 'user', body: 'Die Person mag die Farbe Grün.' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/websuchtest/i.test(said)) { call('web_search', { query: 'Wikipedia Hamburg', max_results: 3 }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/schreibtest/i.test(said)) { call('write_file', { path: 'neu.txt', content: 'hallo' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/teilauftrag/i.test(said)) { call('task', { description: 'Datei finden', prompt: 'Lies die Datei hallo.js im Projekt und berichte ihren Inhalt.' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/todotest/i.test(said)) { call('todo_write', { todos: [{ content: 'Lesen', status: 'completed' }, { content: 'Schreiben', status: 'in_progress' }, { content: 'Testen', status: 'pending' }] }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
