@@ -1,5 +1,5 @@
 :root{--insp-w:250px}
-.board{padding:0!important;overflow:hidden}
+#work .canvas.board{padding:0!important;overflow:hidden}
 .board::before{display:none}
 /* Die Tafel bleibt in beiden Erscheinungsbildern hell: Farben der Objekte wirken wie im Export */
 .board{background:#f7f7f5!important;top:calc(var(--inset) * 2 + var(--bar-h) + var(--tools-h))!important;border-radius:14px 14px 0 0}

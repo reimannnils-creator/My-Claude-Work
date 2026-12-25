@@ -173,9 +173,9 @@ html #work .os-rib,html #work .os-tools.os-rib{padding:6px 8px 3px;min-height:va
 .os-rib .rg:first-child{border-left:0}
 .os-rib .rgi{display:flex;align-items:flex-start;gap:1px;height:76px}
 .os-rib .rgl{height:16px;line-height:16px;text-align:center;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.os-rib .tb.lg{flex-direction:column;justify-content:flex-start;gap:3px;height:74px;min-width:56px;max-width:96px;padding:6px 6px 2px;white-space:normal;text-align:center;line-height:14px}
+.os-rib .tb.lg{flex-direction:column;justify-content:flex-start;gap:3px;height:74px;min-width:min-content;max-width:96px;padding:6px 6px 2px;white-space:normal;text-align:center;line-height:14px}
 .os-rib .tb.lg .ico{width:26px;height:26px;stroke-width:1.5}
-.os-rib .tb.lg span{font-size:12px;display:block}
+.os-rib .tb.lg span{font-size:12px;display:block;min-width:44px}
 .os-rib .tb.lg .car{width:10px;height:10px;margin:-1px auto 0;display:block;opacity:.7}
 .os-rib .tb.sm{height:25px;padding:0 6px;gap:6px}
 .os-rib .stack{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,3),26px);gap:0 2px;align-content:start;justify-items:start}
@@ -217,7 +217,7 @@ html #work .os-rib,html #work .os-tools.os-rib{padding:6px 8px 3px;min-height:va
   .os-rib .stack{grid-template-rows:repeat(2,34px)!important;gap:2px}
   .os-rib .stack .tb,.os-rib .tb.sm{height:34px;min-width:36px}.os-rib .stack .rs,.os-rib .stack .rc{height:34px}
   .os-rib .stack .inp,.os-rib .stack select,.os-rib .stack .rs select,.os-rib .stack .rs input.inp{height:32px}
-  .os-rib .tb.lg{height:70px;min-width:60px;padding-top:8px}
+  .os-rib .tb.lg{height:70px;padding-top:8px}
   .os-rib .optsbar{max-width:none;flex-wrap:nowrap}
   .side:not(.tools-col){display:none}
   .side.panel-open:not(.tools-col){display:block!important;position:fixed!important;z-index:40!important;left:var(--inset)!important;right:var(--inset)!important;bottom:var(--inset)!important;top:auto!important;width:auto!important;height:auto!important;max-height:56vh;border-radius:18px;padding:14px 12px 18px;background:var(--solid);-webkit-overflow-scrolling:touch;animation:sheetin .22s ease-out}

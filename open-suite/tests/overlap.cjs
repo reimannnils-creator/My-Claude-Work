@@ -1,0 +1,7 @@
+// Prüft in allen Registerkarten aller Apps, dass große Menüband-Beschriftungen nicht über ihren Knopf hinausragen. Aufruf: node tests/overlap.cjs [Port]
+const { chromium } = require('playwright'); const A = ['openpics','openvids','opensounds','openicons','opendocs','opensheets','openslides','openforms','opensites','openboards','opennotes','opengraphs'];
+(async () => { const b = await chromium.launch(); let bad = 0;
+  await Promise.all(A.map(async a => { const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); await p.goto(`http://127.0.0.1:${process.argv[2] || 8123}/apps/${a}/index.html#beispiel`); await p.waitForSelector('.os-rib .tb', { state: 'attached' }); await p.waitForTimeout(1200);
+    const r = await p.evaluate(async () => { const out = []; for (const t of document.querySelectorAll('.tab[data-tab]')) { if (/Datei/.test(t.textContent)) continue; t.click(); await new Promise(r => setTimeout(r, 60)); for (const x of document.querySelectorAll('.os-rib .pane:not([hidden]) .tb')) { const s = x.querySelector('span'); if (!s || !x.offsetParent) continue; const rg = document.createRange(); rg.selectNodeContents(s); const R = rg.getBoundingClientRect(), B = x.getBoundingClientRect(); if (R.right > B.right + 1 || R.left < B.left - 1) out.push(t.dataset.tab + ' › ' + s.textContent + ' ' + Math.round(R.width - B.width)); } } return out; });
+    bad += r.length; console.log(a, r.length ? r.join(' | ') : 'ok'); }));
+  await b.close(); process.exit(bad ? 1 : 0); })();

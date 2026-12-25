@@ -57,7 +57,7 @@ function follow() { const w = $('#tl').clientWidth - HEAD_W; const x = playhead 
 // ---------- Oberfläche ----------
 function mount(work, a) {
   api = a;
-  work.innerHTML = `<div class="os-tools"><button class="tb" id="home" title="Anfang (Home)">⏮</button><button class="tb" id="play" title="Wiedergabe/Stopp (Leertaste)">${ic('play')}</button><button class="tb" id="rec" title="Aufnahme (R)"><i class="recdot"></i></button><button class="tb" id="end" title="Ende (End)">⏭</button><span class="time" id="time">0:00.00</span>
+  work.innerHTML = `<div class="os-tools"><button class="tb" id="home" title="Anfang (Home)">${ic('tostart')}</button><button class="tb" id="play" title="Wiedergabe/Stopp (Leertaste)">${ic('play')}</button><button class="tb" id="rec" title="Aufnahme (R)"><i class="recdot"></i></button><button class="tb" id="end" title="Ende (End)">${ic('toend')}</button><span class="time" id="time">0:00.00</span>
     <span class="sep"></span><button class="tb" id="split" title="Am Abspielkopf teilen (${isMac ? '⌘T' : 'Strg+T'} oder S)">${ic('cut')}</button><button class="tb" id="addtrack" title="Neue Spur">${ic('plus')} Spur</button><button class="tb" id="marker" title="Marker (M)">◆</button>
     <span class="sep"></span><button class="tb" id="zo" title="Verkleinern (-)">−</button><button class="tb" id="zi" title="Vergrößern (=)">+</button><label class="opt"><input type="checkbox" id="snap" checked> Einrasten</label><div class="meter" id="meter" title="Pegel"><i></i></div></div>
   <div class="os-main"><div class="canvas" id="tl" tabindex="0"><canvas id="cv"></canvas></div><aside class="side" id="insp" aria-label="Eigenschaften"></aside></div>
@@ -67,7 +67,7 @@ function mount(work, a) {
   $('#zi').onclick = () => zoomBy(1.4); $('#zo').onclick = () => zoomBy(1 / 1.4); $('#rec').onclick = record;
   const c = $('#cv'); c.addEventListener('pointerdown', down); c.addEventListener('dblclick', dbl);
   c.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) zoomBy(Math.exp(-e.deltaY * .003), e.offsetX); else { scrollX = Math.max(0, scrollX + (e.deltaX || e.deltaY)); drawAll(); } }, { passive: false });
-  document.addEventListener('keydown', key); new ResizeObserver(drawAll).observe($('#tl'));
+  document.addEventListener('keydown', key); new ResizeObserver(drawAll).observe($('#tl'));  addEventListener('os-theme', drawAll);
 }
 function newTrack(name) { return { id: uid(), name: name || `Spur ${doc.tracks.length + 1}`, vol: 0, pan: 0, mute: false, solo: false, color: COLORS[doc.tracks.length % COLORS.length], clips: [] }; }
 function zoomBy(f, ox = 0) { const t = (scrollX + Math.max(0, ox - HEAD_W)) / pxs; pxs = Math.max(4, Math.min(2000, pxs * f)); scrollX = Math.max(0, t * pxs - Math.max(0, ox - HEAD_W)); drawAll(); }

@@ -21,6 +21,6 @@
     r.export = ex.label; r.bytes = out.size ?? out.byteLength ?? out.length;
     const w = document.querySelector('.os-top').getBoundingClientRect(); r.view = [innerWidth, innerHeight, Math.round(w.width)];
     r.ok = r.bytes > 50 && !r.errors.length;
-  } catch (e) { r.errors.push(String(e && e.stack || e)); }
+  } catch (e) { r.errors.push(String(e) + ' ' + String(e && e.stack || '').slice(0, 300)); }
   send(r);
 })();

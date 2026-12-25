@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/out"; [ -d open-suite/native/apple/build/OpenSuite.xcodeproj ] || { python3 open-suite/native/apple/project.py && (cd open-suite/native/apple/build && xcodegen generate --quiet); }
           cd open-suite/native/apple/build
-          xcodebuild -project OpenSuite.xcodeproj -scheme Alle -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ddsim CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | tee "$RUNNER_TEMP/out/ios-sim-${{ matrix.geraet }}.txt"
+          xcodebuild -project OpenSuite.xcodeproj -scheme Alle -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ddsim CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | tee "$RUNNER_TEMP/out/ios-sim-${{ matrix.geraet }}.txt"
       - name: Im Simulator starten und fotografieren
         run: python3 open-suite/native/shared/ios-test.py "$RUNNER_TEMP/out" ${{ matrix.geraet }}
       - uses: actions/upload-artifact@v4

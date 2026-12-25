@@ -105,7 +105,7 @@ function mount(work, a) {
   work.innerHTML = `<div class="os-tools"><div class="seg">${[['select', 'Auswahl', 'A'], ['blade', 'Klinge', 'B'], ['trim', 'Trimmen', 'T']].map(([t, l, k]) => `<button class="tb" data-tool="${t}" title="${l} (${k})">${l}</button>`).join('')}</div><span class="sep"></span>
     <button class="tb" id="bsplit" title="Am Abspielkopf teilen (${isMac ? '⌘B' : 'Strg+B'})">${ic('cut')}</button><button class="tb" id="btitle" title="Titel hinzufügen">${ic('text')} Titel</button><button class="tb" id="btrans" title="Überblendung (${isMac ? '⌘T' : 'Strg+T'})">⧖ Überblendung</button><button class="tb" id="bmark" title="Marker (M)">◆</button><button class="tb on" id="bsnap" title="Einrasten (N)">Einrasten</button><span class="sep"></span><select class="inp" id="res" title="Format"><option value="1920x1080">16:9 1080p</option><option value="1280x720">16:9 720p</option><option value="1080x1920">9:16 Hochformat</option><option value="1080x1080">1:1 Quadrat</option></select></div>
   <div class="os-main"><aside class="side left" id="browser" aria-label="Medien"></aside>
-    <div class="canvas" id="stage"><div class="viewer"><canvas id="vc"></canvas><div class="vbar"><button class="tb" id="bhome" title="Anfang (Home)">⏮</button><button class="tb" id="bprev" title="Bild zurück (←)">◀︎</button><button class="tb" id="play" title="Wiedergabe (Leertaste)">${ic('play')}</button><button class="tb" id="bnext" title="Bild vor (→)">▶︎</button><span class="tc" id="tc">00:00:00</span><span class="mute" id="dur"></span></div></div>
+    <div class="canvas" id="stage"><div class="viewer"><canvas id="vc"></canvas><div class="vbar"><button class="tb" id="bhome" title="Anfang (Home)">${ic('tostart')}</button><button class="tb" id="bprev" title="Bild zurück (←)">${ic('fprev')}</button><button class="tb" id="play" title="Wiedergabe (Leertaste)">${ic('play')}</button><button class="tb" id="bnext" title="Bild vor (→)">${ic('fnext')}</button><span class="tc" id="tc">00:00:00</span><span class="mute" id="dur"></span></div></div>
       <div class="timeline" id="tlc"><canvas id="tl"></canvas></div></div>
     <aside class="side" id="insp" aria-label="Inspektor"></aside></div>`;
   vc = $('#vc'); vg = vc.getContext('2d');
@@ -114,7 +114,7 @@ function mount(work, a) {
   $('#bsplit').onclick = () => blade(); $('#btitle').onclick = () => addTitle(); $('#btrans').onclick = addTransition; $('#bmark').onclick = addMarker; $('#bsnap').onclick = () => { snapOn = !snapOn; $('#bsnap').classList.toggle('on', snapOn); };
   $('#res').onchange = e => { doc.res = e.target.value.split('x').map(Number); api.commit('Format'); setup(); };
   const tl = $('#tl'); tl.addEventListener('pointerdown', tdown); tl.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) zoomBy(Math.exp(-e.deltaY * .003)); else { scrollX = Math.max(0, scrollX + (e.deltaX || e.deltaY)); drawTL(); } }, { passive: false });
-  document.addEventListener('keydown', key); new ResizeObserver(() => { drawTL(); sizeViewer(); }).observe($('#stage'));
+  document.addEventListener('keydown', key); new ResizeObserver(() => { drawTL(); sizeViewer(); }).observe($('#stage')); addEventListener('os-theme', drawTL);
   $('#browser').addEventListener('dragstart', e => { const id = e.target.closest('[data-asset]')?.dataset.asset; if (id) e.dataTransfer.setData('text/asset', id); });
   tl.addEventListener('dragover', e => e.preventDefault()); tl.addEventListener('drop', e => { const id = e.dataTransfer.getData('text/asset'); if (!id) return; e.preventDefault(); const h = thit(e); placeAsset(id, h.track?.kind === 'primary' || !h.track ? 'append' : 'connect', h.time); });
 }
@@ -224,18 +224,22 @@ function key(e) {
   if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); return delClip(e.shiftKey ? 'ripple' : 'plain'); }
 }
 // ---------- Export ----------
+let AX = null; const AXN = new WeakMap(); // Tonausgabe des Exports
 async function exportVideo() {
   const types = [['video/mp4;codecs=avc1.640028,mp4a.40.2', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm', 'webm']].filter(([t]) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!types.length) { toast('Dieser Browser kann kein Video aufnehmen'); return null; }
   const o = await dialog({ title: 'Video exportieren', body: `<div class="field"><label>Format</label><select id="vt">${types.map(([t, e]) => `<option value="${t}">${e.toUpperCase()} · ${esc(t.split(';')[1] || 'Standard')}</option>`).join('')}</select></div><div class="field"><label>Bitrate</label><select id="vb"><option value="4000000">4 Mbit/s</option><option value="8000000" selected>8 Mbit/s</option><option value="16000000">16 Mbit/s</option></select></div><div class="field"><label>Bereich</label><select id="vr"><option value="all">Ganzes Projekt</option>${range ? '<option value="r">I/O-Bereich</option>' : ''}</select></div><p class="mute">Der Export läuft in Echtzeit (${fmtT(projLen())}). Das Fenster bitte offen lassen.</p>`, actions: [{ label: 'Abbrechen', value: null }, { label: 'Exportieren', pri: true, value: d => ({ type: $('#vt', d).value, br: +$('#vb', d).value, r: $('#vr', d).value === 'r' ? range : null }) }] });
   if (!o) return null; const [from, to] = o.r || [0, projLen()]; stop(); live = true;
-  const actx = new AudioContext(); const dest = actx.createMediaStreamDestination(); const nodes = [];
-  for (const el of new Set(doc.tracks.flatMap(t => t.clips.filter(c => c.asset && doc.assets[c.asset].type !== 'image').map(c => mediaEl(c.asset))))) { try { const n = actx.createMediaElementSource(el); n.connect(dest); n.connect(actx.destination); nodes.push(n); } catch {} }
+  const actx = AX ||= new AudioContext(); await actx.resume().catch(() => {}); const dest = actx.createMediaStreamDestination(); const nodes = [];
+  // Ohne Tonsignal bekäme die Aufnahme nie Audiodaten und bliebe leer: stille Dauerquelle mitlaufen lassen
+  const still = actx.createConstantSource(), null0 = actx.createGain(); null0.gain.value = 0; still.connect(null0).connect(dest); still.start();
+  // Ein Medienelement lässt sich nur einmal anbinden: Kontext und Knoten bleiben für weitere Exporte und die Wiedergabe bestehen
+  for (const el of new Set(doc.tracks.flatMap(t => t.clips.filter(c => c.asset && doc.assets[c.asset].type !== 'image').map(c => mediaEl(c.asset))))) { try { let n = AXN.get(el); if (!n) { n = actx.createMediaElementSource(el); n.connect(actx.destination); AXN.set(el, n); } n.connect(dest); nodes.push(n); } catch {} }
   const stream = new MediaStream([...vc.captureStream(FPS()).getVideoTracks(), ...dest.stream.getAudioTracks()]); const rec = new MediaRecorder(stream, { mimeType: o.type, videoBitsPerSecond: o.br }); const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const done = new Promise(r => rec.onstop = r); playhead = from; syncMedia(from, false); render(); await new Promise(r => setTimeout(r, 300)); rec.start(250);
   const ov = document.createElement('div'); ov.className = 'os-dlg'; ov.innerHTML = '<div><h2>Export läuft</h2><div class="prog"><i></i></div><p class="mute" id="ep"></p><div class="acts"><button class="os-btn">Abbrechen</button></div></div>'; document.body.appendChild(ov); let cancel = false; $('button', ov).onclick = () => cancel = true;
   const t0 = performance.now(); await new Promise(res => { const loop = () => { playhead = from + (performance.now() - t0) / 1000; if (playhead >= to || cancel) return res(); syncMedia(playhead, true); render(); $('.prog i', ov).style.width = ((playhead - from) / (to - from) * 100) + '%'; $('#ep', ov).textContent = `${fmtT(playhead - from)} von ${fmtT(to - from)}`; requestAnimationFrame(loop); }; loop(); });
-  rec.stop(); await done; live = false; syncMedia(playhead, false); ov.remove(); actx.close(); if (cancel) { toast('Export abgebrochen'); return null; }
+  rec.stop(); await done; live = false; syncMedia(playhead, false); ov.remove(); still.stop(); nodes.forEach(n => n.disconnect(dest)); stream.getTracks().forEach(t => t.stop()); if (cancel) { toast('Export abgebrochen'); return null; }
   const ext = o.type.includes('mp4') ? 'mp4' : 'webm'; exportExt = ext; return new Blob(chunks, { type: o.type.split(';')[0] });
 }
 let exportExt = 'mp4';

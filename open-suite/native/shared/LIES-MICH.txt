@@ -1,0 +1,21 @@
+Open Suite 1.1.0
+
+WINDOWS (10/11, 64 Bit)
+OpenSuite-Setup-1.1.0.exe starten. Es installiert alle zwölf Apps für dein Benutzerkonto.
+Meldet Windows "Der Computer wurde geschützt": Weitere Informationen > Trotzdem ausführen.
+(Das Programm ist nicht mit einem gekauften Zertifikat signiert.)
+
+MACOS (ab 14.5, Apple Silicon und Intel)
+Disk-Image öffnen, Apps in den Ordner Programme ziehen.
+Beim ersten Start meldet macOS einen unbekannten Entwickler:
+Systemeinstellungen > Datenschutz & Sicherheit > Dennoch öffnen.
+
+IPHONE UND IPAD (ab iOS 17.5)
+Die IPA-Dateien sind unsigniert. Zum Installieren mit der eigenen Apple-ID signieren,
+zum Beispiel mit Sideloadly oder AltStore. Mit kostenloser Apple-ID gilt eine App 7 Tage
+und es sind höchstens drei solcher Apps gleichzeitig möglich.
+
+INDEX.HTML
+Ordner öffnen, index.html doppelklicken. Läuft ohne Internet und ohne Installation.
+Dokumente liegen im Speicher des Browsers auf diesem Gerät. Für eine Sicherung: Datei > Kopie speichern.
+OpenHarness: API-Schlüssel bleiben nur im geöffneten Tab und müssen nach dem Schließen neu eingegeben werden.

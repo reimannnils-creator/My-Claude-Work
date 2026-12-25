@@ -41,3 +41,4 @@
 .fb:empty{display:none}
 
 #fc.narrow .fwrap{max-width:var(--pw);margin-inline:auto}
+@media (max-width:760px){.ft{font-size:21px}.card.q>.row:first-child .qt{flex:1 1 calc(100% - 40px);min-width:0}.card.q>.row:first-child .qtype{width:auto!important;flex:1;margin-left:30px}}

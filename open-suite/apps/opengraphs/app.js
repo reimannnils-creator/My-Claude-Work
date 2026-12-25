@@ -58,7 +58,7 @@ export function chartSVG(W = 900, H = 520, forExport = false) {
   const o = doc.opt, C = SCHEMES[o.scheme] || SCHEMES.Open, { cats, ser } = series(); const ink = forExport ? '#1c1c1f' : 'currentColor', mute = forExport ? '#6b6b73' : 'var(--mute)', grid = forExport ? '#e3e3e8' : 'var(--line)';
   const font = `font-family="system-ui,-apple-system,Segoe UI,sans-serif"`;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" ${font} role="img" aria-label="${esc(o.title || 'Diagramm')}">${forExport ? `<rect width="${W}" height="${H}" fill="#fff"/>` : ''}`;
-  const top = o.title ? 56 : 24; if (o.title) s += `<text x="${W / 2}" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="${ink}">${esc(o.title)}</text>`;
+  const top = (o.title ? 56 : 24) + (o.showEq && o.trend && o.trend !== 'none' ? 12 : 0); if (o.title) s += `<text x="${W / 2}" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="${ink}">${esc(o.title)}</text>`;
   const legendItems = (o.type === 'pie' || o.type === 'doughnut') ? cats : o.type === 'waterfall' ? ['Zunahme', 'Abnahme', 'Summe'] : ser.map(x => x.name);
   const legH = o.legend === 'bottom' && legendItems.length > 1 || o.legend === 'bottom' && ['pie', 'doughnut'].includes(o.type) ? 34 : 0; const legW = o.legend === 'right' ? 160 : 0;
   const P = { l: 64 + (o.ytitle ? 18 : 0), r: 24 + legW, t: top, b: 46 + legH + (o.xtitle ? 20 : 0) }; const pw = W - P.l - P.r, ph = H - P.t - P.b;
@@ -139,7 +139,7 @@ export function chartSVG(W = 900, H = 520, forExport = false) {
     if (r?.ma) s += `<path d="${r.ma.map((v, i) => isFinite(v) ? `${px(i)} ${scale(v)}` : null).filter(Boolean).map((p, i) => (i ? 'L' : 'M') + p).join('')}" fill="none" stroke="${ink}" stroke-width="1.8" stroke-dasharray="6 4"/>`;
     else if (r) { const x0 = Math.min(...xsT.filter(isFinite)), x1 = Math.max(...xsT.filter(isFinite)); const N = 40; const pts = Array.from({ length: N + 1 }, (_, k) => { const xv = x0 + (x1 - x0) * k / N; const sx = isXY ? xscale(xv) : (horiz ? 0 : P.l + band * (xv - .5)); return [sx, scale(r.f(xv))]; }).filter(p => isFinite(p[1]) && p[1] > P.t - 20 && p[1] < P.t + ph + 20);
       if (!horiz) s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')}" fill="none" stroke="${ink}" stroke-width="1.8" stroke-dasharray="6 4"/>`;
-      if (o.showEq) s += `<text x="${P.l + pw - 6}" y="${P.t + 14}" text-anchor="end" font-size="12" fill="${ink}">${esc(r.eq)} · R² = ${r.r2.toFixed(4)}</text>`; } }
+      if (o.showEq) s += `<text x="${P.l + pw - 6}" y="${P.t - 7}" text-anchor="end" font-size="12" fill="${ink}">${esc(r.eq)} · R² = ${r.r2.toFixed(4)}</text>`; } }
   if (o.xtitle) s += `<text x="${P.l + pw / 2}" y="${P.t + ph + 40}" text-anchor="middle" font-size="13" fill="${mute}">${esc(o.xtitle)}</text>`;
   if (o.ytitle) s += `<text transform="translate(16 ${P.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="${mute}">${esc(o.ytitle)}</text>`;
   return s + legend() + '</svg>';
@@ -153,7 +153,7 @@ function mount(work, a) {
   new ResizeObserver(drawChart).observe($('#cv'));
 }
 function render() { $$('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === doc.opt.type)); renderData(); renderFmt(); drawChart(); }
-function drawChart() { const c = $('#chart'); if (!c || !doc) return; const w = Math.max(420, Math.min(1100, c.clientWidth || 900)); c.innerHTML = chartSVG(w, Math.round(w * .56)); svgEl = c.firstChild;
+function drawChart() { const c = $('#chart'); if (!c || !doc) return; const w = Math.max(420, Math.min(1100, c.clientWidth || 900)); c.innerHTML = chartSVG(w, Math.max(320, Math.round(w * .56))); svgEl = c.firstChild;
   const { tips, warn } = analyse(); $('#hints').innerHTML = (warn.length ? `<div class="hint warn">${warn.map(esc).join('<br>')}</div>` : '') + `<div class="hint"><b>Empfohlen:</b> ${tips.map(([t, why]) => `<button class="os-btn rec" data-rec="${t}">${TYPES[t]}</button><span class="mute">${esc(why)}</span>`).join(' ')}</div>`;
   $$('[data-rec]').forEach(b => b.onclick = () => { doc.opt.type = b.dataset.rec; if (b.dataset.rec === 'column' && series().ser.length > 1 && /Zusammensetzung/.test(b.nextSibling.textContent)) doc.opt.stack = 'stack'; api.commit('Empfehlung'); render(); }); }
 function spark(vals) { const v = vals.filter(isFinite); if (v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v); return `<svg viewBox="0 0 60 18" width="60" height="18"><path d="M${vals.map((y, i) => [i, num(y)]).filter(([, y]) => isFinite(y)).map(([i, y]) => `${(i / (vals.length - 1) * 58 + 1).toFixed(1)} ${(17 - (y - mn) / (mx - mn || 1) * 16).toFixed(1)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>`; }

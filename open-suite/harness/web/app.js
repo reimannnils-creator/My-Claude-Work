@@ -461,13 +461,16 @@ function drawAtts() {
 $('#atts').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { S.atts.splice(+b.dataset.rm, 1); drawAtts(); input.focus(); } });
 
 // Übergang: Eingabeleiste gleitet von der Mitte nach unten (dasselbe Element: Fokus, Entwurf und Anhänge bleiben)
+// Begrüßung immer frei über der Eingabekarte halten, egal wie hoch diese gerade ist
+const placeHero = () => { const c = $('#composer'), h = $('.hero'); if (!c || !h || !document.body.classList.contains('empty')) return; const t = c.offsetParent?.getBoundingClientRect() || { top: 0 }, k = (c.offsetHeight ? c.getBoundingClientRect().height / c.offsetHeight : 1) || 1, m = getComputedStyle(c).transform, ty = m && m !== 'none' ? new DOMMatrix(m).m42 : 0; const top = c.offsetTop + ty; if (top > 80 && h.offsetParent) h.style.bottom = Math.round(h.offsetParent.clientHeight - top + (h.offsetParent === c.offsetParent ? 0 : (h.offsetParent.getBoundingClientRect().top - t.top) / k) + 24) + 'px'; };
+new ResizeObserver(placeHero).observe($('#composer')); addEventListener('resize', placeHero);
 function setEmpty(empty) {
   if (document.body.classList.contains('empty') === empty) return;
   const c = $('#composer');
   const r0 = c.getBoundingClientRect();
   const hadFocus = document.activeElement === input;
   document.body.classList.toggle('empty', empty);
-  autosize();
+  autosize(); placeHero();
   const r1 = c.getBoundingClientRect();
   const dy = r0.top - r1.top, sy = r0.height / r1.height;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(dy) > 2) {
@@ -633,7 +636,7 @@ const PANES = {
     const g = h('<div class="group"></div>'); p.append(g);
     for (const [id, pr] of Object.entries(S.info.providers)) {
       if (id === 'local' && !f.localModels) continue;
-      const row = h(`<div class="prov"><div class="pn">${esc(pr.label)} <span class="st ${pr.hasKey ? 'ok' : ''}">${pr.nokey ? (id === 'local' ? 'ohne Schlüssel, auf diesem Gerät' : 'verbunden') : pr.hasKey ? `Schlüssel hinterlegt ${esc(pr.mask || '')}` : 'kein Schlüssel'}</span></div>${pr.keyUrl ? `<a href="${esc(pr.keyUrl)}" target="_blank" rel="noopener">Schlüssel erstellen ↗</a>` : '<span></span>'}
+      const row = h(`<div class="prov"><div class="pn">${esc(pr.label)} <span class="st ${pr.hasKey ? 'ok' : ''}">${pr.nokey ? (id === 'local' ? 'ohne Schlüssel, auf diesem Gerät' : 'verbunden') : pr.hasKey ? `Schlüssel hinterlegt ${esc(pr.mask || '')}` : 'kein Schlüssel'}</span></div>${pr.keyUrl ? `<a href="${esc(pr.keyUrl)}" target="_blank" rel="noopener">Schlüssel erstellen ↗︎</a>` : '<span></span>'}
         ${id === 'local' ? `<div class="kr"><input class="field" data-base value="${esc(S.info.settings.localBase || 'http://127.0.0.1:8088/v1')}" aria-label="Adresse des lokalen Endpunkts" title="OpenAI-kompatibler Endpunkt: llama.cpp (llama-server), Ollama (:11434/v1), LM Studio (:1234/v1)"><button class="btn" data-k="base">Adresse speichern</button></div>` : ''}${pr.nokey ? '' : `<div class="kr"><input class="field" type="password" autocomplete="off" spellcheck="false" placeholder="${pr.hasKey ? 'Neuen Schlüssel eingeben, um zu ersetzen' : 'API-Schlüssel einfügen'}" aria-label="Schlüssel für ${esc(pr.label)}"><button class="btn pri" data-k="save">Speichern</button>${pr.hasKey ? '<button class="btn danger" data-k="del">Entfernen</button>' : ''}</div>`}
         <div class="kr"><button class="btn" data-k="test">Verbindung testen</button></div><div class="res" aria-live="polite"></div></div>`);
       const res = row.querySelector('.res'); const inp = row.querySelector('input');

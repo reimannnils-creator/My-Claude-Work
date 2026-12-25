@@ -19,7 +19,7 @@ export const IC = {
   up: '<path d="M12 20V8M7 13l5-5 5 5"/><path d="M5 4h14"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
-  play: '<path d="M7 4v16l13-8z"/>', pause: '<path d="M7 4v16M17 4v16"/>', stop: '<rect x="6" y="6" width="12" height="12"/>',
+  play: '<path d="M7 4v16l13-8z"/>', tostart: '<path d="M6 5v14M19 5v14L9 12z"/>', toend: '<path d="M18 5v14M5 5v14l10-7z"/>', fprev: '<path d="M17 5v14L7 12z"/>', fnext: '<path d="M7 5v14l10-7z"/>', pause: '<path d="M7 4v16M17 4v16"/>', stop: '<rect x="6" y="6" width="12" height="12"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
   bold: '<path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z"/>', italic: '<path d="M14 4h-4M14 20h-4M15 4 9 20"/>',
   under: '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 21h14"/>', strike: '<path d="M4 12h16M16 6a4 4 0 0 0-4-2c-3 0-5 2-4 4M8 18a4 4 0 0 0 4 2c3 0 5-2 4-4"/>',
@@ -202,18 +202,30 @@ export function menu(btn, items) { // items: [{label, kbd, run}|'-']
   document.addEventListener('click', () => pop.classList.remove('open'));
 }
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+export const kbd = s => isMac ? s.replace(/Strg\+(?=Mausrad|Klick)/g, '⌘ + ').replace(/Umschalt\+Strg\+|Strg\+Umschalt\+/g, '⇧⌘').replace(/Strg\+Alt\+/g, '⌥⌘').replace(/Strg\+/g, '⌘').replace(/Umschalt\+/g, '⇧').replace(/Alt\+/g, '⌥') : s; // Tastennamen für den Mac
 export const mod = e => isMac ? e.metaKey : e.ctrlKey;
+
+// Hinweise in der Oberfläche nennen Strg; auf Apple-Geräten zeigen sie ⌘. Nur Titel, Kürzel und Hilfetexte, nie Dokumentinhalte.
+function macKeys() {
+  const T = 'kbd,.kbd,p.mute,small', fix = r => { if (r.nodeType !== 1 || r.isContentEditable) return;
+    for (const e of [r, ...r.querySelectorAll('[title]')]) if (e.title && /Strg|Umschalt\+|Alt\+/.test(e.title)) e.title = kbd(e.title);
+    for (const e of [...(r.matches(T) ? [r] : []), ...r.querySelectorAll(T)]) { if (e.isContentEditable) continue; for (const n of e.childNodes) if (n.nodeType === 3 && /Strg\+|Umschalt\+|Alt\+/.test(n.data)) n.data = kbd(n.data); } };
+  fix(document.body); new MutationObserver(l => { for (const m of l) for (const n of m.addedNodes) fix(n); }).observe(document.body, { childList: true, subtree: true });
+}
 
 // ---------- Darstellung (Thema, Glasstufe, Undo-Tiefe) ----------
 export function prefs() { try { return JSON.parse(localStorage.getItem('open-suite:prefs') || '{}'); } catch { return {}; } }
 export function setPrefs(p) { const n = { ...prefs(), ...p }; try { localStorage.setItem('open-suite:prefs', JSON.stringify(n)); } catch {} applyPrefs(); return n; }
 const isChromium = !!window.chrome || /Chrome\/|Electron\//.test(navigator.userAgent);
 const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+let THEME = null;
 export function applyPrefs() {
   const p = prefs(), r = document.documentElement;
   const light = p.theme === 'light' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
   r.dataset.theme = light ? 'light' : 'dark';
   NATIVE?.postMessage({ cmd: 'theme', light });
+  if (THEME !== null && THEME !== light) requestAnimationFrame(() => dispatchEvent(new Event('os-theme'))); // Zeichenflächen lesen die Farben beim Zeichnen
+  THEME = light;
   r.classList.toggle('solid', p.glass === 'solid');
   r.classList.toggle('glass-force', p.glass === 'glass');
   r.classList.toggle('lens', p.glass !== 'solid' && p.lens !== false && isChromium && !isSafari);
@@ -260,7 +272,7 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
         else { e._menuItems = typeof it.items === 'function' ? it.items : () => it.items; if (Array.isArray(it.items)) it.items.forEach(m => m !== '-' && cmds.push({ label: `${it.label} › ${m.label}`, tab: tabId, run: m.run, icon: m.icon || it.icon })); }
         return e;
       }
-      if (it.k === 's') { const wrap = document.createElement('label'); wrap.className = 'rs'; const sel = document.createElement('select'); sel.className = 'inp'; if (it.w) sel.style.width = it.w + 'px'; lab(sel, it.label); sel.innerHTML = it.opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}">${esc(l)}</option>`; }).join(''); sel.onchange = () => { it.set(sel.value); setTimeout(onRefresh, 30); }; wrap.appendChild(sel); refreshers.push(() => { if (it.get && document.activeElement !== sel) sel.value = it.get() ?? sel.value; }); cmds.push({ label: it.label, tab: tabId, run: () => sel.focus(), icon: 'sliders' }); return wrap; }
+      if (it.k === 's') { const wrap = document.createElement('label'); wrap.className = 'rs'; const sel = document.createElement('select'); sel.className = 'inp'; if (it.w) sel.style.width = it.w + 'px'; lab(sel, it.label); sel.innerHTML = it.opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}">${esc(l)}</option>`; }).join(''); sel.onchange = () => { it.set(sel.value); setTimeout(onRefresh, 30); }; wrap.appendChild(sel); refreshers.push(() => { if (it.get && document.activeElement !== sel) { const v = it.get(); if (v != null) { sel.value = v; if (sel.selectedIndex < 0 && +v > 0 && /%$/.test(sel.options[0]?.textContent || '')) { let x = sel.querySelector('[data-x]'); if (!x) { x = new Option(); x.dataset.x = 1; x.hidden = true; sel.append(x); } x.value = v; x.textContent = Math.round(v * 100) + ' %'; sel.value = v; } } } }); cmds.push({ label: it.label, tab: tabId, run: () => sel.focus(), icon: 'sliders' }); return wrap; }
       if (it.k === 'n') { const wrap = document.createElement('label'); wrap.className = 'rs rn'; wrap.innerHTML = `<span>${esc(it.label)}</span>`; const inp = document.createElement('input'); inp.type = 'number'; inp.className = 'inp'; inp.min = it.min; inp.max = it.max; inp.step = it.step; inp.style.width = (it.w || 62) + 'px'; inp.onchange = () => { it.set(+inp.value); setTimeout(onRefresh, 30); }; wrap.appendChild(inp); refreshers.push(() => { if (document.activeElement !== inp) inp.value = it.get(); }); cmds.push({ label: it.label, tab: tabId, run: () => inp.focus(), icon: 'sliders' }); return wrap; }
       if (it.k === 'c') { const wrap = document.createElement('label'); wrap.className = 'rs rc'; wrap.title = it.label; const inp = document.createElement('input'); inp.type = 'color'; inp.setAttribute('aria-label', it.label); inp.oninput = () => it.set(inp.value); wrap.append(inp, Object.assign(document.createElement('span'), { textContent: it.label })); refreshers.push(() => { const v = it.get?.(); if (v && /^#[0-9a-f]{6}$/i.test(v)) inp.value = v; }); cmds.push({ label: it.label, tab: tabId, run: () => inp.click(), icon: 'fill' }); return wrap; }
       return document.createElement('span');
@@ -484,7 +496,7 @@ export function createApp(cfg) {
   addEventListener('keydown', e => { if (e.altKey && e.key.toLowerCase() === 'q') { e.preventDefault(); q.focus(); q.select(); } });
   // Menüband für das geöffnete Dokument
   const common = () => ({
-    Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 150 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', doPrint)]],
+    Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 176 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', doPrint)]],
     Hilfe: [[B('help', 'Hilfe', () => dialog({ title: `${cfg.name} · Hilfe`, body: `<p>${esc(cfg.tagline || '')}</p><p class="mute">Alles bleibt lokal auf diesem Gerät. Mit Alt+Q suchst du jeden Befehl, mit ${K('⌘/', 'Strg+/')} siehst du alle Tastenkürzel.</p>` })), B('key', 'Tastenkombinationen', () => showKeys()), B('search', 'Befehle suchen', () => { $('#cmdbox').classList.add('open'); q.focus(); q.select(); })], [B('info', 'Informationen', infoDialog), B('clock', 'Versionsverlauf', () => $('#b-hist').click())]],
   });
   function mountRibbon() {
@@ -570,6 +582,7 @@ export function createApp(cfg) {
     return fin();
   })();
   touchGestures(api);
+  if (isMac) macKeys();
   try { navigator.storage?.persist?.(); } catch {}
   window.__openApp = { api, cfg, state, save, newDoc, importFile, exportAs: (ext) => doExport(cfg.exports.find(x => x.ext === ext)) };
   return api;

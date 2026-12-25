@@ -52,7 +52,7 @@ class LocalHost extends ArtifactHost {
         byokHint: N ? '' : 'Diese Datei spricht direkt mit dem Anbieter. Dauerhaft gespeicherte Schlüssel, Code-Modus, Websuche und Python gibt es in der Desktop-App.' } };
   }
   async saveSettings(p) { Object.assign(this._st, p); localStorage.setItem('oh:settings', JSON.stringify(this._st)); return { ...this._st }; }
-  async setKey(id, k) { k = String(k || '').trim(); if (N) { if (!await N.postMessage({ cmd: 'key.set', id, value: k })) throw new Error('Der Schlüsselbund hat das Speichern abgelehnt.'); } else if (k) mem.set(id, k); else mem.delete(id); }
+  async setKey(id, k) { k = String(k || '').trim(); if (N) { try { await N.postMessage({ cmd: 'key.set', id, value: k }); } catch (e) { throw new Error('Der Schlüsselbund hat das Speichern abgelehnt. ' + (e?.message || e || '')); } } else if (k) mem.set(id, k); else mem.delete(id); }
   async testKey(id, k) {
     const t0 = Date.now(), tmp = N && k ? id + '.neu' : null; // iOS: ungeprüfter Schlüssel in einem eigenen, kurzlebigen Fach
     try {

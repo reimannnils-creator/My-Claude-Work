@@ -40,10 +40,11 @@ enum Keys {
         var x = q(id); x[kSecReturnData as String] = true; var r: CFTypeRef?
         return SecItemCopyMatching(x as CFDictionary, &r) == errSecSuccess ? (r as? Data).flatMap { String(data: $0, encoding: .utf8) } : nil
     }
-    static func set(_ id: String, _ v: String) -> Bool {
-        SecItemDelete(q(id) as CFDictionary); if v.isEmpty { return true }
-        var x = q(id); x[kSecValueData as String] = Data(v.utf8); x[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        return SecItemAdd(x as CFDictionary, nil) == errSecSuccess
+    static func set(_ id: String, _ v: String) -> OSStatus {
+        if v.isEmpty { let d = SecItemDelete(q(id) as CFDictionary); return d == errSecItemNotFound ? errSecSuccess : d }
+        let neu: [String: Any] = [kSecValueData as String: Data(v.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        let u = SecItemUpdate(q(id) as CFDictionary, neu as CFDictionary); if u != errSecItemNotFound { return u } // vorhandenen Eintrag ersetzen, nie vorher löschen
+        return SecItemAdd(q(id).merging(neu) { $1 } as CFDictionary, nil)
     }
 }
 
@@ -147,7 +148,7 @@ final class Shell: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNa
         case "print": printPage(o["name"] as? String ?? meta.name); reply(true, nil)
         case "theme": onTheme?(o["light"] as? Bool ?? false); reply(true, nil)
         case "key.has": reply(Keys.get(o["id"] as? String ?? "") != nil, nil)
-        case "key.set": reply(Keys.set(o["id"] as? String ?? "", o["value"] as? String ?? ""), nil)
+        case "key.set": let st = Keys.set(o["id"] as? String ?? "", o["value"] as? String ?? ""); reply(st == errSecSuccess, st == errSecSuccess ? nil : "Schlüsselbund-Fehler \(st)")
         case "net.start": guard meta.net == true else { return reply(nil, "Nicht erlaubt") }; let e = net.start(o); reply(e == nil, e)
         case "net.stop": net.stop(o["id"] as? String ?? ""); reply(true, nil)
         case "selftest":
