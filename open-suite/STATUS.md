@@ -293,3 +293,38 @@ Auf Rückmeldung („ohne Ladeanimation oder unpassende Elemente, nicht so ein k
 ## Runde 6 · Logos je Modus, Begrüßung, Windows-Installer (20.12.2026)
 - Chat-Modus: Sechser-Logo (`openharness-logo-chat.png`, Weiß entfernt); Code-Modus: bisheriges Logo mit Eule-Animation. Begrüßungen je Modus ohne Namen („Was ist zu tun?“, „Lass uns loslegen.“ …).
 - **Windows-Installer** `OpenHarness-Setup-1.0.0-x64.exe` (NSIS, deutsch, pro Benutzer nach `%LOCALAPPDATA%\Programs\OpenHarness`, Verknüpfungen, Deinstallation, Nutzerdaten bleiben). Quelle `harness/installer/setup.nsi`, gebaut mit `makensis` unter Linux (electron-builder braucht dort Wine). Nicht signiert, auf Windows nicht gestartet.
+
+## Runde 7 · Alle Apps als Dateien, Version 1.1.0 (25.12.2026)
+**Ausgaben**
+| Ausgabe | Ort | Inhalt |
+|---|---|---|
+| index.html | `release/html/<App>/index.html` | 13 Apps, je eine Datei, ohne Server und ohne Internet (OpenHarness braucht Internet für das Modell) |
+| Windows | `release/windows/OpenSuite-Setup-1.1.0.exe` | ein Installer für alle 12 Suite-Apps (Go + WebView2) |
+| macOS | `release/macos/*.dmg` | 12 Suite-Apps, Apple Silicon und Intel (Swift + WKWebView), ab 14.5 |
+| iPhone/iPad | `release/ios/*.ipa` | 13 Apps mit OpenHarness, ab iOS 17.5, unsigniert |
+| OpenHarness Desktop | `harness/dist/` (nicht im Repo, zu groß) | Windows-Installer und Mac-App 1.1.0 |
+
+Bauen: `node tools/build-html.mjs`, `node tools/build-windows.mjs --setup`, `native/apple/build-mac.sh`, `native/apple/build-ios.sh`; Downloadseite: `python3 tools/download-page.py`.
+
+**Neu:** Bedienung auf dem Handy und mit Touch (Leisten, Zoomgesten), OpenHarness als eine Datei und als iOS-App (Schlüssel im Schlüsselbund), Teilaufträge und Projekt-Hooks im Code-Modus.
+
+**In dieser Runde gefunden und behoben**
+- OpenVids: Export ohne Tonspur ergab eine leere oder 0,2 s lange Datei; nach einem Export blieb der Ton in der App stumm.
+- OpenBoards: Zeichenfläche lag rund 200 px zu tief, der obere Teil des Boards war abgeschnitten. Pfeilspitzen auf Apple-Geräten schwarz statt farbig.
+- OpenSounds und OpenVids: Zeitleiste blieb nach dem Wechsel auf „Hell“ dunkel oder unlesbar.
+- Menüband: lange Beschriftungen überlappten (alle Apps), jetzt mit Test abgesichert.
+- Windows: Apps starteten mit leerer Seite (Fehler in go-webview2, umgangen).
+- iPhone/Mac: Emoji statt Symbolen, Tastenhinweise mit Strg statt ⌘, verdeckte Begrüßung in OpenHarness, abgeschnittene Fragetitel in OpenForms, Bildfilter ohne WebKit-Unterstützung (eigene Umsetzung).
+- OpenHarness: Verlauf lief bei größeren Textblöcken nicht mehr mit; Startlogo ragte in kleinen Fenstern in die Kopfleiste; Eingabe im Chat zu schmal; Antwortmenü stand mitten in der Zeile; Statuszeile kaum lesbar; Tastenhinweise auf dem Mac mit ⌘; Codefarben im hellen Modus.
+
+**Geprüft auf echten Rechnern (GitHub Actions, Berichte und Bilder in `release/pruefung/`)**
+- Suite: Installer unter Windows, DMG unter macOS, jeweils 12 von 12 Apps gestartet und bedient.
+- OpenHarness Desktop: Installation, verschlüsselte Schlüssel (DPAPI, Schlüsselbund), Neustart, Streaming, Dateien schreiben und ändern, Befehle, Python, Artefakt, Gedächtnis, Websuche live, Verlauf, Schlüssel löschen, Deinstallation (Windows).
+- iPhone und iPad: nur im Simulator.
+
+**Geprüft im Browser:** Menüband-Befehle aller Apps (`tests/ribbon.cjs`), alle Exporte (`tests/suite-exports.cjs`), Echtzeit-Videoexport mit und ohne Ton (`tests/video-export.cjs`), Handyansicht (`tests/mobile.cjs`), Filter (`tests/filter.cjs`), Beschriftungen (`tests/overlap.cjs`), OpenHarness (`harness/tests/`).
+
+**Grenzen**
+- Nichts ist mit einem Entwicklerzertifikat signiert: Windows zeigt SmartScreen, macOS verlangt „Dennoch öffnen“, die IPAs müssen mit eigener Apple-ID signiert werden.
+- OpenHarness als index.html und iOS-App: nur Chat-Modus, kein Python, keine lokalen Modelle, kein OpenDive. index.html ohne Websuche; Schlüssel bleiben dort nur bis zum Schließen des Tabs.
+- Echte Modellanbieter wurden nie angesprochen, nur ein Testanbieter. Mikrofon und Videoexport in den Apple-Apps sind nicht geprüft.

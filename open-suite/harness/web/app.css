@@ -286,7 +286,7 @@ select.field{min-width:160px}
 .drop div{padding:28px 40px;border-radius:24px;border:2px dashed var(--lime);font-size:16px;background:var(--g-fill2)}
 .modelist{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;font:12px var(--mono);color:var(--mute)}
 
-html:not(.narrow) body:not(.empty) .composer{width:min(var(--thread-w),calc(100% - 370px))}
+html:not(.narrow) body:not(.empty) .composer{width:min(var(--thread-w),calc(100% - 48px))}
 html.narrow{--rail-w:260px}
 html.narrow main{left:0}
 html.narrow body:not(.rail-hidden) main::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:8}
@@ -350,7 +350,7 @@ body.empty .bg img{opacity:.9}
 .brand{font-weight:600;font-size:15px}
 .lists li.on>button::before{background:var(--silver)}
 .md a{color:var(--silver);text-decoration-color:color-mix(in srgb,var(--silver) 50%,transparent)}
-.credits{position:fixed;right:14px;bottom:4px;height:20px;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:11px var(--mono);color:var(--faint);z-index:9}
+.credits{position:fixed;right:14px;bottom:4px;height:20px;padding:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:11px var(--mono);color:var(--ink2);text-shadow:0 0 4px var(--bg),0 0 8px var(--bg);z-index:9}
 .credits .cdot{width:5px;height:5px;animation:none;background:var(--faint)}
 
 /* Start: Marke, Begrüßung und Eingabe erscheinen nach der Animation */
@@ -367,10 +367,10 @@ body.empty:not(.ready) .composer{opacity:0;transform:translate(-50%,-34%)}
 .composer{transition:opacity .7s ease .35s,transform .7s cubic-bezier(.2,.8,.2,1) .35s}
 
 /* Statuszeile */
-.statusbar{position:absolute;z-index:6;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;gap:18px;padding:0 210px 0 var(--inset);font:11px var(--mono);color:var(--faint);white-space:nowrap}
+.statusbar{position:absolute;z-index:6;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;gap:18px;padding:0 210px 0 var(--inset);font:11px var(--mono);color:var(--ink2);text-shadow:0 0 4px var(--bg),0 0 8px var(--bg);white-space:nowrap}
 .statusbar .sp{flex:1}
-.statusbar #sb-mode{color:var(--mute)}
-.scroller{padding:70px 24px 250px;-webkit-mask-image:linear-gradient(transparent 0,#000 56px,#000 calc(100% - 170px),transparent calc(100% - 60px));mask-image:linear-gradient(transparent 0,#000 56px,#000 calc(100% - 170px),transparent calc(100% - 60px))}
+.statusbar #sb-mode{color:var(--ink)}
+.scroller{padding:70px 24px 250px;-webkit-mask-image:linear-gradient(transparent 46px,#000 70px,#000 calc(100% - 200px),transparent calc(100% - 160px));mask-image:linear-gradient(transparent 46px,#000 70px,#000 calc(100% - 200px),transparent calc(100% - 160px))}
 
 /* Nachrichten: flach */
 .msg.user{align-self:stretch;max-width:none}
@@ -410,6 +410,14 @@ body.empty:not(.ready) .composer{opacity:0;transform:translate(-50%,-34%)}
 .ddm-menu button:hover{background:var(--tint,#2a2a2e)}
 .ddm-menu svg{width:15px;height:15px;color:var(--c,var(--silver))}
 .ddm-menu [data-a=copy]{--c:#cfd3d8;--tint:#2b2d31}.ddm-menu [data-a=retry]{--c:#9fd630;--tint:#262c19}.ddm-menu [data-a=rewind]{--c:#e0b85a;--tint:#2d2819}.ddm-menu [data-a=speak]{--c:#8fb7d9;--tint:#1f2830}
+.msg.assistant .ddm-bar{flex-direction:row}
+.msg.assistant .ddm-bar::before{left:0;right:calc(100% - 30px);transition:right .3s cubic-bezier(.2,.8,.2,1)}
+.msg.assistant .ddm[data-open] .ddm-bar::before{right:0}
+.msg.assistant .ddm-reveal{clip-path:inset(-4px 100% -4px 0)}
+.msg.assistant .ddm[data-open] .ddm-reveal{clip-path:inset(-4px -4px -4px 0)}
+.msg.assistant .ddm-menu{padding:0 2px 0 6px;transform:translateX(-12px)}
+.msg.assistant .ddm[data-open] .ddm-menu{transform:none}
+.msg.assistant .ddm:not([data-open]) .ddm-reveal{width:0}
 .ddm-menu button.ok{color:var(--lime)}
 .splash{position:absolute;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 60%,transparent),transparent);transform:translate(-50%,-50%) scale(0);opacity:1;animation:splash .6s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes splash{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
@@ -618,7 +626,7 @@ html{min-height:100%}
 :root[data-theme=light] .acb-file button:hover{background:var(--acb-accent);color:#fff}
 
 /* ---- Logo je Modus: Chat = Sechser-Logo, Code = Logo mit Eule-Animation ---- */
-.mark.mark-chat{aspect-ratio:auto;width:112px;height:112px;object-fit:contain}
+.mark.mark-chat{aspect-ratio:auto;width:var(--mark-h,112px);height:var(--mark-h,112px);object-fit:contain}.hero #hero-mark{max-height:var(--mark-h,none)}.hero.nomark .mark-slot{display:none}
 body[data-work=code] .mark-chat,body:not([data-work=code]) #hero-mark{display:none}
 .brand img.brandlogo{height:26px}
 
@@ -638,3 +646,5 @@ html.narrow .sheet .r{flex-wrap:wrap}html.narrow .sheet .r .field{width:100%;min
 html.narrow .prov{display:flex;flex-direction:column;align-items:stretch}html.narrow .prov .kr{display:flex;flex-wrap:wrap;gap:8px}html.narrow .prov .kr .field{flex:1 1 100%;min-width:0}
 html.narrow .hero h1{font-size:26px}html.narrow .hero p{padding:0 18px}
 html.narrow body.empty .composer{top:60%}html.narrow .hero{bottom:calc(40% + 86px)}
+
+:root[data-theme=light] .hljs-built_in,:root[data-theme=light] .hljs-params,:root[data-theme=light] .hljs-meta{color:#0b6f6c}

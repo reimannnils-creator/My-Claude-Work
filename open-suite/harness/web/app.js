@@ -13,6 +13,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const modKey = e => isMac ? e.metaKey : e.ctrlKey;
+const keyText = s => isMac ? s.replace(/(Strg|ctrl)[ +]?/g, '⌘').replace(/(Umschalt|shift)[ +]?/g, '⇧') : s;
+if (isMac) { document.querySelectorAll('[title*="Strg+"],[title*="Umschalt+"]').forEach(e => { e.title = keyText(e.title); }); document.querySelectorAll('.newchat kbd,.cmeta .keys b').forEach(e => { e.textContent = keyText(e.textContent); }); }
 const I = {
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -240,7 +242,7 @@ function updateChips() {
   const p = prefs.provider, m = prefs.model;
   const prov = S.info?.providers?.[p];
   $('#model-label').textContent = m ? `${shortModel(m)}` : 'Modell wählen';
-  $('#model-chip').title = m ? `${prov?.label || p} · ${m}` : 'Modell wählen (Strg+M)';
+  $('#model-chip').title = m ? `${prov?.label || p} · ${m}` : keyText('Modell wählen (Strg+M)');
   $('#model-chip').classList.toggle('nokey', !!(p && prov && !prov.hasKey));
   $('#cbar-hint').textContent = m ? `${prov?.label || p}${p !== 'local' && p !== 'claude' ? ' · Inhalte gehen an den Anbieter' : ''}` : '';
   updateSend();
@@ -284,9 +286,12 @@ async function modelMenu(anchor) {
 const thread = $('#thread');
 const cards = new Map(); // tool_use_id -> Karte
 const amsgs = new Map(); // assistant msg id -> {el, text, think}
+// Mitlaufen, bis die Person selbst hochscrollt (große Textblöcke dürfen das nicht abbrechen)
+let follow = true, lastTop = 0;
+$('#scroller').addEventListener('scroll', e => { const s = e.currentTarget; if (s.scrollHeight - s.scrollTop - s.clientHeight < 80) follow = true; else if (s.scrollTop < lastTop - 2) follow = false; lastTop = s.scrollTop; }, { passive: true });
 function scrollEnd(force = false) {
-  const sc = $('#scroller');
-  if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160) sc.scrollTop = sc.scrollHeight;
+  const sc = $('#scroller'); if (force) follow = true;
+  if (follow) sc.scrollTop = sc.scrollHeight;
 }
 const MENU_GLYPH = '<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h14"/></svg>';
 function ddm(items, meta) {
@@ -462,7 +467,7 @@ $('#atts').addEventListener('click', e => { const b = e.target.closest('[data-rm
 
 // Übergang: Eingabeleiste gleitet von der Mitte nach unten (dasselbe Element: Fokus, Entwurf und Anhänge bleiben)
 // Begrüßung immer frei über der Eingabekarte halten, egal wie hoch diese gerade ist
-const placeHero = () => { const c = $('#composer'), h = $('.hero'); if (!c || !h || !document.body.classList.contains('empty')) return; const t = c.offsetParent?.getBoundingClientRect() || { top: 0 }, k = (c.offsetHeight ? c.getBoundingClientRect().height / c.offsetHeight : 1) || 1, m = getComputedStyle(c).transform, ty = m && m !== 'none' ? new DOMMatrix(m).m42 : 0; const top = c.offsetTop + ty; if (top > 80 && h.offsetParent) h.style.bottom = Math.round(h.offsetParent.clientHeight - top + (h.offsetParent === c.offsetParent ? 0 : (h.offsetParent.getBoundingClientRect().top - t.top) / k) + 24) + 'px'; };
+const placeHero = () => { const c = $('#composer'), h = $('.hero'); if (!c || !h || !document.body.classList.contains('empty')) return; const t = c.offsetParent?.getBoundingClientRect() || { top: 0 }, k = (c.offsetHeight ? c.getBoundingClientRect().height / c.offsetHeight : 1) || 1, m = getComputedStyle(c).transform, ty = m && m !== 'none' ? new DOMMatrix(m).m42 : 0; const top = c.offsetTop + ty; if (top > 80 && h.offsetParent) h.style.bottom = Math.round(h.offsetParent.clientHeight - top + (h.offsetParent === c.offsetParent ? 0 : (h.offsetParent.getBoundingClientRect().top - t.top) / k) + 24) + 'px'; const free = top - 24 - 62, txt = ['#welcome', '#welcome-sub'].reduce((n, q) => n + ($(q)?.offsetHeight || 0), 10) + 18, px = Math.min(112, free - txt); h.style.setProperty('--mark-h', Math.max(0, px) + 'px'); h.classList.toggle('nomark', px < 44); };
 new ResizeObserver(placeHero).observe($('#composer')); addEventListener('resize', placeHero);
 function setEmpty(empty) {
   if (document.body.classList.contains('empty') === empty) return;
@@ -731,7 +736,7 @@ const PANES = {
   async about(p) {
     p.append(h(`<div><h3>OpenHarness</h3><p class="lead">Version 1.1.0 · ${esc({ desktop: 'Desktop', server: 'Web (lokaler Server)', artifact: 'Web (Artefakt)', mobile: 'iOS', page: 'eigenständige Datei' }[S.info.host] || S.info.host)} · ${esc(S.info.platform)}</p></div>`));
     const k = [['Enter', 'Senden'], ['Umschalt+Enter', 'Neue Zeile'], ['Esc', 'Anhalten'], ['Strg+N', 'Neuer Chat'], ['Strg+B', 'Seitenleiste'], ['Strg+M', 'Modell wählen'], ['Strg+,', 'Einstellungen'], ['Umschalt+Tab', 'Freigabemodus wechseln'], ['Strg+Umschalt+C', 'Letzte Antwort kopieren']];
-    p.append(h(`<div class="group">${k.map(([a, b]) => `<div class="r"><div class="l">${esc(b)}</div><kbd style="font-size:12px">${esc(isMac ? a.replace('Strg', '⌘').replace('Umschalt', '⇧') : a)}</kbd></div>`).join('')}</div>`));
+    p.append(h(`<div class="group">${k.map(([a, b]) => `<div class="r"><div class="l">${esc(b)}</div><kbd style="font-size:12px">${esc(keyText(a))}</kbd></div>`).join('')}</div>`));
   },
 };
 export function registerPane(key, fn) { PANES[key] = fn; }
@@ -749,7 +754,7 @@ function palette() {
   ];
   const box = h('<div class="palette"><input class="pin" placeholder="Befehl eingeben …" aria-label="Befehl"><div class="plist" role="listbox"></div></div>');
   const m = modal(box); const list = box.querySelector('.plist'), inp = box.querySelector('input'); let sel = 0, shown = cmds;
-  const draw = () => { list.innerHTML = shown.map((c, i) => `<button class="${i === sel ? 'on' : ''}" data-i="${i}" role="option"><span>${esc(c[0])}</span><kbd>${esc(c[1])}</kbd></button>`).join('') || '<div class="empty-note">Keine Treffer.</div>'; list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
+  const draw = () => { list.innerHTML = shown.map((c, i) => `<button class="${i === sel ? 'on' : ''}" data-i="${i}" role="option"><span>${esc(c[0])}</span><kbd>${esc(keyText(c[1]))}</kbd></button>`).join('') || '<div class="empty-note">Keine Treffer.</div>'; list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
   const run = i => { const c = shown[i]; if (!c) return; m.close(); setTimeout(c[2], 0); };
   inp.oninput = () => { const q = inp.value.toLowerCase(); shown = cmds.filter(c => c[0].toLowerCase().includes(q)); sel = 0; draw(); };
   inp.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, shown.length - 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); } else if (e.key === 'Enter') { e.preventDefault(); run(sel); } };
