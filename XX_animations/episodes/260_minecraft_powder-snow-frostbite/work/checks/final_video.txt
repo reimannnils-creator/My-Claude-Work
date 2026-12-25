@@ -1,0 +1,4 @@
+duration=24.633333
+    I:         -14.8 LUFS
+    LRA:         5.3 LU
+    Peak:       -2.6 dBFS

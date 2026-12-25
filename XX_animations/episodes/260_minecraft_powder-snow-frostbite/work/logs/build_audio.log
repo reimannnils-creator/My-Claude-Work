@@ -1,0 +1,5 @@
+  f0       loudest sfx vs voice:   -4.4 dB at   0.75s  <-- masks the voice
+  f1       loudest sfx vs voice:   -8.8 dB at   7.16s  <-- masks the voice
+  f2       loudest sfx vs voice:  -26.5 dB at  13.12s
+  f3       loudest sfx vs voice:   -8.2 dB at  19.87s  <-- masks the voice
+total 24.63s, audio ok

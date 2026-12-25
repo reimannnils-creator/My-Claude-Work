@@ -1,0 +1,6 @@
+{
+ "f0": {"text": "What happens to a zombie in powder snow?", "voice": "coral (Claude Hub gpt_4o_mini_tts)", "model": "gpt_4o_mini_tts", "file": "audio/voice/f0.mp3"},
+ "f1": {"text": "A Frostbite! Run!", "voice": "ash (Claude Hub gpt_4o_mini_tts)", "model": "gpt_4o_mini_tts", "file": "audio/voice/f1.mp3"},
+ "f2": {"text": "S-s-so cold!", "voice": "ash (Claude Hub gpt_4o_mini_tts)", "model": "gpt_4o_mini_tts", "file": "audio/voice/f2.mp3"},
+ "f3": {"text": "Ha! Leather armor stops it!", "voice": "ash (Claude Hub gpt_4o_mini_tts)", "model": "gpt_4o_mini_tts", "file": "audio/voice/f3.mp3"}
+}

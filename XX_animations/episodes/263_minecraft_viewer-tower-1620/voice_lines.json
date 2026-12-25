@@ -1,0 +1,20 @@
+{
+ "u0": {
+  "text": "Every new subscriber mines one block of ice!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u0.mp3"
+ },
+ "u1": {
+  "text": "One hundred and ten new subscribers in one day! Thank you so much!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u1.mp3"
+ },
+ "u2": {
+  "text": "Comment, and you could be in the next tower!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u2.mp3"
+ }
+}
