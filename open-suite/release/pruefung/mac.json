@@ -1,0 +1,434 @@
+{
+ "OpenBoards": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openboards",
+   "doc": "Sommerfest-Board",
+   "state": "Lokal gespeichert 23:17",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 8129,
+   "view": [
+    1024,
+    653,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Sommerfest-Board",
+   "app": "openboards",
+   "doc": "Sommerfest-Board",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 8129,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenDocs": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opendocs",
+   "doc": "Projektnotiz Lagerumzug",
+   "state": "Lokal gespeichert 23:17",
+   "filter": false,
+   "export": "Word (.docx)",
+   "bytes": 11443,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Projektnotiz Lagerumzug",
+   "app": "opendocs",
+   "doc": "Projektnotiz Lagerumzug",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Word (.docx)",
+   "bytes": 11443,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenForms": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openforms",
+   "doc": "Feedback Sommerfest",
+   "state": "Lokal gespeichert 23:17",
+   "filter": false,
+   "export": "Antworten als CSV (.csv)",
+   "bytes": 436,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Feedback Sommerfest",
+   "app": "openforms",
+   "doc": "Feedback Sommerfest",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Antworten als CSV (.csv)",
+   "bytes": 436,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenGraphs": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opengraphs",
+   "doc": "Umsatz nach Kanal",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 5833,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Umsatz nach Kanal",
+   "app": "opengraphs",
+   "doc": "Umsatz nach Kanal",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 5833,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenIcons": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openicons",
+   "doc": "Cloud-Upload-Icon",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "PNG 512 px",
+   "bytes": 17030,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Cloud-Upload-Icon",
+   "app": "openicons",
+   "doc": "Cloud-Upload-Icon",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "PNG 512 px",
+   "bytes": 17030,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenNotes": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opennotes",
+   "doc": "Mein Notizbuch",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "Aktuelle Seite als Markdown (.md)",
+   "bytes": 227,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Mein Notizbuch",
+   "app": "opennotes",
+   "doc": "Mein Notizbuch",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Aktuelle Seite als Markdown (.md)",
+   "bytes": 227,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenPics": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openpics",
+   "doc": "Abendlicht",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "PNG (verlustfrei, transparent)",
+   "bytes": 248259,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Abendlicht",
+   "app": "openpics",
+   "doc": "Abendlicht",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "PNG (verlustfrei, transparent)",
+   "bytes": 248259,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenSheets": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensheets",
+   "doc": "Halbjahresbilanz",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "Excel (.xlsx)",
+   "bytes": 8293,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Halbjahresbilanz",
+   "app": "opensheets",
+   "doc": "Halbjahresbilanz",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Excel (.xlsx)",
+   "bytes": 8293,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenSites": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensites",
+   "doc": "Café am Hafen",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "Website als ZIP (alle Seiten)",
+   "bytes": 12012,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Café am Hafen",
+   "app": "opensites",
+   "doc": "Café am Hafen",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "Website als ZIP (alle Seiten)",
+   "bytes": 12012,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenSlides": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openslides",
+   "doc": "Fahrradstadt 2030",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "PowerPoint (.pptx)",
+   "bytes": 23390,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Fahrradstadt 2030",
+   "app": "openslides",
+   "doc": "Fahrradstadt 2030",
+   "state": "Geöffnet",
+   "filter": false,
+   "export": "PowerPoint (.pptx)",
+   "bytes": 23390,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenSounds": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensounds",
+   "doc": "Hafenlied (Skizze)",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "Spuren einzeln (ZIP mit WAV)",
+   "bytes": 17254530,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Hafenlied (Skizze)",
+   "app": "opensounds",
+   "doc": "Hafenlied (Skizze)",
+   "state": "",
+   "filter": false,
+   "export": "Spuren einzeln (ZIP mit WAV)",
+   "bytes": 17254530,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ],
+ "OpenVids": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openvids",
+   "doc": "Ein Tag am See",
+   "state": "Lokal gespeichert 23:20",
+   "filter": false,
+   "export": "Aktuelles Bild als PNG",
+   "bytes": 195719,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  },
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": "Ein Tag am See",
+   "app": "openvids",
+   "doc": "Ein Tag am See",
+   "state": "",
+   "filter": false,
+   "export": "Aktuelles Bild als PNG",
+   "bytes": 959,
+   "view": [
+    1024,
+    654,
+    1008
+   ]
+  }
+ ]
+}

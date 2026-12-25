@@ -1,0 +1,242 @@
+{
+ "ipad/OpenBoards": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openboards",
+   "doc": "Sommerfest-Board",
+   "state": "Lokal gespeichert 23:17",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 8129,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenDocs": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opendocs",
+   "doc": "Projektnotiz Lagerumzug",
+   "state": "Lokal gespeichert 23:17",
+   "filter": false,
+   "export": "Word (.docx)",
+   "bytes": 11443,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenForms": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openforms",
+   "doc": "Feedback Sommerfest",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "Antworten als CSV (.csv)",
+   "bytes": 436,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenGraphs": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opengraphs",
+   "doc": "Umsatz nach Kanal",
+   "state": "Lokal gespeichert 23:18",
+   "filter": false,
+   "export": "Vektorgrafik (.svg)",
+   "bytes": 5833,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenHarness": [
+  {
+   "ok": false,
+   "errors": [
+    "setKey@opensuite://app/:241:3447"
+   ],
+   "origin": "opensuite://app",
+   "app": "openharness",
+   "host": "mobile",
+   "reopened": null
+  }
+ ],
+ "ipad/OpenIcons": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openicons",
+   "doc": "Cloud-Upload-Icon",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "PNG 512 px",
+   "bytes": 53849,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenNotes": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opennotes",
+   "doc": "Mein Notizbuch",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "Aktuelle Seite als Markdown (.md)",
+   "bytes": 227,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenPics": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openpics",
+   "doc": "Abendlicht",
+   "state": "Lokal gespeichert 23:19",
+   "filter": false,
+   "export": "PNG (verlustfrei, transparent)",
+   "bytes": 241903,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenSheets": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensheets",
+   "doc": "Halbjahresbilanz",
+   "state": "Lokal gespeichert 23:20",
+   "filter": false,
+   "export": "Excel (.xlsx)",
+   "bytes": 8293,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenSites": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensites",
+   "doc": "Café am Hafen",
+   "state": "Lokal gespeichert 23:20",
+   "filter": false,
+   "export": "Website als ZIP (alle Seiten)",
+   "bytes": 12012,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenSlides": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openslides",
+   "doc": "Fahrradstadt 2030",
+   "state": "Lokal gespeichert 23:20",
+   "filter": false,
+   "export": "PowerPoint (.pptx)",
+   "bytes": 23390,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenSounds": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "opensounds",
+   "doc": "Hafenlied (Skizze)",
+   "state": "Lokal gespeichert 23:20",
+   "filter": false,
+   "export": "Spuren einzeln (ZIP mit WAV)",
+   "bytes": 17254530,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ],
+ "ipad/OpenVids": [
+  {
+   "ok": true,
+   "errors": [],
+   "origin": "opensuite://app",
+   "reopened": null,
+   "app": "openvids",
+   "doc": "Ein Tag am See",
+   "state": "Lokal gespeichert 23:21",
+   "filter": false,
+   "export": "Aktuelles Bild als PNG",
+   "bytes": 217451,
+   "view": [
+    1032,
+    1324,
+    1016
+   ]
+  }
+ ]
+}
