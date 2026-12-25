@@ -1,7 +1,7 @@
 // OpenHarness als einzelne Datei und mit nachgebildeter iOS-Hülle: Schlüssel, Streaming, Werkzeuge, Artefakt, Export, Wiederöffnen, kein Schlüssel in Seite/Speicher.
 // Aufruf: node tests/ui/local-ui.cjs [Ordner für Bilder]   (startet den Testanbieter selbst; keine echten Anbieter)
 const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'); const assert = require('assert');
-const OUT = process.argv[2] || '.'; const FILE = 'file://' + path.join(__dirname, '../../../release/html/OpenHarness/index.html'); const KEY = 'sk-test-GEHEIM-1234567890';
+const OUT = process.argv[2] || path.join(__dirname, '../../../tests/out'); require('fs').mkdirSync(OUT, { recursive: true }); const FILE = 'file://' + path.join(__dirname, '../../../release/html/OpenHarness/index.html'); const KEY = 'sk-test-GEHEIM-1234567890';
 (async () => {
   const { startFake } = await import(path.join(__dirname, '../fake-llm.mjs')); const fake = await startFake(0), base = `http://127.0.0.1:${fake.port}/v1`;
   const b = await chromium.launch();

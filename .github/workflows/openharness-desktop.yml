@@ -50,6 +50,41 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: p-macos, path: '${{ runner.temp }}/out' }
+  # Der Weg des Mac-Pakets, das ohne Mac entsteht: unter Linux bauen und ad hoc signieren, auf einem Mac prüfen und bedienen.
+  mac-paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: { run: { working-directory: open-suite/harness } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/prepare-web.mjs && npx electron-builder --mac dir --arm64 --publish never
+      - name: Ad hoc signieren und packen
+        run: |
+          curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz" | tar xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP"/apple-codesign-*/rcodesign sign dist/mac-arm64/OpenHarness.app 2>&1 | tail -2
+          cd dist/mac-arm64 && zip -qry -6 "$RUNNER_TEMP/OpenHarness-mac.zip" OpenHarness.app
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-paket, path: '${{ runner.temp }}/OpenHarness-mac.zip', compression-level: 0, retention-days: 3 }
+  mac-paket-pruefen:
+    needs: mac-paket
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults: { run: { working-directory: open-suite/harness } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with: { name: mac-paket, path: '${{ runner.temp }}/paket' }
+      - run: |
+          ditto -xk "$RUNNER_TEMP/paket/OpenHarness-mac.zip" /Applications
+          codesign --verify --deep --strict --verbose=2 /Applications/OpenHarness.app
+          codesign -dv /Applications/OpenHarness.app 2>&1 | head -6
+          node tests/desktop-e2e.mjs /Applications/OpenHarness.app/Contents/MacOS/OpenHarness "$RUNNER_TEMP/out"
   ablegen:
     needs: [ windows, macos ]
     if: always() && !cancelled()
