@@ -3,3 +3,4 @@ release/windows/apps/
 release/macos/apps/
 native/apple/build/
 __pycache__/
+tests/out/
