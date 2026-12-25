@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/out/
+/data/
+*.npz
+*.gguf
+*.safetensors
+!kern/assets/*.json

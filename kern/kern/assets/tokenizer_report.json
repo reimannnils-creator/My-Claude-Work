@@ -1,0 +1,32 @@
+{
+ "stats": {
+  "en:karpathy/fineweb-edu-100b-shuffle/shard_00000.parquet": {
+   "docs": 33414,
+   "chars": 140001756
+  },
+  "de:epfml/FineWeb2-HQ/deu_Latn/000_00000.parquet": {
+   "docs": 26194,
+   "chars": 90001613
+  },
+  "de:HuggingFaceFW/finepdfs-edu/data/deu_Latn/train/000_00000.parquet": {
+   "docs": 2440,
+   "chars": 20003162
+  },
+  "code:Avelina/python-edu-cleaned/data/train-00000-of-00027.parquet": {
+   "docs": 33756,
+   "chars": 50000214
+  },
+  "math:HuggingFaceTB/finemath/finemath-4plus/train-00000-of-00064.parquet": {
+   "docs": 4501,
+   "chars": 20003422
+  }
+ },
+ "chars_per_token": {
+  "en": 4.505,
+  "de": 4.467,
+  "code": 3.457,
+  "math": 3.427
+ },
+ "vocab": 49152,
+ "seconds": 587.5246596336365
+}
