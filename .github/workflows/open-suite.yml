@@ -1,0 +1,84 @@
+name: Open Suite
+# Baut und startet die nativen Open-Suite-Apps auf echten Windows- und Mac-Rechnern (iOS im Simulator).
+# Berichte und Bildschirmfotos landen in open-suite/release/pruefung. Mit [release] in der Commit-Nachricht werden
+# zusätzlich DMG und IPAs in open-suite/release abgelegt.
+on:
+  push:
+    branches: [ claude/stoic-keller-n67iyl ]
+    paths: [ 'open-suite/native/**', 'open-suite/release/html/**', '.github/workflows/open-suite.yml' ]
+permissions:
+  contents: write
+concurrency:
+  group: open-suite-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installieren, starten, fotografieren
+        shell: pwsh
+        run: open-suite/native/shared/win-test.ps1 -Out "$env:RUNNER_TEMP\out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: p-windows, path: '${{ runner.temp }}/out' }
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode wählen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)" && xcodebuild -version && sw_vers
+      - name: Bauen
+        run: mkdir -p "$RUNNER_TEMP/out" && set -o pipefail && open-suite/native/apple/build-mac.sh 2>&1 | tee "$RUNNER_TEMP/out/mac-build.txt"
+      - name: Starten und fotografieren
+        run: python3 open-suite/native/shared/mac-test.py "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: p-macos, path: '${{ runner.temp }}/out' }
+      - uses: actions/upload-artifact@v4
+        with: { name: r-macos, path: 'open-suite/release/macos/*.dmg' }
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode und XcodeGen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)" && xcodebuild -version && brew install xcodegen
+      - name: IPAs bauen
+        run: mkdir -p "$RUNNER_TEMP/out" && set -o pipefail && open-suite/native/apple/build-ios.sh 2>&1 | tee "$RUNNER_TEMP/out/ios-build.txt"
+      - name: Für den Simulator bauen
+        run: |
+          cd open-suite/native/apple/build
+          xcodebuild -project OpenSuite.xcodeproj -scheme Alle -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ddsim CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | tee "$RUNNER_TEMP/out/ios-sim-build.txt"
+      - name: Im Simulator starten und fotografieren
+        run: python3 open-suite/native/shared/ios-test.py "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: p-ios, path: '${{ runner.temp }}/out' }
+      - uses: actions/upload-artifact@v4
+        with: { name: r-ios, path: 'open-suite/release/ios/*.ipa' }
+  ablegen:
+    needs: [ windows, macos, ios ]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'p-*', path: /tmp/p, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        if: contains(github.event.head_commit.message, '[release]')
+        with: { pattern: 'r-*', path: /tmp/r }
+      - name: In den Branch schreiben
+        run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q imagemagick >/dev/null
+          mkdir -p open-suite/release/pruefung
+          for f in /tmp/p/*.png /tmp/p/*.jpg; do [ -f "$f" ] && convert "$f" -resize '1400x1100>' -quality 78 "open-suite/release/pruefung/$(basename "${f%.*}").jpg"; done
+          cp /tmp/p/*.json /tmp/p/*.txt open-suite/release/pruefung/ 2>/dev/null || true
+          printf 'windows %s\nmacos %s\nios %s\n' '${{ needs.windows.result }}' '${{ needs.macos.result }}' '${{ needs.ios.result }}' > open-suite/release/pruefung/ergebnis.txt
+          if [ -d /tmp/r/r-macos ]; then mkdir -p open-suite/release/macos; cp -f /tmp/r/r-macos/*.dmg open-suite/release/macos/; fi
+          if [ -d /tmp/r/r-ios ]; then mkdir -p open-suite/release/ios; cp -f /tmp/r/r-ios/*.ipa open-suite/release/ios/; fi
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A open-suite/release; git commit -qm "Open Suite: Prüfberichte ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done

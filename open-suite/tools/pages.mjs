@@ -10,7 +10,7 @@ for (const a of apps) {
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${a.name}</title>
 <meta name="claude:search" content="${esc(a.desc)}">
 <link rel="icon" href="../../shared/icons/${a.icon}.svg">

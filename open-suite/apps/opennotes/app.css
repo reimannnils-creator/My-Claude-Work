@@ -15,7 +15,7 @@
 .pg small.d{-webkit-line-clamp:1;margin-top:2px}
 .pg:hover{background:var(--panel2)}.pg.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .pg.l1{padding-left:24px}.pg.l2{padding-left:38px}
-.notearea{position:fixed;inset:0;padding:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h)) calc(var(--inset) * 2) calc(var(--inset) * 2 + 40px) calc(var(--side-w) + var(--inset) * 3);display:flex}
+.notearea{position:fixed;inset:0;padding:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h) + var(--below-h,0px)) calc(var(--inset) * 2) calc(var(--inset) * 2 + 40px) calc(var(--side-w) + var(--inset) * 3);display:flex}
 .ptitle{border:0;background:none;font-size:15px;font-weight:650;width:200px;padding:0 8px;height:var(--h-med);border-radius:var(--r-ctl)}
 .ptitle:focus{background:var(--panel2);outline:none}
 .seg{display:flex;gap:2px;background:var(--panel2);border-radius:var(--capsule);padding:2px}
@@ -33,7 +33,8 @@
 .md code{font-family:var(--mono);background:var(--ws2);padding:1px 4px;border-radius:4px}
 .md li.task{list-style:none;margin-left:-20px}
 .tag{color:var(--accent);font-weight:600}
-@media(max-width:900px){.side.left.pages{display:none}:root{--side-w:196px}}
+@media(max-width:1000px) and (min-width:761px){.panes:not(.edit){grid-template-columns:1fr}.panes:not(.edit) #body{display:none}}
+@media(max-width:760px){.notearea{padding-left:var(--inset)!important;padding-right:var(--inset)!important}.panes:not(.edit):not(.read){grid-template-columns:1fr;grid-template-rows:1fr 1fr}#body,#view{padding:16px}#body{font-size:16px}}
 
 .notearea{flex-direction:column;gap:8px}.notearea .panes{flex:1}
 .backlinks{font-size:12px;color:var(--mute);padding:0 4px}.backlinks:empty{display:none}.backlinks a{color:var(--accent)}

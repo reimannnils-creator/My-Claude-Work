@@ -1,7 +1,10 @@
 :root{--insp-w:250px}
 .board{padding:0!important;overflow:hidden}
 .board::before{display:none}
-#svg{width:100%;height:100%;display:block;color:light-dark(rgba(0,0,0,.16),rgba(255,255,255,.12));touch-action:none;user-select:none;outline:none}
+/* Die Tafel bleibt in beiden Erscheinungsbildern hell: Farben der Objekte wirken wie im Export */
+.board{background:#f7f7f5!important;top:calc(var(--inset) * 2 + var(--bar-h) + var(--tools-h))!important;border-radius:14px 14px 0 0}
+.side{background:var(--solid)}
+#svg{width:100%;height:100%;display:block;color:rgba(0,0,0,.16);touch-action:none;user-select:none;outline:none}
 #svg[data-tool=hand]{cursor:grab}#svg[data-tool=pen],#svg[data-tool=marker],#svg[data-tool=lasso],#svg[data-tool=rect],#svg[data-tool=ellipse],#svg[data-tool=triangle],#svg[data-tool=line],#svg[data-tool=arrow]{cursor:crosshair}
 #svg[data-tool=eraser]{cursor:cell}#svg[data-tool=note],#svg[data-tool=text]{cursor:copy}
 #world g[data-id]{cursor:default}#svg[data-tool=select] #world g[data-id]{cursor:move}

@@ -23,7 +23,7 @@ function mount(work, a) {
   svg = $('#svg'); world = $('#world');
   $$('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
   $('#width').onchange = e => { opts.width = +e.target.value; applyStyle({ sw: opts.width }); };
-  $('#tpl').onclick = templates; $('#zin').onclick = () => zoomBy(1.2); $('#zout').onclick = () => zoomBy(1 / 1.2); $('#zfit').onclick = fitAll;
+  $('#tpl').onclick = templates; $('#zin').onclick = () => zoomBy(1.2); $('#zout').onclick = () => zoomBy(1 / 1.2); $('#zfit').onclick = () => fitAll();
   svg.addEventListener('pointerdown', down); svg.addEventListener('dblclick', dbl);
   svg.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0025)); else { view.x -= e.deltaX / view.z; view.y -= e.deltaY / view.z; applyView(); } }, { passive: false });
   svg.addEventListener('contextmenu', ctx);
@@ -39,7 +39,7 @@ function applyView() { const r = svg.getBoundingClientRect(); world.setAttribute
 const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - r.width / 2) / view.z - view.x, y: (cy - r.top - r.height / 2) / view.z - view.y }; };
 function zoomAt(cx, cy, f) { const before = toWorld(cx, cy); view.z = Math.min(8, Math.max(.08, view.z * f)); const after = toWorld(cx, cy); view.x += after.x - before.x; view.y += after.y - before.y; applyView(); }
 function zoomBy(f) { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
-function fitAll(items = board.items) { if (!items.length) { view = { x: 0, y: 0, z: 1 }; return applyView(); } const b = bbox(items); const r = svg.getBoundingClientRect(); view.z = Math.min(2, Math.max(.08, Math.min((r.width - 380) / (b.w + 80), (r.height - 200) / (b.h + 80)))); view.x = -(b.x + b.w / 2) + 40 / view.z; view.y = -(b.y + b.h / 2) + 30 / view.z; applyView(); }
+function fitAll(items = board.items) { if (!items.length) { view = { x: 0, y: 0, z: 1 }; return applyView(); } const b = bbox(items); const r = svg.getBoundingClientRect(); const pr = $('#props')?.getBoundingClientRect(); const sw = innerWidth > 760 && pr?.width ? pr.width + 16 : 0; view.z = Math.min(2, Math.max(.08, Math.min((r.width - sw - 40) / (b.w + 20), (r.height - 80) / (b.h + 20)))); view.x = -(b.x + b.w / 2) - sw / 2 / view.z; view.y = -(b.y + b.h / 2) - 15 / view.z; applyView(); }
 // ---------- Darstellung ----------
 function bboxOf(it) { if (it.points) { const xs = it.points.map(p => p[0]), ys = it.points.map(p => p[1]); const pad = (it.sw || 2) / 2; return { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 }; } return { x: Math.min(it.x, it.x + it.w), y: Math.min(it.y, it.y + it.h), w: Math.abs(it.w), h: Math.abs(it.h) }; }
 function bbox(items) { const bs = items.map(bboxOf); const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; }
@@ -280,9 +280,9 @@ const boardsRibbon = (api2, G, pick) => {
 createApp({
   id: 'openboards', ribbon: boardsRibbon, name: 'OpenBoards', icon: '../../shared/icons/OpenBoards.svg', accent: '#e8a400', sampleName: 'Sommerfest-Board',
   tagline: 'Ideen sammeln, skizzieren und ordnen auf einer unendlichen Tafel.',
-  keys: [['Auswahl', 'V oder Alt+S'], ['Hand / verschieben', 'H oder Leertaste'], ['Stift', 'P'], ['Textmarker', 'M'], ['Radierer', 'E'], ['Lasso', 'L oder Alt+Q'], ['Haftnotiz', 'N'], ['Text', 'T'], ['Rechteck / Ellipse / Dreieck', 'R / O / D'], ['Pfeil, Verbinder', 'A'], ['Bild', 'I'], ['Zoom', 'Alt+Plus / Alt+Minus, Strg+Mausrad'], ['Alles zeigen', 'Umschalt+1'], ['Auswahl zeigen', 'Umschalt+2'], ['Gruppieren / lösen', `${isMac ? '⌘' : 'Strg+'}G / ${isMac ? '⇧⌘' : 'Umschalt+Strg+'}G`], ['Duplizieren', `${isMac ? '⌘' : 'Strg+'}D`], ['Sperren', `${isMac ? '⌘' : 'Strg+'}L`], ['Nach vorn / hinten', `${isMac ? '⌘' : 'Strg+'}] / [`]],
+  keys: [['Auswahl', 'V oder Alt+S'], ['Hand / verschieben', 'H oder Leertaste'], ['Stift', 'P'], ['Textmarker', 'M'], ['Radierer', 'E'], ['Lasso', 'L'], ['Haftnotiz', 'N'], ['Text', 'T'], ['Rechteck / Ellipse / Dreieck', 'R / O / D'], ['Pfeil, Verbinder', 'A'], ['Bild', 'I'], ['Zoom', 'Alt+Plus / Alt+Minus, Strg+Mausrad'], ['Alles zeigen', 'Umschalt+1'], ['Auswahl zeigen', 'Umschalt+2'], ['Gruppieren / lösen', `${isMac ? '⌘' : 'Strg+'}G / ${isMac ? '⇧⌘' : 'Umschalt+Strg+'}G`], ['Duplizieren', `${isMac ? '⌘' : 'Strg+'}D`], ['Sperren', `${isMac ? '⌘' : 'Strg+'}L`], ['Nach vorn / hinten', `${isMac ? '⌘' : 'Strg+'}] / [`]],
   empty: () => ({ items: [], view: { x: 0, y: 0, z: 1 } }), sample: SAMPLE,
-  mount, load(d) { board = d; $('#bc')?.setAttribute('data-bg', d.bgp || 'dots'); if (d.view && !board.__viewed) view = { ...d.view }; [...sel].forEach(id => byId(id) || sel.delete(id)); applyView(); render(); }, get: () => ({ ...board, view }),
+  mount, load(d) { board = d; $('#bc')?.setAttribute('data-bg', d.bgp || 'dots'); if (d.view && !board.__viewed) view = { ...d.view }; [...sel].forEach(id => byId(id) || sel.delete(id)); applyView(); render(); if (!mount.fitted) { mount.fitted = true; if (innerWidth <= 760 || !d.view || d.fit) { delete board.fit; requestAnimationFrame(() => fitAll()); } } }, get: () => ({ ...board, view }),
   imports: [
     { label: 'OpenBoards-Datei (.json)', accept: '.json', run: async f => { const d = JSON.parse(await readText(f)); if (!Array.isArray(d.items)) throw new Error('Keine OpenBoards-Datei'); return d; } },
     { label: 'Bild auf das Board', accept: 'image/*', run: async (f, cur) => { const src = await readURL(f); if (!cur) return { items: [{ id: uid(), type: 'image', x: -200, y: -150, w: 400, h: 300, src }], view: { x: 0, y: 0, z: 1 } }; placeImage(src); return null; } },

@@ -36,3 +36,5 @@ body[data-markup=orig] ins{display:none}body[data-markup=orig] del{text-decorati
 .cm.cur,ins.cur,del.cur{outline:2px solid var(--accent);outline-offset:1px}
 body.marks .page p::after,body.marks .page h1::after,body.marks .page h2::after,body.marks .page h3::after{content:"¶";color:#9ab;margin-left:2px}
 #nav.hide{display:none}
+
+@media (max-width:760px){.sheet{--pm:22px!important;width:100%;margin:6px auto;min-height:0}.page{font-size:16px}}

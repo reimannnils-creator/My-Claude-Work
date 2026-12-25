@@ -92,6 +92,18 @@ export class History {
   get canUndo() { return this.u.length > 0; } get canRedo() { return this.r.length > 0; }
 }
 
+// ---------- Native Hülle (macOS/iOS: WKWebView) ----------
+// window.webkit.messageHandlers.open: {cmd:'save'|'print'|'theme'} → Promise. Windows (WebView2) und Browser nutzen die Standardwege.
+export const NATIVE = window.webkit?.messageHandlers?.open || null;
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+async function nativeSave(name, blob) {
+  // in Stücken übertragen, damit große Videos den Speicher nicht sprengen
+  const id = uid(), STEP = 3 * 1024 * 1024;
+  for (let o = 0; o < blob.size || o === 0; o += STEP) await NATIVE.postMessage({ cmd: 'chunk', id, data: await b64(blob.slice(o, o + STEP)) });
+  return NATIVE.postMessage({ cmd: 'save', id, name });
+}
+export const doPrint = () => NATIVE ? NATIVE.postMessage({ cmd: 'print', name: document.title }) : window.print();
+
 // ---------- Dateien ----------
 let dlCap;
 async function downloadsCap() {
@@ -102,6 +114,7 @@ async function downloadsCap() {
 }
 export async function download(filename, data, mime = 'application/octet-stream') {
   const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  if (NATIVE) { const r = await nativeSave(filename, blob); if (r === 'saved') toast(`Gespeichert: ${filename}`); return r === 'saved'; }
   const cap = await downloadsCap();
   if (cap) { try { await cap.save({ filename, data: blob }); toast(`Gespeichert: ${filename}`); return true; } catch (e) { toast('Download abgelehnt oder nicht möglich'); return false; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
@@ -198,11 +211,14 @@ const isChromium = !!window.chrome || /Chrome\/|Electron\//.test(navigator.userA
 const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 export function applyPrefs() {
   const p = prefs(), r = document.documentElement;
-  r.dataset.theme = p.theme === 'light' ? 'light' : 'dark';
+  const light = p.theme === 'light' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+  r.dataset.theme = light ? 'light' : 'dark';
+  NATIVE?.postMessage({ cmd: 'theme', light });
   r.classList.toggle('solid', p.glass === 'solid');
   r.classList.toggle('glass-force', p.glass === 'glass');
   r.classList.toggle('lens', p.glass !== 'solid' && p.lens !== false && isChromium && !isSafari);
 }
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (prefs().theme === 'auto') applyPrefs(); });
 // T2: Glanzlicht folgt dem Zeiger (nur Position als CSS-Variable, kein Layout)
 addEventListener('pointermove', e => { const t = e.target.closest?.('.os-top,.os-tools,.side,.os-pop'); if (!t) return; const b = t.getBoundingClientRect(); t.style.setProperty('--gx', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); t.style.setProperty('--gy', ((e.clientY - b.top) / b.height * 100).toFixed(1) + '%'); }, { passive: true });
 
@@ -230,7 +246,6 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
   return { old, G, pick, finish(tabs) {
     const rib = document.createElement('div'); rib.className = 'os-tools os-rib'; rib.setAttribute('role', 'toolbar');
     const tabbar = $('#ostabs'); const keep = tabbar.querySelector('.file'); tabbar.replaceChildren(keep);
-    const sp = document.createElement('span'); sp.className = 'os-sp'; tabbar.appendChild(sp);
     const refreshers = [];
     const lab = (el, t) => { if (t) { el.title = el.title || t; el.setAttribute('aria-label', t); } };
     const mk = (it, tabId) => {
@@ -305,6 +320,8 @@ export function createApp(cfg) {
       <div class="os-sp"></div>
       <div class="os-search" id="cmdbox"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.search}</svg><input id="cmdq" type="search" placeholder="Suchen (Alt+Q)" aria-label="Befehle suchen" autocomplete="off" spellcheck="false"><div class="os-pop os-cmdres" id="cmdres" role="listbox"></div></div>
       <div class="os-sp"></div>
+      <div class="os-grp os-panels" id="panelbtns" hidden></div>
+      <button class="os-btn icon os-find" id="b-find" title="Befehle suchen" aria-label="Befehle suchen">${ic('search')}</button>
       <div class="os-grp"><button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘Z' : 'Strg+Z'})" aria-label="Rückgängig">${ic('undo')}</button>
       <button class="os-btn icon" id="b-redo" title="Wiederholen (${isMac ? '⌘⇧Z' : 'Strg+Y'})" aria-label="Wiederholen">${ic('redo')}</button>
       <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('clock')}</button>
@@ -340,7 +357,7 @@ export function createApp(cfg) {
   }
   async function open(rec) {
     state.rec = rec; nameEl.value = rec.name; hist.clear();
-    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap(); mountRibbon();
+    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap(); mountRibbon(); mountPanels();
     setState(rec.updated ? 'Geöffnet' : 'Neu'); try { localStorage.setItem(KEY, rec.id); } catch {}
     document.body.dataset.doc = '1'; rib?.refresh();
   }
@@ -421,7 +438,7 @@ export function createApp(cfg) {
     { label: 'Speichern', icon: 'save', kbd: K('⌘S', 'Strg+S'), run: () => save().then(() => toast('Lokal gespeichert')) },
     { label: 'Kopie speichern', icon: 'dup', sub: [{ label: 'Lokal duplizieren', run: dupLocal }, '-', ...cfg.exports.map(x => ({ label: `Als ${x.label} herunterladen`, run: () => doExport(x) }))] },
     { label: 'Exportieren', icon: 'share', sub: cfg.exports.map(x => ({ label: x.label, run: () => doExport(x) })) },
-    { label: 'Drucken', icon: 'print', kbd: K('⌘P', 'Strg+P'), run: () => print() },
+    { label: 'Drucken', icon: 'print', kbd: K('⌘P', 'Strg+P'), run: doPrint },
     '-',
     { label: 'Umbenennen', icon: 'rename', run: () => { nameEl.focus(); nameEl.select(); } },
     { label: 'Versionsverlauf', icon: 'clock', run: () => $('#b-hist').click() },
@@ -462,13 +479,13 @@ export function createApp(cfg) {
   q.addEventListener('input', find);
   q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(hits.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') { runCmd(hits[sel]); e.preventDefault(); } else if (e.key === 'Escape') { q.value = ''; find(); q.blur(); } });
   res.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); runCmd(hits[+b.dataset.i]); } });
-  q.addEventListener('blur', () => setTimeout(() => res.classList.remove('open'), 120));
+  q.addEventListener('blur', () => setTimeout(() => { res.classList.remove('open'); $('#cmdbox').classList.remove('open'); }, 160));
   q.addEventListener('focus', find);
   addEventListener('keydown', e => { if (e.altKey && e.key.toLowerCase() === 'q') { e.preventDefault(); q.focus(); q.select(); } });
   // Menüband für das geöffnete Dokument
   const common = () => ({
-    Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 150 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', () => print())]],
-    Hilfe: [[B('help', 'Hilfe', () => dialog({ title: `${cfg.name} · Hilfe`, body: `<p>${esc(cfg.tagline || '')}</p><p class="mute">Alles bleibt lokal auf diesem Gerät. Mit Alt+Q suchst du jeden Befehl, mit ${K('⌘/', 'Strg+/')} siehst du alle Tastenkürzel.</p>` })), B('key', 'Tastenkombinationen', () => showKeys()), B('search', 'Befehle suchen', () => { q.focus(); q.select(); })], [B('info', 'Informationen', infoDialog), B('clock', 'Versionsverlauf', () => $('#b-hist').click())]],
+    Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 150 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', doPrint)]],
+    Hilfe: [[B('help', 'Hilfe', () => dialog({ title: `${cfg.name} · Hilfe`, body: `<p>${esc(cfg.tagline || '')}</p><p class="mute">Alles bleibt lokal auf diesem Gerät. Mit Alt+Q suchst du jeden Befehl, mit ${K('⌘/', 'Strg+/')} siehst du alle Tastenkürzel.</p>` })), B('key', 'Tastenkombinationen', () => showKeys()), B('search', 'Befehle suchen', () => { $('#cmdbox').classList.add('open'); q.focus(); q.select(); })], [B('info', 'Informationen', infoDialog), B('clock', 'Versionsverlauf', () => $('#b-hist').click())]],
   });
   function mountRibbon() {
     cmds.length = 0; cmds.push(...baseCmds);
@@ -481,6 +498,21 @@ export function createApp(cfg) {
     rib = R.finish(tabs); api.ribbon = rib; rib.refresh();
   }
   api.refreshRibbon = () => rib?.refresh();
+  // Schmale Fenster und Telefone: Seitenpaneele als Blatt von unten, je eine Taste in der Kopfzeile
+  function mountPanels() {
+    const box = $('#panelbtns'); box.innerHTML = '';
+    const sides = $$('.side', work).filter(s => !s.classList.contains('tools-col'));
+    const close = () => sides.forEach(s => s.classList.remove('sheet'));
+    sides.forEach(s => {
+      const label = s.getAttribute('aria-label') || $('h3', s)?.textContent.trim() || 'Eigenschaften';
+      const b = document.createElement('button'); b.className = 'os-btn icon'; b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = ic(s.classList.contains('left') ? 'list' : 'sliders');
+      b.onclick = e => { e.stopPropagation(); const on = !s.classList.contains('sheet'); close(); s.classList.toggle('sheet', on); };
+      box.appendChild(b);
+    });
+    box.hidden = !sides.length;
+    work.addEventListener('pointerdown', e => { if (!e.target.closest('.side')) close(); });
+  }
+  $('#b-find').onclick = e => { e.stopPropagation(); $('#cmdbox').classList.add('open'); q.focus(); };
   let rt; document.addEventListener('selectionchange', () => { clearTimeout(rt); rt = setTimeout(() => rib?.refresh(), 120); });
   document.addEventListener('pointerup', () => { clearTimeout(rt); rt = setTimeout(() => rib?.refresh(), 120); });
   menu($('#b-export'), cfg.exports.map(x => ({ label: x.label, run: () => doExport(x) })));
@@ -537,6 +569,42 @@ export function createApp(cfg) {
     if (r && hash !== 'start') await open(r); else await welcome();
     return fin();
   })();
+  touchGestures(api);
+  try { navigator.storage?.persist?.(); } catch {}
   window.__openApp = { api, cfg, state, save, newDoc, importFile, exportAs: (ext) => doExport(cfg.exports.find(x => x.ext === ext)) };
   return api;
+}
+
+// ---------- Touch: Zwei-Finger-Zoom/-Verschieben, langes Drücken, Doppeltipp ----------
+// Die Apps kennen Strg+Mausrad (Zoom), Mausrad (Verschieben), Kontextmenü und Doppelklick; Gesten werden darauf abgebildet.
+function touchGestures(api) {
+  if (!matchMedia('(any-pointer: coarse)').matches) return;
+  const SEL = '#ov,#ed,#svg,#cv,#tl,.stage,#wrap'; let g = null, lp = null, tap = null;
+  const mid = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) });
+  addEventListener('touchstart', e => {
+    clearTimeout(lp); const el = e.target.closest?.(SEL); if (!el) return;
+    if (e.touches.length === 2) {
+      // Begonnene Einfinger-Aktion beenden; hat sie schon etwas geändert (Punkt beim Aufsetzen), zurücknehmen
+      const n = api.hist.u.length; for (const t of ['pointerup', 'pointercancel']) el.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: e.touches[0].clientX, clientY: e.touches[0].clientY, pointerType: 'touch' }));
+      if (api.hist.u.length > n) api.undo(); g = { el, ...mid(e.touches) }; e.preventDefault();
+    } else if (e.touches.length === 1) {
+      const t = e.touches[0], p = { clientX: t.clientX, clientY: t.clientY }; g = null;
+      lp = setTimeout(() => { lp = null; e.target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...p })); }, 600);
+    }
+  }, { passive: false, capture: true });
+  addEventListener('touchmove', e => {
+    clearTimeout(lp); if (!g || e.touches.length !== 2) return; e.preventDefault(); e.stopPropagation();
+    const m = mid(e.touches), o = { bubbles: true, cancelable: true, clientX: m.x, clientY: m.y };
+    if (Math.abs(m.d - g.d) > 2) g.el.dispatchEvent(new WheelEvent('wheel', { ...o, ctrlKey: true, deltaY: -Math.log(m.d / g.d) * 200 }));
+    if (Math.abs(m.x - g.x) + Math.abs(m.y - g.y) > 1) g.el.dispatchEvent(new WheelEvent('wheel', { ...o, deltaX: g.x - m.x, deltaY: g.y - m.y }));
+    Object.assign(g, m);
+  }, { passive: false, capture: true });
+  addEventListener('touchend', e => {
+    clearTimeout(lp); if (g) { if (!e.touches.length) g = null; tap = null; return; }
+    const t = e.changedTouches[0], now = Date.now(); if (!e.target.closest?.(SEL + ',.grid')) return;
+    if (tap && now - tap.t < 350 && Math.hypot(tap.x - t.clientX, tap.y - t.clientY) < 24) {
+      let native = false; const on = () => { native = true; }; addEventListener('dblclick', on, { once: true, capture: true }); const el = e.target; tap = null;
+      setTimeout(() => { removeEventListener('dblclick', on, true); if (!native) el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY })); }, 90);
+    } else tap = { t: now, x: t.clientX, y: t.clientY };
+  }, true);
 }

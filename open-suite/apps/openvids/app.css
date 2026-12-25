@@ -18,3 +18,6 @@
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.g2 .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px}
 .tb.mini{height:22px;min-width:22px;padding:0 4px;font-size:11px}
 .prog{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--accent)}
+
+@media (pointer:coarse){.mb{display:flex}}
+@media (max-width:760px){.timeline{min-height:150px}}

@@ -6,7 +6,7 @@
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
   --r-island:16px;--r-ctl:7px;--r-popover:12px;--r-sheet:18px;--inset:8px;
   --h-mini:20px;--h-small:24px;--h-med:28px;--h-large:32px;--h-xl:40px;
-  --bar-h:44px;--tools-h:38px;--side-w:236px;--insp-w:256px;
+  --bar-h:44px;--tools-h:38px;
 }
 :root,:root[data-theme=dark]{color-scheme:dark;
   --ws:#161617;--ws2:#1d1d1f;--panel:#262628;--panel2:rgba(255,255,255,.07);
@@ -193,3 +193,58 @@ html #work .os-rib,html #work .os-tools.os-rib{padding:6px 8px 3px;min-height:va
 .canvas{padding-top:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h) + var(--below-h))!important}
 .os-top .os-grp.plain{gap:2px;align-items:center}.os-top .os-title{gap:1px;padding-left:2px}
 .os-top .os-state{padding-left:6px}
+
+/* ===== Schmale Fenster und Telefone ===== */
+.os-find,.os-panels{display:none!important}
+@media (max-width:760px){
+  :root{--inset:6px;--bar-h:80px;--tools-h:84px;--side-w:0px!important;--insp-w:0px!important}
+  .os-top{gap:4px;height:44px}
+  .os-top .os-sp{display:none}
+  .os-top .os-grp.plain{flex:1;min-width:0}.os-top .os-brand img{width:32px;height:32px}
+  .os-title{flex:1}.os-name{width:100%;text-overflow:ellipsis}.os-top .os-state{display:none}
+  #b-hist,#b-view{display:none}
+  .os-find{display:inline-flex!important}
+  .os-panels:not([hidden]){display:flex!important}
+  body:not([data-doc="1"]) .os-panels,body:not([data-doc="1"]) .os-find,body:not([data-doc="1"]) .os-top .os-grp:has(#b-undo),body:not([data-doc="1"]) #b-export{display:none!important}
+  .os-top .os-btn.icon{width:32px;height:32px}.os-grp:not(.plain) .os-btn{height:32px}
+  .os-top .os-btn.pri{padding:0 10px;margin-left:0}.os-top .os-btn.pri .os-hide-s{display:none}
+  .os-search{display:none!important}
+  .os-search.open{display:flex!important;position:fixed;z-index:70;left:var(--inset);right:var(--inset);top:calc(var(--inset) + 4px);height:38px;background:var(--solid)}
+  .os-search.open input{font-size:16px;height:36px}.os-cmdres{min-width:0}
+  .os-tabs .tab{height:32px;padding:0 11px}
+  html #work .os-rib,html #work .os-tools.os-rib{padding:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none;left:var(--inset)!important;right:var(--inset)!important;max-width:none!important}
+  .os-rib .pane{height:72px}.os-rib .rgl{display:none}.os-rib .rgi{height:72px}
+  .os-rib .stack{grid-template-rows:repeat(2,34px)!important;gap:2px}
+  .os-rib .stack .tb,.os-rib .tb.sm{height:34px;min-width:36px}.os-rib .stack .rs,.os-rib .stack .rc{height:34px}
+  .os-rib .stack .inp,.os-rib .stack select,.os-rib .stack .rs select,.os-rib .stack .rs input.inp{height:32px}
+  .os-rib .tb.lg{height:70px;min-width:60px;padding-top:8px}
+  .os-rib .optsbar{max-width:none;flex-wrap:nowrap}
+  .side:not(.tools-col){display:none}
+  .side.sheet:not(.tools-col){display:block!important;position:fixed!important;z-index:40!important;left:var(--inset)!important;right:var(--inset)!important;bottom:var(--inset)!important;top:auto!important;width:auto!important;height:auto!important;max-height:56vh;border-radius:18px;padding:14px 12px 18px;background:var(--solid);-webkit-overflow-scrolling:touch;animation:sheetin .22s ease-out}
+  .side.sheet .field{grid-template-columns:104px 1fr}.side.sheet .field label{font-size:13px}
+  .side.sheet .os-btn:not(.icon):not(.pri){height:36px;font-size:14px}
+  .side.sheet select,.side.sheet .inp,.side.sheet input:not([type=checkbox]):not([type=range]):not([type=color]),.side.sheet textarea{font-size:16px!important;min-height:34px}
+  .os-main .canvas,.os-main:has(.side) .canvas{padding-left:var(--inset)!important;padding-right:var(--inset)!important}
+  .status{max-width:calc(100vw - 2 * var(--inset));overflow-x:auto;scrollbar-width:none;height:30px}
+  .os-file{max-height:calc(100vh - 100px)}
+  .os-file.sub{left:var(--inset)!important;right:var(--inset)!important;top:auto!important;bottom:var(--inset);background:var(--solid);max-height:60vh}
+  .os-pop button{height:38px}.os-file button{height:38px}
+  .os-dlg input,.os-dlg select,.os-dlg textarea{font-size:16px!important}
+  .os-dlg>div{width:min(480px,94vw)}
+  .os-empty img{width:76px;height:76px}.os-empty{padding:24px 16px}
+}
+@keyframes sheetin{from{transform:translateY(30px);opacity:0}}
+/* Touch mit viel Platz (iPad): größere Trefferflächen im Menüband */
+@media (pointer:coarse) and (min-width:761px){
+  :root{--tools-h:120px}
+  .os-top .os-btn.icon{width:34px;height:34px}.os-grp:not(.plain) .os-btn{height:34px}
+  .os-tabs .tab{padding:0 14px}
+  .os-rib .pane{height:110px}.os-rib .rgi{height:92px}.os-rib .stack{grid-template-rows:repeat(3,30px)!important}
+  .os-rib .stack .tb,.os-rib .tb.sm{height:30px}.os-rib .stack .rs,.os-rib .stack .inp,.os-rib .stack select{height:28px}.os-rib .tb.lg{height:90px}
+  .os-pop button,.os-file button{height:38px}
+}
+@media (pointer:coarse){body{font:13px/16px var(--font)}.canvas,#work{-webkit-touch-callout:none}#ov,#ed,#svg,#cv,#tl,.stage .el{touch-action:none;-webkit-user-select:none;user-select:none}.stage .el[contenteditable=true]{-webkit-user-select:text;user-select:text}}
+@media print{.os-tabs,.os-below,.os-toast,.os-pop{display:none!important}}
+
+/* Statuszeile liegt oft über hellem Inhalt: deckend, damit sie lesbar bleibt */
+.status{background:var(--solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

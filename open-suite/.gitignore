@@ -1,1 +1,4 @@
 build/
+release/windows/apps/
+release/macos/apps/
+native/apple/build/

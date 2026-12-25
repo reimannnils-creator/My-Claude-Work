@@ -179,8 +179,5 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acce
 .card{background:var(--panel);border-radius:16px;box-shadow:0 0 0 .5px var(--line),0 1px 3px rgba(0,0,0,.05)}
 
 /* Klein/Touch */
-@media (pointer:coarse){:root{--h-med:40px;--h-small:36px;--h-large:44px;--bar-h:60px}body{font:17px/22px var(--font)}}
-@media (max-width:860px){:root{--side-w:220px;--insp-w:240px}.os-state,.os-hide-s{display:none}}
-@media (max-width:700px){.side{display:none}.os-main .canvas{padding-left:calc(var(--inset) * 2)!important;padding-right:calc(var(--inset) * 2)!important}.os-name{width:30vw}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.os-top,.os-tools,.side,.status{display:none!important}.canvas{position:static;padding:0!important;overflow:visible}body{overflow:visible}}
