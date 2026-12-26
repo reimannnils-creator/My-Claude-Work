@@ -1,0 +1,38 @@
+{
+ "a0": {
+  "text": "You asked for a Santa villager!",
+  "voice": "storm",
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cf5896c9d9786e0a93bdc8a886f6b85b_speech-2026-12-26T11-21-29-626Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "b9b6433f69260f7942602dc56c19ac14de3d4bc2fbc4372222b9c933b06c29ca",
+  "seconds": 2.116
+ },
+ "vgood": {
+  "text": "A diamond! I was good!",
+  "voice": "storm",
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/21d59afe241c528e4ca631124026efc5_speech-2026-12-26T11-21-31-521Z.mp3",
+  "file": "audio/voice/vgood.mp3",
+  "sha256": "69591b757dff5c4478b2a5039d9278009d5c0eeaec52a4d5b68d6060a94a60aa",
+  "seconds": 1.802
+ },
+ "vbad": {
+  "text": "Coal? Oh, come on!",
+  "voice": "storm",
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/66381ae5625b5f2dbb83f87188c288c8_speech-2026-12-26T11-21-33-458Z.mp3",
+  "file": "audio/voice/vbad.mp3",
+  "sha256": "fe90fe7e6f58177b9377a5838e244b01a37115c68e0e86f4c10838e3687ddee9",
+  "seconds": 1.985
+ },
+ "vnext": {
+  "text": "What goes in next? Comment!",
+  "voice": "storm",
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/72db097d6119b5ae43ba6c7360120407_speech-2026-12-26T11-21-35-466Z.mp3",
+  "file": "audio/voice/vnext.mp3",
+  "sha256": "60a4738d36fdd02592493d98841b0acf71a1269c518a81ed69931f9439426d63",
+  "seconds": 2.09
+ }
+}

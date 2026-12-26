@@ -11,6 +11,7 @@ function ideas3d(cfg) {
     const frame = n => { const c = canvasOf(16, 16); c.getContext('2d').drawImage(IMG[n], 0, 0); return c; };
     const imgs = Object.assign({}, IMG, { grass_side: W3.grassSide(), water: frame('water_still'),
       cloud: (() => { const c = canvasOf(16, 16), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); return c; })() });
+    if (IMG.magma) imgs.magma1 = IMG.magma1 = frame('magma');
     VG.init(Object.values(imgs).filter(i => i && i.width && i.width <= 64 && i.height <= 64));
     const w = new MW.World(); MW.ground(w, -46, 46, -10, 80);
     for (const sx of SPOTS) {
@@ -36,7 +37,7 @@ function ideas3d(cfg) {
     const p0 = VG.proj(x, GY + (o.lift || 0), z), p1 = VG.proj(x, GY + 1.8 + (o.lift || 0), z), s = (p0[1] - p1[1]) / 250;
     shadow(x, z, .36);
     ctx.save(); if (o.fall) { ctx.translate(p0[0], p0[1]); ctx.rotate(-Math.PI / 2 * o.fall); ctx.translate(-p0[0], -p0[1] - 14 * s * o.fall); }
-    const J = whiteStick({ x: p0[0], y: p0[1] - 5 * s, s, dir: o.dir || 1, faceColor: '#111', pose: o.pose || Motion.idle(o.t || 0), face: o.face || {} });
+    const J = whiteStick({ x: p0[0], y: p0[1] - 5 * s, s, dir: o.dir || 1, faceColor: o.faceColor || '#111', color: o.color || '#fff', headFill: o.color || '#fff', pose: o.pose || Motion.idle(o.t || 0), face: o.face || {} });
     ctx.restore();
     return { J, s, p0 };
   };
@@ -248,6 +249,144 @@ function ideas3d(cfg) {
       if (crack && u > 4.3) { const q = (u * 1.4) % 1; ctx.fillStyle = 'rgba(240,248,255,' + .7 * (1 - q) + ')'; ctx.beginPath(); ctx.arc(J.hd[0] + 40 * s + q * 60, J.hd[1] + 8 * s, 8 + q * 20, 0, 7); ctx.fill(); }
       if (u > 3.3) { const q = VG.proj(zx, GY + 2.3, 6.4); IK3.bubble(q[0], q[1], 'GRRR!', ease.outBack(prog(u, 3.3, 3.55))); }
       tag(hit ? 'FREEZING!' : 'NEW: FROSTBITE', 560, '#9fd8ff', prog(u, .7, 1.0));
+    },
+    // ---- episode 265 (part 6)
+    zvf(u, t, sx, cam, react) {                 // all zombies against the Frostbite
+      const c2 = Object.assign({}, cam, { pos: [cam.pos[0], cam.pos[1] + .15, cam.pos[2] - 1.7] });
+      const walkIn = (from, to) => { const m = Motion.travel(u, .15, 1.35, .2); return { x: lerp(from, to, m.p), sw: Math.sin(m.p * 12) * .55 * m.amt, amt: m.amt }; };
+      const z1 = walkIn(sx - 4.2, sx - 1.75), z2 = walkIn(sx - 3.8, sx - .85), fb = walkIn(sx + 4.0, sx + 1.55);
+      const throwArm = (t0) => { const a = prog(u, t0 - .35, t0), b = prog(u, t0, t0 + .15), c = prog(u, t0 + .25, t0 + .5); return lerp(lerp(lerp(-1.45, -2.9, a), -.9, b), -1.45, c); };
+      const armR = u < 2.35 ? throwArm(1.75) : (u < 3.2 ? throwArm(2.85) : throwArm(3.55));
+      const H1 = 2.2, H2 = 3.3, BONK = 4.55, frozen1 = u > H1, frozen2 = u > H2;
+      // the baby zombie: runs, dodges the third ball, jumps on the Frostbite's head
+      const run = prog(u, 3.0, 3.75), jump = prog(u, 3.75, BONK), done = u > BONK;
+      let bx = lerp(sx - 1.15, sx - .1, ease.inOut(run)), by = GY + Math.abs(Math.sin(u * 14)) * .07 * (run > 0 && run < 1 ? 1 : 0);
+      if (jump > 0) { bx = lerp(sx - .1, sx + 1.55, jump); by = GY + Math.sin(jump * Math.PI * .72) * 2.1; }
+      if (done) { bx = sx + 1.55 - ease.out(prog(u, BONK, BONK + .6)) * .9; by = GY + Math.abs(Math.sin((u - BONK) * 7)) * .55 * Math.max(.25, 1 - (u - BONK) * .5) + Math.max(0, 1 - (u - BONK) * 2.2) * 1.2; }
+      const squash = done ? 1 - .28 * Math.max(0, 1 - (u - BONK) * .9) : 1, redF = done && u < BONK + .35;
+      const baby = () => {
+        const sw = Math.sin(u * 16) * (u > 3.0 ? .7 : .1), parts = W3.frostbite({ zombie: true, img: IMG.zombie, swing: sw, armR: done ? -2.8 : -1.45, armL: done ? -2.8 : -1.45 });
+        const o = { x: bx, z: 5.75, yaw: done ? Math.PI : Math.PI * .66 };
+        VG.draw(VG.parts(parts.slice(1), Object.assign({ y: by, scale: .5 }, o)));
+        VG.draw(VG.parts(parts.slice(0, 1), Object.assign({ y: by - .33, scale: .72 }, o)));
+      };
+      world3(c2, () => {
+        VG.draw(VG.parts(W3.frostbite({ zombie: true, img: IMG.zombie, swing: frozen1 ? 0 : z1.sw }), { x: z1.x, y: GY, z: 6.5, yaw: Math.PI * .66, tint: frozen1 ? [.55, .8, 1.5] : [1, 1, 1] }));
+        VG.draw(VG.parts(W3.frostbite({ zombie: true, img: IMG.husk, swing: frozen2 ? 0 : z2.sw }), { x: z2.x, y: GY, z: 7.7, yaw: Math.PI * .66, tint: frozen2 ? [.55, .8, 1.5] : [1, 1, 1] }));
+        VG.draw(VG.parts(W3.frostbite({ swing: fb.sw, armR }), { x: fb.x, y: GY, z: 6.5, yaw: -Math.PI * .66, sy: squash, tint: redF ? [1.7, .5, .5] : [1, 1, 1] }));
+        baby();
+      });
+      shadow(z1.x, 6.5, .4); shadow(z2.x, 7.7, .4); shadow(fb.x, 6.5, .42); shadow(bx, 5.75, .25, .2);
+      // ice balls
+      const ball = (t0, hit, tx, ty, tz) => { if (u < t0 || u > hit) return; const k = prog(u, t0, hit), a = VG.proj(sx + 1.2, GY + 1.75, 6.3), b = VG.proj(tx, ty, tz); const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k) - Math.sin(k * Math.PI) * 140; IK3.item('ice_ball', x, y, 72, k * 9); for (let i = 1; i < 6; i++) { const q = Math.max(0, k - i * .07); ctx.fillStyle = 'rgba(220,245,255,' + (.8 - i * .13) + ')'; ctx.fillRect(lerp(a[0], b[0], q) - 7, lerp(a[1], b[1], q) - Math.sin(q * Math.PI) * 140 - 7, 14, 14); } };
+      ball(1.75, H1, z1.x, GY + 1.4, 6.5); ball(2.85, H2, z2.x, GY + 1.4, 7.7); ball(3.55, 3.95, sx - .7, GY + .05, 5.9);
+      const iceBlock = (x, z, k, hit) => { if (u < hit) return; const g = ease.out(prog(u, hit, hit + .3)), a = VG.proj(x - .55, GY, z), b = VG.proj(x + .55, GY + 2.2 * g, z); ctx.save(); ctx.globalAlpha = .5; ctx.imageSmoothingEnabled = false; ctx.beginPath(); ctx.rect(a[0], b[1], b[0] - a[0], a[1] - b[1]); ctx.clip(); const e = (b[0] - a[0]); for (let y = a[1] - e; y > b[1] - e; y -= e) ctx.drawImage(IMG.ice, a[0], y, e, e); ctx.restore(); ctx.strokeStyle = '#eaf8ff'; ctx.lineWidth = 7; ctx.strokeRect(a[0], b[1], b[0] - a[0], a[1] - b[1]); const d = prog(u, hit, hit + .5); if (d < 1) for (let i = 0; i < 14; i++) { ctx.fillStyle = 'rgba(230,248,255,' + (1 - d) + ')'; ctx.fillRect((a[0] + b[0]) / 2 + Math.cos(i * .45) * (40 + 200 * d) - 9, (a[1] + b[1]) / 2 + Math.sin(i * .45) * (40 + 220 * d) - 9, 18, 18); } };
+      iceBlock(z1.x, 6.5, 1, H1); iceBlock(z2.x, 7.7, 1, H2);
+      if (u > 3.95 && u < 4.4) { const p = VG.proj(sx - .7, GY, 5.9); drops(p[0], p[1], (u - 3.95) / .45, 14, 160, 160, ['#ffffff', '#cfeaff']); }
+      // figure in the back, cheering
+      const cheer = prog(u, 3.1, 3.4);
+      let pose2 = pose(t, { armF: [60, 125], armB: [-20, 30] });
+      if (cheer > 0) pose2 = mixPose(pose2, pose(t, { armF: [148 + Math.sin(t * 12) * 20, 20], armB: [-148 - Math.sin(t * 12) * 20, -20] }), cheer);
+      man(sx + .25, 9.3, { t, pose: pose2, lift: cheer > .5 ? Math.abs(Math.sin(u * 8)) * .2 : 0, face: { eyes: u > 3.0 ? 'happy' : 'wide', mouth: talk(t, react) || (u > 3.0 ? 'big' : 'o'), look: 0 } });
+      if (done) { const q = VG.proj(sx + 1.55, GY + 2.3 * squash, 6.5); if (u < BONK + .9) IK3.bubble(q[0], q[1] - 30, 'BONK!', ease.outBack(prog(u, BONK, BONK + .2))); for (let i = 0; i < 4; i++) { const a = t * 6 + i * 1.57; mcText('*', q[0] + Math.cos(a) * 80, q[1] + 40 + Math.sin(a) * 26, { k: 7, color: '#FFD60A', outline: true }); } }
+      tag(done ? 'BABY ZOMBIE WINS!' : (frozen2 ? 'FROSTBITE: 2 - 0' : (frozen1 ? 'FROSTBITE: 1 - 0' : 'ZOMBIES VS FROSTBITE')), 560, done ? '#7CFF6B' : '#9fd8ff', prog(u, .5, .8));
+    },
+    lava(u, t, sx, cam, react) {                // snow man ... LAVA MAN
+      const w = walk(u, t, sx - 3.2, sx - 1.05), T = 2.35, lv = u > T, shake = u > 1.75 && !lv;
+      const lavaParts = () => W3.snowGolem({ arm: lv && u < 3.45 ? (u < 2.95 ? .7 + Math.sin(u * 20) * .2 : lerp(1.6, -.4, prog(u, 2.95, 3.1))) : .7 + Math.sin(u * 7) * .3 }).map(q => {
+        if (!lv) return q;
+        if (q.faceTex) return Object.assign({}, q, { faceTex: W3.full(IMG.pumpkin_side, { front: { img: IMG.jack, r: [0, 0, 16, 16] }, top: { img: IMG.pumpkin_top, r: [0, 0, 16, 16] } }) });
+        return { x0: q.x0, y0: q.y0, z0: q.z0, w: q.w, h: q.h, d: q.d, swingZ: q.swingZ, faceTex: W3.full(IMG.magma1) };
+      });
+      const grow = lv ? 1.12 + .28 * ease.outBack(prog(u, T, T + .5)) : 1.12, gx = sx + .95;
+      world3(cam, () => VG.draw(VG.parts(lavaParts(), { x: gx + (shake ? Math.sin(t * 60) * .05 : 0), y: GY, z: 6.5, yaw: -Math.PI * .84, scale: grow, light: lv ? 1.35 : 1, tint: shake && Math.floor(u * 14) % 2 ? [2.2, 1.2, .8] : [1, 1, 1] })));
+      shadow(gx, 6.5, .55);
+      if (lv) { const c = VG.proj(gx, GY + 1.2, 6.5), g = ctx.createRadialGradient(c[0], c[1], 40, c[0], c[1], 520); g.addColorStop(0, 'rgba(255,120,20,.5)'); g.addColorStop(1, 'rgba(255,120,20,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(c[0] - 520, c[1] - 520, 1040, 1040); ctx.restore();
+        for (let i = 0; i < 26; i++) { const q = (u * .9 + i * .137) % 1; ctx.fillStyle = i % 3 ? 'rgba(255,150,30,' + (1 - q) + ')' : 'rgba(255,230,90,' + (1 - q) + ')'; const sz = 8 + i % 4 * 4; ctx.fillRect(c[0] + Math.sin(i * 7.1 + u) * 170, c[1] + 200 - q * 560, sz, sz); } }
+      const hit = 3.4, run = prog(u, hit, hit + .6), x = w.x - ease.out(run) * .3;
+      let p = w.pose;
+      if (u > 1.1 && u < 1.9) p = mixPose(p, pose(t, { armF: [120, 40], armB: [-20, 30], lean: -4 }), prog(u, 1.2, 1.4));
+      if (lv) p = mixPose(p, pose(t, { lean: -12, armF: [105, 55], armB: [70, 80], legF: [24, -18], legB: [-18, -8] }), prog(u, T, T + .3));
+      if (u > hit) p = mixPose(p, pose(t, { lean: -6, armF: [160 + Math.sin(t * 19) * 22, 30], armB: [-160 - Math.sin(t * 19) * 22, -30], legF: [34, -36], legB: [-22, -20] }), prog(u, hit, hit + .2));
+      const m = man(x, 6.2, { t, pose: p, lift: u > hit ? Math.abs(Math.sin((u - hit) * 7)) * .3 : 0, face: lv ? { eyes: 'wide', mouth: talk(t, react) || 'open', look: 8 } : { eyes: 'happy', mouth: u > 1.25 ? 'big' : 'smile', look: 7 } });
+      // the friendly snowball first
+      if (u > 1.0 && u < 1.35) { const a = VG.proj(gx - .5, GY + 1.5, 6.3), k = prog(u, 1.0, 1.35); IK3.item('snowball', lerp(a[0], m.J.hd[0], k), lerp(a[1], m.J.hd[1], k) - Math.sin(k * Math.PI) * 110, 60, k * 8); }
+      if (u > 1.35 && u < 1.8) drops(m.J.hd[0], m.J.hd[1] - 10, (u - 1.35) / .45, 14, 130, 150, ['#ffffff', '#dfeaff']);
+      // then the fire ball and the burning ground
+      const fx = sx - .55;
+      if (u > 3.0 && u < hit) { const a = VG.proj(gx - .6, GY + 1.6, 6.3), b = VG.proj(fx, GY + .1, 6.2), k = prog(u, 3.0, hit), px = lerp(a[0], b[0], k), py = lerp(a[1], b[1], k) - Math.sin(k * Math.PI) * 160; IK3.item('fire_charge', px, py, 100, k * 10); for (let i = 1; i < 7; i++) { ctx.fillStyle = 'rgba(255,' + (200 - i * 22) + ',40,' + (.9 - i * .12) + ')'; const sz = 30 - i * 3; ctx.fillRect(px + i * 28 - sz / 2, py - i * 9 - sz / 2, sz, sz); } }
+      if (u > hit) { const c = VG.proj(fx, GY, 6.2), a = u - hit; for (let i = 0; i < 9; i++) { const h = (90 + 50 * Math.sin(t * 13 + i * 2)) * Math.min(1, a * 4), bx = c[0] - 130 + i * 32; ctx.fillStyle = 'rgba(255,' + (110 + (i % 3) * 50) + ',20,.92)'; ctx.beginPath(); ctx.moveTo(bx - 24, c[1]); ctx.lineTo(bx + Math.sin(t * 17 + i) * 14, c[1] - h); ctx.lineTo(bx + 24, c[1]); ctx.closePath(); ctx.fill(); } drops(c[0], c[1], a / .7, 20, 260, 260, ['#ffb020', '#ff5a1a']); }
+      if (lv) sweat(m.J, m.s, t);
+      tag(lv ? 'LAVA MAN!' : 'SNOW MAN...', 560, lv ? '#ff9a2a' : '#ffffff', prog(u, .6, .9));
+      if (Math.abs(u - T) < .14) { ctx.fillStyle = 'rgba(255,220,150,' + (1 - Math.abs(u - T) / .14) + ')'; ctx.fillRect(0, 0, W, H); }
+    },
+    jockey(u, t, sx, cam, react) {              // Chickn gokee
+      const w = walk(u, t, sx - 3.2, sx - .95);
+      // the chicken jockey: rushes in, circles behind the figure, stops and lays an egg
+      const a = prog(u, 1.35, 2.15), b = prog(u, 2.55, 3.15), c = prog(u, 3.15, 3.75);
+      let cx = lerp(sx + 4.2, sx + .55, ease.out(a)), cz = 6.3, yaw = -Math.PI * .66;
+      if (b > 0) { cx = lerp(sx + .55, sx - 1.75, ease.inOut(b)); cz = lerp(6.3, 7.6, Math.sin(b * Math.PI / 2)); yaw = -Math.PI * .5; }
+      if (c > 0) { cx = lerp(sx - 1.75, sx + .75, ease.inOut(c)); cz = lerp(7.6, 6.3, c); yaw = c < .95 ? Math.PI * .6 : -Math.PI * .7; }
+      const moving = (a > 0 && a < 1) || (b > 0 && c < 1), ph = u * 26, sw = moving ? Math.sin(ph) * .8 : 0, hop = moving ? Math.abs(Math.sin(ph / 2)) * .1 : 0;
+      const img = IMG.chicken, bx = (x0, y0, z0, ww, h, d, uu, v, extra) => Object.assign({ x0, y0, z0, w: ww, h, d, u: uu, v, img }, extra);
+      const chicken = [bx(-3, 4, -4, 6, 6, 8, 0, 9), bx(-2, 9, 3, 4, 6, 3, 0, 0), bx(-2, 11, 6, 4, 2, 2, 14, 0), bx(-1, 9, 5, 2, 2, 2, 14, 4),
+        bx(-3, 0, -1, 3, 5, 3, 26, 0, { swingX: { cy: 5, cz: .5, a: sw } }), bx(0, 0, -1, 3, 5, 3, 26, 0, { swingX: { cy: 5, cz: .5, a: -sw } }), bx(-4, 6, -3, 1, 4, 6, 24, 13), bx(3, 6, -3, 1, 4, 6, 24, 13)];
+      const rider = W3.frostbite({ zombie: true, img: IMG.zombie, swing: -1.4, armR: -1.45 + Math.sin(u * 15) * .5, armL: -1.45 - Math.sin(u * 15) * .5 });
+      world3(cam, () => { if (u < 1.35) return;
+        VG.draw(VG.parts(chicken, { x: cx, y: GY + hop, z: cz, yaw, scale: 1.45 }));
+        VG.draw(VG.parts(rider.slice(1), { x: cx, y: GY + .62 + hop, z: cz - .02, yaw, scale: .5 }));
+        VG.draw(VG.parts(rider.slice(0, 1), { x: cx, y: GY + .3 + hop, z: cz - .02, yaw, scale: .72 }));
+      });
+      if (u > 1.35) shadow(cx, cz, .5);
+      if (moving) { const p = VG.proj(cx + (a < 1 ? .7 : -.2), GY, cz); for (let i = 0; i < 6; i++) { const q = (u * 3 + i / 6) % 1; ctx.fillStyle = 'rgba(190,170,130,' + .7 * (1 - q) + ')'; ctx.beginPath(); ctx.arc(p[0] + i * 18 + q * 60, p[1] - 10 - Math.sin(i) * 20 - q * 50, 10 + q * 22, 0, 7); ctx.fill(); } }
+      const shock = prog(u, 1.75, 2.0);
+      let p = w.pose;
+      if (shock > 0) p = mixPose(p, pose(t, { lean: -15, armF: [130 + Math.sin(t * 20) * 12, 40], armB: [-100, -50], legF: [30, -22], legB: [-24, -8] }), shock);
+      const after = prog(u, 4.15, 4.4);
+      if (after > 0) p = mixPose(p, pose(t, { armF: [20, 14], armB: [-12, 14], lean: 8 }), after);
+      const look = c > 0 ? (c < .6 ? -8 : 8) : (b > 0 ? -6 : 8);
+      const m = man(w.x, 6.2, { t, pose: p, lift: shock > 0 && u < 2.6 ? Math.sin(prog(u, 1.75, 2.6) * Math.PI) * .55 : 0, dir: c > 0 && c < .6 ? -1 : (b > .5 && c <= 0 ? -1 : 1), face: after > 0 ? { eyes: 'flat', mouth: 'flat', look: 0 } : (shock > 0 ? { eyes: 'wide', mouth: talk(t, react) || 'open', look } : { eyes: 'happy', mouth: 'smile', look: 5 }) });
+      // the egg
+      const lay = 3.85, land = 4.25;
+      if (u > lay && u < land) { const k = prog(u, lay, land), s0 = VG.proj(cx, GY + .8, cz - .5); IK3.item('egg', lerp(s0[0], m.J.hd[0], k), lerp(s0[1], m.J.hd[1] - 30 * m.s, k) - Math.sin(k * Math.PI) * 280, 66, k * 9); }
+      if (u > land) { const x = m.J.hd[0], y = m.J.hd[1] - 20 * m.s, q = ease.outBack(prog(u, land, land + .2)); ctx.save(); ctx.translate(x, y); ctx.scale(q, q); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 0, 44 * m.s, 18 * m.s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffc21a'; ctx.beginPath(); ctx.ellipse(0, -5 * m.s, 16 * m.s, 11 * m.s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; for (const [dx, len] of [[-30, 26], [22, 36], [38, 18]]) ctx.fillRect(dx * m.s, 4 * m.s, 9 * m.s, len * m.s * Math.min(1, (u - land) * 1.6)); ctx.restore(); if (u < land + .4) drops(x, y, (u - land) / .4, 12, 140, 140, ['#ffffff', '#ffc21a']); }
+      if (u > 2.0 && u < 3.6) { const k = ease.outBack(prog(u, 2.0, 2.3)); ctx.save(); ctx.translate(540, 760); ctx.scale(k, k); ctx.rotate(Math.sin(t * 14) * .03); mcText('CHICKEN', 0, -55, { k: 13, color: '#ffd23f', outline: true }); mcText('JOCKEY!', 0, 75, { k: 13, color: '#ff5a5f', outline: true }); ctx.restore(); }
+      tag('CHICKEN JOCKEY', 560, '#ffffff', prog(u, .4, .7) * (u > 1.9 && u < 3.7 ? 0 : 1));
+    },
+    nuke(u, t, sx, cam, react) {                // nuke (a giant cartoon TNT)
+      const PRESS = 1.25, BOOM = 3.0, after = u > BOOM, a = u - BOOM, shake = after ? Math.max(0, 1 - a / .9) : 0;
+      const c2 = Object.assign({}, cam, { pos: [cam.pos[0] + Math.sin(u * 61) * .2 * shake, cam.pos[1] + Math.sin(u * 47) * .16 * shake, cam.pos[2] - 1.1] });
+      const w = walk(u, t, sx - 3.2, sx - 1.0, 0, .9), px = sx - .25, down = u > PRESS && u < PRESS + .5 ? 1 : 0;
+      const B = (tex, x0, y0, z0, x1, y1, z1) => ({ x0: x0 * 16, y0: y0 * 16, z0: z0 * 16, w: (x1 - x0) * 16, h: (y1 - y0) * 16, d: (z1 - z0) * 16, img: IMG[tex], region: [0, 0, 16, 16] });
+      const fall = ease.in(prog(u, 1.9, BOOM)), ty = lerp(9.5, GY, fall), tx = sx + 1.3;
+      world3(c2, () => {
+        VG.draw(VG.parts([B('iron_block', -.3, 0, -.3, .3, .75, .3), B('red_wool', -.22, .75, -.22, .22, down ? .82 : .95, .22)], { x: px, y: GY, z: 6.2, yaw: .5 }));
+        if (u > 1.9 && !after) VG.draw(VG.parts([{ x0: -8, y0: 0, z0: -8, w: 16, h: 16, d: 16, faceTex: W3.full(IMG.tnt_side, { top: { img: IMG.tnt_top, r: [0, 0, 16, 16] } }) }], { x: tx, y: ty, z: 7.6, scale: 1.7, yaw: .5 + u * 2, light: 1.2 }));
+      });
+      shadow(px, 6.2, .35);
+      if (u > 1.9 && !after) shadow(tx, 7.6, .3 + fall * 1.0, .15 + fall * .25);
+      if (after) { const c = VG.proj(tx, GY, 7.6); ctx.save(); ctx.fillStyle = 'rgba(30,22,16,.78)'; ctx.beginPath(); ctx.ellipse(c[0], c[1] + 14, 300 * Math.min(1, a * 3), 70 * Math.min(1, a * 3), 0, 0, 7); ctx.fill(); ctx.restore(); }
+      let p = w.pose;
+      if (u > .95) p = mixPose(p, pose(t, { armF: [76, 22], armB: [-18, 20], lean: 9 }), prog(u, .95, PRESS) * (1 - prog(u, 1.7, 1.95)));
+      if (u > 1.95) p = mixPose(p, pose(t, { lean: -13, armF: [120, 62], armB: [92, 80], legF: [26, -18], legB: [-20, -8] }), prog(u, 1.95, 2.25));
+      if (after) p = mixPose(p, pose(t, { lean: -5, armF: [152, 20], armB: [-132, -40], legF: [20, -10], legB: [-20, -10] }), clamp(a * 6));
+      const sooty = a > .25, worth = a > .9;
+      if (worth) p = mixPose(p, pose(t, { armF: [92, 70], armB: [-10, 16] }), prog(a, .9, 1.2));
+      const m = man(w.x - (after ? ease.out(clamp(a / .5)) * .35 : 0), 6.2, { t, pose: p, lift: after ? Math.sin(clamp(a / .7) * Math.PI) * 1.0 : 0, color: sooty ? '#4a4440' : null, faceColor: sooty ? '#fff' : '#111', face: after ? (worth ? { eyes: 'happy', mouth: talk(t, react) || 'big', look: 0 } : { eyes: 'x', mouth: 'o' }) : (u > 1.9 ? { eyes: 'wide', mouth: 'o', look: 7 } : { eyes: 'happy', mouth: 'big', look: 6 }) });
+      if (worth) { const h = m.J.armF[2]; ctx.fillStyle = '#4a4440'; ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(h[0] + 6 * m.s, h[1] - 16 * m.s, 6 * m.s, 14 * m.s, 0, 0, 7); ctx.stroke(); ctx.fill(); }
+      if (u > 1.4 && u < 2.9) { const n = 3 - Math.min(2, Math.floor((u - 1.4) / .5)), k = ((u - 1.4) % .5) / .5; ctx.save(); ctx.translate(540, 820); ctx.scale(1.6 - k * .5, 1.6 - k * .5); mcText(String(n), 0, 0, { k: 16, color: '#ff4b3a', outline: true, alpha: 1 - k * .4 }); ctx.restore(); }
+      // mushroom cloud
+      if (after) { const c = VG.proj(tx, GY, 7.6), r0 = rng(5), rise = ease.out(Math.min(1, a / 1.1)), fade = 1 - prog(a, 1.7, 2.6);
+        const puff = (x, y, rad, col, al) => { ctx.fillStyle = col.replace('A', (al * fade).toFixed(3)); const st = 26; for (let yy = -rad; yy < rad; yy += st) { const half = Math.sqrt(Math.max(0, rad * rad - yy * yy)); ctx.fillRect(x - Math.round(half / st) * st, y + yy, Math.round(half / st) * st * 2, st); } };
+        for (let i = 0; i < 9; i++) puff(c[0] + Math.sin(i * 2.1) * 34, c[1] - i * 62 * rise, 66 + (i % 3) * 14, i % 2 ? 'rgba(255,150,40,A)' : 'rgba(150,140,135,A)', .9);
+        for (let i = 0; i < 16; i++) { const an = i / 16 * 6.283; puff(c[0] + Math.cos(an) * 250 * rise, c[1] - 600 * rise + Math.sin(an) * 70 * rise, 100 * rise + r0() * 40, i % 3 ? 'rgba(120,112,110,A)' : 'rgba(255,120,30,A)', .92); }
+        puff(c[0], c[1] - 640 * rise, 190 * rise, 'rgba(255,190,60,A)', .95); puff(c[0], c[1] - 650 * rise, 110 * rise, 'rgba(255,240,170,A)', .95);
+        for (let i = 0; i < 16; i++) { const an = -Math.PI * (.05 + .9 * r0()), v = 500 + r0() * 800, sz = 26 + r0() * 30, src = i % 2 ? IMG.grass_block_side || IMG.dirt : IMG.dirt; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - a / 1.3); ctx.translate(c[0] + Math.cos(an) * v * a, c[1] + Math.sin(an) * v * a + 900 * a * a); ctx.rotate(a * 9); ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG.dirt, -sz / 2, -sz / 2, sz, sz); ctx.restore(); }
+        const ring = prog(a, 0, .8); if (ring < 1) { ctx.strokeStyle = 'rgba(255,255,255,' + (1 - ring) + ')'; ctx.lineWidth = 26 * (1 - ring) + 4; ctx.beginPath(); ctx.ellipse(c[0], c[1], 80 + ring * 800, 20 + ring * 190, 0, 0, 7); ctx.stroke(); }
+      }
+      if (Math.abs(a) < .28) { ctx.fillStyle = 'rgba(255,250,225,' + Math.max(0, 1 - Math.abs(a) / .28) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (!after) tag(u > PRESS ? 'NUKE LAUNCHED' : 'DO NOT PRESS', 560, '#ffffff', prog(u, .5, .8));
+      else { const k = ease.outBack(prog(a, .1, .4)); ctx.save(); ctx.translate(540, 560); ctx.scale(k, k); mcText('BOOOM!', 0, 0, { k: 14, color: '#ffffff', outline: true }); ctx.restore(); }
     },
   };
   // ---------------------------------------------------------------- frame

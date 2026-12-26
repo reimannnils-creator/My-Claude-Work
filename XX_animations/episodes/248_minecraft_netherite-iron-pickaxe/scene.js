@@ -49,7 +49,7 @@ function swing(t) {
 function hero(t) {
   const sw = swing(t), iron = t >= E.bonk + .3;
   let face = { eyes: 'happy', mouth: 'big', look: 6 }, pose = { lean: 4, armF: [40, 30], armB: [-20, 20], legF: [6, 0], legB: [-6, 0] };
-  if (sw !== null) pose = { lean: 8, armF: [60 + 55 * sw, 20], armB: [30, 30], legF: [14, 0], legB: [-10, 0] };
+  if (sw !== null) pose = t < E.m2a ? { lean: 16, armF: [44 + 34 * sw, 14], armB: [30, 30], legF: [20, -10], legB: [-12, 0] } : { lean: 8, armF: [60 + 55 * sw, 20], armB: [30, 30], legF: [14, 0], legB: [-10, 0] };
   if (t >= E.clock) face = { eyes: 'flat', mouth: 'flat', look: 0 };
   if (t >= E.break1) face = { eyes: 'wide', mouth: 'o', look: 0 };
   if (t >= C.k2.start - .1 && t < C.k3.start) { face = { eyes: 'wide', mouth: 'big', look: -10 * Math.sin(t * 6) }; pose = { lean: 0, armF: [140, 40], armB: [-140, -40], legF: [6, 0], legB: [-6, 0] }; }
@@ -57,9 +57,9 @@ function hero(t) {
   if (t >= E.bonk && t < E.m2a) face = { eyes: 'x', mouth: 'o', look: 0 };
   if (t >= E.m2a) face = { eyes: 'dot', mouth: 'smile', look: 6 };
   if (t >= E.grab) { face = { eyes: 'happy', mouth: 'big', look: 0 }; pose = { lean: 0, armF: [160, 20], armB: [-30, 20], legF: [6, 0], legB: [-6, 0] }; }
-  const J = whiteStick({ x: HERO_X, y: FLOOR - 42 * 2 * S, s: S, dir: 1, pose, face, faceColor: '#111', item: it => {
+  const J = whiteStick({ x: HERO_X, y: FLOOR - 5 * S, s: S, dir: 1, pose, face, faceColor: '#111', item: it => {
     if (t >= E.grab) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(tex('rdrop', 80), it.hand[0] - 40, it.hand[1] - 90, 80, 80); ctx.restore(); return; }
-    ctx.save(); ctx.translate(it.hand[0], it.hand[1]); ctx.rotate(-.3 + (sw ?? 0) * .7); ctx.imageSmoothingEnabled = false; ctx.drawImage(iron ? IMG.dpick : IMG.ipick, -16, -100, 110, 110); ctx.restore();
+    ctx.save(); ctx.translate(it.hand[0], it.hand[1]); ctx.rotate(sw !== null && t < E.m2a ? .8 - sw * .65 : -.3 + (sw ?? 0) * .7); ctx.imageSmoothingEnabled = false; ctx.drawImage(iron ? IMG.dpick : IMG.ipick, -16, -100, 110, 110); ctx.restore();
   } });
   if (t >= E.bonk && t < E.bonk + .9) for (let k = 0; k < 5; k++) { const a = t * 6 + k * 1.26; text('★', J.hd[0] + Math.cos(a) * 70, J.headTop + 10 + Math.sin(a) * 18, { size: 40, color: '#FFD60A', stroke: '#000', strokeW: 6 }); }
   return J;

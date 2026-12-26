@@ -1,0 +1,5 @@
+  a0       loudest sfx vs voice:  -16.9 dB at   0.80s
+  vgood    loudest sfx vs voice:  -11.8 dB at  11.36s
+  vbad     loudest sfx vs voice:  -84.2 dB at  17.96s
+  vnext    loudest sfx vs voice:  -13.4 dB at  24.84s
+total 29.20s, audio ok
