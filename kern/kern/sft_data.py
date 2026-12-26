@@ -71,7 +71,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .data import HF, HTTPRangeFile, hf_tree, pack_conversations
+from .data import HF, HTTPRangeFile, hf_tree, http_get, pack_conversations
 
 
 class SourceUnavailable(RuntimeError):
@@ -719,6 +719,145 @@ def load_identity(limit: int, seed: int = 0, facts: Optional[Dict[str, str]] = N
 
 
 # Name -> (Ladefunktion, feste Argumente, Sprache/Bereich für die Statistik)
+
+# ============================================================================ Zusatzquellen (Schwerpunkte)
+_WEBCODE_RE = re.compile(r"\b(html5?|css3?|javascript|typescript|jquery|react|vue\.?js|node\.js|bash|shell script|"
+                         r"shell command|sql query|sql|flexbox|dom|stylesheet)\b|<div|<html|\.css\b|\.sh\b", re.I)
+_REFUSAL_RE = re.compile(r"^\s*(I'm sorry|I am sorry|I can't|I cannot|Sorry,|As an AI)", re.I)
+
+
+def load_opc_webcode(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """OpenCoder opc-sft-stage1 (MIT), gefiltert auf HTML/CSS/JavaScript/TypeScript/Bash/SQL."""
+    repo = "OpenCoder-LLM/opc-sft-stage1"
+    files = [f"data/largescale_diverse_instruct-{i:05d}-of-00013.parquet" for i in range(13)] + \
+            [f"data/realuser_instruct-{i:05d}-of-00005.parquet" for i in range(5)]
+    random.Random(seed).shuffle(files)
+    n = 0
+    for f in files:
+        for r in iter_rows(repo, f, ["instruction", "output"], pre=["instruction"],
+                           keep=lambda r: bool(r.get("instruction")) and bool(_WEBCODE_RE.search(r["instruction"])),
+                           shuffle_groups=True, seed=seed):
+            out = r.get("output") or ""
+            ins = r["instruction"]
+            if (not out or "```" not in out or _NONLATIN_RE.search(ins) or _NONLATIN_RE.search(out)
+                    or "**Answer**" in ins or _REFUSAL_RE.search(out)):
+                continue
+            yield _conv([{"role": "user", "content": r["instruction"].strip()},
+                         {"role": "assistant", "content": r["output"].strip()}], "opc_webcode", "code")
+            n += 1
+            if n >= limit:
+                return
+
+
+def load_spelling(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
+    """Rechtschreib-Aufgaben aus korrekten Sätzen (kern.spelling), Texte außerhalb der Vortrainings-Shards."""
+    from .spelling import good_sentences, make_task
+    from .data import iter_parquet_texts
+    rnd = random.Random(seed)
+    if lang == "de":
+        srcs = [("epfml/FineWeb2-HQ", f"deu_Latn/000_{i:05d}.parquet") for i in (120, 121, 122)]
+    else:
+        srcs = [("karpathy/fineweb-edu-100b-shuffle", f"shard_{i:05d}.parquet") for i in (1500, 1501)]
+    n = 0
+    for repo, f in srcs:
+        try:
+            for text in iter_parquet_texts(repo, f, "text"):
+                for sent in good_sentences(text):
+                    if rnd.random() < 0.6:
+                        continue
+                    t = make_task(sent, lang, rnd)
+                    if t:
+                        yield _conv(t["messages"], f"spelling_{lang}", lang)
+                        n += 1
+                        if n >= limit:
+                            return
+        except Exception as e:
+            raise SourceUnavailable(f"spelling {f}: {e}")
+
+
+_NONLATIN_RE = re.compile(r"[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
+_DEF_RE = {"de": re.compile(r"\b(ist|war|sind|waren|bezeichnet|bezeichnen|nennt man)\b"),
+           "en": re.compile(r"\b(is|was|are|were|refers to)\b")}
+_WIKI_SKIP = re.compile(r"(Liste |Begriffsklärung|disambiguation|List of |\(|:)")
+
+
+def load_wiki_qa(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
+    """Wissensfragen: "Was ist <Titel>?" -> erste Sätze des Wikipedia-Artikels (FineWiki, CC-BY-SA)."""
+    from .spelling import good_sentences
+    repo = "HuggingFaceFW/finewiki"
+    wiki = "dewiki" if lang == "de" else "enwiki"
+    files = _list_files(repo, "data", wiki)
+    if not files:
+        raise SourceUnavailable(f"finewiki {wiki}: keine Dateien")
+    rnd = random.Random(seed)
+    qde = ["Was ist {t}?", "Erkläre mir kurz: {t}", "Was weißt du über {t}?", "Was versteht man unter {t}?",
+           "Kannst du mir {t} erklären?", "{t} – was ist das?"]
+    qen = ["What is {t}?", "Briefly explain {t}.", "What do you know about {t}?", "Tell me about {t}."]
+    n = 0
+    for f in files[-1:] + files[:1]:
+        for r in iter_rows(repo, f, ["title", "text"], shuffle_groups=True, seed=seed):
+            t, text = (r.get("title") or "").strip(), r.get("text") or ""
+            if not t or len(t) > 60 or _WIKI_SKIP.search(t) or len(text) < 400:
+                continue
+            body = "\n".join(l for l in text[:3000].splitlines() if l.strip() and not l.lstrip().startswith(("#", "|", "*", "-")))
+            sents = good_sentences(body, min_len=30, max_len=300)
+            if len(sents) < 2 or t.split()[0].lower() not in sents[0].lower() or not _DEF_RE[lang].search(sents[0]) \
+                    or "(*" in sents[0] or sents[0].count("(") != sents[0].count(")"):
+                continue
+            ans = " ".join(sents[:rnd.choice([2, 2, 3])])
+            q = rnd.choice(qde if lang == "de" else qen).format(t=t)
+            yield _conv([{"role": "user", "content": q}, {"role": "assistant", "content": ans}], f"wiki_qa_{lang}", lang)
+            n += 1
+            if n >= limit:
+                return
+
+
+def load_smalltalk(limit: int, seed: int = 0) -> Iterator[Dict]:
+    from .smalltalk import smalltalk_conversations
+    n_de = int(limit * 0.65)
+    for c in smalltalk_conversations(n_de, limit - n_de, seed):
+        yield _conv(c["messages"], c["source"], c["lang"])
+
+
+
+def load_tldr_bash(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """neulab/tldr (MIT): Aufgabe in natürlicher Sprache -> Shell-Befehl (aus den tldr-pages, von Menschen)."""
+    rnd = random.Random(seed)
+    rows = []
+    for f in ("tldr-train.jsonl", "tldr-dev.jsonl"):
+        try:
+            data = http_get(_hf_url("neulab/tldr", f)).decode("utf-8")
+        except Exception as e:
+            raise SourceUnavailable(f"tldr {f}: {e}")
+        for line in data.splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
+    rnd.shuffle(rows)
+    qde = ["Wie kann ich in der Shell folgendes tun: {nl}?", "Bash-Befehl gesucht: {nl}", "Welcher Befehl hilft hier: {nl}?",
+           "Linux-Terminal: {nl} - wie geht das?"]
+    qen = ["How do I {nl} in the shell?", "Bash command to {nl}?", "Terminal: {nl}", "What's the command to {nl}?"]
+    n = 0
+    for r in rows:
+        nl, cmd = (r.get("nl") or "").strip(), (r.get("cmd") or "").strip()
+        if not nl or not cmd:
+            continue
+        has_ph = "{{" in cmd
+        cmd = re.sub(r"\{\{(.*?)\}\}", lambda m: "<" + m.group(1).strip() + ">", cmd)
+        lang = "de" if rnd.random() < 0.5 else "en"
+        q = rnd.choice(qde if lang == "de" else qen).format(nl=nl)
+        tool = r.get("cmd_name") or cmd.split()[0]
+        if lang == "de":
+            a = f"Mit `{tool}`:\n\n```bash\n{cmd}\n```" + ("\n\nErsetze die Platzhalter in spitzen Klammern durch deine Werte." if has_ph else "")
+        else:
+            a = f"Use `{tool}`:\n\n```bash\n{cmd}\n```" + ("\n\nReplace the placeholders in angle brackets with your values." if has_ph else "")
+        yield _conv([{"role": "user", "content": q}, {"role": "assistant", "content": a}], "tldr_bash", lang)
+        n += 1
+        if n >= limit:
+            return
+
+
 SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
     "euromultisynth_de": (load_euromultisynth_de, {}, "de"),
     "smoltalk2_multilingual_de": (load_smoltalk2_multilingual_de, {}, "de"),
@@ -735,6 +874,13 @@ SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
     "self_oss_instruct": (load_self_oss_instruct, {}, "code"),
     "opc_educational": (load_opc_educational, {}, "code"),
     "identity": (load_identity, {}, "de+en"),
+    "opc_webcode": (load_opc_webcode, {}, "code"),
+    "spelling_de": (load_spelling, {"lang": "de"}, "de"),
+    "spelling_en": (load_spelling, {"lang": "en"}, "en"),
+    "wiki_qa_de": (load_wiki_qa, {"lang": "de"}, "de"),
+    "wiki_qa_en": (load_wiki_qa, {"lang": "en"}, "en"),
+    "smalltalk": (load_smalltalk, {}, "de+en"),
+    "tldr_bash": (load_tldr_bash, {}, "code"),
 }
 
 # Standardmischung für ~350k Gespräche: Deutsch ~45 %, Englisch ~35 %, Code ~20 %.
@@ -742,7 +888,7 @@ SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
 PLAN: Dict[str, object] = {
     # Deutsch (~156k). smoltalk2_multilingual_de fehlt bewusst (übersetzte Llama-3.1-Prompts, siehe oben);
     # EuroMultiSynth hat ~223k Zeilen mit judge_score 10, 140k davon reichen dafür aus.
-    "euromultisynth_de": 140_000,
+    "euromultisynth_de": 120_000,
     "mmlu_de": 10_000,
     "oasst2_de": 2_000,     # ~600 beste Pfade vorhanden
     "aya_de": 1_000,        # ~240 Zeilen vorhanden
@@ -759,6 +905,14 @@ PLAN: Dict[str, object] = {
     "opc_educational": 35_000,
     # Identität (je 2.500 DE/EN), doppelt gewichtet
     "identity": {"limit": 5_000, "repeat": 2},
+    # Schwerpunkte (Rechtschreibung, Wissen, Smalltalk, Web-Code/Bash)
+    "opc_webcode": 30_000,
+    "spelling_de": 15_000,
+    "spelling_en": 5_000,
+    "wiki_qa_de": 15_000,
+    "wiki_qa_en": 8_000,
+    "smalltalk": {"limit": 6_000, "repeat": 1},
+    "tldr_bash": {"limit": 7_000, "repeat": 2},
 }
 
 

@@ -543,16 +543,17 @@ def test_plan_shares():
     avail = {"oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944}
     for name, spec in p.items():
         n = min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"]
-        if name == "identity":
+        if SOURCES[name][2] == "de+en":  # Identität, Smalltalk: je zur Hälfte
             area["de"] += n / 2
             area["en"] += n / 2
         else:
             area[SOURCES[name][2]] += n
     tot = sum(area.values())
     print(f"  Plan: {tot:.0f} Gespräche, " + ", ".join(f"{k} {v / tot:.0%}" for k, v in sorted(area.items())))
-    assert 320_000 <= tot <= 380_000, tot
-    assert abs(area["de"] / tot - 0.45) < 0.03 and abs(area["en"] / tot - 0.35) < 0.03
-    assert abs(area["code"] / tot - 0.20) < 0.03
+    # Erweiterter Plan (Rechtschreibung, Wissen, Smalltalk, Web-Code/Bash): ~420k Gespräche
+    assert 380_000 <= tot <= 460_000, tot
+    assert abs(area["de"] / tot - 0.43) < 0.04 and abs(area["en"] / tot - 0.31) < 0.04
+    assert abs(area["code"] / tot - 0.26) < 0.04
 
 
 def test_offline_skips_fast():
