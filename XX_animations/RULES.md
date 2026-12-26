@@ -114,3 +114,8 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 ## Neue Spiel-Inhalte in Kommentaren (Inhaber 24.12.2026)
 * Unbekannte Begriffe in Kommentaren **zuerst im Netz prüfen**: es kann etwas Neues aus einem Update sein. Beispiel: „FROSTBITE“ ist die neue Zombie-Variante aus „Deep Freeze“ (26.4, seit 08.12.2026: wirft Eisbälle, friert ein), nicht einfach „Frostbeulen“.
 * Neue Mobs/Items mit den Originalen der neuen Version darstellen (`download_textures.sh` / `download_sounds.py`, Abschnitt `NEW_VERSION`); 3D-Modell `W3.frostbite` in `pipeline/world3d.js`.
+
+## Kommentar-Videos (Inhaber 26.12.2026)
+* Die Figur ist der **Ersteller der Videos**: Sie **liest die Kommentare laut vor**, sagt etwas Sinnvolles dazu und **reagiert sichtbar** (Gesten, Gesicht, Blick zur Kamera).
+* **Schnellere Stimme:** `gpt_4o_mini_tts` `coral`, Pausen abschneiden, `atempo=1.36`.
+* Mehr kommentieren; jeder Satz muss Sinn ergeben und zum Bild passen. Vorbild: `episodes/264_minecraft_addon-3`.

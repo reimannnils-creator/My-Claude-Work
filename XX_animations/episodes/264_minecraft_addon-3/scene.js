@@ -10,7 +10,9 @@ function setup3() {
     for (const [c, o] of [['#7a4a08', 1], ['#ffffff', 0]]) { g.fillStyle = c; [[5, 3, 6, 2], [4, 4, 2, 2], [10, 4, 2, 4], [8, 7, 3, 2], [7, 8, 2, 3], [7, 12, 2, 2]].forEach(([x, y, w, h]) => g.fillRect(x + o, y + o, w, h)); } });
   VG.init([...Object.values(IM).filter(i => i && i.width && i.width <= 64 && i.height <= 64), IMG.fir_needles, IMG.fir_log, IMG.fir_snow, IMG.santa_villager, SCREEN, QM, W3.pigAtlas()]);
   VIL = CW.village(IM); ROOM = CW.room(IM);
-  caps3 = buildCaptions([{ cue: 'a0', text: 'You asked for a Santa villager!', color: '#ffe14d' }, { cue: 'vgood', text: 'A diamond! I was good!', color: '#7CFF6B' }, { cue: 'vbad', text: 'Coal? Oh, come on!', color: '#ff6b5a' }, { cue: 'vnext', text: 'What goes in next? Comment!', color: '#ffe14d' }]);
+  caps3 = buildCaptions([['a0', "Erice writes: add little Christmas trees, a Santa villager that gives coal if you're bad and diamonds if you're good, and Santa hats. Okay, challenge accepted!", '#ffffff'], ['code', 'So I coded him. Hurt a villager, and the game remembers it.', '#ffe14d'],
+    ['t1a', 'Test one. I was super nice all day...', '#ffffff'], ['t1b', 'Yes! A diamond! It actually works!', '#7CFF6B'], ['t2a', 'Test two. One tiny punch. For science.', '#ffffff'], ['t2b', 'Coal?! On my head? Okay... I deserved that.', '#ff8a7a'],
+    ['hat', 'And the hat: three red wool and one snowball.', '#ffffff'], ['look', 'How do I look?', '#ffe14d'], ['vnext', "What should part four add? Comment it, and I'll actually build it!", '#ffe14d']].map(([cue, text, color]) => ({ cue, text, color })));
 }
 // ------------------------------------------------------------------ the Santa villager (addon/src/RP/models/entity/santa_villager.geo.json)
 function santaParts(o = {}) {
@@ -52,22 +54,39 @@ function card3(u, t0, name, text, y, col) {
   ctx.textAlign = 'left'; ctx.fillStyle = '#777'; ctx.font = '700 34px sans-serif'; ctx.fillText(name, -318, -h / 2 + 44); ctx.fillStyle = '#111'; ctx.font = '800 44px sans-serif'; lines.forEach((l, i) => ctx.fillText(l, -318, -h / 2 + 100 + i * 54));
   ctx.restore();
 }
+const said = (t, id) => { const c = C[id].speech; return (t - c[0]) / (c[1] - c[0]); };   // 0..1 while a line is spoken
+const talkAny = (t, ...ids) => ids.reduce((m, id) => m || XM.talk(t, id), null);
 const testCam = (u, len) => camPath([[0, CAM([.1, 3.1, -1.0], -.085, .0, 52)], [len, CAM([.15, 2.95, -.55], -.085, .0, 51)]], u);
-// 1: the hook
+// 1: the hook: the creator reads the comment out loud and acts it out
 function hook3(t) {
-  const u = t - C.s1.start;
-  const cam = camPath([[0, CAM([.35, 3.0, -.9], -.07, -.02, 52)], [4.6, CAM([.1, 2.85, -.55], -.078, .0, 51)]], u);
+  const u = t - C.s1.start, f = said(t, 'a0');
+  const cam = camPath([[0, CAM([.35, 3.0, -.9], -.07, -.02, 52)], [1.6, CAM([.1, 2.85, -.55], -.078, .0, 51)], [2.8, CAM([-.1, 2.74, -.28], -.07, .0, 51)], [7.3, CAM([-.04, 2.72, -.12], -.068, .0, 51)]], u);
   const m = Motion.travel(u, .35, 2.2, .2), sx = lerp(2.9, SANTA[0], m.p), turn = smooth(prog(u, 2.05, 2.5));
+  const good = f > .6 && f < .84, bad = f > .42 && f <= .6;
   village(t, cam, .22, () => {
     [[-1.75, 5.3, 1.0, .3, .5], [1.85, 5.1, 1.15, .9, .8], [.3, 7.6, 1.05, .6, 1.1]].forEach(([x, z, sc, yaw, at]) => { if (u > at) drawFir(x, z, sc * Math.max(.05, ease.outBack(prog(u, at, at + .3))), yaw); });
-    drawSanta(sx, SANTA[1], { yaw: lerp(-Math.PI * .58, -Math.PI * .9, turn), swing: Math.sin(m.p * 17) * .6 * m.amt, arm: -.75, nod: u > 2.6 ? Math.sin(prog(u, 2.6, 3.3) * Math.PI * 2) * .22 : 0 });
+    drawSanta(sx, SANTA[1], { yaw: lerp(-Math.PI * .58, -Math.PI * .9, turn) + (bad ? Math.sin(t * 16) * .22 : 0), swing: Math.sin(m.p * 17) * .6 * m.amt, arm: -.75 - (f > .28 && f < .42 ? .5 : 0), hop: good ? Math.abs(Math.sin(t * 9)) * .16 : 0, nod: f > .28 && f < .42 ? Math.sin(t * 11) * .22 : 0 });
   });
   XM.shadow(sx, SANTA[1], .46, .26);
-  const see = smooth(prog(u, 1.0, 1.4)), pose = XM.mix(P(t, { armF: [20, 20], armB: [-12, 18] }), cheerPose(t), see);
-  man3(-.66, 3.45, { t, pose, lift: see > .6 ? Math.abs(Math.sin((u - 1.4) * 7)) * .13 : 0, face: { eyes: see > .3 ? 'happy' : 'wide', mouth: XM.talk(t, 'a0') || (see > .3 ? 'big' : 'o'), look: 8 } });
+  const talkBob = Math.sin(t * 7) * 8;
+  let pose = P(t, { armF: [24 + talkBob, 34], armB: [-14, 22] }), face = { eyes: 'happy', mouth: 'smile', look: 0 };
+  const up = smooth(prog(f, 0, .06)) * (1 - smooth(prog(f, .24, .29))), right = smooth(prog(f, .27, .31)) * (1 - smooth(prog(f, .40, .44)));
+  const shrug = smooth(prog(f, .42, .46)) * (1 - smooth(prog(f, .58, .62))), joy = smooth(prog(f, .61, .65)) * (1 - smooth(prog(f, .80, .84))), fist = smooth(prog(f, .84, .9));
+  pose = XM.mix(pose, P(t, { armF: [158 + talkBob, 14], armB: [-20, 30], lean: -3 }), up);
+  pose = XM.mix(pose, P(t, { armF: [94 + talkBob * .6, 4], armB: [-22, 26], lean: 6 }), right);
+  pose = XM.mix(pose, P(t, { armF: [58, 96], armB: [-58, -96], lean: -8 }), shrug);
+  pose = XM.mix(pose, P(t, { armF: [106 + talkBob, 22], armB: [-106 - talkBob, -22] }), joy);
+  pose = XM.mix(pose, P(t, { armF: [66, 132], armB: [-30, 40], lean: 6 }), fist);
+  if (up > .4) face = { eyes: 'dot', mouth: 'smile', look: 2 };
+  if (right > .4) face = { eyes: 'happy', mouth: 'big', look: 9 };
+  if (shrug > .4) face = { eyes: 'wide', mouth: 'frown', look: 0 };
+  if (fist > .4) face = { eyes: 'happy', mouth: 'big', look: 0 };
+  face.mouth = XM.talk(t, 'a0') || face.mouth;
+  man3(-.66, 3.45, { t, pose, lift: joy > .5 ? Math.abs(Math.sin(t * 9)) * .1 : (fist > .5 ? Math.sin(prog(f, .84, 1.05) * Math.PI) * .25 : 0), face });
   XM.snow(t, .85);
-  card3(u, .15, '@erice5649', 'Do me so add little Christmas trees and a Santa villager that gives coal if you\u2019re bad and gives diamond if you\u2019re good and Santa hats', 310, '#d9483b');
-  big(u, 2.45, 'ADD-ON PART 3', 615, 9.5, '#7CFF6B', '#0d3a12'); big(u, 2.95, 'GOOD OR BAD?', 750, 10, '#ffd23f', '#6a3b00');
+  card3(u, .1, '@erice5649', 'Do me so add little Christmas trees and a Santa villager that gives coal if you\u2019re bad and gives diamond if you\u2019re good and Santa hats', 310, '#d9483b');
+  big(u, 1.1, 'ADD-ON PART 3', 540, 8.5, '#7CFF6B', '#0d3a12');
+  if (fist > 0) big(t, C.a0.speech[0] + (C.a0.speech[1] - C.a0.speech[0]) * .86, 'CHALLENGE ACCEPTED!', 640, 6.4, '#ffd23f', '#6a3b00');
 }
 // 2: the script
 const CODE3 = ['// part 3: the Santa villager', 'world.afterEvents.playerInteractWithEntity', '  .subscribe(({ player, target }) => {', '  if (target.typeId !== "xx:santa_villager")', '    return;', '',
@@ -92,6 +111,7 @@ function codeWindow3(u, t) {
 function coding3(t) {
   const u = t - C.s2.start;
   const cam = camPath([[0, CAM([2.3, 2.98, -1.75], .018, .0, 50)], [4.4, CAM([2.32, 2.9, -1.3], .016, .0, 49)]], u);
+  TL.cues.vfirst = C.code;                          // the desk scene moves the mouth with this cue
   const hatFn = XM.hat; XM.hat = () => {};            // the hat is only crafted later in this video
   const m = deskScene(u, t, cam, u < 3.2); XM.hat = hatFn;
   if (u < 3.2) for (let i = 0; i < 6; i++) { const q = (u * 2.6 + i / 6) % 1, r = rng(i * 13 + Math.floor(u * 2.6 + i / 6)); mcText('{};"[]:'[Math.floor(r() * 7)], m.J.armF[2][0] + (r() - .5) * 180, m.J.armF[2][1] - 40 - q * 190, { k: 4.5, color: ['#82aaff', '#c3e88d', '#f78c6c'][i % 3], outline: true, alpha: (1 - q) * .95 }); }
@@ -108,7 +128,11 @@ function good(t) {
   let pose = u < .95 ? w.pose : P(t, { armF: [20, 20], armB: [-12, 18] });
   pose = XM.mix(pose, reach(t), smooth(prog(u, tap - .3, tap)) * (1 - smooth(prog(u, tap + .15, tap + .45))));
   pose = XM.mix(pose, cheerPose(t), cheer);
-  const m = man3(u < .95 ? w.x : -.34, 3.45, { t, pose, lift: cheer > .5 ? Math.abs(Math.sin((u - got) * 7)) * .15 : 0, face: { eyes: u > tap + .2 ? 'happy' : 'dot', mouth: XM.talk(t, 'vgood') || (u > got ? 'big' : 'smile'), look: 8 } });
+  const proud = smooth(prog(said(t, 't1b'), .55, .65));
+  pose = XM.mix(pose, P(t, { armF: [96, 4], armB: [-70, 96], lean: -4 }), proud);
+  const innocent = u > .85 && u < tap - .3;
+  const m = man3(u < .95 ? w.x : -.34, 3.45, { t, pose, lift: cheer > .5 && proud < .5 ? Math.abs(Math.sin((u - got) * 7)) * .15 : 0, face: { eyes: u > tap + .2 || innocent ? 'happy' : 'dot', mouth: talkAny(t, 't1a', 't1b') || (u > got ? 'big' : 'smile'), look: innocent || proud > .5 ? 0 : 8 } });
+  if (u > .5 && u < got) { const a = prog(u, .5, .8) * (1 - prog(u, got - .2, got)); ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 16; ctx.shadowColor = '#fff3b0'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.ellipse(m.J.hd[0], m.J.hd[1] - 68 * m.s + Math.sin(t * 5) * 6, 36 * m.s, 11 * m.s, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   const from = VG.proj(SANTA[0] - .35, 2.25, SANTA[1] - .3);
   if (u > 1.5 && u < got) { const k = prog(u, 1.5, got), h = m.J.armF[2]; item(IMG.diamond, lerp(from[0], h[0], k), lerp(from[1], h[1] - 30, k) - Math.sin(k * Math.PI) * 300, 110, k * 7); XM.burst(from[0], from[1], prog(u, 1.5, got), 16, 200, 240, ['#ffffff', '#7fe9ff'], 16); }
   if (u >= got) { const x = m.J.hd[0] + 40, y = m.J.hd[1] - 85 * m.s - 60 + Math.sin(t * 5) * 10; item(IMG.diamond, x, y, 150 * ease.outBack(prog(u, got, got + .3)), Math.sin(t * 3) * .15); sparkles(x, y, t, 7, 9, 130, '#dffcff'); }
@@ -118,38 +142,41 @@ function good(t) {
 }
 // 4: test 2, naughty
 function naughty(t) {
-  const u = t - C.s4.start, punch = 1.05, swap = 2.45, tap = 3.45, land = 4.25;
+  const u = t - C.s4.start, punch = 2.45, swap = 3.6, tap = 4.55, land = 5.35;
   const cam = testCam(u < swap ? u : u - swap, 4.0);
   const back = ease.out(prog(u, punch, punch + .3)), shake = u > tap + .1 && u < tap + .65 ? Math.sin((u - tap - .1) * 23) * .3 : 0;
   village(t, cam, .3, () => {
     decor();
     if (u < swap) VG.draw(VG.parts(W3.villager(), { x: .62 + .42 * back, y: 1 + Math.sin(prog(u, punch, punch + .35) * Math.PI) * .3, z: 3.55, yaw: -Math.PI * .78, scale: .95, light: 1.18, tint: u > punch && u < punch + .45 ? [2.0, .5, .5] : [1.02, .96, .96] }));
-    else drawSanta(SANTA[0], SANTA[1], { yaw: -Math.PI * .8 + shake, arm: -.75 - .5 * Math.sin(prog(u, 3.7, 4.2) * Math.PI) });
+    else drawSanta(SANTA[0], SANTA[1], { yaw: -Math.PI * .8 + shake, arm: -.75 - .5 * Math.sin(prog(u, tap + .25, tap + .75) * Math.PI) });
   });
   XM.shadow(u < swap ? .62 + .42 * back : SANTA[0], 3.55, .46, .26);
   let x, pose, face;
   if (u < swap) {
     const w = walkTo(u, t, [-1.9, 3.45], [-.12, 3.45], 0, .75), hit = smooth(prog(u, punch - .14, punch)) * (1 - smooth(prog(u, punch + .2, punch + .5)));
-    x = u < .85 ? w.x : -.12; pose = u < .85 ? w.pose : P(t, { armF: [30, 90], armB: [-22, 80] });
+    x = u < .85 ? w.x : -.12; pose = u < .85 ? w.pose : P(t, { armF: [34 + Math.sin(t * 22) * 6, 104], armB: [24 - Math.sin(t * 22) * 6, 108], lean: 6 });
     pose = XM.mix(pose, P(t, { lean: 17, armF: [96, 2], armB: [-52, 70], legF: [26, -18], legB: [-24, -6] }), hit);
-    face = { eyes: u > punch + .3 ? 'happy' : 'flat', mouth: u > punch ? 'big' : 'smile', look: 8 };
+    face = { eyes: u > punch + .3 ? 'happy' : 'flat', mouth: XM.talk(t, 't2a') || (u > punch ? 'big' : 'smile'), look: u > .85 && u < punch - .45 ? 0 : 8 };
   } else {
-    const w = walkTo(u, t, [-2.0, 3.45], [-.34, 3.45], swap + .1, 3.2);
-    x = u < 3.3 ? w.x : -.34; pose = u < 3.3 ? w.pose : P(t, { armF: [20, 20], armB: [-12, 18] });
+    const w = walkTo(u, t, [-2.0, 3.45], [-.34, 3.45], swap + .1, swap + .75);
+    x = u < swap + .85 ? w.x : -.34; pose = u < swap + .85 ? w.pose : P(t, { armF: [20, 20], armB: [-12, 18] });
     pose = XM.mix(pose, reach(t), smooth(prog(u, tap - .25, tap)) * (1 - smooth(prog(u, tap + .12, tap + .35))));
     if (u > land) pose = XM.mix(pose, P(t, { lean: 14, armF: [12, 6], armB: [-8, 6] }), smooth(prog(u, land, land + .2)));
-    face = u > land ? (u < land + .3 ? { eyes: 'x', mouth: 'o' } : { eyes: 'flat', mouth: XM.talk(t, 'vbad') || 'frown', look: 0 }) : { eyes: 'happy', mouth: 'big', look: 8 };
+    const fb = said(t, 't2b'), give = smooth(prog(fb, .5, .6));
+    pose = XM.mix(pose, P(t, { lean: -6, armF: [150 + Math.sin(t * 18) * 8, 60], armB: [-40, 40] }), smooth(prog(fb, 0, .08)) * (1 - give));
+    pose = XM.mix(pose, P(t, { armF: [56, 96], armB: [-56, -96], lean: -4 }), give);
+    face = u > land ? (u < land + .25 ? { eyes: 'x', mouth: 'o' } : { eyes: give > .5 ? 'happy' : (fb > 0 ? 'wide' : 'flat'), mouth: XM.talk(t, 't2b') || (give > .5 ? 'smile' : 'frown'), look: 0 }) : { eyes: 'happy', mouth: 'big', look: 8 };
   }
   const m = man3(x, 3.45, { t, pose, face });
   if (u < swap) { const h = VG.proj(.95, 3.45, 3.55); if (u > punch && u < punch + .5) XM.burst(m.J.armF[2][0] + 30, m.J.armF[2][1], (u - punch) / .5, 14, 170, 180, ['#ffffff', '#ffd23f'], 16); bubble3(h[0] + 10, h[1] - 90, 'HRMM!', ease.outBack(prog(u, punch + .1, punch + .35))); }
   const from = VG.proj(SANTA[0] - .35, 2.25, SANTA[1] - .3), hy = m.J.hd[1] - 46 * m.s - 30;
-  if (u > 3.7 && u < land) { const k = prog(u, 3.7, land); item(IMG.coal, lerp(from[0], m.J.hd[0], k), lerp(from[1], hy, k) - Math.sin(k * Math.PI) * 380, 130, k * 9); }
+  if (u > tap + .25 && u < land) { const k = prog(u, tap + .25, land); item(IMG.coal, lerp(from[0], m.J.hd[0], k), lerp(from[1], hy, k) - Math.sin(k * Math.PI) * 380, 130, k * 9); }
   if (u >= land) { const b = Math.abs(Math.sin((u - land) * 9)) * 60 * Math.max(0, 1 - (u - land) * 1.6); item(IMG.coal, m.J.hd[0] + 6, hy - b, 130, .2); if (u < land + .4) XM.burst(m.J.hd[0], hy, (u - land) / .4, 14, 170, 160, ['#777777', '#bbbbbb', '#ffffff'], 17); }
   XM.snow(t, .85);
   if (u < swap) { big(u, .1, 'TEST 2: NAUGHTY', 330, 9, '#ffffff'); big(u, punch + .15, 'NOT NICE!', 480, 13, '#ff6b5a', '#5a0d06'); }
   else { big(u, land + .08, 'COAL!', 480, 16, '#d5d5d5', '#222222'); XM.tag('hurt a villager or a pet = naughty', 1565, '#ffffff', prog(u, land + .4, land + .65), 4.6); }
-  const night = smooth(prog(u, 2.0, swap)) * (1 - smooth(prog(u, swap + .2, swap + .65)));
-  if (night > 0) { ctx.save(); ctx.globalAlpha = night; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050a24'); g.addColorStop(1, '#161c46'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const r = rng(3); ctx.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { const s = 4 + Math.floor(r() * 3) * 3; ctx.fillRect(r() * W, r() * H * .5, s, s); } ctx.fillStyle = '#f4f1d0'; ctx.fillRect(700, 420 + 160 * prog(u, 2.0, swap + .6), 130, 130); mcText('THE NEXT DAY...', 540, 960, { k: 9, color: '#ffffff', outline: true }); ctx.restore(); }
+  const night = smooth(prog(u, swap - .45, swap)) * (1 - smooth(prog(u, swap + .2, swap + .65)));
+  if (night > 0) { ctx.save(); ctx.globalAlpha = night; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#050a24'); g.addColorStop(1, '#161c46'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const r = rng(3); ctx.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { const s = 4 + Math.floor(r() * 3) * 3; ctx.fillRect(r() * W, r() * H * .5, s, s); } ctx.fillStyle = '#f4f1d0'; ctx.fillRect(700, 420 + 160 * prog(u, swap - .45, swap + .6), 130, 130); mcText('THE NEXT DAY...', 540, 960, { k: 9, color: '#ffffff', outline: true }); ctx.restore(); }
 }
 // 5: the Santa hat
 function hat(t) {
@@ -161,8 +188,12 @@ function hat(t) {
   let pose = P(t, { armF: [20, 20], armB: [-12, 18] });
   pose = XM.mix(pose, P(t, { armF: [60, 70], armB: [44, 90], lean: -5 }), smooth(prog(u, 1.3, 1.7)));
   pose = XM.mix(pose, cheerPose(t), cheer);
+  const explain = smooth(prog(u, .2, .5)) * (1 - smooth(prog(u, 1.2, 1.5))), show = smooth(prog(t, C.look.speech[0] - .15, C.look.speech[0] + .15));
+  pose = XM.mix(pose, P(t, { armF: [152 + Math.sin(t * 7) * 8, 14], armB: [-14, 22], lean: -4 }), explain);
+  pose = XM.mix(pose, P(t, { armF: [150, 118], armB: [-62, 100], lean: -7, legF: [22, -8], legB: [-10, -4] }), show);
   const squash = u > land && u < land + .3 ? -Math.sin(prog(u, land, land + .3) * Math.PI) * .1 : 0;
-  const m = man3(-.25, 3.4, { t, pose, lift: squash + (cheer > .5 ? Math.abs(Math.sin((u - land) * 7)) * .12 : 0), hat: u >= land, face: { eyes: u > land ? 'happy' : 'wide', mouth: u > land ? 'big' : 'o', look: 3 } });
+  const m = man3(-.25, 3.4, { t, pose, dir: show > .5 && t > C.look.speech[1] + .1 ? -1 : 1, lift: squash + (cheer > .5 && show < .5 ? Math.abs(Math.sin((u - land) * 7)) * .12 : 0), hat: u >= land, face: { eyes: u > land ? 'happy' : 'wide', mouth: talkAny(t, 'hat', 'look') || (u > land ? 'big' : 'o'), look: 0 } });
+  if (show > .5) sparkles(m.J.hd[0] + 20, m.J.hd[1] - 90 * m.s, t, 31, 9, 150, '#fff3b0');
   if (u > 1.5 && u < land) { const k = ease.in(prog(u, 1.5, land)); XM.hat({ hd: [m.J.hd[0], lerp(620, m.J.hd[1], k)] }, m.s, 1); }
   if (u >= land && u < land + .6) XM.burst(m.J.hd[0], m.J.hd[1] - 60 * m.s, (u - land) / .6, 20, 220, 240, ['#ffffff', '#d7262b', '#ffd23f'], 17);
   XM.snow(t, .85);
@@ -190,15 +221,15 @@ function outro3(t) {
   });
   XM.shadow(.98, 3.9, .46, .22);
   if (q > 0) { const p = VG.proj(.08, 3.65, 3.3); sparkles(p[0], p[1], t, 23, 9, 200, '#fff3b0'); }
-  const point = smooth(prog(u, 1.5, 1.9)), wave = smooth(prog(u, 3.9, 4.3));
+  const fv = said(t, 'vnext'), point = smooth(prog(fv, .36, .46)), wave = smooth(prog(fv, .66, .76));
   let pose = P(t, { armF: [118 + Math.sin(t * 4) * 5, 22], armB: [-112 - Math.sin(t * 4) * 5, -20] });
   pose = XM.mix(pose, P(t, { armF: [86 + Math.sin(t * 8) * 5, 6], armB: [-8, 18], lean: 6 }), point);
-  pose = XM.mix(pose, P(t, { armF: [146 + Math.sin(t * 11) * 14, 24 + Math.sin(t * 11) * 18], armB: [-8, 14] }), wave);
-  man3(-.78, 3.35, { t, pose, hat: true, face: { eyes: 'happy', mouth: XM.talk(t, 'vnext') || 'big', look: u < 1.5 ? 0 : 7 } });
+  pose = XM.mix(pose, P(t, { armF: [66, 132], armB: [-30, 40], lean: 6 }), wave);                 // fist: I will build it
+  man3(-.66, 3.4, { t, pose, hat: true, face: { eyes: 'happy', mouth: XM.talk(t, 'vnext') || 'big', look: point > .5 && wave < .5 ? 8 : 0 } });
   XM.snow(t, .9);
   big(u, .1, 'PART 4:  ???', 250, 11.5, '#ffffff'); big(u, .6, 'YOU DECIDE!', 385, 11, '#ffd23f', '#6a3b00');
   XM.tag('for Java + Bedrock', 500, '#7CFF6B', prog(u, 1.1, 1.4), 5);
-  if (u > 1.9 && u < 4.2) { const b = Math.abs(Math.sin(t * 5)) * 36, a = prog(u, 1.9, 2.15); ctx.save(); ctx.globalAlpha = a; ctx.translate(825 + b, 1175); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#111'; ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(80, -34); ctx.lineTo(80, -78); ctx.lineTo(178, 0); ctx.lineTo(80, 78); ctx.lineTo(80, 34); ctx.lineTo(0, 34); ctx.closePath(); ctx.stroke(); ctx.fill(); mcText('COMMENT', 60, 138, { k: 5, color: '#ffffff', outline: true }); ctx.restore(); }
+  if (fv > .42 && u < 4.6) { const b = Math.abs(Math.sin(t * 5)) * 36, a = prog(fv, .42, .5); ctx.save(); ctx.globalAlpha = a; ctx.translate(825 + b, 1175); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#111'; ctx.lineWidth = 10; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(80, -34); ctx.lineTo(80, -78); ctx.lineTo(178, 0); ctx.lineTo(80, 78); ctx.lineTo(80, 34); ctx.lineTo(0, 34); ctx.closePath(); ctx.stroke(); ctx.fill(); mcText('COMMENT', 60, 138, { k: 5, color: '#ffffff', outline: true }); ctx.restore(); }
   if (u > 3.4) followButton(t, C.s6.start + 3.4, 1710, 'FOLLOW FOR PART 4!');
 }
 function draw(t) {
