@@ -285,9 +285,10 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         model.eval()
         outs = []
         for pr in prompts:
-            ids = tok.encode(pr)
-            out = generate(model, ids, max_new_tokens=n_new, temperature=0.0, stop_ids={tok.eot_id, tok.im_end_id},
-                           device=device, amp_dtype=amp_dtype)
+            # Im Chat-Training (SFT) als Chat-Gespräch fragen, sonst Text fortsetzen
+            ids = tok.render_chat([{"role": "user", "content": pr}], add_generation_prompt=True) if sft else tok.encode(pr)
+            out = generate(model, ids, max_new_tokens=n_new * (3 if sft else 1), temperature=0.0,
+                           stop_ids={tok.eot_id, tok.im_end_id}, device=device, amp_dtype=amp_dtype)
             outs.append(tok.decode(out))
         model.train()
         return outs

@@ -26,7 +26,7 @@ TJ = json.loads('''{{TRAIN_JSON}}''')
 tokens = meta["rows"] * meta["row_len"] * EPOCHS
 TJ.update({"init_from": BASE, "time_budget_s": float("{{TIME_BUDGET_S}}")})
 env = dict(os.environ, PYTHONPATH=SRC, OMP_NUM_THREADS="2", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")
-ngpu = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout.strip() or 1)
+ngpu = max(1, int(subprocess.run("nvidia-smi -L 2>/dev/null | wc -l", shell=True, capture_output=True, text=True).stdout.strip() or 1))
 cmd = ["torchrun", "--nproc_per_node", str(ngpu), "-m", "kern.train_torch", "--preset", "{{PRESET}}",
        "--model-json", json.dumps(cfg), "--data", SFT_DIR, "--out", OUT, "--tokenizer", tok, "--sft",
        "--total-tokens", str(tokens), "--train-json", json.dumps(TJ), "--prompts", '''{{PROMPTS}}''']
@@ -44,7 +44,7 @@ if rc != 0:
 # Kurz-Benchmarks mit dem fertigen Chat-Modell (1 GPU)
 model_dir = os.path.join(OUT, "model")
 ev = ["python", "-m", "kern.evals", "--model", model_dir, "--tasks", "{{EVAL_TASKS}}", "--limit", "{{EVAL_LIMIT}}",
-      "--device", "cuda", "--out", os.path.join(WORK, "evals_chat.json"), "--chat"]
+      "--device", "auto", "--out", os.path.join(WORK, "evals_chat.json"), "--chat"]
 print(" ".join(ev), flush=True)
 subprocess.run(ev, env=env)
 for d in glob.glob(os.path.join(OUT, "checkpoint*")):
