@@ -11,8 +11,34 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import torch.utils.checkpoint
 
 from .config import ModelConfig
+
+
+class _RMSNormFn(torch.autograd.Function):
+    """RMSNorm mit fp32-Rechnung, speichert aber nur Eingabe (AMP-Typ) + 1/rms.
+    Spart gegenüber der naiven Version die fp32-Kopien der Aktivierungen."""
+
+    @staticmethod
+    def forward(ctx, x, w, eps):
+        cd = torch.float64 if x.dtype == torch.float64 else torch.float32
+        xf = x.to(cd)
+        rstd = torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + eps)
+        y = (xf * rstd * w.to(cd)).to(x.dtype)
+        ctx.save_for_backward(x, w, rstd)
+        return y
+
+    @staticmethod
+    def backward(ctx, gy):
+        x, w, rstd = ctx.saved_tensors
+        cd = rstd.dtype
+        xhat = x.to(cd) * rstd
+        g = gy.to(cd)
+        gw = (g * xhat).reshape(-1, x.shape[-1]).sum(0)
+        gxhat = g * w.to(cd)
+        gx = rstd * (gxhat - xhat * (gxhat * xhat).mean(-1, keepdim=True))
+        return gx.to(x.dtype), gw.to(w.dtype), None
 
 
 class RMSNorm(nn.Module):
@@ -22,9 +48,10 @@ class RMSNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        x32 = x.float()
-        y = x32 * torch.rsqrt(x32.pow(2).mean(-1, keepdim=True) + self.eps)
-        return (y * self.weight.float()).to(x.dtype)
+        if torch.is_grad_enabled() and (x.requires_grad or self.weight.requires_grad):
+            return _RMSNormFn.apply(x, self.weight, self.eps)
+        xf = x.float()
+        return (xf * torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight.float()).to(x.dtype)
 
 
 def rope_cos_sin(T: int, head_dim: int, theta: float, offset: int, device, dtype=torch.float32):
@@ -38,10 +65,9 @@ def rope_cos_sin(T: int, head_dim: int, theta: float, offset: int, device, dtype
 def apply_rope(x, cos, sin):
     """x: [B, H, T, hd]; cos/sin: [T, hd/2]."""
     half = x.shape[-1] // 2
-    x32 = x.float()
-    x1, x2 = x32[..., :half], x32[..., half:]
-    c, s = cos[None, None], sin[None, None]
-    return torch.cat([x1 * c - x2 * s, x2 * c + x1 * s], dim=-1).to(x.dtype)
+    x1, x2 = x[..., :half], x[..., half:]
+    c, s = cos[None, None].to(x.dtype), sin[None, None].to(x.dtype)
+    return torch.cat([x1 * c - x2 * s, x2 * c + x1 * s], dim=-1)
 
 
 class Block(nn.Module):
@@ -98,6 +124,13 @@ class Block(nn.Module):
         return x, new_cache
 
 
+def _chunk_ce(hc, W, tc, mc):
+    lg = F.linear(hc, W).float()
+    lse = torch.logsumexp(lg, dim=-1)
+    tgt = lg.gather(-1, tc[..., None])[..., 0]
+    return ((lse - tgt) * mc).sum(), (lse * lse * mc).sum()
+
+
 class KernModel(nn.Module):
     def __init__(self, cfg: ModelConfig):
         super().__init__()
@@ -133,6 +166,10 @@ class KernModel(nn.Module):
     def hidden(self, tokens, caches=None, pos: int = 0):
         B, T = tokens.shape
         x = self.embed(tokens)
+        dev = tokens.device.type
+        if torch.is_autocast_enabled(dev):
+            # Residualstrom im AMP-Datentyp halten (halbiert den Aktivierungsspeicher)
+            x = x.to(torch.get_autocast_dtype(dev))
         cos, sin = rope_cos_sin(T, self.cfg.head_dim, self.cfg.rope_theta, pos, tokens.device)
         new = []
         for i, layer in enumerate(self.layers):
@@ -151,7 +188,7 @@ class KernModel(nn.Module):
         logits = F.linear(h, self.output_weight())
         return logits, caches
 
-    def loss(self, inputs, targets, mask=None, z_loss: float = 1e-4, chunk: int = 512):
+    def loss(self, inputs, targets, mask=None, z_loss: float = 1e-4, chunk: int = 0):
         """Kreuzentropie stückweise (speichersparend). Gibt (gesamt, nll, ntok) zurück."""
         h, _ = self.hidden(inputs)
         W = self.output_weight()
@@ -161,13 +198,17 @@ class KernModel(nn.Module):
         mask = mask.float()
         nll_sum = h.new_zeros((), dtype=torch.float32)
         z_sum = h.new_zeros((), dtype=torch.float32)
+        use_ckpt = torch.is_grad_enabled()
+        if chunk <= 0:  # höchstens ~4096 Token-Logits gleichzeitig im Speicher
+            chunk = max(64, min(T, 4096 // max(1, B)))
         for s in range(0, T, chunk):
-            lg = F.linear(h[:, s:s + chunk], W).float()
-            lse = torch.logsumexp(lg, dim=-1)
-            tgt = lg.gather(-1, targets[:, s:s + chunk, None])[..., 0]
-            m = mask[:, s:s + chunk]
-            nll_sum = nll_sum + ((lse - tgt) * m).sum()
-            z_sum = z_sum + (lse * lse * m).sum()
+            args = (h[:, s:s + chunk], W, targets[:, s:s + chunk], mask[:, s:s + chunk])
+            if use_ckpt:  # Logits nicht speichern, im Rückwärtsdurchlauf neu berechnen
+                a, b = torch.utils.checkpoint.checkpoint(_chunk_ce, *args, use_reentrant=False)
+            else:
+                a, b = _chunk_ce(*args)
+            nll_sum = nll_sum + a
+            z_sum = z_sum + b
         ntok = mask.sum().clamp(min=1.0)
         nll = nll_sum / ntok
         return nll + z_loss * z_sum / ntok, nll, ntok

@@ -205,14 +205,22 @@ class Tokenizer:
             role = m["role"]
             if role not in ("system", "user", "assistant", "tool"):
                 raise ValueError(f"Unbekannte Rolle: {role}")
-            head = [self.im_start_id] + self.encode(role) + nl
-            body = self.encode(m["content"])
-            tail = [self.im_end_id]
+            # Wie llama.cpp / HF / Ollama: der Text zwischen zwei Spezialtoken wird am Stück
+            # kodiert ("rolle\ninhalt"), damit Training und Einsatz exakt dieselben Token sehen.
+            seg = self.encode(role + "\n" + m["content"])
+            head = self.encode(role + "\n")
+            k = 0
+            while k < len(head) and k < len(seg) and seg[k] == head[k]:
+                k += 1
+            # k = Länge des gemeinsamen Präfixes. Verschmilzt der Zeilenumbruch mit dem Inhalt
+            # (Inhalt beginnt mit Leerraum), zählt das verschmolzene Token zum Inhalt.
             learn = 1 if role == "assistant" else 0
-            ids += head
-            mask += [0] * len(head)
-            ids += body + tail
-            mask += [learn] * (len(body) + len(tail))
+            ids.append(self.im_start_id)
+            mask.append(0)
+            ids += seg
+            mask += [0] * k + [learn] * (len(seg) - k)
+            ids.append(self.im_end_id)
+            mask.append(learn)
             ids += nl
             mask += [0] * len(nl)
         if add_generation_prompt:

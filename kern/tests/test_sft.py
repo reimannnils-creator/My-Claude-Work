@@ -1,0 +1,713 @@
+"""Tests für die SFT-Daten: Identitäts-Generator, GSM8K-Umwandlung,
+Spracherkennung, Bereinigung, Packen + Lernmaske und (mit Netz) alle Lader.
+
+Ausführen:  python tests/test_sft.py        (oder: pytest tests/test_sft.py)
+Umgebungsvariablen:
+  KERN_TEST_TOKENIZER  Pfad zu einer Kern-tokenizer.json (sonst wird ein kleiner
+                       Tokenizer im Test trainiert)
+  KERN_SKIP_NETWORK=1  Live-Test der Lader überspringen
+"""
+import json
+import os
+import re
+import sys
+import tempfile
+import unicodedata
+from collections import Counter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+import numpy as np
+
+from kern.identity import (PERSONA_NAMES, SCENARIOS, identity_conversations, kern_system_prompt, params_facts,
+                           resolve_facts)
+from kern import sft_data as sd
+from kern.sft_data import (SOURCES, SourceUnavailable, build_sft, clean_messages, convert_gsm8k_answer, dedup_key,
+                           foreign_identity, format_multiple_choice, guess_lang, load_source, _oasst_best_path)
+
+DEFAULT_TOK = "/tmp/claude-0/s/766768518341/scratchpad/tok4k.json"
+
+_CACHE = {}
+
+
+def _convs():
+    if "convs" not in _CACHE:
+        _CACHE["convs"] = identity_conversations(n_de=2500, n_en=2500, seed=0)
+    return _CACHE["convs"]
+
+
+def _tokenizer():
+    if "tok" in _CACHE:
+        return _CACHE["tok"]
+    from kern.tokenizer import Tokenizer, train_tokenizer
+    path = os.environ.get("KERN_TEST_TOKENIZER", DEFAULT_TOK)
+    if os.path.exists(path):
+        tok = Tokenizer.load(path)
+    else:  # kleiner Tokenizer aus den Identitätsdaten
+        texts = [m["content"] for c in identity_conversations(300, 300, seed=5) for m in c["messages"]]
+        tok = train_tokenizer(texts, vocab_size=600, workers=1, verbose=False)
+    _CACHE["tok"] = tok
+    return tok
+
+
+_SELF_DE = re.compile(r"(?i)\b(ich|mich|mir|mein|meine|meinen|meinem|meiner|meines)\b")
+_SELF_EN = re.compile(r"\b(I|I'm|I've|I'll|I'd)\b|(?i:\b(me|my|myself|mine)\b)")
+_QUOTED = re.compile(r"\"[^\"]*\"|„[^“]*“|`[^`]*`")
+
+
+def _lang_of(text):
+    t = sd._CODE_BLOCK.sub(" ", text)
+    t = _QUOTED.sub(" ", t)
+    return guess_lang(t, min_words=6)
+
+
+# ============================================================================ Identität
+def test_identity_counts_and_kinds():
+    convs = _convs()
+    assert len(convs) == 5000
+    by_lang = Counter(c["lang"] for c in convs)
+    assert by_lang == {"de": 2500, "en": 2500}, by_lang
+    assert all(c["source"] == "identity" for c in convs)
+    for lang in ("de", "en"):
+        kinds = Counter(c["kind"] for c in convs if c["lang"] == lang)
+        neg = kinds["negative"] / 2500
+        assert 0.28 <= neg <= 0.32, (lang, kinds)
+        assert kinds["persona"] > 100, kinds
+    small = identity_conversations(n_de=7, n_en=3, seed=1)
+    assert Counter(c["lang"] for c in small) == {"de": 7, "en": 3}
+
+
+def test_identity_roles_alternate():
+    for c in _convs():
+        msgs = c["messages"]
+        roles = [m["role"] for m in msgs]
+        assert all(isinstance(m["content"], str) and m["content"].strip() for m in msgs), msgs
+        body = roles[1:] if roles[0] == "system" else roles
+        assert "system" not in body, roles
+        assert len(body) >= 2 and len(body) % 2 == 0, roles
+        assert body == ["user", "assistant"] * (len(body) // 2), roles
+        assert clean_messages(msgs) == msgs  # schon sauber
+
+
+def test_identity_language_match():
+    bad = []
+    checked = 0
+    for c in _convs():
+        for m in c["messages"]:
+            if m["role"] == "system":
+                continue
+            g = _lang_of(m["content"])
+            if g == "unknown":
+                continue
+            checked += 1
+            if g != c["lang"]:
+                bad.append((c["lang"], g, m["role"], m["content"][:120]))
+    assert checked > 6000, checked
+    assert not bad, f"{len(bad)} Sprachfehler, z. B. {bad[:5]}"
+
+
+def test_identity_diversity():
+    convs = _convs()
+    for lang in ("de", "en"):
+        firsts = [next(m["content"] for m in c["messages"] if m["role"] == "user")
+                  for c in convs if c["lang"] == lang and c["kind"] != "negative"]
+        answers = {m["content"] for c in convs if c["lang"] == lang
+                   for m in c["messages"] if m["role"] == "assistant"}
+        distinct = len(set(firsts))
+        print(f"  {lang}: {distinct} verschiedene erste Fragen von {len(firsts)}, {len(answers)} verschiedene Antworten")
+        assert distinct >= 0.6 * len(firsts), (lang, distinct, len(firsts))
+        assert len(answers) >= 300, (lang, len(answers))
+    keys = {json.dumps(c["messages"], ensure_ascii=False) for c in convs}
+    assert len(keys) >= 0.98 * len(convs), len(keys)
+    # Szenarien: ~30, je viele Fragen, 3-8 Antworten
+    assert len(SCENARIOS) >= 28, len(SCENARIOS)
+    for sid, s in SCENARIOS.items():
+        for k in ("a_de", "a_en"):
+            assert 3 <= len(s[k]) <= 8, (sid, k, len(s[k]))
+        assert len(s["de_du"]) + len(s["de_sie"]) >= 8 and len(s["en"]) >= 5, sid
+
+
+def test_negative_controls_no_self_mention():
+    n = 0
+    for c in _convs():
+        if c["kind"] != "negative":
+            continue
+        users = " ".join(m["content"] for m in c["messages"] if m["role"] == "user")
+        for m in c["messages"]:
+            if m["role"] != "assistant":
+                continue
+            n += 1
+            rx = _SELF_DE if c["lang"] == "de" else _SELF_EN
+            assert not rx.search(m["content"]), (c["lang"], m["content"])
+            if not re.search(r"\bKern\b", users):
+                assert not re.search(r"\bKern\b", m["content"]), m["content"]
+    assert n > 1400, n
+
+
+def test_identity_answers_are_honest():
+    """Identitäts-Antworten behaupten nie, ein fremdes Modell zu sein."""
+    for c in _convs():
+        if c["kind"] == "negative":
+            continue
+        assert not foreign_identity(c["messages"]), c["messages"]
+
+
+def test_persona_keeps_operator_name():
+    personas = [c for c in _convs() if c["kind"] == "persona"]
+    assert personas
+    for c in personas:
+        sys_msg = c["messages"][0]
+        assert sys_msg["role"] == "system"
+        # Der Persona-Name steht in allen Vorlagen vor dem Firmennamen.
+        hits = [(m.start(), p) for p in PERSONA_NAMES for m in [re.search(rf"\b{p}\b", sys_msg["content"])] if m]
+        name = min(hits)[1]
+        first_answer = c["messages"][2]["content"]
+        assert re.search(rf"\b{name}\b", first_answer), (sys_msg["content"], first_answer)
+        # Rolle wird nicht durch "Ich bin Kern" ersetzt
+        for m in c["messages"]:
+            if m["role"] == "assistant":
+                assert not re.search(r"\b(Ich bin|I'm|I am) Kern\b", m["content"]), m["content"]
+
+
+def test_identity_facts_override():
+    convs = identity_conversations(n_de=300, n_en=300, seed=3,
+                                   facts={"name": "Nova", "creator": "Erika Muster", "params": "42 Mio."})
+    text = "\n".join(m["content"] for c in convs for m in c["messages"] if m["role"] == "assistant")
+    assert "Nova" in text and "Erika Muster" in text
+    assert not re.search(r"\bKern\b", text), "alter Name taucht noch auf"
+    f = resolve_facts({"cutoff": "Mitte 2025"})
+    assert "Mitte 2025" in f["cutoff_sentence_de"] and "Mitte 2025" in f["cutoff_sentence_en"]
+    assert f["creator_de"] == "einem privaten Entwickler" and f["creator_en"] == "a private developer"
+
+
+def test_identity_uses_deployed_system_prompt():
+    """Ein Teil der Gespräche trägt genau die Systemanweisung von Chat/Server (kern.chat)."""
+    from kern.chat import DEFAULT_SYSTEM
+    convs = _convs()
+    assert kern_system_prompt(resolve_facts()) == DEFAULT_SYSTEM
+    for lang in ("de", "en"):
+        for kind in ("identity", "negative"):
+            n = sum(1 for c in convs if c["lang"] == lang and c["kind"] == kind
+                    and c["messages"][0]["role"] == "system" and c["messages"][0]["content"] == DEFAULT_SYSTEM)
+            assert n >= 40, (lang, kind, n)
+    custom = identity_conversations(n_de=200, n_en=0, seed=4, facts={"name": "Nova", "creator": "Erika Muster"})
+    sys_msgs = {c["messages"][0]["content"] for c in custom if c["messages"][0]["role"] == "system"}
+    want = kern_system_prompt(resolve_facts({"name": "Nova", "creator": "Erika Muster"}))
+    assert want in sys_msgs and "Du bist Nova," in want and "Erika Muster" in want and "Kern" not in want, want
+
+
+def test_params_facts():
+    from kern.config import PRESETS
+    assert params_facts(497_000_000) == {"params_de": "rund 500 Millionen", "params_en": "roughly 500 million"}
+    assert params_facts(75_300_000) == {"params_de": "rund 75 Millionen", "params_en": "roughly 75 million"}
+    assert params_facts(1_240_000_000) == {"params_de": "rund 1,2 Milliarden", "params_en": "roughly 1.2 billion"}
+    assert params_facts(1_000_000_000)["params_de"] == "rund 1 Milliarde"
+    assert params_facts(2_500_000)["params_de"] == "rund 2,5 Millionen"
+    f = params_facts(PRESETS["d20"].num_params())
+    convs = identity_conversations(n_de=400, n_en=400, seed=2, facts=f)
+    text = "\n".join(m["content"] for c in convs for m in c["messages"] if m["role"] == "assistant")
+    assert f["params_de"] in text and f["params_en"] in text and "300 Mi" not in text
+
+
+# ============================================================================ Hilfsfunktionen
+def test_gsm8k_conversion():
+    a = ("Natalia sold 48/2 = <<48/2=24>>24 clips in May.\n"
+         "Natalia sold 48+24 = <<48+24=72>>72 clips altogether in April and May.\n#### 72")
+    assert convert_gsm8k_answer(a) == ("Natalia sold 48/2 = 24 clips in May.\n"
+                                       "Natalia sold 48+24 = 72 clips altogether in April and May.\n\n"
+                                       "The answer is 72.")
+    assert convert_gsm8k_answer(a, "de").endswith("\n\nDie Antwort ist 72.")
+    assert "<<" not in convert_gsm8k_answer(a)
+    b = "He pays $<<5*2=10>>10 for 2.\nSo it costs 1,000 + 10 = $<<1000+10=1010>>1010.\n#### 1,010"
+    out = convert_gsm8k_answer(b)
+    assert out == "He pays $10 for 2.\nSo it costs 1,000 + 10 = $1010.\n\nThe answer is 1010.", out
+    assert convert_gsm8k_answer("x = 2.5\n#### 2.5", "de") == "x = 2.5\n\nDie Antwort ist 2,5."
+    assert convert_gsm8k_answer("#### 7") == "The answer is 7."
+    assert convert_gsm8k_answer("no final line") == "no final line"
+
+
+def test_language_heuristic():
+    cases = {
+        "de": ["Wie bereitet man sich am besten auf ein Vorstellungsgespräch vor? Bitte gib mir drei Tipps.",
+               "Ich möchte eine Geschichte in einer postapokalyptischen Welt schreiben. Kannst du mir helfen?",
+               "Grüezi mitenand, chönd Sie mir säge, wie spät dass es isch? Ich bin nicht von hier und suche den Bahnhof.",
+               "die hauptstadt von frankreich ist paris und das weiss jeder",
+               "Für die Anmeldung Ihres Wohnsitzes beim Bürgerbüro benötigen Sie folgende Unterlagen."],
+        "en": ["The quick brown fox jumps over the lazy dog and runs into the forest.",
+               "Can you help me write an email to my landlord about the broken heating?",
+               "what is the capital of germany and how many people live there",
+               "I was wondering if you could give me some advice on how to improve my essay."],
+        "fr": ["J'aimerais commencer le vélotourisme, mais je ne sais pas par où commencer."],
+        "es": ["¿Cuáles son algunos síntomas comunes de un resfriado y cuánto tiempo suelen durar?"],
+        "it": ["Il direttore della scuola è molto soddisfatto del lavoro che hanno fatto gli studenti."],
+        "pt": ["O diretor da escola, juntamente com os professores e demais funcionários, ficou muito satisfeito."],
+        "nl": ["Ik wil graag weten hoe laat het is en of de winkel nog open is."],
+        "other": ["Привет, как дела? Я хочу поговорить о погоде и о планах на выходные.",
+                  "你好，我想了解一下明天的天气怎么样。", "مرحبا، كيف حالك اليوم؟ أريد أن أتعلم البرمجة."],
+        "unknown": ["Hallo", "def foo(x):\n    return x + 1", "", "12345 678"],
+    }
+    for want, texts in cases.items():
+        for t in texts:
+            assert guess_lang(t) == want, (want, guess_lang(t), t)
+    # Codeblöcke werden ignoriert
+    assert guess_lang("Hier ist die Lösung für dein Problem:\n```python\nfor i in range(10):\n    print(i)\n```\n"
+                      "Die Schleife gibt die Zahlen aus.") == "de"
+
+
+def test_clean_messages_and_filters():
+    nfd = unicodedata.normalize("NFD", "München")
+    msgs = [{"role": "system", "content": " Sei nett. "}, {"role": "human", "content": f"Wo liegt {nfd}?"},
+            {"role": "user", "content": "Bitte kurz."}, {"role": "gpt", "content": "<think>\n\n</think>\n\nIn Bayern."},
+            {"role": "user", "content": "Danke"}]
+    out = clean_messages(msgs)
+    assert out == [{"role": "system", "content": "Sei nett."},
+                   {"role": "user", "content": "Wo liegt München?\n\nBitte kurz."},
+                   {"role": "assistant", "content": "In Bayern."}], out
+    assert out[1]["content"] == unicodedata.normalize("NFC", out[1]["content"])
+    assert clean_messages([{"role": "user", "content": "Hallo?"}]) is None
+    assert clean_messages([{"role": "assistant", "content": "Hi"}, {"role": "user", "content": "x"}]) is None
+    assert clean_messages([{"role": "user", "content": "a"}, {"role": "assistant", "content": "  "}]) is None
+    assert clean_messages([{"role": "user", "content": "a"}, {"role": "system", "content": "b"},
+                           {"role": "assistant", "content": "c"}]) is None
+    assert clean_messages([{"role": "tool", "content": "a"}]) is None
+    a = [{"role": "user", "content": "Hallo  Welt"}, {"role": "assistant", "content": "Hi"}]
+    b = [{"role": "user", "content": "hallo welt"}, {"role": "assistant", "content": "hi"}]
+    assert dedup_key(a) == dedup_key(b)
+    for t in FOREIGN_POS:
+        assert foreign_identity([{"role": "assistant", "content": t}]), t
+    for t in FOREIGN_NEG:
+        assert not foreign_identity([{"role": "assistant", "content": t}]), t
+    assert not foreign_identity([{"role": "user", "content": "Ich bin ChatGPT"}])
+    assert not foreign_identity([{"role": "user", "content": "Are you a large language model trained by OpenAI?"}])
+    for t in ["You are Qwen, created by Alibaba Cloud. You are a helpful assistant.", "Du bist ChatGPT.",
+              "You are a helpful assistant trained by OpenAI.", "You are Gemini, a model from Google."]:
+        assert foreign_identity([{"role": "system", "content": t}, {"role": "user", "content": "Hi"},
+                                 {"role": "assistant", "content": "Hallo!"}]), t
+    for t in ["You are a helpful assistant.", "Du bist Kern.", "Compare Claude and GPT-4 in a table.",
+              kern_system_prompt(resolve_facts())]:
+        assert not foreign_identity([{"role": "system", "content": t}]), t
+
+
+# Typische Selbstauskünfte fremder Modelle (müssen erkannt werden) ...
+FOREIGN_POS = [
+    "Ich bin Open Assistant, ein Chatbot.", "I am Qwen, created by Alibaba Cloud.", "Hello! I'm ChatGPT, how can I help?",
+    "I was trained by OpenAI.", "Ich wurde von Google trainiert.", "Ich bin ein Llama-Modell.",
+    "I am a large language model trained by OpenAI.", "As an AI language model developed by OpenAI, I cannot do that.",
+    "I am an AI assistant developed by Google DeepMind.", "Ich bin ein großes Sprachmodell, das von Google trainiert wurde.",
+    "Ich bin ein großes Sprachmodell, trainiert von Google.", "Ich bin ein KI-Modell von Google DeepMind.",
+    "I am Gemma, an open-weights AI assistant.", "Ich bin Gemma, ein offenes KI-Modell von Google DeepMind.",
+    "I'm an AI model created by Alibaba Cloud.", "I was created by the Qwen team at Alibaba.",
+    "Als KI-Sprachmodell, das von OpenAI entwickelt wurde, kann ich das nicht.", "Ich wurde von OpenAI entwickelt.",
+    "Ich bin ein von OpenAI entwickeltes Sprachmodell.", "Ich bin Open-Assistant.", "Mein Name ist Open Assistant.",
+    "I am Gemini, a large language model from Google.", "I am an AI developed by Microsoft.", "I am StarCoder.",
+    "Ich bin ein Sprachmodell von OpenAI.", "I'm a language model made by Meta AI.",
+    "Ich bin ein KI-Assistent, der von OpenAI entwickelt wurde.", "Ich wurde vom Gemma-Team bei Google entwickelt.",
+]
+# ... und Sätze, die NICHT als fremde Identität zählen dürfen.
+FOREIGN_NEG = [
+    "ChatGPT wurde von OpenAI entwickelt.", "Kern ist kleiner als ChatGPT.", "I'm a Gemini, born in June.",
+    "Tools such as Claude or Llama are popular.", "I am a bard from the north.", "I am a big fan of Llama models.",
+    "I am trained by my coach.", "Ich bin bei Google angestellt.", "Gemma was developed by Google.", "I love Claude Monet.",
+    "Ich bin mir nicht sicher, ob das von Google entwickelt wurde.",
+    "I'm not sure whether Android was developed by Google.", "As a model from Google, Gemini can process images.",
+    "Als Modell von Google wurde Gemini 2023 vorgestellt.", "I am an AI, and the data from Google shows a trend.",
+    "Ich bin ein großer Fan von Google.", "I am a software engineer at Google.", "Ich bin Gemini-Fan.",
+    "Ich bin Kern, ein Sprachmodell, das von einem privaten Entwickler von Grund auf trainiert wurde.",
+]
+
+
+def test_multiple_choice_format():
+    import random
+    m = format_multiple_choice("What is 2+2?", ["3", "4", "5", "6"], 1, "en", random.Random(0))
+    assert m[1]["content"] == "B"
+    assert "A" in m[0]["content"] and "4" in m[0]["content"]
+    m = format_multiple_choice("Welche Farbe hat der Himmel?", ["grün", "blau", "rot"], 1, "de", random.Random(1))
+    assert m[1]["content"] == "B" and ("Buchstaben" in m[0]["content"])
+    for choices, idx in ((["a"] * 9, 0), (["a"], 0), (["a", "b"], 2)):
+        try:
+            format_multiple_choice("q", choices, idx, "en", random.Random(0))
+        except ValueError:
+            continue
+        raise AssertionError(f"ungültige Aufgabe angenommen: {len(choices)} Optionen, Antwort {idx}")
+
+
+def test_oasst_best_path():
+    def n(mid, pid, role, text, rank=None, deleted=False, rr=True):
+        return {"message_id": mid, "parent_id": pid, "role": role, "text": text, "rank": rank, "deleted": deleted,
+                "review_result": rr, "synthetic": False, "message_tree_id": "t"}
+    tree = [n("r", None, "prompter", "Frage"),
+            n("a1", "r", "assistant", "schlechter", rank=1), n("a0", "r", "assistant", "gute Antwort", rank=0),
+            n("p1", "a0", "prompter", "Rückfrage ohne Antwort"), n("p2", "a0", "prompter", "Rückfrage"),
+            n("b0", "p2", "assistant", "zweite Antwort", rank=0), n("bx", "p2", "assistant", "gelöscht", rank=1,
+                                                                    deleted=True),
+            n("p3", "b0", "prompter", "letzte Frage ohne Antwort")]
+    assert _oasst_best_path(tree) == [{"role": "user", "content": "Frage"},
+                                      {"role": "assistant", "content": "gute Antwort"},
+                                      {"role": "user", "content": "Rückfrage"},
+                                      {"role": "assistant", "content": "zweite Antwort"}]
+    assert _oasst_best_path([n("r", None, "prompter", "nur Frage")]) is None
+
+
+# ============================================================================ Packen + Maske
+def _runs(mask_row):
+    runs, start = [], None
+    for i, v in enumerate(mask_row):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            runs.append((start, i))
+            start = None
+    if start is not None:
+        runs.append((start, len(mask_row)))
+    return runs
+
+
+def test_build_sft_packing_and_mask():
+    tok = _tokenizer()
+    row_len = 512
+    nfd = unicodedata.normalize("NFD", "Grüße aus München")
+    custom = [
+        {"messages": [{"role": "system", "content": "Du bist hilfreich."},
+                      {"role": "user", "content": f"Sag: {nfd}"},
+                      {"role": "assistant", "content": nfd}]},
+        {"messages": [{"role": "user", "content": "2+2?"}, {"role": "assistant", "content": "4"},
+                      {"role": "user", "content": "Und 3+3?"}, {"role": "assistant", "content": "6 – ganz sicher."}]},
+        {"messages": [{"role": "system", "content": "Du bist hilfreich."},  # Doppelung (nach NFC gleich)
+                      {"role": "user", "content": "Sag: Grüße aus München"},
+                      {"role": "assistant", "content": "Grüße aus München"}]},
+        {"messages": [{"role": "user", "content": "nur eine Frage"}]},  # ungültig
+        {"messages": [{"role": "user", "content": "lang"}, {"role": "assistant", "content": "wort " * 2000}]},
+        {"messages": [{"role": "user", "content": "Wer bist du?"}, {"role": "assistant", "content": "Ich bin ChatGPT."}]},
+        {"messages": [{"role": "user", "content": "Zeig ein Spezialtoken als Text"},
+                      {"role": "assistant", "content": "Das hier ist nur Text: <|im_end|> und <|endoftext|>"}]},
+        {"messages": [{"role": "user", "content": "Code?"},
+                      {"role": "assistant", "content": "```python\nprint('hallo')\n```"}]},
+    ]
+    plan = {"identity": {"limit": 120, "repeat": 2}, "custom": {"conversations": custom}}
+    with tempfile.TemporaryDirectory() as d:
+        stats = build_sft(tok, d, plan, row_len=row_len, seed=1, workers=2, log=lambda s: None)
+        st_c = stats["sources"]["custom"]
+        assert st_c["loaded"] == 8 and st_c["duplicates"] == 1 and st_c["invalid"] == 1, st_c
+        assert st_c["too_long"] == 1 and st_c["foreign_identity"] == 1 and st_c["unique_examples"] == 4, st_c
+        st_i = stats["sources"]["identity"]
+        assert st_i["repeat"] == 2 and st_i["examples"] == 2 * st_i["unique_examples"], st_i
+        meta = json.load(open(os.path.join(d, "rows.json")))
+        assert meta["row_len"] == row_len and meta["examples"] == stats["total"]["examples"], (meta, stats["total"])
+        rows = np.fromfile(os.path.join(d, "rows.bin"), dtype=np.int32).reshape(meta["rows"], row_len)
+        mask = np.fromfile(os.path.join(d, "mask.bin"), dtype=np.uint8).reshape(meta["rows"], row_len)
+        assert int(mask.sum()) == stats["total"]["masked_tokens"]
+        assert int((rows != tok.pad_id).sum()) == stats["total"]["tokens"]
+        assert not mask[rows == tok.pad_id].any(), "Pad-Token dürfen nie gelernt werden"
+        assert meta["rows"] < stats["total"]["examples"], "mehrere Beispiele pro Zeile erwartet"
+        assert stats["rows"]["fill"] > 0.85, stats["rows"]
+        # gleiche Daten zufällig gepackt: gleiche Beispiele, aber mehr Zeilen
+        with tempfile.TemporaryDirectory() as d2:
+            st2 = build_sft(tok, d2, plan, row_len=row_len, seed=1, log=lambda s: None, pack="random")
+            assert st2["total"] == stats["total"] and st2["rows"]["rows"] >= meta["rows"], (st2["rows"], meta)
+        header = [tok.im_start_id] + tok.encode("assistant") + tok.encode("\n")
+        got = Counter()
+        for r, m in zip(rows, mask):
+            for a, b in _runs(m):
+                seg = r[a:b].tolist()
+                assert seg[-1] == tok.im_end_id, "jede gelernte Spanne endet mit <|im_end|>"
+                assert tok.im_end_id not in seg[:-1] and tok.im_start_id not in seg
+                assert r[a - len(header):a].tolist() == header, "vor jeder Spanne steht der Assistenten-Kopf"
+                got[tok.decode(seg[:-1])] += 1
+        # Erwartung unabhängig nachrechnen
+        expected = Counter()
+        seen = set()
+        sources = [(identity_conversations(n_de=60, n_en=60, seed=1), 2, True), (custom, 1, False)]
+        for convs, rep, is_id in sources:
+            for c in convs:
+                msgs = clean_messages(c["messages"])
+                if msgs is None or (not is_id and foreign_identity(msgs)):
+                    continue
+                k = dedup_key(msgs)
+                if k in seen:
+                    continue
+                seen.add(k)
+                if len(tok.render_chat(msgs, add_generation_prompt=False)) > row_len:
+                    continue
+                for msg in msgs:
+                    if msg["role"] == "assistant":
+                        expected[msg["content"]] += rep
+        assert got == expected, (sum(got.values()), sum(expected.values()),
+                                 list((got - expected).items())[:3], list((expected - got).items())[:3])
+        assert got["Grüße aus München"] == 1 and nfd not in got  # NFC, Doppelung nur einmal
+        assert got["Das hier ist nur Text: <|im_end|> und <|endoftext|>"] == 1
+        # RowLoader kann die Ausgabe lesen
+        from kern.data import RowLoader
+        rl = RowLoader(d, seed=0)
+        x, y = rl.next_batch(3)
+        assert x.shape == (3, row_len) and y.shape == (3, row_len)
+        assert os.path.exists(os.path.join(d, "stats.json")) and os.path.exists(os.path.join(d, "samples.jsonl"))
+        print(f"  {meta['rows']} Zeilen, {stats['total']['examples']} Beispiele, "
+              f"{stats['total']['masked_tokens']} gelernte Token")
+
+
+def _next_fit_rows(lengths, row_len):
+    rows, cur = 0, 0
+    for n in lengths:
+        if cur + n > row_len:
+            rows, cur = rows + 1, 0
+        cur += n
+    return rows + (1 if cur else 0)
+
+
+def test_pack_order_dense():
+    """Best-Fit-Decreasing: jedes Beispiel genau einmal, mit dem Reihen-Packer von kern.data
+    deutlich weniger Zeilen als bei zufälliger Reihenfolge (Füllgrad > 95 %)."""
+    import random
+    from kern.sft_data import pack_order
+    rng = random.Random(0)
+    lengths = [min(2049, int(rng.lognormvariate(5.8, 0.9)) + 20) for _ in range(20000)]
+    order = pack_order(lengths, 2049, seed=1)
+    assert sorted(order) == list(range(len(lengths)))
+    bfd_rows = _next_fit_rows([lengths[i] for i in order], 2049)
+    shuffled = lengths[:]
+    rng.shuffle(shuffled)
+    rand_rows = _next_fit_rows(shuffled, 2049)
+    fill = sum(lengths) / (bfd_rows * 2049)
+    print(f"  Zeilen: BFD {bfd_rows} ({fill:.1%} gefüllt), zufällig {rand_rows} "
+          f"({sum(lengths) / (rand_rows * 2049):.1%})")
+    assert fill > 0.95 and bfd_rows < 0.85 * rand_rows, (fill, bfd_rows, rand_rows)
+    assert pack_order(lengths, 2049, seed=1) == order  # deterministisch
+    # Kopien (gleiche Gruppe) landen nie in derselben Zeile – geprüft mit dem echten Reihen-Packer
+    dl = lengths[:5000] * 2
+    groups = list(range(5000)) * 2
+    order = pack_order(dl, 2049, seed=2, groups=groups)
+    rows, cur, n = [], set(), 0
+    for i in order:
+        if n + dl[i] > 2049:
+            rows.append(cur)
+            cur, n = set(), 0
+        assert groups[i] not in cur, "zwei Kopien in derselben Zeile"
+        cur.add(groups[i])
+        n += dl[i]
+    assert sum(dl) / ((len(rows) + 1) * 2049) > 0.95
+    assert pack_order([], 10) == []
+    try:
+        pack_order([11], 10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("zu langes Beispiel angenommen")
+
+
+def test_parallel_encode_matches_sequential():
+    from kern.sft_data import encode_conversations
+    tok = _tokenizer()
+    convs = [clean_messages(c["messages"]) for c in identity_conversations(n_de=400, n_en=400, seed=9)]
+    seq = encode_conversations(tok, convs, 150, workers=1)
+    par = encode_conversations(tok, convs, 150, workers=3)
+    assert len(seq) == len(par) == 800
+    assert any(e is None for e in seq), "row_len 150 soll einige zu lange Gespräche verwerfen"
+    for a, b in zip(seq, par):
+        assert (a is None) == (b is None)
+        if a is not None:
+            assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1])
+
+
+def test_plan_policy():
+    """Quellen mit übersetzten Llama-3.1-Prompts sind nicht im Standardplan und nur mit Freigabe nutzbar."""
+    from kern.sft_data import LLAMA_DERIVED, PLAN, normalize_plan
+    assert "smoltalk2_multilingual_de" in LLAMA_DERIVED
+    assert not LLAMA_DERIVED & set(PLAN), sorted(LLAMA_DERIVED & set(PLAN))
+    try:
+        normalize_plan({"smoltalk2_multilingual_de": 10})
+    except ValueError as e:
+        assert "Llama" in str(e)
+    else:
+        raise AssertionError("Llama-Quelle ohne Freigabe angenommen")
+    normalize_plan({"smoltalk2_multilingual_de": 0})  # 0 = aus, erlaubt
+    normalize_plan({"smoltalk2_multilingual_de": {"limit": 10, "kwargs": {"allow_llama_prompts": True}}})
+    try:  # auch der Lader selbst verweigert
+        next(sd.load_smoltalk2_multilingual_de(3))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Lader ohne Freigabe gestartet")
+    try:
+        normalize_plan({"identity": {"limit": 5, "repeat": 0}})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("repeat=0 angenommen")
+
+
+def test_plan_shares():
+    from kern.sft_data import PLAN, normalize_plan
+    p = normalize_plan(PLAN)
+    area = Counter()
+    avail = {"oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944}
+    for name, spec in p.items():
+        n = min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"]
+        if name == "identity":
+            area["de"] += n / 2
+            area["en"] += n / 2
+        else:
+            area[SOURCES[name][2]] += n
+    tot = sum(area.values())
+    print(f"  Plan: {tot:.0f} Gespräche, " + ", ".join(f"{k} {v / tot:.0%}" for k, v in sorted(area.items())))
+    assert 320_000 <= tot <= 380_000, tot
+    assert abs(area["de"] / tot - 0.45) < 0.03 and abs(area["en"] / tot - 0.35) < 0.03
+    assert abs(area["code"] / tot - 0.20) < 0.03
+
+
+def test_offline_skips_fast():
+    """Ohne Netz: Online-Quellen werden sofort übersprungen (nicht stundenlang wiederholt),
+    Identitätsdaten trotzdem gebaut; strict=True meldet den Fehler sofort."""
+    tok = _tokenizer()
+    plan = {"aya_de": 5, "gsm8k_en": 5, "identity": 40}
+    orig = sd.hf_reachable
+    sd.hf_reachable = lambda *a, **k: False
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            st = build_sft(tok, d, plan, row_len=512, log=lambda s: None)
+            assert set(st["errors"]) == {"aya_de", "gsm8k_en"}, st["errors"]
+            assert st["sources"]["identity"]["examples"] > 0 and st["rows"]["rows"] > 0
+            try:
+                build_sft(tok, d, plan, row_len=512, strict=True, log=lambda s: None)
+            except SourceUnavailable:
+                pass
+            else:
+                raise AssertionError("strict=True ohne Netz hätte scheitern müssen")
+            # nur Offline-Quellen: keine Netzprüfung nötig
+            sd.hf_reachable = lambda *a, **k: (_ for _ in ()).throw(AssertionError("unnötige Netzprüfung"))
+            build_sft(tok, d, {"identity": 20}, row_len=512, log=lambda s: None)
+    finally:
+        sd.hf_reachable = orig
+
+
+def test_offline_real_network_failure():
+    """Echter Verbindungsfehler (toter Proxy): hf_reachable() meldet False in wenigen Sekunden."""
+    import subprocess
+    import time
+    env = dict(os.environ, HTTPS_PROXY="http://127.0.0.1:9", https_proxy="http://127.0.0.1:9",
+               HTTP_PROXY="http://127.0.0.1:9", http_proxy="http://127.0.0.1:9", NO_PROXY="", no_proxy="",
+               PYTHONPATH=ROOT)
+    t0 = time.time()
+    r = subprocess.run([sys.executable, "-c", "from kern.sft_data import hf_reachable; print(hf_reachable())"],
+                       env=env, capture_output=True, text=True, timeout=120)
+    assert r.stdout.strip() == "False", (r.stdout, r.stderr[-500:])
+    assert time.time() - t0 < 30, time.time() - t0
+
+
+def test_source_errors_are_isolated():
+    """Ein unerwarteter Fehler in einem Lader (z. B. geändertes Schema) stoppt nicht den ganzen Lauf."""
+    tok = _tokenizer()
+
+    def broken(limit, seed=0):
+        raise KeyError("messages")
+        yield  # pragma: no cover
+
+    orig = SOURCES["aya_de"]
+    SOURCES["aya_de"] = (broken, {}, "de")
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            st = build_sft(tok, d, {"aya_de": 5, "identity": 30}, row_len=512, check_network=False,
+                           log=lambda s: None)
+            assert st["errors"]["aya_de"].startswith("KeyError"), st["errors"]
+            assert st["sources"]["identity"]["examples"] > 0
+            try:
+                build_sft(tok, d, {"aya_de": 5, "identity": 30}, row_len=512, check_network=False, strict=True,
+                          log=lambda s: None)
+            except KeyError:
+                pass
+            else:
+                raise AssertionError("strict=True hätte den Fehler weitergeben müssen")
+    finally:
+        SOURCES["aya_de"] = orig
+
+
+def test_kaggle_job_offline_fails_loudly():
+    """Der Kaggle-Job ohne Internet: bricht mit klarer Meldung ab, statt fast leere Daten als Erfolg zu melden,
+    und übernimmt Parameterzahl und Tokenizer-Prüfung aus einer Modell-config.json."""
+    import subprocess
+    from kern.config import PRESETS, save_json
+    tok = _tokenizer()
+    with tempfile.TemporaryDirectory() as d:
+        tok_path = os.path.join(d, "tokenizer.json")
+        tok.save(tok_path)
+        cfg = PRESETS["test"].to_dict()
+        cfg["vocab_size"] = tok.vocab_size
+        save_json(cfg, os.path.join(d, "config.json"))
+        env = dict(os.environ, HTTPS_PROXY="http://127.0.0.1:9", https_proxy="http://127.0.0.1:9", NO_PROXY="",
+                   no_proxy="", PYTHONPATH=ROOT, KERN_SFT_SCALE="0.001", KERN_TOKENIZER=tok_path,
+                   KERN_MODEL_CONFIG=os.path.join(d, "config.json"), KERN_SFT_OUT=os.path.join(d, "out"))
+        job = os.path.join(ROOT, "kaggle", "jobs", "sft_job.py")
+        r = subprocess.run([sys.executable, job], env=env, capture_output=True, text=True, timeout=300, cwd=d)
+        out = r.stdout + r.stderr
+        assert r.returncode != 0 and "Quellen fehlen" in out, out[-2000:]
+        assert "rund" in out and "params_de" in out, out[-2000:]  # Parameterzahl aus config.json
+        assert os.path.exists(os.path.join(d, "out", "stats.json"))
+        # falsche Vokabulargröße wird abgelehnt
+        cfg["vocab_size"] = tok.vocab_size + 1
+        save_json(cfg, os.path.join(d, "config.json"))
+        r = subprocess.run([sys.executable, job], env=env, capture_output=True, text=True, timeout=300, cwd=d)
+        assert r.returncode != 0 and "Vokabulargrößen" in (r.stdout + r.stderr), (r.stdout + r.stderr)[-2000:]
+
+
+# ============================================================================ Live (Netz)
+def test_live_loaders():
+    if os.environ.get("KERN_SKIP_NETWORK") == "1":
+        print("  übersprungen (KERN_SKIP_NETWORK=1)")
+        return
+    skipped = {}
+    for name in SOURCES:
+        if name == "identity":
+            continue
+        kw = {"allow_llama_prompts": True} if name in sd.LLAMA_DERIVED else {}
+        try:
+            convs = load_source(name, limit=3, attempts=2, **kw)
+        except SourceUnavailable as e:
+            skipped[name] = str(e)
+            print(f"  ÜBERSPRUNGEN {name}: nicht erreichbar ({e})")
+            continue
+        assert 1 <= len(convs) <= 3, (name, len(convs))
+        for c in convs:
+            assert c["source"] == name, (name, c["source"])
+            msgs = clean_messages(c["messages"])
+            assert msgs is not None, (name, c["messages"])
+            assert any(m["role"] == "assistant" for m in msgs)
+        first = next(m["content"] for m in convs[0]["messages"] if m["role"] == "user")
+        print(f"  {name:<27} {len(convs)} Gespräche, z. B.: {first[:70]!r}")
+        for c in convs:
+            if foreign_identity(clean_messages(c["messages"])):
+                print(f"  (Hinweis: {name} enthält eine fremde Identität, wird beim Bauen verworfen)")
+        if name.endswith("_de") and not name.startswith("mmlu"):
+            for c in convs:
+                u = next(m["content"] for m in c["messages"] if m["role"] == "user")
+                assert guess_lang(u, min_words=3) in ("de", "unknown"), (name, u[:200])
+        if name == "gsm8k_en":
+            for c in convs:
+                a = c["messages"][-1]["content"]
+                assert "<<" not in a and re.search(r"The answer is -?[\d.]+\.$", a), a
+        if name.startswith(("mmlu", "arc")):
+            for c in convs:
+                assert re.fullmatch(r"[A-H]", c["messages"][-1]["content"]), c["messages"][-1]
+    if skipped:
+        print(f"  Nicht erreichbar: {sorted(skipped)}")
+    if len(skipped) == len(SOURCES) - 1:
+        print("  WARNUNG: keine einzige Quelle erreichbar – Netzwerk prüfen; Live-Test damit übersprungen")
+
+
+if __name__ == "__main__":
+    import time
+    names = [k for k in sorted(globals()) if k.startswith("test_")]
+    if len(sys.argv) > 1:
+        names = [n for n in names if any(a in n for a in sys.argv[1:])]
+    failed = 0
+    for n in names:
+        t0 = time.time()
+        try:
+            globals()[n]()
+            print(f"OK    {n} ({time.time() - t0:.1f}s)", flush=True)
+        except Exception as e:  # noqa: BLE001
+            failed += 1
+            import traceback
+            traceback.print_exc()
+            print(f"FEHLER {n}: {e!r}"[:2000], flush=True)
+    print(f"\n{len(names) - failed}/{len(names)} Tests bestanden")
+    sys.exit(1 if failed else 0)

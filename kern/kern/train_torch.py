@@ -227,7 +227,10 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         try:
             for layer in model.layers:  # blockweise kompilieren (verträglich mit DDP)
                 layer.compile()
-            log("torch.compile aktiv (je Block)")
+            if tc.extra.get("compile_loss", True):
+                from . import model_torch as _mt
+                _mt._chunk_ce = torch.compile(_mt._chunk_ce, dynamic=False)
+            log("torch.compile aktiv (je Block + Verlust)")
         except Exception as e:  # pragma: no cover
             log(f"torch.compile nicht möglich: {e}")
     fwd_model = model
@@ -305,7 +308,8 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         if ddp:
             dist.barrier()
 
-    decay_start = int(total_steps * (1 - tc.decay_frac)) if (anneal and not sft) else None
+    anneal_frac = float(tc.extra.get("anneal_frac", tc.decay_frac))
+    decay_start = int(total_steps * (1 - anneal_frac)) if (anneal and not sft) else None
     annealed = False
     model.train()
     last_ckpt = time.time()

@@ -51,8 +51,8 @@ def train(tag, preset, tokens, tj, mj=None, timeout=3600):
         cmd += ["--model-json", json.dumps(mj)]
     t = time.time()
     p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
-    lines = (p.stdout + p.stderr).splitlines()
-    for l in lines[-6:]:
+    lines = [l for l in (p.stdout + "\n" + p.stderr).splitlines() if "socket.cpp" not in l and "errno: 97" not in l]
+    for l in (lines[-60:] if p.returncode else lines[-6:]):
         print(f"  [{tag}] {l[:220]}", flush=True)
     m = [json.loads(l) for l in open(os.path.join(out, "metrics.jsonl"))] if os.path.exists(os.path.join(out, "metrics.jsonl")) else []
     steps = [x for x in m if "tps" in x]
@@ -77,7 +77,7 @@ SWEEP = json.loads('''{{SWEEP}}''')
 SWEEP_TOKENS = float("{{SWEEP_TOKENS}}")
 for tag, tj_extra, mj in SWEEP:
     tj = {"global_batch_seqs": 128, "micro_batch_seqs": 16, "warmup_steps": 30, "log_every": 20, "eval_every": 100000,
-          "decay_frac": 0.4, "remat": "none", **tj_extra}
+          "decay_frac": 0.4, "remat": "block", **tj_extra}
     r = train("sweep_" + tag, "d12", SWEEP_TOKENS, tj, mj, timeout=4000)
     REPORT["sweep"][tag] = r; save()
     print(f"SWEEP {tag}: val {r['val']}  loss {r['final_loss']}  {r['tps']/1e3:.1f}k Tok/s", flush=True)

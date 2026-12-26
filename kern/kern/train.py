@@ -303,7 +303,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         log(f"Checkpoint gespeichert (Schritt {step}, {reason}) in {time.time() - t0:.0f}s")
 
     if anneal_mixture and not sft:
-        decay_start = int(total_steps * (1 - tc.decay_frac))
+        decay_start = int(total_steps * (1 - float(tc.extra.get("anneal_frac", tc.decay_frac))))
     else:
         decay_start = None
     annealed = False

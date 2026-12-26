@@ -1,5 +1,5 @@
 """Push a Kaggle script kernel via the REST API (www.kaggle.com/api/v1), with full control over accelerator and image."""
-import json, sys, urllib.request, argparse
+import json, os, sys, urllib.request, argparse
 TPU_IMAGE = "gcr.io/kaggle-private-byod/python-tpuvm@sha256:23e6d70013b4c5544818e7f85cfb09493f2bc6f156cae94f16c7e546c76f9165"
 GPU_IMAGE = "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf"
 ap = argparse.ArgumentParser()
@@ -9,7 +9,7 @@ ap.add_argument("--kernel-src", action="append", default=[])
 ap.add_argument("--dataset-src", action="append", default=[])
 ap.add_argument("--no-internet", action="store_true")
 a = ap.parse_args()
-body = {"slug": "cubeddreki/" + a.slug, "newTitle": a.slug, "text": open(a.script).read(), "language": "python",
+body = {"slug": os.environ.get("KAGGLE_USER", "cubeddreki") + "/" + a.slug, "newTitle": a.slug, "text": open(a.script).read(), "language": "python",
         "kernelType": "script", "isPrivate": True, "enableInternet": not a.no_internet,
         "enableGpu": a.acc == "gpu", "enableTpu": a.acc == "tpu",
         "datasetDataSources": a.dataset_src, "competitionDataSources": [], "kernelDataSources": a.kernel_src,
