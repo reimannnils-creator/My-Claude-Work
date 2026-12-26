@@ -28,7 +28,7 @@ DAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 
 def account():
-    return next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube")
+    return next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube" and a["username"] == "xx_animations")
 
 
 def all_posts(aid):

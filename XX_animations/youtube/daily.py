@@ -21,7 +21,7 @@ SEEN = HERE / "seen_comments.json"
 
 
 def account():
-    return next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube")
+    return next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube" and a["username"] == "xx_animations")
 
 
 def videos(acc):

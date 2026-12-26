@@ -20,7 +20,7 @@ def title(content):
 
 
 def collect():
-    acc = next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube")
+    acc = next(a for a in call("GET", "/accounts")["accounts"] if a["platform"] == "youtube" and a["username"] == "xx_animations")
     aid, pd = acc["_id"], acc.get("metadata", {}).get("profileData", {})
     ins = call("GET", f"/analytics/youtube/channel-insights?accountId={aid}")
     posts = call("GET", f"/analytics?accountId={aid}&platform=youtube&limit=100&view=full&sortBy=views&order=desc")
