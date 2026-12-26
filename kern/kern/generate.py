@@ -68,14 +68,14 @@ def generate_stream(model: KernModel, prompt_ids: List[int], max_new_tokens: int
         logits, cache = _forward(model, x, cache, 0)
         pos = len(ids)
         history = list(ids)
-        for _ in range(max_new_tokens):
+        for i in range(max_new_tokens):
             nxt = sample_next(logits[0, -1], history, temperature, top_k, top_p, min_p, repetition_penalty, gen)
             if nxt in stop_ids:
                 return
             yield nxt
             history.append(nxt)
-            if should_stop is not None and should_stop():
-                return
+            if i == max_new_tokens - 1 or (should_stop is not None and should_stop()):
+                return  # kein überflüssiger Vorwärtsdurchlauf nach dem letzten Token
             logits, cache = _forward(model, torch.tensor([[nxt]], device=device), cache, pos)
             pos += 1
 
