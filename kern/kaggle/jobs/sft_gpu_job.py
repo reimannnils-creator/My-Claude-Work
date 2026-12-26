@@ -1,5 +1,16 @@
 # Kaggle-GPU-Job (2x T4): Chat-Feintuning (SFT) des vortrainierten Kern-Modells, danach Kurz-Benchmarks.
 import glob, json, os, shutil, subprocess, sys, time
+import builtins as _bi
+os.makedirs("/kaggle/working", exist_ok=True)
+_LOGF = open("/kaggle/working/job.log", "a", buffering=1)
+_orig_print = _bi.print
+def print(*a, **k):  # noqa: A001 - Ausgabe zusätzlich in job.log
+    k2 = {kk: v for kk, v in k.items() if kk not in ("file", "flush")}
+    _orig_print(*a, **k)
+    try:
+        _orig_print(*a, file=_LOGF, **k2)
+    except Exception:
+        pass
 
 SRC = _SRC
 WORK = "/kaggle/working"

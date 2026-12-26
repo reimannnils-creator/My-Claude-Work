@@ -1,5 +1,16 @@
 # Kaggle-TPU-Job (v5e-8): Kern mit JAX vortrainieren (oder fortsetzen). Max. 9 h pro Sitzung.
 import glob, json, os, shutil, subprocess, sys, time
+import builtins as _bi
+os.makedirs("/kaggle/working", exist_ok=True)
+_LOGF = open("/kaggle/working/job.log", "a", buffering=1)
+_orig_print = _bi.print
+def print(*a, **k):  # noqa: A001 - Ausgabe zusätzlich in job.log
+    k2 = {kk: v for kk, v in k.items() if kk not in ("file", "flush")}
+    _orig_print(*a, **k)
+    try:
+        _orig_print(*a, file=_LOGF, **k2)
+    except Exception:
+        pass
 
 SRC = _SRC
 T_START = time.time()
@@ -8,7 +19,7 @@ r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "libtpu==0.0.4
 print("libtpu:", r.returncode, r.stderr[-300:], flush=True)
 import jax
 print("Geräte:", jax.devices(), flush=True)
-if jax.devices()[0].platform != "tpu":
+if jax.devices()[0].platform != "tpu" and not os.environ.get("KERN_ALLOW_CPU"):
     print("FEHLER: keine TPU zugeteilt - Abbruch", flush=True)
     sys.exit(4)
 
@@ -49,18 +60,29 @@ if prev:
 
 TJ = json.loads('''{{TRAIN_JSON}}''')
 TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
-cmd = [sys.executable, "-m", "kern.train", "--preset", "{{PRESET}}", "--data", DATA, "--out", OUT, "--tokenizer", tok,
-       "--mixture", '''{{MIXTURE}}''', "--anneal-mixture", '''{{ANNEAL}}''', "--total-tokens", "{{TOTAL_TOKENS}}",
-       "--train-json", json.dumps(TJ), "--prompts", '''{{PROMPTS}}''']
-if resume:
-    cmd += ["--resume", resume]
 env = dict(os.environ, PYTHONPATH=SRC, LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536")
-print(" ".join(cmd), flush=True)
-p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-for line in p.stdout:
-    print(line.rstrip(), flush=True)
-rc = p.wait()
-print("Rückgabecode", rc, flush=True)
+micro0 = int(TJ.get("micro_batch_seqs", 32))
+rc = 1
+for micro in [m for m in (micro0, micro0 // 2, micro0 // 4) if m >= jax.device_count()]:
+    TJ["micro_batch_seqs"] = micro
+    TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
+    cmd = [sys.executable, "-m", "kern.train", "--preset", "{{PRESET}}", "--data", DATA, "--out", OUT, "--tokenizer", tok,
+           "--mixture", '''{{MIXTURE}}''', "--anneal-mixture", '''{{ANNEAL}}''', "--total-tokens", "{{TOTAL_TOKENS}}",
+           "--train-json", json.dumps(TJ), "--prompts", '''{{PROMPTS}}''']
+    if resume:
+        cmd += ["--resume", resume]
+    print(f"Start mit micro_batch_seqs={micro}:", " ".join(cmd), flush=True)
+    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    oom = False
+    for line in p.stdout:
+        if "RESOURCE_EXHAUSTED" in line or "Out of memory" in line or "out of memory" in line:
+            oom = True
+        print(line.rstrip(), flush=True)
+    rc = p.wait()
+    print("Rückgabecode", rc, flush=True)
+    if rc == 0 or not oom:
+        break
+    print("Speicher zu knapp - nächster Versuch mit halbem Mikro-Batch", flush=True)
 if os.path.isdir(OUT):
     shutil.copy(tok, os.path.join(OUT, "tokenizer.json"))
 sys.exit(rc)
