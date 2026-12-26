@@ -338,3 +338,5 @@ Auslöser war ein seltener Fehler auf dem Test-Mac beim Wiederöffnen eines Bild
 
 Neue Tests: `tests/open-race.cjs`, `tests/undo.cjs`, `tests/typing.cjs`, `tests/double-keys.cjs` (jeweils alle betroffenen Apps).
 - **OpenHarness auf iPhone und iPad** fror beim Start ein, wenn der Schlüsselbund langsam antwortete (Abfrage auf dem Hauptthread, viermal nacheinander). Jetzt läuft sie im Hintergrund, die Oberfläche steht sofort und zieht den Stand nach. Test: `harness/tests/ui/local-ui.cjs`.
+
+**Endstand 1.1.0, geprüft am 26.12.2026 (GitHub Actions, Lauf 51876227062):** Windows 12 von 12, macOS 12 von 12 (je zwei Starts), iPhone 13 von 13 (je zwei Starts) und iPad 13 von 13 im Simulator, OpenHarness Desktop unter Windows und macOS. Pakete: `release/`, gemeinsame Downloadseite aus `tools/download-page.py`.
