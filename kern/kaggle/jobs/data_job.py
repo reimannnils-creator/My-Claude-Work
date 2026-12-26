@@ -39,6 +39,18 @@ def files_for(src):
     raise ValueError(src)
 
 
+def _first_json(repo, f):
+    import gzip, io, urllib.request
+    try:
+        req = urllib.request.Request(f"https://huggingface.co/datasets/{repo}/resolve/main/{f}", headers={"User-Agent": "kern-data/1.0"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            with gzip.GzipFile(fileobj=r) as g:
+                return json.loads(io.TextIOWrapper(g, encoding="utf-8").readline())
+    except Exception as e:
+        print("Sprachprobe fehlgeschlagen:", f, e, flush=True)
+        return None
+
+
 def text_stream(src):
     kind = src.get("kind", "parquet")
     cap = src.get("max_chars_per_file")
@@ -48,6 +60,13 @@ def text_stream(src):
                 it = iter_parquet_texts(src["repo"], f, src.get("column", "text"))
             else:
                 langs = set(src.get("languages", []))
+                if langs and src.get("probe_language"):
+                    # nur die erste Zeile lesen: passt die Sprache dieser (nach Sprache sortierten) Datei?
+                    first = _first_json(src["repo"], f)
+                    lang = (first or {}).get("metadata", {}).get("language")
+                    if lang not in langs:
+                        print(f"[{src['name']}] {f}: Sprache {lang} - übersprungen", flush=True)
+                        continue
                 filt = (lambda d: d.get("metadata", {}).get("language") in langs) if langs else None
                 it = iter_jsonl_gz_texts(src["repo"], f, src.get("column", "text"), filt)
             yield ("file", f, None)

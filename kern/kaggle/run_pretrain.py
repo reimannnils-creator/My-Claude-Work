@@ -19,9 +19,13 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import kapi  # noqa: E402
 
-DATA_KERNELS = ["kern-data-en", "kern-data-de", "kern-data-code"]
-MIX = {"en": 0.40, "de_web": 0.25, "de_hq": 0.08, "code": 0.17, "code_web": 0.03, "math": 0.07}
-ANNEAL = {"en": 0.30, "de_web": 0.15, "de_hq": 0.20, "code": 0.20, "code_web": 0.03, "math": 0.12}
+DATA_KERNELS = ["kern-data-en", "kern-data-de", "kern-data-code", "kern-data-extra"]
+# Ab Sitzung 2: synthetische Lehrbücher (Cosmopedia, Mixtral) und gezielter Code (JS/TS/Shell/SQL/Markdown)
+MIX = {"en": 0.32, "syn_en": 0.08, "de_web": 0.24, "de_hq": 0.08, "code": 0.13, "code_x": 0.06, "code_web": 0.03,
+       "math": 0.06}
+ANNEAL = {"en": 0.20, "syn_en": 0.12, "de_web": 0.12, "de_hq": 0.20, "code": 0.14, "code_x": 0.08, "code_web": 0.04,
+          "math": 0.10}
+REQUIRED = ["en", "syn_en", "de_web", "de_hq", "code", "code_x", "math"]
 PROMPTS = ["Die Hauptstadt von Frankreich ist", "Photosynthesis is the process", "def fibonacci(n):",
            "Ein Computer ist eine Maschine, die"]
 
@@ -31,7 +35,7 @@ def build(train_json: dict, preset: str, total_tokens: float, time_budget_s: flo
     sets = {"PRESET": preset, "TOTAL_TOKENS": str(total_tokens), "TRAIN_JSON": json.dumps(train_json),
             "MODEL_JSON": model_json, "MIXTURE": json.dumps(MIX), "ANNEAL": json.dumps(ANNEAL),
             "PROMPTS": json.dumps(PROMPTS, ensure_ascii=False), "TIME_BUDGET_S": str(time_budget_s),
-            "REQUIRED_DOMAINS": json.dumps(["en", "de_web", "de_hq", "code", "math"]),
+            "REQUIRED_DOMAINS": json.dumps(REQUIRED),
             "TUNE_CANDIDATES": json.dumps([[8, "block", True], [4, "none", True], [8, "block", False], [4, "none", False]])}
     cmd = [sys.executable, os.path.join(HERE, "build_kernel.py"), os.path.join(HERE, "jobs", "pretrain_gpu_job.py"),
            "-o", out] + sum([["--set", f"{k}={v}"] for k, v in sets.items()], [])
