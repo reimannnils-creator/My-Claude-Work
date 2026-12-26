@@ -12,7 +12,7 @@
       r.leer = (await H.models('google')).error; await H.newSession(); r.sessions = (await H.sessions()).length; r.view = [innerWidth, innerHeight];
       r.ok = r.keychain && r.keyGone && /lehnt den Schlüssel ab/.test(r.net || '') && r.sessions === old + 1 && !r.errors.length; return send(r);
     }
-    const A = window.__openApp; if (!A) throw new Error(`Seite nicht geladen: ${document.readyState}, ${document.documentElement.outerHTML.length} Zeichen`); await wait(800);
+    const A = window.__openApp; if (!A) throw new Error(`Seite nicht geladen: ${document.readyState}, ${document.documentElement.outerHTML.length} Zeichen`); for (let i = 0; i < 200 && (A.state.loading || document.body.dataset.doc === undefined); i++) await wait(100); await wait(800); // Laden abwarten
     r.reopened = A.state.rec?.name || null; // zweiter Start: zuletzt geöffnetes Dokument
     if (!r.reopened) { await A.newDoc(true); await wait(1500); await A.save(); }
     r.app = A.cfg.id; r.doc = A.state.rec.name; r.state = document.querySelector('#docstate').textContent;

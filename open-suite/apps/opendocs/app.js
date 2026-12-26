@@ -65,7 +65,7 @@ function mount(work, a) {
     if (mod(e) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); e.shiftKey ? api.redo() : api.undo(); }
     if (mod(e) && e.key.toLowerCase() === 'y') { e.preventDefault(); e.stopPropagation(); api.redo(); }
   });
-  document.addEventListener('selectionchange', syncStyle);
+  document.addEventListener('selectionchange', syncStyle, { signal: api.signal });
   ed.addEventListener('paste', e => { const h = e.clipboardData.getData('text/html'); if (h) { e.preventDefault(); document.execCommand('insertHTML', false, sanitize(h)); } });
 }
 function exec(cmd, val) { ed.focus(); document.execCommand(cmd, false, val); api.commit(cmd); refresh(); }

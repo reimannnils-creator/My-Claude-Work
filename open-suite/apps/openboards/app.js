@@ -29,15 +29,15 @@ function mount(work, a) {
   svg.addEventListener('pointerdown', down); svg.addEventListener('dblclick', dbl);
   svg.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0025)); else { view.x -= e.deltaX / view.z; view.y -= e.deltaY / view.z; applyView(); } }, { passive: false });
   svg.addEventListener('contextmenu', ctx);
-  document.addEventListener('keydown', key); document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHand) { spaceHand = false; setTool(prevTool); } });
-  document.addEventListener('paste', paste);
+  document.addEventListener('keydown', key, { signal: api.signal }); document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHand) { spaceHand = false; setTool(prevTool); } }, { signal: api.signal });
+  document.addEventListener('paste', paste, { signal: api.signal });
   new ResizeObserver(applyView).observe(svg);
   setTool('select'); swatches();
 }
 function swatches() { $('#swatches').innerHTML = INK.map(c => `<button class="tb sw" data-c="${c}" title="Farbe" style="--c:${c}"><i></i></button>`).join(''); $$('.sw').forEach(b => b.onclick = () => { opts.color = b.dataset.c; $$('.sw').forEach(x => x.classList.toggle('on', x === b)); applyStyle({ color: opts.color }); }); $('.sw').classList.add('on'); }
 function setTool(t) { if (t === 'image') return addImage(); tool = t; $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); svg.dataset.tool = t; if (t !== 'select') { sel.clear(); drawSel(); } }
 // ---------- Ansicht ----------
-function applyView() { const r = svg.getBoundingClientRect(); world.setAttribute('transform', `translate(${view.x * view.z + r.width / 2} ${view.y * view.z + r.height / 2}) scale(${view.z})`); $('#grid').setAttribute('transform', world.getAttribute('transform')); $('#grid').style.opacity = view.z < .35 ? 0 : 1; $('#zl').textContent = Math.round(view.z * 100) + ' %'; drawSel(); }
+function applyView() { if (!svg?.isConnected) return; const r = svg.getBoundingClientRect(); world.setAttribute('transform', `translate(${view.x * view.z + r.width / 2} ${view.y * view.z + r.height / 2}) scale(${view.z})`); $('#grid').setAttribute('transform', world.getAttribute('transform')); $('#grid').style.opacity = view.z < .35 ? 0 : 1; $('#zl').textContent = Math.round(view.z * 100) + ' %'; drawSel(); }
 const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - r.width / 2) / view.z - view.x, y: (cy - r.top - r.height / 2) / view.z - view.y }; };
 function zoomAt(cx, cy, f) { const before = toWorld(cx, cy); view.z = Math.min(8, Math.max(.08, view.z * f)); const after = toWorld(cx, cy); view.x += after.x - before.x; view.y += after.y - before.y; applyView(); }
 function zoomBy(f) { const r = svg.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, f); }
@@ -175,7 +175,7 @@ function ctx(e) { e.preventDefault(); const it = hit(e); if (it && !sel.has(it.i
   m.innerHTML = items.map(x => x === '-' ? '<hr>' : `<button data-c="${x[1]}"><span>${x[0]}</span><kbd>${x[2]}</kbd></button>`).join(''); document.body.appendChild(m);
   const run = { cut: () => { copy(); del(); }, copy, paste: () => pasteInternal(), dup: () => dup(), group: () => group(true), ungroup: () => group(false), front: () => order(true), back: () => order(false), lock, png: () => exportPNG(selected()).then(b => api.download('Auswahl.png', b)), del, all: () => { sel = new Set(board.items.map(i => i.id)); render(); }, fit: () => fitAll() };
   $$('button', m).forEach(b => b.onclick = () => { m.remove(); run[b.dataset.c](); }); setTimeout(() => addEventListener('pointerdown', () => m.remove(), { once: true }), 0); }
-function copy() { clip = clone(selected()); try { navigator.clipboard?.writeText(JSON.stringify({ openboards: clip })); } catch {} toast(`${clip.length} kopiert`); }
+function copy() { clip = clone(selected()); navigator.clipboard?.writeText(JSON.stringify({ openboards: clip })).catch(() => {}); toast(`${clip.length} kopiert`); }
 function pasteInternal() { if (clip?.length) dup(clip, 30); }
 async function paste(e) { if (!document.body.dataset.doc || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); return placeImage(await readURL(f)); } const t = e.clipboardData?.getData('text/plain'); if (t) { e.preventDefault(); try { const j = JSON.parse(t); if (j.openboards) { clip = j.openboards; return pasteInternal(); } } catch {} const c = toWorld(innerWidth / 2, innerHeight / 2); board.items.push({ id: uid(), type: 'note', x: c.x - 90, y: c.y - 90, w: 180, h: 180, fill: opts.note, text: t.slice(0, 500), size: 18 }); api.commit('Einfügen'); render(); } }
 async function addImage() { const f = await pickFile('image/*'); if (f) placeImage(await readURL(f)); }

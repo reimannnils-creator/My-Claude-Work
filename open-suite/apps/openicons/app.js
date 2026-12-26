@@ -68,13 +68,13 @@ function mount(work, a) {
   svg.addEventListener('pointerdown', down); svg.addEventListener('dblclick', dbl);
   svg.addEventListener('pointermove', e => { const p = pt(e); $('#pos').textContent = `x ${Math.round(p.x)} · y ${Math.round(p.y)}`; if (penPath && !drag) previewPen(p); });
   svg.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) setZoom(zoom * Math.exp(-e.deltaY * .002)); else { pan.x -= e.deltaX; pan.y -= e.deltaY; view(); } }, { passive: false });
-  document.addEventListener('keydown', key); new ResizeObserver(view).observe($('#cv'));
+  document.addEventListener('keydown', key, { signal: api.signal }); new ResizeObserver(view).observe($('#cv'));
   setTool('select'); setTimeout(fit, 30);
 }
 function setTool(t) { if (penPath && t !== 'pen') finishPen(); tool = t; $$('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); svg.dataset.tool = t; if (t !== 'direct') directPt = null; render(); }
 function setZoom(z) { zoom = Math.max(.1, Math.min(32, z)); view(); }
-function fit() { const c = $('#cv'); const cs = getComputedStyle(c); const W = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); zoom = Math.max(.1, Math.min(W / doc.w, H / doc.h) * .8); pan = { x: 0, y: 0 }; view(); }
-function view() { if (!doc || !svg) return; const c = $('#cv'); const cs = getComputedStyle(c); const W = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); svg.setAttribute('width', W); svg.setAttribute('height', H); const vw = W / zoom, vh = H / zoom; svg.setAttribute('viewBox', `${doc.w / 2 - vw / 2 - pan.x / zoom} ${doc.h / 2 - vh / 2 - pan.y / zoom} ${vw} ${vh}`); $('#zl').textContent = Math.round(zoom * 100) + ' %'; drawUI(); }
+function fit() { const c = $('#cv'); if (!c) return; const cs = getComputedStyle(c); const W = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); zoom = Math.max(.1, Math.min(W / doc.w, H / doc.h) * .8); pan = { x: 0, y: 0 }; view(); }
+function view() { if (!doc || !svg) return; const c = $('#cv'); if (!c) return; const cs = getComputedStyle(c); const W = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); svg.setAttribute('width', W); svg.setAttribute('height', H); const vw = W / zoom, vh = H / zoom; svg.setAttribute('viewBox', `${doc.w / 2 - vw / 2 - pan.x / zoom} ${doc.h / 2 - vh / 2 - pan.y / zoom} ${vw} ${vh}`); $('#zl').textContent = Math.round(zoom * 100) + ' %'; drawUI(); }
 const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
 const snapV = v => doc.snap ? Math.round(v / doc.grid) * doc.grid : v;
 function render() {

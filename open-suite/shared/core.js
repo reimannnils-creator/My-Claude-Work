@@ -6,6 +6,9 @@ export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 export const clone = o => structuredClone(o);
+// Tiefe Kopie für Schnappschüsse: Zeichenketten (auch große Bilder als Data-URL) werden geteilt, das spart Speicher im Verlauf
+const same = (a, b) => { if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => same(a[x], b[x])); };
+const deep = o => Array.isArray(o) ? o.map(deep) : o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype ? Object.fromEntries(Object.entries(o).filter(e => e[1] !== undefined).map(([k, v]) => [k, deep(v)])) : o;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // ---------- Icons (Strichsymbole, eigene) ----------
@@ -85,9 +88,10 @@ export const store = {
 // ---------- Rückgängig/Wiederholen über Zustands-Schnappschüsse ----------
 export class History {
   constructor(limit = 200) { this.u = []; this.r = []; this.limit = limit; this.onchange = () => {}; }
-  push(snapshot, label = '') { this.u.push({ s: JSON.stringify(snapshot), label }); if (this.u.length > this.limit) this.u.shift(); this.r = []; this.onchange(); }
-  undo(current) { const e = this.u.pop(); if (!e) return null; this.r.push({ s: JSON.stringify(current), label: e.label }); this.onchange(); return JSON.parse(e.s); }
-  redo(current) { const e = this.r.pop(); if (!e) return null; this.u.push({ s: JSON.stringify(current), label: e.label }); this.onchange(); return JSON.parse(e.s); }
+  push(snapshot, label = '') { this.u.push({ s: deep(snapshot), label }); if (this.u.length > this.limit) this.u.shift(); this.r = []; this.onchange(); }
+  undo(current) { const e = this.u.pop(); if (!e) return null; this.r.push({ s: deep(current), label: e.label }); this.onchange(); return e.s; }
+  redo(current) { const e = this.r.pop(); if (!e) return null; this.u.push({ s: deep(current), label: e.label }); this.onchange(); return e.s; }
+  drop() { this.u.pop(); this.onchange(); }
   clear() { this.u = []; this.r = []; this.onchange(); }
   get canUndo() { return this.u.length > 0; } get canRedo() { return this.r.length > 0; }
 }
@@ -348,31 +352,55 @@ export function createApp(cfg) {
   hist.onchange = () => { $('#b-undo').disabled = !hist.canUndo; $('#b-redo').disabled = !hist.canRedo; };
   hist.onchange();
 
-  const snap = () => cfg.snapshot ? cfg.snapshot() : cfg.get();
+  const snap = () => deep(cfg.snapshot ? cfg.snapshot() : cfg.get()); // immer eine Kopie, nie das lebende Dokument
+  // Nach jeder Änderung, sobald der Befehl ganz fertig ist: Stand festhalten; Schritte ohne Wirkung fliegen wieder raus
+  let tick = null;
+  function settle(t) {
+    const first = !tick, rec = state.rec; tick = t;
+    if (first) queueMicrotask(() => { const e = tick?.entry; tick = null; if (state.rec !== rec || state.loading) return; state.before = snap(); if (e && hist.u.at(-1) === e && same(e.s, state.before)) { hist.drop(); state.lastType = 0; } });
+  }
   const restore = x => cfg.restore ? cfg.restore(x) : cfg.load(x);
   const api = {
     hist, toast, dialog, download,
     // App meldet eine Änderung: vorher Schnappschuss für Undo
-    commit(label) { if (!state.rec) return; hist.push(state.before ?? snap(), label); state.before = snap(); markDirty(); },
+    commit(label) {
+      if (!state.rec || state.loading) return;
+      if (tick?.pushed) hist.u.at(-1).label = label;                       // Befehl hat vorher schon ein Eingabe-Ereignis ausgelöst: ein Schritt, nicht zwei
+      else hist.push(tick ? tick.before : state.before ?? snap(), label);
+      state.before = snap(); state.lastType = 0; settle({ pushed: true, entry: hist.u.at(-1) }); markDirty();
+    },
     // Für fortlaufende Eingaben (Tippen): Schnappschuss höchstens alle 800 ms
-    typing() { if (!state.rec) return; const now = Date.now(); if (!state.lastType || now - state.lastType > 800) { hist.push(state.before ?? snap(), 'Eingabe'); } state.lastType = now; state.before = snap(); markDirty(); },
+    typing() {
+      if (!state.rec || state.loading) return; const now = Date.now(), before = state.before ?? snap(), pushed = !state.lastType || now - state.lastType > 800;
+      if (pushed) hist.push(before, 'Eingabe'); state.lastType = now; settle({ pushed, before, entry: pushed ? hist.u.at(-1) : null }); markDirty();
+    },
     get name() { return nameEl.value; },
     async save() { return save(); },
   };
   function markDirty() { state.dirty = true; setState('Nicht gespeichert'); clearTimeout(state.saving); state.saving = setTimeout(save, 1200); }
+  // Laden ist asynchron (Bilder, Töne). Bis das Dokument ganz da ist, wartet alles andere: Speichern, Export, Rückgängig, nächstes Öffnen.
+  let queue = Promise.resolve(), life = new AbortController(); // api.signal endet mit dem Dokument: Listener der App laufen nie doppelt
+  function exclusive(fn, block = true) { const p = queue.then(async () => { state.loading = true; if (block) work.inert = true; try { return await fn(); } finally { state.loading = false; if (block) work.inert = false; } }); queue = p.catch(() => {}); return p; }
   async function save() {
+    if (state.loading) await queue;
+    return saveNow();
+  }
+  async function saveNow() {
     if (!state.rec) return;
     clearTimeout(state.saving);
     state.rec.name = nameEl.value || 'Unbenannt'; state.rec.data = cfg.get(); state.rec.updated = Date.now();
     await store.put(state.rec); state.dirty = false; setState('Lokal gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
     try { localStorage.setItem(KEY, state.rec.id); } catch {}
   }
-  async function open(rec) {
-    state.rec = rec; nameEl.value = rec.name; hist.clear();
-    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap(); mountRibbon(); mountPanels();
+  const open = rec => exclusive(async () => {
+    if (state.dirty) await saveNow(); clearTimeout(state.saving); // letzte Änderungen am bisherigen Dokument sichern
+    state.rec = rec; nameEl.value = rec.name; hist.clear(); setState('Wird geöffnet …');
+    try { work.innerHTML = ''; life.abort(); life = new AbortController(); api.signal = life.signal; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap(); }
+    catch (e) { console.error(e); state.rec = null; state.dirty = false; clearTimeout(state.saving); nameEl.value = ''; setState(''); await welcome(); dialog({ title: 'Dokument lässt sich nicht öffnen', body: `<p>„${esc(rec.name)}“ ist beschädigt oder in einem unbekannten Format. Die gespeicherte Datei bleibt unverändert.</p>` }); throw e; }
+    mountRibbon(); mountPanels();
     setState(rec.updated ? 'Geöffnet' : 'Neu'); try { localStorage.setItem(KEY, rec.id); } catch {}
     document.body.dataset.doc = '1'; rib?.refresh();
-  }
+  });
   async function newDoc(sample) {
     if (state.dirty) await save();
     const data = await (sample ? cfg.sample() : cfg.empty());
@@ -388,7 +416,7 @@ export function createApp(cfg) {
     for (const m of list) {
       const row = document.createElement('div'); row.style.display = 'flex'; row.style.gap = '4px';
       const b = document.createElement('button'); b.innerHTML = `<span>${esc(m.name)}</span><small style="color:var(--mute)">${new Date(m.updated).toLocaleString('de-DE')}</small>`;
-      b.onclick = async () => { pick = m.id; $('.os-dlg').remove(); const r = await store.get(cfg.id, m.id); if (r) await open(r); };
+      b.onclick = async () => { pick = m.id; $('.os-dlg').remove(); const r = await store.get(cfg.id, m.id); if (r) await open(r).catch(() => {}); };
       const del = document.createElement('button'); del.className = 'del'; del.title = 'Löschen'; del.innerHTML = ic('trash');
       del.onclick = async () => { await store.del(cfg.id, m.id); row.remove(); toast('Gelöscht'); };
       row.append(b, del); body.appendChild(row);
@@ -403,7 +431,7 @@ export function createApp(cfg) {
       ${list.length ? `<div class="os-recent"><h3 style="font-size:12px;color:var(--mute)">Zuletzt lokal gespeichert</h3>${list.slice(0, 6).map(m => `<button data-id="${esc(m.id)}"><span>${esc(m.name)}</span><small>${new Date(m.updated).toLocaleString('de-DE')}</small></button>`).join('')}</div>` : ''}
       <p style="margin-top:22px;font-size:12px">Alles bleibt auf diesem Gerät. Kein Konto nötig.</p></div></div>`;
     $('#w-new').onclick = () => newDoc(false); $('#w-sample').onclick = () => newDoc(true); $('#w-imp').onclick = doImport;
-    $$('.os-recent button').forEach(b => b.onclick = async () => { const r = await store.get(cfg.id, b.dataset.id); if (r) await open(r); });
+    $$('.os-recent button').forEach(b => b.onclick = async () => { const r = await store.get(cfg.id, b.dataset.id); if (r) await open(r).catch(() => {}); });
   }
   async function doImport() {
     const acc = cfg.imports.map(i => i.accept).join(',');
@@ -416,7 +444,7 @@ export function createApp(cfg) {
     try {
       const data = await im.run(f, state.rec ? cfg.get() : null);
       if (!data) return;
-      if (data.__merge && state.rec) { hist.push(state.before ?? snap(), 'Import'); await cfg.load(data.doc); state.before = snap(); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
+      if (data.__merge && state.rec) { hist.push(state.before ?? snap(), 'Import'); await exclusive(async () => { await cfg.load(data.doc); state.before = snap(); }); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
       const doc = data.__merge ? data.doc : data;
       const rec = { id: uid(), app: cfg.id, name: f.name.replace(/\.[^.]+$/, ''), data: doc, created: Date.now(), updated: 0 };
       await open(rec); await save(); toast(`Importiert: ${f.name}`);
@@ -428,8 +456,8 @@ export function createApp(cfg) {
     try { const out = await ex.run(cfg.get(), nameEl.value || 'Unbenannt'); if (out == null) return; await download(`${base(nameEl.value)}.${ex.ext}`, out, ex.mime); toast(`Exportiert: ${base(nameEl.value)}.${ex.ext}`); }
     catch (e) { console.error(e); dialog({ title: 'Export fehlgeschlagen', body: `<p>${esc(e.message || e)}</p>` }); }
   }
-  async function undo() { const s = hist.undo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
-  async function redo() { const s = hist.redo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
+  const undo = () => exclusive(async () => { if (!state.rec) return; const s = hist.undo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }, false);
+  const redo = () => exclusive(async () => { if (!state.rec) return; const s = hist.redo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }, false);
   api.undo = undo; api.redo = redo;
   $('#b-undo').onclick = undo; $('#b-redo').onclick = redo;
   // ---------- Datei-Menü (Registerkarte „Datei“) und Befehlssuche ----------
@@ -578,13 +606,13 @@ export function createApp(cfg) {
     if (hash === 'beispiel' || hash === 'sample') return fin(newDoc(true));
     if (hash === 'neu' || hash === 'new') return fin(newDoc(false));
     const r = last && await store.get(cfg.id, last);
-    if (r && hash !== 'start') await open(r); else await welcome();
+    if (r && hash !== 'start') await open(r).catch(() => { try { localStorage.removeItem(KEY); } catch {} }); else await welcome();
     return fin();
   })();
   touchGestures(api);
   if (isMac) macKeys();
   try { navigator.storage?.persist?.(); } catch {}
-  window.__openApp = { api, cfg, state, save, newDoc, importFile, exportAs: (ext) => doExport(cfg.exports.find(x => x.ext === ext)) };
+  window.__openApp = { api, cfg, state, save, newDoc, importFile, __open: r => open(r), exportAs: (ext) => doExport(cfg.exports.find(x => x.ext === ext)) };
   return api;
 }
 

@@ -59,8 +59,8 @@ function mount(work, a) {
   $('#zi').onclick = () => setZoom(zoom * 1.25); $('#zo').onclick = () => setZoom(zoom / 1.25); $('#z1').onclick = () => setZoom(1); $('#zf').onclick = fit;
   ov.addEventListener('pointerdown', down); ov.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) setZoom(zoom * Math.exp(-e.deltaY * .002)); else { pan.x -= e.deltaX; pan.y -= e.deltaY; composite(); } }, { passive: false });
   ov.addEventListener('pointermove', e => { if (!doc) return; const p = docPt(e); $('#info').textContent = `${doc.w} × ${doc.h} px · x ${Math.floor(p.x)} y ${Math.floor(p.y)}`; if (tool === 'brush' || tool === 'eraser' || tool === 'clone') { cursorRing = p; if (!drag) drawOverlay(); } });
-  document.addEventListener('keydown', key); document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHand) { spaceHand = false; setTool(prevTool); } });
-  document.addEventListener('paste', paste);
+  document.addEventListener('keydown', key, { signal: api.signal }); document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceHand) { spaceHand = false; setTool(prevTool); } }, { signal: api.signal });
+  document.addEventListener('paste', paste, { signal: api.signal });
   new ResizeObserver(resize).observe($('#wrap'));
   clearInterval(marchT); marchT = setInterval(() => sel && doc && drawOverlay(), 120);
 }

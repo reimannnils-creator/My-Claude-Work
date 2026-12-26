@@ -62,7 +62,7 @@ function mount(work, a) {
     if (!selId && (e.key === 'PageDown' || e.key === 'ArrowDown') && cur < deck.slides.length - 1) { cur++; render(); }
     if (!selId && (e.key === 'PageUp' || e.key === 'ArrowUp') && cur > 0) { cur--; render(); }
     if (e.key === 'Escape') { selId = null; renderStage(); renderProps(); }
-  });
+  }, { signal: api.signal });
   new ResizeObserver(fit).observe($('#wrap'));
 }
 function fit() { const w = $('#wrap'); if (!w) return; const cs = getComputedStyle(w); const iw = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ih = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); scale = Math.min(iw / SW, (ih - 96) / SH); scale = Math.max(.2, scale * (typeof zoomK === 'number' ? zoomK : 1)); stage.style.transform = `scale(${scale})`; stage.style.marginBottom = `${SH * scale - SH}px`; stage.style.marginRight = `${SW * scale - SW}px`; }

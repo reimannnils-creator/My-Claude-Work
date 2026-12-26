@@ -114,7 +114,7 @@ function mount(work, a) {
   $('#bsplit').onclick = () => blade(); $('#btitle').onclick = () => addTitle(); $('#btrans').onclick = addTransition; $('#bmark').onclick = addMarker; $('#bsnap').onclick = () => { snapOn = !snapOn; $('#bsnap').classList.toggle('on', snapOn); };
   $('#res').onchange = e => { doc.res = e.target.value.split('x').map(Number); api.commit('Format'); setup(); };
   const tl = $('#tl'); tl.addEventListener('pointerdown', tdown); tl.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) zoomBy(Math.exp(-e.deltaY * .003)); else { scrollX = Math.max(0, scrollX + (e.deltaX || e.deltaY)); drawTL(); } }, { passive: false });
-  document.addEventListener('keydown', key); new ResizeObserver(() => { drawTL(); sizeViewer(); }).observe($('#stage')); addEventListener('os-theme', drawTL);
+  document.addEventListener('keydown', key, { signal: api.signal }); new ResizeObserver(() => { drawTL(); sizeViewer(); }).observe($('#stage')); addEventListener('os-theme', drawTL, { signal: api.signal });
   $('#browser').addEventListener('dragstart', e => { const id = e.target.closest('[data-asset]')?.dataset.asset; if (id) e.dataTransfer.setData('text/asset', id); });
   tl.addEventListener('dragover', e => e.preventDefault()); tl.addEventListener('drop', e => { const id = e.dataTransfer.getData('text/asset'); if (!id) return; e.preventDefault(); const h = thit(e); placeAsset(id, h.track?.kind === 'primary' || !h.track ? 'append' : 'connect', h.time); });
 }

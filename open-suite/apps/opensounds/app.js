@@ -67,7 +67,7 @@ function mount(work, a) {
   $('#zi').onclick = () => zoomBy(1.4); $('#zo').onclick = () => zoomBy(1 / 1.4); $('#rec').onclick = record;
   const c = $('#cv'); c.addEventListener('pointerdown', down); c.addEventListener('dblclick', dbl);
   c.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) zoomBy(Math.exp(-e.deltaY * .003), e.offsetX); else { scrollX = Math.max(0, scrollX + (e.deltaX || e.deltaY)); drawAll(); } }, { passive: false });
-  document.addEventListener('keydown', key); new ResizeObserver(drawAll).observe($('#tl'));  addEventListener('os-theme', drawAll);
+  document.addEventListener('keydown', key, { signal: api.signal }); new ResizeObserver(drawAll).observe($('#tl'));  addEventListener('os-theme', drawAll, { signal: api.signal });
 }
 function newTrack(name) { return { id: uid(), name: name || `Spur ${doc.tracks.length + 1}`, vol: 0, pan: 0, mute: false, solo: false, color: COLORS[doc.tracks.length % COLORS.length], clips: [] }; }
 function zoomBy(f, ox = 0) { const t = (scrollX + Math.max(0, ox - HEAD_W)) / pxs; pxs = Math.max(4, Math.min(2000, pxs * f)); scrollX = Math.max(0, t * pxs - Math.max(0, ox - HEAD_W)); drawAll(); }

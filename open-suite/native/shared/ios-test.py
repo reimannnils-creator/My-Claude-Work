@@ -19,10 +19,10 @@ for kind, dev in devs.items():
         n = os.path.basename(a)[:-4]; b = 'com.nilsreimann.' + n.lower(); r = run('xcrun', 'simctl', 'install', u, a); key = f'{kind}/{n}'; res = []
         for k in range(2 if kind == 'iphone' else 1):
             box = run('xcrun', 'simctl', 'get_app_container', u, b, 'data').stdout.strip(); f = os.path.join(box, 'tmp', f'selftest-{k}.json')
-            l = run('xcrun', 'simctl', 'launch', '--terminate-running-process', u, b, '--selftest', f)
-            for _ in range(70):
-                if os.path.exists(f): break
-                time.sleep(.5)
+            l = run('xcrun', 'simctl', 'launch', '--terminate-running-process', u, b, '--selftest', f); t0 = time.time()
+            # Die allererste App startet auf dem kalten Simulator WebKit mit: dort länger warten
+            while not os.path.exists(f) and time.time() - t0 < (150 if not rep and k == 0 else 45): time.sleep(.5)
+            print(f'  {n} Start {k + 1}: {time.time() - t0:.1f} s', flush=True)
             try: res.append(json.load(open(f)))
             except Exception as e: res.append({'ok': False, 'errors': [str(e), l.stderr[-300:], r.stderr[-300:]]})
             time.sleep(1.2)

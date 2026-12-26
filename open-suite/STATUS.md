@@ -328,3 +328,12 @@ Bauen: `node tools/build-html.mjs`, `node tools/build-windows.mjs --setup`, `nat
 - Nichts ist mit einem Entwicklerzertifikat signiert: Windows zeigt SmartScreen, macOS verlangt „Dennoch öffnen“, die IPAs müssen mit eigener Apple-ID signiert werden.
 - OpenHarness als index.html und iOS-App: nur Chat-Modus, kein Python, keine lokalen Modelle, kein OpenDive. index.html ohne Websuche; Schlüssel bleiben dort nur bis zum Schließen des Tabs.
 - Echte Modellanbieter wurden nie angesprochen, nur ein Testanbieter. Mikrofon und Videoexport in den Apple-Apps sind nicht geprüft.
+
+## Runde 8 · Datensicherheit und Rückgängig (26.12.2026)
+Auslöser war ein seltener Fehler auf dem Test-Mac beim Wiederöffnen eines Bildes. Dahinter lagen drei ältere Fehler im gemeinsamen Kern, die alle Apps betrafen:
+- **Datenverlust beim Öffnen:** Wer speicherte oder exportierte, während ein Dokument noch lud, schrieb den Inhalt des vorigen Dokuments in das neue. Schnell gewechselte Dokumente verloren die letzten Änderungen. Jetzt laufen Öffnen, Speichern, Export und Rückgängig nacheinander; offene Änderungen werden vor dem Wechsel gesichert.
+- **Beschädigte Dokumente** öffneten eine halbe App. Jetzt kommt eine Meldung, die gespeicherte Datei bleibt unverändert.
+- **Rückgängig:** In elf von zwölf Apps blieb der erste Schritt wirkungslos und die erste Änderung war nicht zurückzunehmen; OpenSites stürzte dabei ab. Jetzt führt jeder Schritt exakt zurück und vor, ein Befehl ist genau ein Schritt.
+- **Tastenkürzel** wirkten nach dem zweiten geöffneten Dokument doppelt, nach dem dritten dreifach (Notes, Slides).
+
+Neue Tests: `tests/open-race.cjs`, `tests/undo.cjs`, `tests/typing.cjs`, `tests/double-keys.cjs` (jeweils alle betroffenen Apps).
