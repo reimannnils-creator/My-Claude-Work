@@ -30,7 +30,9 @@ def build(train_json: dict, preset: str, total_tokens: float, time_budget_s: flo
     out = os.path.join("/tmp", f"kern_pretrain_{preset}.py")
     sets = {"PRESET": preset, "TOTAL_TOKENS": str(total_tokens), "TRAIN_JSON": json.dumps(train_json),
             "MODEL_JSON": model_json, "MIXTURE": json.dumps(MIX), "ANNEAL": json.dumps(ANNEAL),
-            "PROMPTS": json.dumps(PROMPTS, ensure_ascii=False), "TIME_BUDGET_S": str(time_budget_s)}
+            "PROMPTS": json.dumps(PROMPTS, ensure_ascii=False), "TIME_BUDGET_S": str(time_budget_s),
+            "REQUIRED_DOMAINS": json.dumps(["en", "de_web", "de_hq", "code", "math"]),
+            "TUNE_CANDIDATES": json.dumps([[8, "block", True], [4, "none", True], [8, "block", False], [4, "none", False]])}
     cmd = [sys.executable, os.path.join(HERE, "build_kernel.py"), os.path.join(HERE, "jobs", "pretrain_gpu_job.py"),
            "-o", out] + sum([["--set", f"{k}={v}"] for k, v in sets.items()], [])
     subprocess.run(cmd, check=True, capture_output=True)
