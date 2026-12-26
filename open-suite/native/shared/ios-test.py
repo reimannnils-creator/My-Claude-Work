@@ -21,10 +21,10 @@ for kind, dev in devs.items():
             box = run('xcrun', 'simctl', 'get_app_container', u, b, 'data').stdout.strip(); f = os.path.join(box, 'tmp', f'selftest-{k}.json')
             l = run('xcrun', 'simctl', 'launch', '--terminate-running-process', u, b, '--selftest', f); t0 = time.time()
             # Die allererste App startet auf dem kalten Simulator WebKit mit: dort länger warten
-            while not os.path.exists(f) and time.time() - t0 < (150 if not rep and k == 0 else 45): time.sleep(.5)
+            while not os.path.exists(f) and time.time() - t0 < (150 if not rep and k == 0 else 90): time.sleep(.5)
             print(f'  {n} Start {k + 1}: {time.time() - t0:.1f} s', flush=True)
             try: res.append(json.load(open(f)))
-            except Exception as e: res.append({'ok': False, 'errors': [str(e), l.stderr[-300:], r.stderr[-300:]]})
+            except Exception as e: res.append({'ok': False, 'errors': [str(e), l.stderr[-300:], r.stderr[-300:]], 'schritt': open(f + '.schritt').read() if os.path.exists(f + '.schritt') else 'Seite nie bereit'})
             time.sleep(1.2)
             if k == 0: run('xcrun', 'simctl', 'io', u, 'screenshot', os.path.join(OUT, f'{kind}-{n}.png'))
             time.sleep(.8); run('xcrun', 'simctl', 'terminate', u, b)

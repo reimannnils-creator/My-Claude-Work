@@ -35,6 +35,9 @@ final class PageHandler: NSObject, WKURLSchemeHandler {
 
 /// Schlüssel liegen ausschließlich im Schlüsselbund dieses Geräts (nicht in iCloud, nicht im Seiteninhalt).
 enum Keys {
+    /// Der Schlüsselbund kann beim Gerätestart sekundenlang brauchen: nie auf dem Hauptthread abfragen, immer der Reihe nach
+    static let queue = DispatchQueue(label: "opensuite.keys", qos: .userInitiated)
+    static func async<T>(_ work: @escaping () -> T, _ done: @escaping (T) -> Void) { queue.async { let r = work(); DispatchQueue.main.async { done(r) } } }
     static func q(_ id: String) -> [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Bundle.main.bundleIdentifier ?? "opensuite", kSecAttrAccount as String: id] }
     static func get(_ id: String) -> String? {
         var x = q(id); x[kSecReturnData as String] = true; var r: CFTypeRef?
@@ -60,7 +63,8 @@ final class Net: NSObject, URLSessionDataDelegate {
         if h.hasSuffix(".local") || h.hasSuffix(".internal") || h.hasSuffix(".localhost") || h.range(of: #"^[0-9.]+$"#, options: .regularExpression) != nil { return false }
         return true
     }
-    func start(_ m: [String: Any]) -> String? {
+    /// Der Schlüssel (falls gebraucht) wird vorher im Hintergrund gelesen und hier nur eingesetzt
+    func start(_ m: [String: Any], _ secret: String?) -> String? {
         guard let id = m["id"] as? String, let s = m["url"] as? String, let u = URL(string: s), Net.allowed(u) else { return "Adresse nicht erlaubt" }
         var r = URLRequest(url: u, timeoutInterval: 600); r.httpMethod = m["method"] as? String ?? "GET"
         for (k, v) in m["headers"] as? [String: String] ?? [:] { r.setValue(v, forHTTPHeaderField: k) }
@@ -68,7 +72,7 @@ final class Net: NSObject, URLSessionDataDelegate {
         // Der Schlüssel wird erst hier eingesetzt und nur für die Adresse seines Anbieters
         // („<anbieter>.neu“ ist ein eingegebener, noch ungeprüfter Schlüssel)
         if let slot = m["key"] as? String, let p = slot.split(separator: ".").first.map(String.init), let h = Net.keyHeaders[p] {
-            guard Net.keyHosts[p] == u.host, let k = Keys.get(slot) else { return "Kein Schlüssel hinterlegt" }
+            guard Net.keyHosts[p] == u.host, let k = secret else { return "Kein Schlüssel hinterlegt" }
             r.setValue(h.1 + k, forHTTPHeaderField: h.0)
         }
         let t = session.dataTask(with: r); ids[t.taskIdentifier] = id; tasks[id] = t; t.resume(); return nil
@@ -147,11 +151,15 @@ final class Shell: NSObject, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNa
             save(tmp, name) { reply($0 ? "saved" : "cancelled", nil) }
         case "print": printPage(o["name"] as? String ?? meta.name); reply(true, nil)
         case "theme": onTheme?(o["light"] as? Bool ?? false); reply(true, nil)
-        case "key.has": reply(Keys.get(o["id"] as? String ?? "") != nil, nil)
-        case "key.set": let st = Keys.set(o["id"] as? String ?? "", o["value"] as? String ?? ""); reply(st == errSecSuccess, st == errSecSuccess ? nil : "Schlüsselbund-Fehler \(st)")
-        case "net.start": guard meta.net == true else { return reply(nil, "Nicht erlaubt") }; let e = net.start(o); reply(e == nil, e)
+        case "key.has": let id = o["id"] as? String ?? ""; Keys.async({ Keys.get(id) != nil }) { reply($0, nil) }
+        case "key.set": let id = o["id"] as? String ?? "", v = o["value"] as? String ?? ""; Keys.async({ Keys.set(id, v) }) { st in reply(st == errSecSuccess, st == errSecSuccess ? nil : "Schlüsselbund-Fehler \(st)") }
+        case "net.start":
+            guard meta.net == true else { return reply(nil, "Nicht erlaubt") }
+            let slot = o["key"] as? String
+            Keys.async({ slot.flatMap(Keys.get) }) { [net] k in let e = net.start(o, k); reply(e == nil, e) }
         case "net.stop": net.stop(o["id"] as? String ?? ""); reply(true, nil)
         case "selftest":
+            if let p = selftestPath, let s = o["step"] as? String { try? s.write(toFile: p + ".schritt", atomically: true, encoding: .utf8) }
             if let p = selftestPath, let s = o["data"] as? String { try? s.write(toFile: p, atomically: true, encoding: .utf8); NSLog("SELFTEST %@", s) }
             reply(true, nil)
         default: reply(nil, "Unbekannt")

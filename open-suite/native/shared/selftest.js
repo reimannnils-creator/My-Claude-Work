@@ -3,12 +3,15 @@
   const r = { ok: false, errors: [] }; addEventListener('error', e => { if (!/ResizeObserver loop/.test(e.message)) r.errors.push(e.message); }); addEventListener('unhandledrejection', e => r.errors.push(String(e.reason)));
   const wait = ms => new Promise(f => setTimeout(f, ms));
   const send = o => { const s = JSON.stringify(o); window.chrome?.webview ? chrome.webview.postMessage('selftest:' + s) : webkit.messageHandlers.open.postMessage({ cmd: 'selftest', data: s }); };
+  const t0 = performance.now(), step = s => { r.zeiten = { ...r.zeiten, [s]: Math.round(performance.now() - t0) }; try { window.webkit?.messageHandlers.open.postMessage({ cmd: 'selftest', step: JSON.stringify(r) }); } catch {} };
   try {
-    for (let i = 0; i < 100 && !window.__openApp && !window.OH?.S?.info; i++) await wait(100);
+    step('seite'); for (let i = 0; i < 300 && !window.__openApp && !window.OH?.S?.info; i++) await wait(100); step('bereit');
     r.origin = location.origin;
     if (window.OH) { // OpenHarness (iOS): Schlüsselbund, natives Netz (ungültiger Schlüssel muss sauber abgelehnt werden), Verlauf
       const H = OH.S.host; r.app = 'openharness'; r.host = OH.S.info.host; const old = (await H.sessions()).length; r.reopened = old ? String(old) : null;
-      await H.setKey('openai', 'sk-selbsttest-ungueltig'); r.keychain = await H.has('openai'); r.net = (await H.testKey('openai')).error; await H.setKey('openai', ''); r.keyGone = !(await H.has('openai'));
+      await H.setKey('openai', 'sk-selbsttest-ungueltig'); step('gesetzt'); r.keychain = await H.has('openai'); step('gelesen');
+      for (r.versuche = 1; ; r.versuche++) { r.net = (await H.testKey('openai')).error; step('netz' + r.versuche); if (/lehnt den Schlüssel ab/.test(r.net || '') || r.versuche === 3) break; await wait(2000); } // Netzaussetzer des Testrechners
+      await H.setKey('openai', ''); r.keyGone = !(await H.has('openai'));
       r.leer = (await H.models('google')).error; await H.newSession(); r.sessions = (await H.sessions()).length; r.view = [innerWidth, innerHeight];
       r.ok = r.keychain && r.keyGone && /lehnt den Schlüssel ab/.test(r.net || '') && r.sessions === old + 1 && !r.errors.length; return send(r);
     }

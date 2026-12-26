@@ -45,7 +45,11 @@ class LocalHost extends ArtifactHost {
   fetch(id) { return N ? nativeFetch(id) : globalThis.fetch.bind(globalThis); }
   async key(id) { if (!await this.has(id)) throw new Error(`Für ${PROVIDERS[id].label} ist kein Schlüssel hinterlegt. Bitte in den Einstellungen unter „Modelle & Schlüssel“ eintragen.`); return N ? 'im-schluesselbund' : mem.get(id); }
   async info() {
-    const providers = {}; for (const id of USED) { const hasKey = await this.has(id); providers[id] = { label: PROVIDERS[id].label, keyUrl: PROVIDERS[id].keyUrl, chat: true, hasKey, mask: hasKey ? 'hinterlegt' : null }; }
+    // Antwortet der Schlüsselbund langsam, startet die Oberfläche mit dem letzten bekannten Stand (nur Anbieternamen, nie Schlüssel) und zieht nach
+    let known = []; if (N) try { known = JSON.parse(localStorage.getItem('oh:keys') || '[]'); } catch {}
+    const all = Promise.all(USED.map(id => this.has(id))); all.then(r => { if (N) localStorage.setItem('oh:keys', JSON.stringify(USED.filter((_, i) => r[i]))); }, () => {});
+    let slow = false; const got = await Promise.race([all, new Promise(f => setTimeout(() => { slow = true; f(USED.map(id => known.includes(id))); }, 1500))]); this.late = slow ? all : null;
+    const providers = {}; for (const [i, id] of USED.entries()) { const hasKey = got[i]; providers[id] = { label: PROVIDERS[id].label, keyUrl: PROVIDERS[id].keyUrl, chat: true, hasKey, mask: hasKey ? 'hinterlegt' : null }; }
     return { host: this.kind, platform: N ? 'iOS' : navigator.platform || 'Browser', promptVersion: PROMPT_VERSION, settings: this._st, providers,
       features: { fs: false, shell: false, git: false, localModels: false, modelManager: false, opendive: false, tts: false,
         keyStorage: N ? 'Schlüsselbund dieses Geräts' : 'Arbeitsspeicher dieses Tabs (nach dem Schließen gelöscht, nie auf der Festplatte)',

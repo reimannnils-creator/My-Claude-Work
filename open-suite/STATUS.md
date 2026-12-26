@@ -337,3 +337,4 @@ Auslöser war ein seltener Fehler auf dem Test-Mac beim Wiederöffnen eines Bild
 - **Tastenkürzel** wirkten nach dem zweiten geöffneten Dokument doppelt, nach dem dritten dreifach (Notes, Slides).
 
 Neue Tests: `tests/open-race.cjs`, `tests/undo.cjs`, `tests/typing.cjs`, `tests/double-keys.cjs` (jeweils alle betroffenen Apps).
+- **OpenHarness auf iPhone und iPad** fror beim Start ein, wenn der Schlüsselbund langsam antwortete (Abfrage auf dem Hauptthread, viermal nacheinander). Jetzt läuft sie im Hintergrund, die Oberfläche steht sofort und zieht den Stand nach. Test: `harness/tests/ui/local-ui.cjs`.

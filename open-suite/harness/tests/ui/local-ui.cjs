@@ -36,5 +36,12 @@ const OUT = process.argv[2] || path.join(__dirname, '../../../tests/out'); requi
     if (ios) { await p.click('#rail-open'); await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, `oh-${mode}-leiste.png`) }); } await p.locator('#chats [data-session]').first().click(); await p.waitForTimeout(800); assert.equal(await p.locator('.acard').count(), 1);
     assert.deepEqual(errs, []); console.log(mode, 'ok'); await ctx.close();
   }
+  { // Langsamer Schlüsselbund (iOS): Oberfläche steht trotzdem sofort, der Stand wird nachgezogen und beim nächsten Start gemerkt
+    const p = await (await b.newContext({ viewport: { width: 1024, height: 1300 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { if (window === top) window.webkit = { messageHandlers: { open: { postMessage: async m => { if (m.cmd === 'key.has') { await new Promise(r => setTimeout(r, 4000)); return m.id === 'openai'; } return true; } } } }; });
+    const start = async () => { const t = Date.now(); await p.waitForFunction(() => window.OH && document.querySelector('#input').offsetWidth > 100, null, { timeout: 15000 }); return [Date.now() - t, await p.evaluate(() => OH.S.info.providers.openai.hasKey)]; };
+    await p.goto(FILE); const [t1, k1] = await start(); await p.waitForFunction(() => OH.S.info.providers.openai.hasKey, null, { timeout: 12000 });
+    await p.reload(); const [t2, k2] = await start(); assert.ok(t1 < 3500 && t2 < 3500, `Start blockiert: ${t1}/${t2} ms`); assert.deepEqual([k1, k2, errs], [false, true, []]); console.log('langsamer Schlüsselbund ok', t1, t2, 'ms');
+  }
   await b.close(); fake.close(); fake.srv.closeAllConnections?.();
 })().catch(e => { console.error('FEHLER', e); process.exit(1); });

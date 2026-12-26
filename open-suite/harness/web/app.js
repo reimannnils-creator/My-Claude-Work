@@ -790,5 +790,6 @@ addEventListener('pointermove', e => { const c = $('#composer'); const r = c.get
   if (prefs.provider && !S.info.providers[prefs.provider]) savePrefs({ provider: null, model: null });
   welcome(); updateChips(); await loadSessions(); autosize();
   input.value = drafts.neu || ''; autosize(); input.focus();
+  S.host.late?.then(async () => { S.info = await S.host.info(); updateChips(); }).catch(() => {}); // Schlüsselbund war langsam: Stand nachziehen
   document.dispatchEvent(new CustomEvent('oh:ready'));
 })();
