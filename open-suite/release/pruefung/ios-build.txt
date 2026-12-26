@@ -1,18 +1,18 @@
 13 iOS-Ziele
 ** BUILD SUCCEEDED **
-total 15840
-drwxr-xr-x  15 runner  staff      480 Dec 26 00:40 .
-drwxr-xr-x   6 runner  staff      192 Dec 26 00:38 ..
--rw-r--r--   1 runner  staff   307995 Dec 26 00:40 OpenBoards-1.1.0.ipa
--rw-r--r--   1 runner  staff   322686 Dec 26 00:40 OpenDocs-1.1.0.ipa
--rw-r--r--   1 runner  staff   212944 Dec 26 00:40 OpenForms-1.1.0.ipa
--rw-r--r--   1 runner  staff   488575 Dec 26 00:40 OpenGraphs-1.1.0.ipa
--rw-r--r--   1 runner  staff  3931598 Dec 26 00:40 OpenHarness-1.1.0.ipa
--rw-r--r--   1 runner  staff   426220 Dec 26 00:40 OpenIcons-1.1.0.ipa
--rw-r--r--   1 runner  staff   326927 Dec 26 00:40 OpenNotes-1.1.0.ipa
--rw-r--r--   1 runner  staff   320106 Dec 26 00:40 OpenPics-1.1.0.ipa
--rw-r--r--   1 runner  staff   350341 Dec 26 00:40 OpenSheets-1.1.0.ipa
--rw-r--r--   1 runner  staff   381865 Dec 26 00:40 OpenSites-1.1.0.ipa
--rw-r--r--   1 runner  staff   337947 Dec 26 00:40 OpenSlides-1.1.0.ipa
--rw-r--r--   1 runner  staff   352025 Dec 26 00:40 OpenSounds-1.1.0.ipa
--rw-r--r--   1 runner  staff   324419 Dec 26 00:40 OpenVids-1.1.0.ipa
+total 15944
+drwxr-xr-x  15 runner  staff      480 Dec 26 01:28 .
+drwxr-xr-x   7 runner  staff      224 Dec 26 01:26 ..
+-rw-r--r--   1 runner  staff   312062 Dec 26 01:28 OpenBoards-1.1.0.ipa
+-rw-r--r--   1 runner  staff   326699 Dec 26 01:28 OpenDocs-1.1.0.ipa
+-rw-r--r--   1 runner  staff   216968 Dec 26 01:28 OpenForms-1.1.0.ipa
+-rw-r--r--   1 runner  staff   492646 Dec 26 01:28 OpenGraphs-1.1.0.ipa
+-rw-r--r--   1 runner  staff  3935789 Dec 26 01:28 OpenHarness-1.1.0.ipa
+-rw-r--r--   1 runner  staff   430247 Dec 26 01:28 OpenIcons-1.1.0.ipa
+-rw-r--r--   1 runner  staff   330953 Dec 26 01:28 OpenNotes-1.1.0.ipa
+-rw-r--r--   1 runner  staff   324145 Dec 26 01:28 OpenPics-1.1.0.ipa
+-rw-r--r--   1 runner  staff   354408 Dec 26 01:28 OpenSheets-1.1.0.ipa
+-rw-r--r--   1 runner  staff   385891 Dec 26 01:28 OpenSites-1.1.0.ipa
+-rw-r--r--   1 runner  staff   342012 Dec 26 01:28 OpenSlides-1.1.0.ipa
+-rw-r--r--   1 runner  staff   356095 Dec 26 01:28 OpenSounds-1.1.0.ipa
+-rw-r--r--   1 runner  staff   328459 Dec 26 01:28 OpenVids-1.1.0.ipa

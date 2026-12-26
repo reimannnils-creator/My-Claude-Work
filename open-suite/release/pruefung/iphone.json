@@ -3,11 +3,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openboards",
    "doc": "Sommerfest-Board",
-   "state": "Lokal gespeichert 00:45",
+   "state": "Lokal gespeichert 01:32",
    "filter": false,
    "export": "Vektorgrafik (.svg)",
    "bytes": 8146,
@@ -20,6 +24,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": "Sommerfest-Board",
    "app": "openboards",
@@ -39,11 +47,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opendocs",
    "doc": "Projektnotiz Lagerumzug",
-   "state": "Lokal gespeichert 00:45",
+   "state": "Lokal gespeichert 01:32",
    "filter": false,
    "export": "Word (.docx)",
    "bytes": 11443,
@@ -56,6 +68,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Projektnotiz Lagerumzug",
    "app": "opendocs",
@@ -75,11 +91,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openforms",
    "doc": "Feedback Sommerfest",
-   "state": "Lokal gespeichert 00:46",
+   "state": "Lokal gespeichert 01:33",
    "filter": false,
    "export": "Antworten als CSV (.csv)",
    "bytes": 436,
@@ -92,6 +112,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Feedback Sommerfest",
    "app": "openforms",
@@ -111,11 +135,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 1,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opengraphs",
    "doc": "Umsatz nach Kanal",
-   "state": "Lokal gespeichert 00:46",
+   "state": "Lokal gespeichert 01:33",
    "filter": false,
    "export": "Vektorgrafik (.svg)",
    "bytes": 5796,
@@ -128,6 +156,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Umsatz nach Kanal",
    "app": "opengraphs",
@@ -147,11 +179,19 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0,
+    "gesetzt": 81,
+    "gelesen": 86,
+    "netz1": 469
+   },
    "origin": "opensuite://app",
    "app": "openharness",
    "host": "mobile",
    "reopened": null,
    "keychain": true,
+   "versuche": 1,
    "net": "Der Anbieter lehnt den Schlüssel ab.",
    "keyGone": true,
    "leer": "Für Google Gemini ist kein Schlüssel hinterlegt. Bitte in den Einstellungen unter „Modelle & Schlüssel“ eintragen.",
@@ -164,11 +204,19 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0,
+    "gesetzt": 45,
+    "gelesen": 50,
+    "netz1": 288
+   },
    "origin": "opensuite://app",
    "app": "openharness",
    "host": "mobile",
    "reopened": "1",
    "keychain": true,
+   "versuche": 1,
    "net": "Der Anbieter lehnt den Schlüssel ab.",
    "keyGone": true,
    "leer": "Für Google Gemini ist kein Schlüssel hinterlegt. Bitte in den Einstellungen unter „Modelle & Schlüssel“ eintragen.",
@@ -183,11 +231,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openicons",
    "doc": "Cloud-Upload-Icon",
-   "state": "Lokal gespeichert 00:47",
+   "state": "Lokal gespeichert 01:34",
    "filter": false,
    "export": "PNG 512 px",
    "bytes": 53849,
@@ -200,6 +252,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Cloud-Upload-Icon",
    "app": "openicons",
@@ -207,7 +263,7 @@
    "state": "Geöffnet",
    "filter": false,
    "export": "PNG 512 px",
-   "bytes": 53849,
+   "bytes": 57760,
    "view": [
     402,
     778,
@@ -219,11 +275,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opennotes",
    "doc": "Mein Notizbuch",
-   "state": "Lokal gespeichert 00:48",
+   "state": "Lokal gespeichert 01:35",
    "filter": false,
    "export": "Aktuelle Seite als Markdown (.md)",
    "bytes": 227,
@@ -236,6 +296,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Mein Notizbuch",
    "app": "opennotes",
@@ -255,14 +319,18 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openpics",
    "doc": "Abendlicht",
-   "state": "Lokal gespeichert 00:48",
+   "state": "Lokal gespeichert 01:35",
    "filter": false,
    "export": "PNG (verlustfrei, transparent)",
-   "bytes": 241826,
+   "bytes": 241985,
    "view": [
     402,
     778,
@@ -272,6 +340,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Abendlicht",
    "app": "openpics",
@@ -279,7 +351,7 @@
    "state": "Geöffnet",
    "filter": false,
    "export": "PNG (verlustfrei, transparent)",
-   "bytes": 241826,
+   "bytes": 241985,
    "view": [
     402,
     778,
@@ -291,11 +363,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opensheets",
    "doc": "Halbjahresbilanz",
-   "state": "Lokal gespeichert 00:49",
+   "state": "Lokal gespeichert 01:35",
    "filter": false,
    "export": "Excel (.xlsx)",
    "bytes": 8293,
@@ -308,6 +384,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": "Halbjahresbilanz",
    "app": "opensheets",
@@ -327,11 +407,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opensites",
    "doc": "Café am Hafen",
-   "state": "Lokal gespeichert 00:49",
+   "state": "Lokal gespeichert 01:36",
    "filter": false,
    "export": "Website als ZIP (alle Seiten)",
    "bytes": 11979,
@@ -344,6 +428,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Café am Hafen",
    "app": "opensites",
@@ -363,11 +451,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openslides",
    "doc": "Fahrradstadt 2030",
-   "state": "Lokal gespeichert 00:49",
+   "state": "Lokal gespeichert 01:36",
    "filter": false,
    "export": "PowerPoint (.pptx)",
    "bytes": 23390,
@@ -380,6 +472,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Fahrradstadt 2030",
    "app": "openslides",
@@ -399,11 +495,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "opensounds",
    "doc": "Hafenlied (Skizze)",
-   "state": "Lokal gespeichert 00:50",
+   "state": "Lokal gespeichert 01:37",
    "filter": false,
    "export": "Spuren einzeln (ZIP mit WAV)",
    "bytes": 17254530,
@@ -416,6 +516,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 1,
+    "bereit": 1
+   },
    "origin": "opensuite://app",
    "reopened": "Hafenlied (Skizze)",
    "app": "opensounds",
@@ -435,11 +539,15 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": null,
    "app": "openvids",
    "doc": "Ein Tag am See",
-   "state": "Lokal gespeichert 00:50",
+   "state": "Lokal gespeichert 01:37",
    "filter": false,
    "export": "Aktuelles Bild als PNG",
    "bytes": 217451,
@@ -452,6 +560,10 @@
   {
    "ok": true,
    "errors": [],
+   "zeiten": {
+    "seite": 0,
+    "bereit": 0
+   },
    "origin": "opensuite://app",
    "reopened": "Ein Tag am See",
    "app": "openvids",
