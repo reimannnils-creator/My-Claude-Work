@@ -1,17 +1,17 @@
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenPics.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenVids.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenSounds.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenIcons.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenDocs.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenSheets.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenSlides.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenForms.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenSites.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenBoards.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenNotes.app: replacing existing signature
-/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.u6KFA3OzQh/stage/OpenGraphs.app: replacing existing signature
-total 9776
-drwxr-xr-x   4 runner  staff      128 Dec 25 23:53 .
-drwxr-xr-x   6 runner  staff      192 Dec 25 23:52 ..
-drwxr-xr-x  14 runner  staff      448 Dec 25 23:53 apps
--rw-r--r--@  1 runner  staff  5003246 Dec 25 23:53 OpenSuite-1.1.0-macOS.dmg
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenPics.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenVids.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenSounds.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenIcons.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenDocs.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenSheets.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenSlides.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenForms.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenSites.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenBoards.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenNotes.app: replacing existing signature
+/var/folders/q5/xlpmsm3s0x30clpb_kxky0lr0000gn/T/tmp.LWN3PsgaCa/stage/OpenGraphs.app: replacing existing signature
+total 9720
+drwxr-xr-x   4 runner  staff      128 Dec 26 01:06 .
+drwxr-xr-x   6 runner  staff      192 Dec 26 01:06 ..
+drwxr-xr-x  14 runner  staff      448 Dec 26 01:06 apps
+-rw-r--r--@  1 runner  staff  4974966 Dec 26 01:06 OpenSuite-1.1.0-macOS.dmg
