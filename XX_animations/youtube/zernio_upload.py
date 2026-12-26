@@ -59,9 +59,9 @@ def call(method, path, body=None, headers=None, raw=None, ctype="application/jso
 
 
 def youtube_account():
-    accs = [a for a in call("GET", "/accounts").get("accounts", []) if a.get("platform") == "youtube" and a.get("isActive", True)]
+    accs = [a for a in call("GET", "/accounts").get("accounts", []) if a.get("platform") == "youtube" and a.get("isActive", True) and a.get("username") == "xx_animations"]
     if not accs:
-        sys.exit("no active YouTube account in Zernio: connect the channel in the dashboard (https://zernio.com) first")
+        sys.exit("channel @xx_animations is not active in Zernio: connect it in the dashboard (https://zernio.com) first")
     return accs[0]
 
 

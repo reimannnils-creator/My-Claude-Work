@@ -1606,13 +1606,6 @@
   "visibility": "public",
   "at": "2026-12-26T11:33:33"
  },
- "264_minecraft_addon-3": {
-  "via": "zernio",
-  "postId": "6b2fa8c311909ab28b320891",
-  "scheduledFor": "2026-12-26T17:30:00",
-  "visibility": "public",
-  "at": "2026-12-26T11:45:11"
- },
  "259_minecraft_gold-block-stone-pickaxe": {
   "via": "zernio",
   "postId": "6b2e715e5d7c7885522547d0",
@@ -1626,5 +1619,12 @@
   "scheduledFor": "2026-12-26T18:00:00",
   "visibility": "public",
   "at": "2026-12-26T11:51:19"
+ },
+ "264_minecraft_addon-3": {
+  "via": "zernio",
+  "postId": "6b2fe7132d6f29411a52be43",
+  "scheduledFor": "2026-12-26T17:31:00",
+  "visibility": "public",
+  "at": "2026-12-26T16:11:02"
  }
 }
