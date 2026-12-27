@@ -45,10 +45,12 @@ python -m kern chat --model PFAD/ZUM/MODELL "Erkläre mir Rekursion in zwei Sät
 ```
 
 Ein Modellverzeichnis enthält `config.json`, `params.npz` (oder `kern.safetensors`) und `tokenizer.json`.
-Gewichte werden Tensor für Tensor geladen (3,5 Mrd. Parameter: rund 14 GB RAM in float32, 7 GB in bfloat16).
+Gewichte werden Tensor für Tensor geladen. Für 3,5 Mrd. Parameter braucht die CPU rund 14 GB RAM (float32),
+eine GPU ab NVIDIA Ampere rund 7 GB (bfloat16). Auf dem eigenen Rechner ist Ollama mit der quantisierten
+GGUF-Datei die sparsamere Wahl (q4_k_m rund 2 GB, q8_0 rund 3,7 GB).
 
 Voreinstellungen: keine Wiederholungsstrafe (1,0; wäre sie gesetzt, wirkt sie nur auf neu erzeugte Token),
-höchstens 1024 neue Token (im Code-Modus 2048) und ein Schleifenschutz, der endlose Wiederholungen abbricht
+höchstens 1024 neue Token (Code-Modus der Weboberfläche: 2048) und ein Schleifenschutz, der endlose Wiederholungen abbricht
 (`loop_guard`, abschaltbar). SVG- und HTML-Antworten zeigt die Weboberfläche in einer abgeschotteten Vorschau
 ohne Netzzugriff.
 
