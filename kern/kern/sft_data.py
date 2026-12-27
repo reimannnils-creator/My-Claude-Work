@@ -21,6 +21,11 @@ Quellen (Generator laut Datensatzkarte bzw. Pipeline geprüft, Stand 12/2026):
 | self_oss_instruct            | bigcode/self-oss-instruct-sc2-exec-filter-50k            | StarCoder2-15B, ausführungsgeprüft       | ODC-By |
 | opc_educational              | OpenCoder-LLM/opc-sft-stage2 educational_instruct        | synthetisch, testfallgeprüft             | MIT |
 | identity                     | kern.identity (Vorlagen, kein LLM)                       | eigene Vorlagen                          | – |
+| smalltalk                    | kern.smalltalk (Vorlagen, kein LLM)                      | eigene Vorlagen                          | – |
+| shell_basics                 | kern.shell_basics (Vorlagen, kein LLM)                   | eigene Vorlagen, Bash-Syntax geprüft     | – |
+| web_basics                   | kern.web_basics (Vorlagen, kein LLM)                     | eigene Vorlagen, HTML/CSS/JS geprüft     | – |
+| spelling_de / spelling_en    | kern.spelling + FineWeb2-HQ bzw. FineWeb-Edu (Sätze)     | Fehler per Regel eingebaut, kein LLM     | ODC-By (Texte) |
+| tldr_bash                    | neulab/tldr (tldr-train/-dev.jsonl)                      | Menschen (tldr-pages)                    | MIT |
 
 Bewusst NICHT verwendet (Generator verletzt die Datenpolitik oder ist nicht
 belegt): smoltalk smol-magpie-ultra und everyday-conversations (Llama-3.1),
@@ -749,30 +754,41 @@ def load_opc_webcode(limit: int, seed: int = 0) -> Iterator[Dict]:
                 return
 
 
-def load_spelling(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
-    """Rechtschreib-Aufgaben aus korrekten Sätzen (kern.spelling), Texte außerhalb der Vortrainings-Shards."""
-    from .spelling import good_sentences, make_task
+def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: float = 0.3) -> Iterator[Dict]:
+    """Rechtschreib-Aufgaben (kern.spelling.spelling_tasks): gezielt eingebaute Fehler in korrekten Sätzen.
+
+    Die Sätze stammen zu (1 - mix_builtin) aus Webtexten außerhalb der Vortrainings-Shards
+    (FineWeb2-HQ bzw. FineWeb-Edu) und zu mix_builtin aus der eingebauten Liste kurzer
+    Alltagssätze (kern.spelling.builtin_sentences), wie Nutzer sie tippen. Fällt eine Datei
+    unterwegs aus, geht es mit den übrigen weiter; reichen die Webtexte nicht, kürzt
+    spelling_tasks den eingebauten Teil anteilig. Ganz ohne Webtexte -> SourceUnavailable."""
+    from .spelling import spelling_tasks
     from .data import iter_parquet_texts
-    rnd = random.Random(seed)
     if lang == "de":
         srcs = [("epfml/FineWeb2-HQ", f"deu_Latn/000_{i:05d}.parquet") for i in (120, 121, 122)]
     else:
         srcs = [("karpathy/fineweb-edu-100b-shuffle", f"shard_{i:05d}.parquet") for i in (1500, 1501)]
-    n = 0
-    for repo, f in srcs:
-        try:
-            for text in iter_parquet_texts(repo, f, "text"):
-                for sent in good_sentences(text):
-                    if rnd.random() < 0.6:
-                        continue
-                    t = make_task(sent, lang, rnd)
-                    if t:
-                        yield _conv(t["messages"], f"spelling_{lang}", lang)
-                        n += 1
-                        if n >= limit:
-                            return
-        except Exception as e:
-            raise SourceUnavailable(f"spelling {f}: {e}")
+    errors: List[str] = []
+    n_texts = 0
+
+    def texts() -> Iterator[str]:
+        nonlocal n_texts
+        for repo, f in srcs:
+            try:
+                for text in iter_parquet_texts(repo, f, "text"):
+                    n_texts += 1
+                    yield text
+            except Exception as e:  # Netzwerk, fehlende oder kaputte Datei: nächste Datei versuchen
+                errors.append(f"{f}: {type(e).__name__}: {e}")
+
+    tasks = spelling_tasks(texts(), lang, limit, seed=seed, mix_builtin=mix_builtin)
+    if not tasks:
+        raise SourceUnavailable(f"spelling_{lang}: keine Webtexte lesbar ({'; '.join(errors) or 'leer'})")
+    if errors:
+        print(f"[spelling_{lang}] {len(errors)} Datei(en) nicht lesbar, weiter mit {n_texts} Texten: {errors[0]}",
+              flush=True)
+    for t in tasks:
+        yield _conv(t["messages"], f"spelling_{lang}", lang)
 
 
 _NONLATIN_RE = re.compile(r"[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
@@ -813,15 +829,65 @@ def load_wiki_qa(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
 
 
 def load_smalltalk(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Smalltalk aus kern.smalltalk (eigene Vorlagen). "source" ist wie bei allen Ladern der Name der
+    Quelle im Plan ("smalltalk"); die Sprache steht in "lang"."""
     from .smalltalk import smalltalk_conversations
     n_de = int(limit * 0.65)
     for c in smalltalk_conversations(n_de, limit - n_de, seed):
-        yield _conv(c["messages"], c["source"], c["lang"])
+        yield _conv(c["messages"], "smalltalk", c["lang"])
 
+
+def _unique_conversations(make: Callable[[int, int], List[Dict]], limit: int, seed: int,
+                          max_rounds: int = 40) -> Iterator[Dict]:
+    """Verschiedene Gespräche aus einem Vorlagen-Generator make(n, seed).
+
+    Vorlagen wiederholen sich beim zufälligen Ziehen; build_sft würde die Doppelten ohnehin
+    verwerfen (gleicher dedup_key), und vom Limit bliebe nur ein Bruchteil übrig. Deshalb wird in
+    Runden mit neuem Startwert gezogen, bis `limit` verschiedene Gespräche beisammen sind oder eine
+    Runde nichts Neues mehr bringt. Mehr Gewicht bekommt eine solche Quelle über "repeat" im Plan
+    (Kopien landen dank pack_order nie in derselben Zeile)."""
+    seen = set()
+    n = 0
+    for r in range(max_rounds):
+        new = 0
+        for c in make(max(limit, 1000), seed + 1_000 * r):
+            msgs = clean_messages(c["messages"])
+            if msgs is None:
+                continue
+            k = dedup_key(msgs)
+            if k in seen:
+                continue
+            seen.add(k)
+            new += 1
+            yield _conv(c["messages"], c["source"], c["lang"])
+            n += 1
+            if n >= limit:
+                return
+        if new == 0:
+            return
+
+
+def load_shell_basics(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Kuratierte Shell-/Bash-Aufgaben (kern.shell_basics, eigene Vorlagen, kein LLM): je Aufgabe eine
+    geprüfte Standardlösung mit mehreren Frage-Varianten, Deutsch und Englisch."""
+    from .shell_basics import shell_conversations
+    yield from _unique_conversations(shell_conversations, limit, seed)
+
+
+def load_web_basics(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Kuratierte HTML-/CSS-/JavaScript-Aufgaben (kern.web_basics, eigene Vorlagen, kein LLM),
+    Deutsch und Englisch."""
+    from .web_basics import web_conversations
+    yield from _unique_conversations(web_conversations, limit, seed)
 
 
 def load_tldr_bash(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """neulab/tldr (MIT): Aufgabe in natürlicher Sprache -> Shell-Befehl (aus den tldr-pages, von Menschen)."""
+    """neulab/tldr (MIT): Aufgabe in natürlicher Sprache -> Shell-Befehl (aus den tldr-pages, von Menschen).
+
+    Die Frage nennt immer das Werkzeug. tldr hat zu derselben Aufgabe ("list all files") viele
+    verschiedene Werkzeuge; ohne Werkzeug in der Frage lernt das Modell nur die Form der Antwort
+    und rät das Werkzeug ("Mit `babel` ..."). Allgemeine Fragen ohne Werkzeug decken die
+    kuratierten Aufgaben aus kern.shell_basics ab."""
     rnd = random.Random(seed)
     rows = []
     for f in ("tldr-train.jsonl", "tldr-dev.jsonl"):
@@ -835,9 +901,10 @@ def load_tldr_bash(limit: int, seed: int = 0) -> Iterator[Dict]:
             except ValueError:
                 pass
     rnd.shuffle(rows)
-    qde = ["Wie kann ich in der Shell folgendes tun: {nl}?", "Bash-Befehl gesucht: {nl}", "Welcher Befehl hilft hier: {nl}?",
-           "Linux-Terminal: {nl} - wie geht das?"]
-    qen = ["How do I {nl} in the shell?", "Bash command to {nl}?", "Terminal: {nl}", "What's the command to {nl}?"]
+    qde = ["Wie kann ich mit `{tool}` Folgendes tun: {nl}?", "{nl} - wie geht das mit `{tool}`?",
+           "Welcher `{tool}`-Befehl erledigt das: {nl}?", "Terminal mit `{tool}`: {nl}"]
+    qen = ["How do I {nl} using `{tool}`?", "`{tool}`: how do I {nl}?", "What's the `{tool}` command to {nl}?",
+           "Using `{tool}`, how can I {nl}?"]
     n = 0
     for r in rows:
         nl, cmd = (r.get("nl") or "").strip(), (r.get("cmd") or "").strip()
@@ -845,9 +912,9 @@ def load_tldr_bash(limit: int, seed: int = 0) -> Iterator[Dict]:
             continue
         has_ph = "{{" in cmd
         cmd = re.sub(r"\{\{(.*?)\}\}", lambda m: "<" + m.group(1).strip() + ">", cmd)
+        tool = (r.get("cmd_name") or cmd.split()[0]).strip()
         lang = "de" if rnd.random() < 0.5 else "en"
-        q = rnd.choice(qde if lang == "de" else qen).format(nl=nl)
-        tool = r.get("cmd_name") or cmd.split()[0]
+        q = rnd.choice(qde if lang == "de" else qen).format(nl=nl, tool=tool)
         if lang == "de":
             a = f"Mit `{tool}`:\n\n```bash\n{cmd}\n```" + ("\n\nErsetze die Platzhalter in spitzen Klammern durch deine Werte." if has_ph else "")
         else:
@@ -881,9 +948,13 @@ SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
     "wiki_qa_en": (load_wiki_qa, {"lang": "en"}, "en"),
     "smalltalk": (load_smalltalk, {}, "de+en"),
     "tldr_bash": (load_tldr_bash, {}, "code"),
+    "shell_basics": (load_shell_basics, {}, "code"),
+    "web_basics": (load_web_basics, {}, "code"),
 }
+# Quellen aus eigenen Vorlagen: brauchen kein Netz und werden auch offline gebaut.
+OFFLINE_SOURCES = {"identity", "smalltalk", "shell_basics", "web_basics"}
 
-# Standardmischung für ~350k Gespräche: Deutsch ~45 %, Englisch ~35 %, Code ~20 %.
+# Standardmischung für ~460k Gespräche (Limit x repeat): Deutsch ~40 %, Englisch ~30 %, Code ~30 %.
 # Bei kleinen Quellen (oasst2, aya, arc, gsm8k) ist das Limit höher als der Bestand -> alles.
 PLAN: Dict[str, object] = {
     # Deutsch (~156k). smoltalk2_multilingual_de fehlt bewusst (übersetzte Llama-3.1-Prompts, siehe oben);
@@ -907,12 +978,19 @@ PLAN: Dict[str, object] = {
     "identity": {"limit": 5_000, "repeat": 2},
     # Schwerpunkte (Rechtschreibung, Wissen, Smalltalk, Web-Code/Bash)
     "opc_webcode": 30_000,
-    "spelling_de": 15_000,
-    "spelling_en": 5_000,
+    # Rechtschreibung: 30 % eingebaute Alltagssätze (dass/das, Kommas, seit/seid ...), 70 % Webtext-Sätze
+    "spelling_de": 30_000,
+    "spelling_en": 8_000,
     "wiki_qa_de": 15_000,
     "wiki_qa_en": 8_000,
     "smalltalk": {"limit": 6_000, "repeat": 1},
-    "tldr_bash": {"limit": 7_000, "repeat": 2},
+    # tldr: die Frage nennt das Werkzeug (siehe load_tldr_bash); 5.000 Befehle doppelt = 10.000
+    "tldr_bash": {"limit": 5_000, "repeat": 2},
+    # Kuratierte Vorlagen (Code ~26k): der Lader liefert nur verschiedene Gespräche, das Gewicht kommt
+    # über repeat. Shell: 210 Aufgaben, 4.000 Gespräche x 3 = 12.000. Web: 329 Antworten (HTML, CSS,
+    # JavaScript), 2.000 Gespräche x 7 = 14.000; mehr verschiedene gäbe es nur über Nachfragen.
+    "shell_basics": {"limit": 4_000, "repeat": 3},
+    "web_basics": {"limit": 2_000, "repeat": 7},
 }
 
 
@@ -1121,7 +1199,8 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     os.makedirs(out_dir, exist_ok=True)
     plan_n = normalize_plan(PLAN if plan is None else plan)
     t0 = time.time()
-    online = [n for n, sp in plan_n.items() if "conversations" not in sp and sp["limit"] > 0 and n != "identity"]
+    online = [n for n, sp in plan_n.items()
+              if "conversations" not in sp and sp["limit"] > 0 and n not in OFFLINE_SOURCES]
     offline_reason = None
     if online and check_network and not hf_reachable():
         offline_reason = "huggingface.co nicht erreichbar (kein Internet?)"

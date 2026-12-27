@@ -550,10 +550,98 @@ def test_plan_shares():
             area[SOURCES[name][2]] += n
     tot = sum(area.values())
     print(f"  Plan: {tot:.0f} Gespräche, " + ", ".join(f"{k} {v / tot:.0%}" for k, v in sorted(area.items())))
-    # Erweiterter Plan (Rechtschreibung, Wissen, Smalltalk, Web-Code/Bash): ~420k Gespräche
-    assert 380_000 <= tot <= 460_000, tot
-    assert abs(area["de"] / tot - 0.43) < 0.04 and abs(area["en"] / tot - 0.31) < 0.04
-    assert abs(area["code"] / tot - 0.26) < 0.04
+    # Plan mit kuratierten Shell-/Web-Vorlagen und mehr Rechtschreibung: ~460k Gespräche (Limit x repeat),
+    # Deutsch ~40 %, Englisch ~30 %, Code ~30 %. Die Toleranzen fangen versehentliche Verschiebungen um
+    # mehr als ~10k Gespräche in einem Bereich ab, lassen aber kleine Anpassungen einzelner Limits zu.
+    assert 440_000 <= tot <= 480_000, tot
+    assert abs(area["de"] / tot - 0.40) < 0.025, area["de"] / tot
+    assert abs(area["en"] / tot - 0.305) < 0.025, area["en"] / tot
+    assert abs(area["code"] / tot - 0.295) < 0.025, area["code"] / tot
+    # gezielte Schwerpunkte (effektive Anzahl = Limit x repeat)
+    eff = {name: spec["limit"] * spec["repeat"] for name, spec in p.items()}
+    assert eff["shell_basics"] == 12_000 and eff["web_basics"] == 14_000 and eff["tldr_bash"] == 10_000, eff
+    assert eff["spelling_de"] == 30_000 and eff["spelling_en"] == 8_000, eff
+
+
+def test_template_sources():
+    """Kuratierte Vorlagen (shell_basics, web_basics): als Code-Quellen eingetragen, offline nutzbar, und der
+    Lader liefert für das Plan-Limit lauter verschiedene Gespräche (build_sft würde Doppelte verwerfen)."""
+    from kern.sft_data import OFFLINE_SOURCES, PLAN, normalize_plan
+    p = normalize_plan(PLAN)
+    for name in ("shell_basics", "web_basics"):
+        assert SOURCES[name][2] == "code", SOURCES[name]
+        assert name in OFFLINE_SOURCES
+        limit = p[name]["limit"]
+        convs = load_source(name, limit, seed=0)
+        assert len(convs) == limit, (name, len(convs))
+        keys = {dedup_key(clean_messages(c["messages"])) for c in convs}
+        assert len(keys) == limit, (name, len(keys))
+        assert {c["source"] for c in convs} == {name}
+        langs = Counter(c["lang"] for c in convs)
+        assert set(langs) == {"de", "en"} and 0.4 < langs["de"] / limit < 0.7, langs
+        follow = sum(len(c["messages"]) > 2 for c in convs) / limit
+        assert 0.05 < follow < 0.35, (name, follow)  # Nachfragen bleiben die Ausnahme
+        for c in convs[:200]:
+            assert "```" in c["messages"][1]["content"], c["messages"][1]["content"][:200]
+        a, b = load_source(name, 300, seed=3), load_source(name, 300, seed=3)
+        assert [c["messages"] for c in a] == [c["messages"] for c in b]  # deterministisch
+    # das gemeldete Beispiel: Dateien auflisten -> ls, nicht irgendein Werkzeug
+    convs = load_source("shell_basics", 4000, seed=0)
+    hits = [c for c in convs if "liste ich alle dateien in einem ordner mit bash" in c["messages"][0]["content"].lower()]
+    assert hits and all("```bash\nls -la" in c["messages"][1]["content"] for c in hits), hits[:1]
+
+
+def test_tldr_question_names_tool():
+    """tldr_bash: die Frage nennt das Werkzeug, die Antwort bleibt "Mit `tool`:" + Codeblock."""
+    rows = [{"nl": "list all files in a directory", "cmd": "babel {{path/to/directory}}", "cmd_name": "babel"},
+            {"nl": "list all files in a directory", "cmd": "ls -la", "cmd_name": "ls"},
+            {"nl": "show disk usage", "cmd": "df -h", "cmd_name": "df"}] * 20
+    data = "\n".join(json.dumps(r) for r in rows).encode("utf-8")
+    orig = sd.http_get
+    sd.http_get = lambda url, *a, **k: data
+    try:
+        convs = list(sd.load_tldr_bash(60, seed=1))
+    finally:
+        sd.http_get = orig
+    assert len(convs) == 60 and {c["lang"] for c in convs} == {"de", "en"}
+    for c in convs:
+        q, a = c["messages"][0]["content"], c["messages"][1]["content"]
+        tool = re.match(r"(?:Mit|Use) `([^`]+)`:\n\n```bash\n", a).group(1)
+        assert f"`{tool}`" in q, (q, a)
+        assert ("<path/to/directory>" in a) == (tool == "babel"), a
+        assert ("Platzhalter" in a or "placeholders" in a) == (tool == "babel"), a
+
+
+def test_spelling_loader():
+    """load_spelling nutzt spelling_tasks: Mischung aus eingebauten Alltagssätzen und Webtext-Sätzen;
+    ohne lesbare Webtexte -> SourceUnavailable statt nur eingebauter Sätze."""
+    from kern import data as kdata
+    from kern.spelling import BUILTIN_DE
+    sent = ["Der kleine Hund läuft jeden Morgen durch den großen Park am Fluss.",
+            "Die alte Nachbarin fährt am Wochenende zum Markt in der Altstadt.",
+            "Ein junger Lehrer geht nach der Arbeit über die Brücke in die Innenstadt."]
+    texts = [" ".join(sent)] * 400
+    orig = kdata.iter_parquet_texts
+    try:
+        kdata.iter_parquet_texts = lambda repo, f, col="text", **k: iter(texts)
+        convs = list(sd.load_spelling(200, seed=0, lang="de"))
+        assert len(convs) == 200 and {c["source"] for c in convs} == {"spelling_de"}, len(convs)
+        builtin = set(BUILTIN_DE)
+        n_builtin = sum(any(b in c["messages"][1]["content"] for b in builtin) for c in convs)
+        assert 40 <= n_builtin <= 80, n_builtin  # ~30 % eingebaute Sätze
+
+        def broken(repo, f, col="text", **k):
+            raise OSError("kein Netz")
+            yield  # pragma: no cover
+        kdata.iter_parquet_texts = broken
+        try:
+            list(sd.load_spelling(50, seed=0, lang="en"))
+        except SourceUnavailable:
+            pass
+        else:
+            raise AssertionError("ohne Webtexte hätte SourceUnavailable kommen müssen")
+    finally:
+        kdata.iter_parquet_texts = orig
 
 
 def test_offline_skips_fast():
@@ -577,6 +665,10 @@ def test_offline_skips_fast():
             # nur Offline-Quellen: keine Netzprüfung nötig
             sd.hf_reachable = lambda *a, **k: (_ for _ in ()).throw(AssertionError("unnötige Netzprüfung"))
             build_sft(tok, d, {"identity": 20}, row_len=512, log=lambda s: None)
+            st = build_sft(tok, d, {"identity": 10, "smalltalk": 20, "shell_basics": 20, "web_basics": 20},
+                           row_len=2049, log=lambda s: None)
+            assert not st["errors"], st["errors"]
+            assert all(st["sources"][n]["examples"] > 0 for n in ("smalltalk", "shell_basics", "web_basics"))
     finally:
         sd.hf_reachable = orig
 
