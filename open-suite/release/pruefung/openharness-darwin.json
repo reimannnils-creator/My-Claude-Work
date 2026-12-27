@@ -8,7 +8,7 @@
   "Datei schreiben": "ok",
   "Datei ändern": "ok",
   "Befehl ausführen": "ok",
-  "Python": "Ende mit Code 0 nach 45 ms (Netz: nicht isoliert)",
+  "Python": "Ende mit Code 0 nach 56 ms (Netz: nicht isoliert)",
   "Artefakt": "ok",
   "Gedächtnis": "ok",
   "Websuche (live)": "Suche (DuckDuckGo) nach „Wikipedia Hamburg“: | 1. Hamburg - Wikipedia |    https://de.wikipedia.org/wiki/Hamburg",
@@ -22,8 +22,8 @@
   "dive": true
  },
  "log": [
-  "2026-12-27 14:17:35.075 OpenHarness Helper[26900:44839] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
-  "2026-12-27 14:17:35.075 OpenHarness Helper[26900:44849] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
-  "2026-12-27 14:17:35.077 OpenHarness Helper[26900:44839] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid"
+  "2026-12-27 16:16:28.243 OpenHarness Helper[30310:53786] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
+  "2026-12-27 16:16:28.243 OpenHarness Helper[30310:53792] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid",
+  "2026-12-27 16:16:28.247 OpenHarness Helper[30310:53786] XPC error for connection com.apple.backupd.sandbox.xpc: Connection invalid"
  ]
 }
