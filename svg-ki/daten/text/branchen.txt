@@ -1,0 +1,23 @@
+# Symbol -> Firmenart (en|de mit Artikel im Akkusativ)
+a tech company|eine Technikfirma: chip cpu code terminal server database robot atom circuit laptop computer monitor satellite drone wifi network cube cloud cursor
+a coffee shop|ein Café: coffee cup mug teapot tea croissant
+a restaurant|ein Restaurant: pizza hamburger burger fork spoon knife chef sushi noodles taco soup steak hot_pepper
+a bakery|eine Bäckerei: bread cake cupcake pretzel donut cookie wheat pie
+a gym|ein Fitnessstudio: dumbbell barbell muscle runner kettlebell
+an eco brand|eine Umweltmarke: leaf tree plant sprout seedling clover recycle flower solar_panel wind_turbine
+a real estate company|eine Immobilienfirma: house home building skyscraper apartment key castle
+a travel agency|ein Reisebüro: airplane plane suitcase globe compass palm_tree hot_air_balloon sailboat map luggage
+a music label|ein Musiklabel: guitar music_note microphone headphones piano drum violin record
+a photo studio|ein Fotostudio: camera aperture image film
+a game studio|ein Spielestudio: gamepad joystick dice sword ghost alien controller dragon
+a pet shop|eine Tierhandlung: dog cat paw rabbit fish bone parrot hamster
+a sports club|ein Sportverein: soccer_ball basketball tennis_ball volleyball trophy baseball medal
+a law firm|eine Kanzlei: scales scale gavel shield
+a clinic|eine Praxis: stethoscope heart tooth pill syringe hospital
+a space startup|ein Weltraum-Startup: rocket planet moon astronaut ufo telescope comet
+a flower shop|ein Blumenladen: rose tulip sunflower bouquet hibiscus cherry_blossom
+a security company|eine Sicherheitsfirma: lock padlock key shield safe eye
+a car workshop|eine Autowerkstatt: car wrench gear cog wheel engine screwdriver
+a book store|ein Buchladen: book bookshelf books library owl
+an energy company|ein Energieunternehmen: lightning bolt zap battery sun bulb lightbulb flame fire
+a fashion brand|eine Modemarke: dress shirt hat scissors crown high_heel handbag gem diamond

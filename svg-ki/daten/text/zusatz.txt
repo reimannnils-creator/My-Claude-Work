@@ -1,0 +1,58 @@
+# Zusatzwoerter in Icon-Namen: en|englischer Zusatz|deutscher Zusatz
+plus|with a plus sign|mit Pluszeichen
+add|with a plus sign|mit Pluszeichen
+minus|with a minus sign|mit Minuszeichen
+remove|with a minus sign|mit Minuszeichen
+x|with an x|mit einem X
+close|with an x|mit einem X
+cancel|with an x|mit einem X
+check|with a check mark|mit Häkchen
+checked|with a check mark|mit Häkchen
+tick|with a check mark|mit Häkchen
+off|crossed out|durchgestrichen
+slash|crossed out|durchgestrichen
+disabled|crossed out|durchgestrichen
+lock|with a lock|mit Schloss
+locked|with a lock|mit Schloss
+heart|with a heart|mit Herz
+favorite|with a heart|mit Herz
+star|with a star|mit Stern
+search|with a magnifying glass|mit Lupe
+clock|with a clock|mit Uhr
+time|with a clock|mit Uhr
+alert|with an exclamation mark|mit Ausrufezeichen
+warning|with an exclamation mark|mit Ausrufezeichen
+exclamation|with an exclamation mark|mit Ausrufezeichen
+question|with a question mark|mit Fragezeichen
+help|with a question mark|mit Fragezeichen
+info|with an info sign|mit Info-Zeichen
+cog|with a gear|mit Zahnrad
+settings|with a gear|mit Zahnrad
+gear|with a gear|mit Zahnrad
+edit|with a pencil|mit Stift
+pen|with a pen|mit Stift
+pencil|with a pencil|mit Stift
+sparkle|with sparkles|mit Funkeln
+sparkles|with sparkles|mit Funkeln
+dollar|with a dollar sign|mit Dollarzeichen
+euro|with a euro sign|mit Eurozeichen
+percent|with a percent sign|mit Prozentzeichen
+download|with a down arrow|mit Pfeil nach unten
+upload|with an up arrow|mit Pfeil nach oben
+left|pointing left|nach links
+right|pointing right|nach rechts
+up|pointing up|nach oben
+down|pointing down|nach unten
+circle|in a circle|im Kreis
+square|in a square|im Quadrat
+hexagon|in a hexagon|im Sechseck
+octagon|in an octagon|im Achteck
+shield|in a shield|im Schild
+open|open|offen
+closed|closed|geschlossen
+horizontal|horizontal|waagerecht
+vertical|vertical|senkrecht
+play|with a play symbol|mit Abspielzeichen
+pause|with a pause symbol|mit Pausezeichen
+user|with a person|mit Person
+bolt|with a lightning bolt|mit Blitz

@@ -1,0 +1,10 @@
+tier: dog cat rabbit fox wolf bear panda koala tiger lion leopard horse pony unicorn zebra donkey cow bull ox pig sheep ram goat deer moose reindeer camel llama giraffe elephant rhinoceros rhino hippopotamus hippo kangaroo monkey gorilla sloth otter badger skunk raccoon squirrel chipmunk hedgehog beaver chicken hen rooster chick turkey peacock flamingo penguin ostrich frog crocodile alligator turtle tortoise lizard snake dinosaur sauropod t-rex snail mouse rat hamster boar mammoth bison
+mensch: person man woman boy girl baby child farmer astronaut chef pirate ninja king queen prince princess wizard witch elf fairy robot alien snowman knight soldier runner firefighter police_officer doctor worker old_man old_woman scarecrow cyclist
+haus: house home building castle tower church mosque temple hospital school hotel store shop factory barn windmill lighthouse tent hut cabin apartment skyscraper office_building bank igloo lodge warehouse
+baum: tree evergreen_tree deciduous_tree palm_tree pine christmas_tree palm
+fahrzeug: car taxi bus truck pickup_truck delivery_truck fire_truck fire_engine police_car ambulance van tractor bicycle bike motorcycle scooter train school_bus bulldozer excavator race_car racing_car locomotive tram
+himmel: sun moon cloud rainbow star crescent_moon
+flieger: bird airplane plane helicopter balloon hot_air_balloon butterfly bee honeybee kite rocket ufo flying_saucer eagle dove owl parrot dragon parachute drone
+wasser: ship boat sailboat cruise_ship canoe fish whale dolphin duck swan shark submarine surfboard octopus
+klein: flower tulip rose sunflower mushroom bush rock cactus daisy sprout seedling pumpkin blossom cherry_blossom hibiscus leaf
+ding: cup mug coffee teapot lamp chair armchair laptop cake birthday_cake book guitar clock alarm_clock camera vase apple pizza hamburger burger ice_cream donut teddy_bear gift present television radio candle bottle umbrella hat crown trophy bell key piano telephone phone backpack basketball soccer_ball
