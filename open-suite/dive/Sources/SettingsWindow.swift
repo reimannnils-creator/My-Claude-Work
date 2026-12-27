@@ -41,6 +41,7 @@ final class SettingsForm: ObservableObject {
     @Published var checking = false
     @Published var model = Prefs.model
     @Published var resumeBy = Prefs.resumeBy
+    @Published var speaks = Prefs.speaks
     @Published var atLogin = SMAppService.mainApp.status == .enabled
 
     static var startsAtLogin: Bool { SMAppService.mainApp.status == .enabled }
@@ -90,6 +91,8 @@ struct SettingsView: View {
                     .onChange(of: form.model) { _, v in Prefs.model = v }
                 Picker("Nach Touchpad-Stopp weiter mit", selection: $form.resumeBy) { ForEach(ResumeBy.allCases) { Text($0.label).tag($0) } }
                     .onChange(of: form.resumeBy) { _, v in Prefs.resumeBy = v }
+                Toggle("Antworten vorlesen", isOn: $form.speaks)
+                    .onChange(of: form.speaks) { _, on in Prefs.speaks = on }
                 Toggle("Beim Anmelden bereithalten", isOn: $form.atLogin)
                     .onChange(of: form.atLogin) { _, on in
                         do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
@@ -97,7 +100,7 @@ struct SettingsView: View {
                     }
             }
             Section {
-                Text("3× Esc öffnet und schließt den Kreis. Während Dive arbeitet, gehen Bildschirmfotos an die Claude-API. Deine Stimme bleibt auf diesem Mac, nur der erkannte Text geht mit.\n\nDive \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") ist ein Teil von OpenHarness.")
+                Text("3× Esc öffnet und schließt den Kreis. Während Dive arbeitet, gehen Bildschirmfotos an die Claude-API. Deine Stimme bleibt auf diesem Mac, nur der erkannte Text geht mit.\n\nSagst du „Verfolge das Fenster“, behält Dive davon die letzten fünf Minuten im Arbeitsspeicher. Schließt du den Kreis, ist alles gelöscht.\n\nDive \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") ist ein Teil von OpenHarness.")
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }

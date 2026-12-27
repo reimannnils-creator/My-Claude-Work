@@ -365,7 +365,7 @@ final class Brain {
         switch tool {
         case "open_app": return .open
         case "open_url": return (input["url"] as? String ?? "").hasPrefix("http") ? .open : .no
-        case "add_cubes", "draw", "mark", "zoom", "scroll", "mouse_move", "wait", "wait_for": return .free
+        case "add_cubes", "draw", "mark", "zoom", "scroll", "mouse_move", "wait", "wait_for", "look_back": return .free
         case "click_on": return easy(input["name"] as? String) ? .click : .no
         case "menu": return easy((input["path"] as? [String])?.last) ? .click : .no
         default: return .no
@@ -995,6 +995,7 @@ final class Brain {
                             : stand > 0 && stand >= cubes.count ? Outcome(text: "Alle \(stand) Würfel stehen im Modell", settle: 0.1) : try await body.perform(u.name, computer: u.computer, input: input)
                         var c: [[String: Any]] = []
                         if !out.text.isEmpty { c.append(text(out.text)) }
+                        for p in out.past { c.append(picture(p)) }
                         if let image = out.image { c.append(picture(image)); r.sawScreen = u.name == "screenshot" }
                         result["content"] = c
                         r.settle = out.settle
@@ -1152,7 +1153,7 @@ final class Brain {
     /// Stimmt das Ergebnis wirklich? Sieht nebenher nach, während Dive längst wieder zuhört. Fehlt etwas, macht Dive es von selbst noch fertig.
     private func prove(_ done: Job, _ words: String) {
         guard proves, phase == .listening, done.checks < 2, done.steps > 0, done.heavy || done.acts >= 2, claude.hasRoom,
-              done.tools.isDisjoint(with: ["play", "hold", "send_to_claude"]), !done.tools.isSubset(of: ["open_app", "quit_app", "draw", "mark", "scroll", "zoom", "wait", "wait_for", "mouse_move"]) else { return }
+              done.tools.isDisjoint(with: ["play", "hold", "send_to_claude"]), !done.tools.isSubset(of: ["open_app", "quit_app", "draw", "mark", "scroll", "zoom", "wait", "wait_for", "mouse_move", "watch_window", "look_back", "openharness"]) else { return }
         // Was sich nicht zurücknehmen lässt, macht Dive nie auf Verdacht ein zweites Mal.
         let low = Segmenter.plain(done.whole)
         guard !Slots.delicate.contains(where: low.contains), !["nachricht", "mail", "antwort", "whatsapp", "post", "anruf", "ruf ", "druck"].contains(where: low.contains) else { return }
@@ -1245,6 +1246,9 @@ final class Brain {
         case "write": return "Tippe „\(t)“"
         case "open_url": return "Öffne \(URL(string: input["url"] as? String ?? "")?.host() ?? "Adresse")"
         case "send_to_claude": return "Schreibe an Claude"
+        case "watch_window": return input["on"] as? Bool == false ? "Verfolge nichts mehr" : "Verfolge das Fenster"
+        case "look_back": return "Sehe zurück"
+        case "openharness": return "Frage OpenHarness"
         case "type": return "Tippe „\(t)“"
         case "key": return "Drücke \(t)"
         case "hold_key": return "Halte \(t)"
@@ -1335,6 +1339,13 @@ final class Brain {
         tool("send_to_claude", "Schickt eine Nachricht in der Claude-Desktop-App ab. Nur wenn der Nutzer ausdrücklich möchte, dass Claude etwas geschrieben bekommt.",
              ["text": ["type": "string", "description": "Die Nachricht, so wie der Nutzer sie gemeint hat"],
               "target": ["type": "string", "enum": ["current", "new_chat", "new_code"], "description": "current: der gerade offene Chat. new_chat: neuer Chat. new_code: neue Code-Sitzung. Ohne Angabe current."]], ["text"]),
+        tool("watch_window", "Verfolgt ab jetzt das vordere Fenster und behält die letzten fünf Minuten im Arbeitsspeicher, damit du später mit look_back zurücksehen kannst. Nur wenn der Nutzer es will („schau mit“, „verfolge das Fenster“, „pass auf, was passiert“).",
+             ["on": ["type": "boolean", "description": "false: aufhören und alles davon löschen"],
+              "sound": ["type": "boolean", "description": "true: auch den Ton dieser App mitschreiben. Nur wenn der Nutzer ausdrücklich möchte, dass du mithörst"]], ["on"], last: true),
+        tool("look_back", "Zeigt, was im verfolgten Fenster vorhin zu sehen war und wann sich etwas geändert hat. Für Fragen wie „Was war vor zwei Minuten zu sehen?“ (from_s 130, to_s 110) oder „Was hat sich gerade geändert?“ (from_s 15, to_s 0).",
+             ["from_s": ["type": "number", "description": "ab so vielen Sekunden vor jetzt, höchstens 300"], "to_s": ["type": "number", "description": "bis so viele Sekunden vor jetzt, 0 ist jetzt"]], ["from_s", "to_s"]),
+        tool("openharness", "Gibt eine Aufgabe an OpenHarness ab, zu dem du gehörst, und liefert die Antwort. Es arbeitet im Hintergrund mit einem eigenen Browser ohne Anmeldungen (Seiten lesen, vergleichen, Tabellen ausziehen), dem freigegebenen Projektordner, Befehlen, Python und seinem Gedächtnis. Gut für Recherche über mehrere Seiten, Programmieren und Dateien im Projekt. Nicht für Klicks auf dem Bildschirm, das machst du selbst.",
+             ["task": ["type": "string", "description": "Die ganze Aufgabe mit allem, was OpenHarness dafür wissen muss"]], ["task"]),
         tool("fertig", "Beendet die Aufgabe und zeigt dem Nutzer einen Satz.",
              ["satz": ["type": "string", "description": "Ein kurzer deutscher Satz, höchstens zwölf Wörter, ohne Formatierung. Bei einer Antwort darf es etwas mehr sein."],
               "stand": ["type": "string", "enum": ["erledigt", "antwort", "brauche_nutzer", "geht_nicht", "nicht_gemeint", "danach", "schwer"],
@@ -1373,6 +1384,10 @@ final class Brain {
     - Ein einzelner Würfel ohne weitere Angabe: name würfel, position [-8,0,-8], size [16,16,16]. Stehen schon welche da, setz ihn daneben und nicht hinein.
     - Minecraft-Skin oder Spielfigur, genau diese sechs Teile: kopf [-4,24,-4] Größe [8,8,8], körper [-4,12,-2] Größe [8,12,4], rechter arm [-8,12,-2] Größe [4,12,4], linker arm [4,12,-2] Größe [4,12,4], rechtes bein [-4,0,-2] Größe [4,12,4], linkes bein [0,0,-2] Größe [4,12,4]. Hut, Haare, Rucksack und Werkzeug kommen als eigene Würfel dazu.
     - Nach add_cubes steht da, wie viele Teile das Modell jetzt hat. Stimmt die Zahl, ist es gebaut. Mach dann mit dem Rest weiter oder ruf fertig auf.
+
+    Die Apps der Open Suite (OpenDocs, OpenSheets, OpenSlides, OpenNotes, OpenBoards, OpenForms, OpenGraphs, OpenIcons, OpenPics, OpenSites, OpenSounds, OpenVids) haben oben Reiter wie Start, Einfügen und Ansicht: erst click_on auf den Reiter, dann auf den Knopf. Zum Knopf Einfügen für die Zwischenablage nimm cmd+v.
+    Steht in OpenHarness eine Freigabe offen, bestätigt sie nur der Nutzer. Klick dort nie auf Erlauben, sondern sag ihm, dass sie wartet.
+    Zu look_back: Sag nur, was auf den Bildern und im Verlauf wirklich zu sehen ist, und wann. Was in keinem Bild ist, hast du nicht gesehen.
 
     Drücken und halten geht mit hold, zum Beispiel eine Taste, die rechte Maustaste oder einen Knopf.
     Minecraft: open_app Minecraft öffnet den Launcher, dort click_on Spielen. Das Spiel kommt danach in einem eigenen Fenster, das dauert bis zu einer Minute (wait_for Einzelspieler). In der Welt steuerst du nur mit play:

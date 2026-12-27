@@ -32,6 +32,7 @@ jobs:
           node Training/mock.js "$O/mock-verlauf.txt" > "$O/mock.txt" 2>&1 &
           sleep 1
           lauf logic logic; lauf pictures pictures "$O"; lauf files files "$O"; lauf settings settings "$O"; lauf hearing hearing; lauf brain brain http://127.0.0.1:47811
+          (cd ../harness && [ ! -f tests/dive-link.test.mjs ] || OH_DIVE="$D" node --test tests/dive-link.test.mjs) || F=1
           exit $F
       - run: ditto -c -k --keepParent build/Dive.app "$RUNNER_TEMP/out/Dive.zip"
       - uses: actions/upload-artifact@v4

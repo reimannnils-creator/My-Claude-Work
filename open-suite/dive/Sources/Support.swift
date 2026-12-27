@@ -69,6 +69,8 @@ enum Prefs {
         get { ResumeBy(rawValue: d.string(forKey: "resumeBy") ?? "") ?? .ring }
         set { d.set(newValue.rawValue, forKey: "resumeBy") }
     }
+    /// Antworten auch vorlesen.
+    static var speaks: Bool { get { d.bool(forKey: "speaks") } set { d.set(newValue, forKey: "speaks") } }
     private static var today: String { Date().formatted(.iso8601.year().month().day()) }
     /// Was Claude heute ungefähr gekostet hat, in Cent.
     static var centsToday: Double { d.string(forKey: "costDay") == today ? d.double(forKey: "costCents") : 0 }

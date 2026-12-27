@@ -77,7 +77,8 @@ enum SelfTest {
         _ = NSApplication.shared
         Task { @MainActor in
             switch args.first {
-            case "logic": logic(); remembering(); erasing(); light(); words(); await holding()
+            case "leitung": await line(args[1])
+            case "logic": logic(); lookingBack(); remembering(); erasing(); light(); words(); await holding()
             case "read": read(args[1])
             case "pictures": pictures(args[1])
             case "ring": await ring()
@@ -687,6 +688,71 @@ enum SelfTest {
             && !Cube.needsModel(asked: false, more: false, parts: 5) && Cube.needsModel(asked: false, more: false, parts: nil) && !Cube.needsModel(asked: true, more: true, parts: nil))
         check("Würfel nur über die Oberfläche", Brain.tools.contains { $0["name"] as? String == "add_cubes" })
         check("„Nein, falsch“ erkannt", Brain.isNo("Nein, falsch") && Brain.isNo("nee") && !Brain.isNo("Neues Dokument") && !Brain.isNo("Nenn mir ein Tier"))
+    }
+
+    /// Rückblick, Mithören und Vorlesen, ohne Bildschirm und ohne Ton.
+    private static func lookingBack() {
+        func image(_ dot: CGRect?, _ hex: UInt32) -> CGImage {
+            Paint.canvas(CGSize(width: 640, height: 400), scale: 1) { c in
+                c.setFillColor(Paint.rgb(0xFFFFFF)); c.fill(CGRect(x: 0, y: 0, width: 640, height: 400))
+                if let dot { c.setFillColor(Paint.rgb(hex)); c.fill(dot) }
+            }
+        }
+        let white = Recall.grid(image(nil, 0)), red = Recall.grid(image(CGRect(x: 480, y: 280, width: 160, height: 120), 0xD22828)) // AppKit zählt nach oben: rechts oben
+        let c = Recall.change(white, red)
+        check("Änderung: wo und welche Farbe", c.place == "oben rechts" && c.color == "rot" && c.share > 0.05 && c.share < 0.12, "\(c)")
+        check("keine Änderung", Recall.change(red, red).share == 0)
+        let now = Date(), begun = now.addingTimeInterval(-290)
+        var d = Recall.Diary(name: "Testfenster", begun: begun), packed = 0
+        for i in 0...290 { // rot nur in den Sekunden 100 bis 129, also vor 190 bis vor 161 s
+            d.add((100..<130).contains(i) ? red : white, at: begun.addingTimeInterval(Double(i))) { packed += 1; return Data([UInt8((100..<130).contains(i) ? 1 : 0)]) }
+        }
+        d.heard = [.init(at: now.addingTimeInterval(-170), text: "Der Knopf ist rot")]
+        check("behält nur, was sich ändert", packed < 45 && d.events.count == 2, "\(packed) Bilder, \(d.events.count) Änderungen")
+        let then = try? Recall.tell(d, from: 180, to: 165, now: now)
+        check("sieht zurück: damals war es rot", then.map { !$0.images.isEmpty && $0.images.allSatisfy { $0 == Data([1]) } && $0.text.contains("Der Knopf ist rot") } ?? false, "\(String(describing: then))")
+        let late = try? Recall.tell(d, from: 15, to: 0, now: now)
+        check("und jetzt nicht mehr", late.map { !$0.images.isEmpty && $0.images.allSatisfy { $0 == Data([0]) } && $0.text.contains("nichts geändert") } ?? false, "\(String(describing: late))")
+        let all = try? Recall.tell(d, from: 300, to: 0, now: now)
+        check("höchstens sechs Bilder, der Reihe nach", (all?.images.count ?? 0) <= 6 && all?.images.contains(Data([1])) == true && all?.text.contains("vor 190 s: Änderung oben rechts") == true, "\(String(describing: all?.text))")
+        check("ohne Mitverfolgen gibt es keinen Rückblick", (try? Recall().look(from: 10, to: 0)) == nil)
+        for i in 291...700 { d.add(white, at: begun.addingTimeInterval(Double(i))) { Data() } }
+        check("vergisst nach fünf Minuten", d.shots.first!.at >= begun.addingTimeInterval(400) && d.events.isEmpty && d.heard.isEmpty)
+
+        var cut = Listener.Cutter(), pieces: [Int] = []
+        let quiet = [Float](repeating: 0, count: 1600), loud = (0..<1600).map { Float(sin(Double($0) / 9)) * 0.2 }
+        for part in Array(repeating: quiet, count: 30) + Array(repeating: loud, count: 20) + Array(repeating: quiet, count: 10) + Array(repeating: loud, count: 130) { if let p = cut.add(part) { pieces.append(p.count) } }
+        check("Ton in Stücken, Stille fällt weg", pieces.count == 2 && (36_000...46_000).contains(pieces[0]) && (192_000..<194_000).contains(pieces[1]), "\(pieces)")
+
+        let said = "Vor zwei Minuten war dort ein rotes Fenster mit einem Knopf zu sehen"
+        check("eigene Stimme überhört", Voice.isEcho("zwei Minuten war dort ein rotes", of: said) && Voice.isEcho("rote Fenster mit einem Knopf", of: said))
+        check("du kommst trotzdem durch", !Voice.isEcho("Öffne bitte Pages", of: said) && !Voice.isEcho("stopp", of: said) && !Voice.isEcho("nein mach das zu", of: said))
+
+        var lines = Harness.Lines()
+        let whole = Data("{\"do\":\"open\"}\n{\"id\":3,\"text\":\"Grüße\"}\nkaputt\n{\"id\":4".utf8)
+        let got = whole.flatMap { lines.take(Data([$0])) }
+        check("Leitung zu OpenHarness liest Zeilen", got.count == 2 && got[0]["do"] as? String == "open" && got[1]["text"] as? String == "Grüße" && lines.take(Data("}\n".utf8)).count == 1)
+        check("Freigaben bestätigt nur der Nutzer", Hands.approves("Einmal erlauben") && Hands.approves("Für diesen Chat erlauben") && !Hands.approves("Ablehnen") && !Hands.approves("Neuer Chat"))
+        let names = Set(Brain.tools.compactMap { $0["name"] as? String })
+        check("neue Werkzeuge da und benannt", names.isSuperset(of: ["watch_window", "look_back", "openharness"]) && ["watch_window", "look_back", "openharness"].allSatisfy { Brain.label($0, [:]) != "Klicke" })
+    }
+
+    /// Dive gegen die echte Leitung von OpenHarness (tests/dive-link.test.mjs startet das Gegenstück).
+    private static func line(_ path: String) async {
+        setenv("DIVE_LEITUNG", path, 1)
+        let h = Harness(), halt = Halt(), orders = OSAllocatedUnfairLock(initialState: [String]())
+        h.onOrder = { what, on in orders.withLock { $0.append("\(what) \(on)") } }
+        h.tell(phase: .listening, watching: nil, speaks: true, ready: true)
+        h.start()
+        for _ in 0..<100 where !h.isConnected { try? await Task.sleep(for: .milliseconds(50)) }
+        check("verbunden", h.isConnected)
+        guard h.isConnected else { return }
+        do { let a = try await h.ask("Wie heißt die Seite?", halt: halt); check("Antwort von OpenHarness", a == "Antwort: Wie heißt die Seite?", a) } catch { check("Antwort von OpenHarness", false, "\(error)") }
+        do { _ = try await h.ask("fehler", halt: halt); check("Fehler kommt an", false) } catch { check("Fehler kommt an", error.localizedDescription == "Kein Modell gewählt.", error.localizedDescription) }
+        Task { try? await Task.sleep(for: .milliseconds(300)); halt.set() }
+        do { _ = try await h.ask("dauert", halt: halt); check("Stopp hält auch OpenHarness an", false) } catch { check("Stopp hält auch OpenHarness an", halt.isSet) }
+        for _ in 0..<40 where orders.withLock({ $0.count }) < 2 { try? await Task.sleep(for: .milliseconds(50)) }
+        check("OpenHarness steuert Dive", orders.withLock { $0 } == ["open true", "speaks false"], "\(orders.withLock { $0 })")
     }
 
     private static func files(_ dir: String) {

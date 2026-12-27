@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let claude = Claude()
     private let access = Access()
     private lazy var hands = Hands(halt: halt)
+    private let voice = Voice()
+    private var form: SettingsForm?
     private lazy var brain = Brain(body: hands, claude: claude, halt: halt)
     private lazy var mini = Mini(apps: hands.apps)
     /// Sätze, bei denen das kleine Modell sicher ist. Da müssen die Ohren nicht warten.
@@ -115,8 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if p == .paused { pausedAt = Date() }
             before = p
             ring.set(p)
+            if p == .paused || p == .closed { voice.stop() }
+            report()
         }
-        brain.onTell = { [ring] in ring.tell($0) }
+        brain.onTell = { [ring, voice] in ring.tell($0); voice.say($0) }
         brain.onProblem = { [weak self] e in
             self?.ring.tell(e.localizedDescription)
             if (e as? APIError)?.status == 401 { self?.showSettings() }
@@ -134,16 +138,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Reflex.isStop(s) ? 0.1 : clear.withLock { !$0.0.isEmpty && $0.0 == Segmenter.plain(s) ? $0.1 : nil }
         }
         ears.fine = FineEar()
+        hands.recall.fine = ears.fine
+        hands.recall.onEnd = { [weak self] name in DispatchQueue.main.async { self?.ring.tell("„\(name)“ ist zu, ich verfolge es nicht mehr"); self?.report() } }
+        hands.harness.onOrder = { [weak self] what, on in DispatchQueue.main.async { self?.order(what, on) } }
+        if !KeyStore.untouched { hands.harness.start() }
         brain.second = { [ears] in ears.second($0) }
         brain.appNames = { [hands] in hands.apps.names }
-        ears.onGap = { [weak self] s in DispatchQueue.main.async { self?.brain.gap(s) } }
-        ears.onLull = { [weak self] s in DispatchQueue.main.async { self?.brain.lull(s) } }
+        ears.onGap = { [weak self] s in DispatchQueue.main.async { if let self, !self.voice.swallows(s) { self.brain.gap(s) } } }
+        ears.onLull = { [weak self] s in DispatchQueue.main.async { if let self, !self.voice.swallows(s) { self.brain.lull(s) } } }
         ears.onDropped = { [weak self] in DispatchQueue.main.async { self?.brain.dropped() } }
         ears.onLevel = { [ring] in ring.level($0) }
         ears.onStatus = { [weak self] s in DispatchQueue.main.async { self?.ring.tell(s) } }
         ears.onPartial = { [weak self] s in
             DispatchQueue.main.async {
-                guard let self, self.brain.phase != .closed else { return }
+                guard let self, self.brain.phase != .closed, !self.voice.swallows(s) else { return }
                 self.brain.partial(s)
                 self.claude.wake()
                 self.brain.anticipate()
@@ -157,7 +165,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.brain.anticipate()
             }
         }
-        ears.onSentence = { [weak self] s in DispatchQueue.main.async { self?.brain.hear(s) } }
+        ears.onSentence = { [weak self] s in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if self.voice.swallows(s) { self.brain.dropped() } else { self.brain.hear(s) }
+            }
+        }
     }
 
     private lazy var memory = Memory(folder: Mini.folder.appending(path: "gedaechtnis"), given: Bundle.main.url(forResource: "wege", withExtension: "json"))
@@ -183,6 +196,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated { if let self, self.brain.phase != .closed { Outline.rouse(pid) } }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [memory] in MainActor.assumeIsolated { memory.tidy() } }
+    }
+
+    /// OpenHarness zeigt an, was Dive gerade macht.
+    private func report() { hands.harness.tell(phase: brain.phase, watching: hands.recall.watching, speaks: Prefs.speaks, ready: access.ready && KeyStore.load() != nil) }
+    private func order(_ what: String, _ on: Bool) {
+        switch what {
+        case "open": if brain.phase == .closed { open() }
+        case "close": if brain.phase != .closed { close() }
+        case "settings": showSettings()
+        case "speaks": Prefs.speaks = on; form?.speaks = on; if !on { voice.stop() }
+        default: break
+        }
+        report()
     }
 
     // MARK: Auf und zu
@@ -219,6 +245,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func close() {
         brain.close()
+        voice.stop()
+        hands.recall.stop()
+        report()
         input.watchTrackpad(false)
         ring.hide()
         let old = earsJob
@@ -240,6 +269,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         open.target = self
         let settings = menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: ",")
         settings.target = self
+        if brain.phase != .closed {
+            let watching = hands.recall.watching
+            let w = menu.addItem(withTitle: watching.map { "Verfolgt „\($0.prefix(40))“" } ?? "Vorderes Fenster mitverfolgen", action: #selector(watchFromMenu(_:)), keyEquivalent: "")
+            w.target = self; w.state = watching == nil ? .off : .on
+            if watching == nil {
+                let s = menu.addItem(withTitle: "Mitverfolgen und mithören", action: #selector(watchFromMenu(_:)), keyEquivalent: "")
+                s.target = self; s.tag = 1
+            }
+        }
         menu.addItem(.separator())
         let cost = menu.addItem(withTitle: "Claude heute: etwa \(Prefs.centsToday.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE")))) Cent", action: nil, keyEquivalent: "")
         cost.isEnabled = false
@@ -251,13 +289,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: "Dive beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
     }
     @objc private func toggleFromMenu() { toggle() }
+    @objc private func watchFromMenu(_ sender: NSMenuItem) {
+        if hands.recall.watching != nil { hands.recall.stop(); report(); return }
+        let sound = sender.tag == 1
+        Task {
+            do { ring.tell("Ich verfolge jetzt „\(try await hands.recall.start(sound: sound))“\(sound ? " und höre mit" : "")") } catch { ring.tell(error.localizedDescription) }
+            report()
+        }
+    }
 
     @objc func showSettings() {
         guard !KeyStore.isAsking else { return }
         if window == nil {
+            let form = SettingsForm()
+            self.form = form
             let view = SettingsView(access: access, checkKey: { [claude] in
                 do { try await claude.warmUp(); return nil } catch { return error.localizedDescription }
-            }, relaunch: { Self.relaunch() }, form: SettingsForm())
+            }, relaunch: { Self.relaunch() }, form: form)
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
             w.title = "Dive"
             w.styleMask = [.titled, .closable]
