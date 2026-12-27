@@ -71,6 +71,17 @@ if TOTAL.startswith("auto"):
     margin = 0.93
     TOTAL = str(int(seen + tps * (TJ["time_budget_s"] - 900) * margin))  # ~15 min für Start, Kompilieren, Speichern
     print(f"Auto-Länge: bisher {seen / 1e9:.3f} Mrd. Token mit {tps / 1e3:.1f}k Tok/s -> Ziel {float(TOTAL) / 1e9:.3f} Mrd.", flush=True)
+    # Langer Lauf (viele Sitzungen in der stabilen Phase): Abfall und Abkühlmischung über genau diese letzte Sitzung legen,
+    # statt mitten in einen schon "vergangenen" Abfall zu springen.
+    tot = float(TOTAL)
+    rest = max(0.0, (tot - seen) / tot)
+    if seen > (1.0 - float(TJ.get("decay_frac", 0.4))) * tot:
+        TJ["decay_frac"] = rest
+        print(f"Abfall über diese Sitzung: decay_frac={rest:.3f}", flush=True)
+    ex = TJ.setdefault("extra", {})
+    if seen > (1.0 - float(ex.get("anneal_frac", TJ.get("decay_frac", 0.4)))) * tot:
+        ex["anneal_frac"] = rest
+        print(f"Abkühlmischung über diese Sitzung: anneal_frac={rest:.3f}", flush=True)
 env = dict(os.environ, PYTHONPATH=SRC, LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536")
 micro0 = int(TJ.get("micro_batch_seqs", 32))
 rc = 1
