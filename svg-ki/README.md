@@ -5,7 +5,29 @@ Zwei kleine KI-Modelle für SVGs, komplett von null: eigener Code, eigener Token
 - **alphart**: Text → SVG mit echten Ebenen, Grundformen und Bézierkurven (Skizzen, Icons, Logos, Monogramme, einfache Szenen)
 - **visot**: SVG → Beschreibung im Format `{main_object="…"; details="…"}`, auf Deutsch oder Englisch
 
-**Stand:** Datensatz, Modelle und Training sind fertig geschrieben und klein getestet. Das große Training steht noch aus, deshalb liegen hier noch keine Gewichte.
+**Stand (27.12.2026):** Beide Modelle sind einmal trainiert, 2,85 Stunden auf zwei T4-Karten. visot liefert oft brauchbare Beschreibungen. alphart ist noch untertrainiert: Sterne, Äpfel, Fische und manche Buchstaben-Logos gelingen, Katzen, Fahrräder, Illustrationen und Szenen noch nicht. Die Gewichte liegen nicht im Repo.
+
+## Messwerte
+
+| | alphart | visot |
+|---|---|---|
+| Trainingsschritte | 11.810 | 14.851 |
+| Prüfverlust (nie trainierte Beispiele) | 0,94 | 0,35 |
+
+visot, Hauptobjekt wortgleich richtig auf 1.022 nie trainierten Beispielen (andere passende Wörter zählen als falsch):
+
+| Art | Treffer |
+|---|---|
+| Szenen | 56 % |
+| Logos mit Buchstaben oder Symbol | 49 % |
+| Zwei Motive nebeneinander | 44 % |
+| Einzelbilder (Zehntausende Motivnamen) | 18 % |
+| Abstrakte Logos | 100 % |
+| Alle zusammen | 35 % |
+
+Auswendiglernen: 192 Skizzen von alphart zu acht Motiven, jede mit allen Trainingsskizzen desselben Motivs verglichen. Keine exakte Kopie, keine Fast-Kopie (Bildähnlichkeit über 0,95). Die Ähnlichkeit zur nächsten Trainingsskizze liegt im Median bei 0,60 bis 0,80, bei neuen Zeichnungen von Menschen bei 0,79 bis 0,91.
+
+Die 8-Bit-Gewichte der Browser-App ändern Prüfverlust und Trefferzahl nicht (Stichprobe).
 
 ## Daten
 
@@ -29,7 +51,7 @@ Der Mischer (Rust) setzt daraus während des Trainings laufend neue Szenen, Logo
 
 ## Im Browser benutzen
 
-`app/alphart-visot.html` öffnen und darin `alphart.bin` und `visot.bin` wählen. Alles rechnet lokal. Die `.bin`-Dateien entstehen nach dem Training mit:
+`app/alphart-visot.html` öffnen und darin `alphart.bin` und `visot.bin` wählen. Alles rechnet lokal. Die `.bin`-Dateien entstehen aus den trainierten Modellen mit:
 
 ```bash
 python app/export.py modelle/alphart.pt modelle/alphart.bin
