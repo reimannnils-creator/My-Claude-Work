@@ -29,7 +29,7 @@ sys.path.insert(0, _SRC)
 def package_zip() -> str:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for base, dirs, files in os.walk(os.path.join(ROOT, "kern")):
+        for base, dirs, files in list(os.walk(os.path.join(ROOT, "kern"))) + list(os.walk(os.path.join(ROOT, "scripts"))):
             dirs[:] = [d for d in dirs if d != "__pycache__" and d != "web"]
             for f in files:
                 if f.endswith(".py"):
