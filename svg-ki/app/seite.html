@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alphart und visot</title>
+<style>
+:root { --grund:#f4f2ee; --flaeche:#fff; --text:#1c1b19; --leise:#6d6a63; --linie:#d9d5cc; --akzent:#b4470f; --akzent-text:#fff; }
+@media (prefers-color-scheme: dark) { :root { --grund:#17161a; --flaeche:#211f25; --text:#ece9e3; --leise:#9c978d; --linie:#3a373f; --akzent:#f08a4b; --akzent-text:#1b1208; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--grund); color:var(--text); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width:920px; margin:0 auto; padding:28px 18px 60px; }
+h1 { font-size:1.5rem; margin:0; letter-spacing:-.01em; }
+header p { margin:2px 0 18px; color:var(--leise); }
+nav { display:flex; gap:4px; border-bottom:2px solid var(--linie); margin-bottom:18px; }
+nav button { background:none; border:0; border-bottom:3px solid transparent; margin-bottom:-2px; padding:8px 14px; color:var(--leise); font:inherit; cursor:pointer; }
+nav button[aria-selected=true] { color:var(--text); border-bottom-color:var(--akzent); font-weight:600; }
+.kasten { background:var(--flaeche); border:1px solid var(--linie); border-radius:6px; padding:14px; margin-bottom:14px; }
+.zeile { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+input[type=text], textarea, select { font:inherit; color:var(--text); background:var(--grund); border:1px solid var(--linie); border-radius:4px; padding:8px 10px; }
+input[type=text] { flex:1 1 280px; }
+textarea { width:100%; min-height:130px; font:13px/1.45 ui-monospace, Consolas, monospace; }
+button.tun, .datei { font:inherit; font-weight:600; background:var(--akzent); color:var(--akzent-text); border:0; border-radius:4px; padding:9px 18px; cursor:pointer; }
+button.klein, .datei.klein { font:inherit; font-size:.82rem; background:none; border:1px solid var(--linie); color:var(--text); border-radius:4px; padding:4px 10px; cursor:pointer; }
+button:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:2px solid var(--akzent); outline-offset:2px; }
+label { font-size:.85rem; color:var(--leise); display:flex; gap:6px; align-items:center; }
+input[type=file] { position:absolute; width:1px; height:1px; opacity:0; }
+.datei:focus-within { outline:2px solid var(--akzent); outline-offset:2px; }
+.stand { color:var(--leise); font-size:.88rem; }
+.raster { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
+figure { margin:0; background:var(--flaeche); border:1px solid var(--linie); border-radius:6px; overflow:hidden; }
+figure img, .vorschau { display:block; width:100%; aspect-ratio:1; object-fit:contain; background:#fff; padding:10px; }
+.vorschau { max-width:260px; border:1px solid var(--linie); border-radius:6px; }
+figcaption { padding:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:.78rem; color:var(--leise); border-top:1px solid var(--linie); }
+figcaption span { flex:1 1 100%; }
+pre { white-space:pre-wrap; word-break:break-word; margin:0; font:14px/1.55 ui-monospace, Consolas, monospace; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>alphart und visot</h1><p>Eigene kleine Modelle für SVGs. Alles rechnet in diesem Browser, nichts wird hochgeladen.</p></header>
+<nav role="tablist">
+  <button role="tab" id="r-zeichnen" aria-selected="true">Zeichnen (alphart)</button>
+  <button role="tab" id="r-lesen" aria-selected="false">Beschreiben (visot)</button>
+</nav>
+
+<section id="s-zeichnen">
+  <div class="kasten zeile"><label class="datei klein">alphart.bin wählen<input type="file" id="f-alphart" accept=".bin"></label><span class="stand" id="g-alphart">Noch keine Gewichte geladen.</span></div>
+  <form class="kasten" id="auftrag">
+    <div class="zeile"><input type="text" id="prompt" placeholder="z. B. rundes Logo mit einem Fuchs" aria-label="Was soll gezeichnet werden?"><button class="tun" id="los" disabled>Zeichnen</button><button type="button" class="klein" id="halt" hidden>Stopp</button></div>
+    <div class="zeile" style="margin-top:10px">
+      <label>Stil <select id="stil"><option value="">automatisch</option><option value="skizze">Skizze</option><option value="linie">Linien-Icon</option><option value="flaeche">Flächen-Icon</option><option value="duo">Zweiton</option><option value="farbe">bunt</option><option value="clipart">Clipart</option><option value="logo">Logo</option><option value="buchstabe">Buchstabe</option></select></label>
+      <label>Anzahl <select id="anzahl"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
+      <label>Freiheit <input type="range" id="temp" min="0.3" max="1.2" step="0.05" value="0.75"></label>
+    </div>
+  </form>
+  <div class="raster" id="bilder" aria-live="polite"></div>
+</section>
+
+<section id="s-lesen" hidden>
+  <div class="kasten zeile"><label class="datei klein">visot.bin wählen<input type="file" id="f-visot" accept=".bin"></label><span class="stand" id="g-visot">Noch keine Gewichte geladen.</span></div>
+  <div class="kasten">
+    <textarea id="code" placeholder="SVG-Code hier einfügen oder eine Datei wählen" aria-label="SVG-Code"></textarea>
+    <div class="zeile" style="margin-top:10px">
+      <label class="datei klein">SVG-Datei wählen<input type="file" id="f-svg" accept=".svg,image/svg+xml"></label>
+      <label>Sprache <select id="sprache"><option value="de">Deutsch</option><option value="en">Englisch</option></select></label>
+      <button class="tun" id="lies" disabled>Beschreiben</button>
+    </div>
+  </div>
+  <div class="zeile" style="align-items:flex-start">
+    <img class="vorschau" id="vorschau" alt="Vorschau des SVG" hidden>
+    <div class="kasten" id="ergebnis" style="flex:1 1 300px" hidden><pre id="antwort" aria-live="polite"></pre><div class="zeile" style="margin-top:10px"><button class="klein" id="kopie">Kopieren</button><span class="stand" id="sicher"></span></div></div>
+  </div>
+</section>
+</main>
+
+<script type="text/arbeiter" id="motor">@@JS@@</script>
+<script>
+'use strict';
+const WASM = Uint8Array.from(atob('@@WASM@@'), c => c.charCodeAt(0));
+const $ = id => document.getElementById(id);
+const quelle = URL.createObjectURL(new Blob([$('motor').textContent], { type: 'text/javascript' }));
+const bereit = { alphart: false, visot: false };
+let laeuft = false, karten = [], nr = 0;
+
+function arbeiter(art, empfang) {
+  const w = new Worker(quelle);
+  w.onmessage = e => {
+    const d = e.data;
+    if (d.typ === 'geladen') {
+      if (d.art !== art) { $('g-' + art).textContent = 'Das sind die Gewichte für ' + d.art + ', hier wird ' + art + '.bin gebraucht.'; return; }
+      bereit[art] = true; $('g-' + art).textContent = art + ' geladen, ' + (d.param / 1e6).toLocaleString('de', { maximumFractionDigits: 1 }) + ' Mio. Parameter.'; knoepfe();
+    } else empfang(d);
+  };
+  w.onerror = e => { $('g-' + art).textContent = 'Fehler: ' + e.message; laeuft = false; knoepfe(); };
+  return w;
+}
+const maler = arbeiter('alphart', d => {
+  if (d.typ === 'stand' || d.typ === 'fertig') {
+    const k = karten[d.i] || (karten[d.i] = karte()); k.zeige(d.svg);
+    if (d.typ === 'fertig') k.ende(d);
+  } else if (d.typ === 'ende') { laeuft = false; knoepfe(); }
+  else if (d.typ === 'fehler') { $('g-alphart').textContent = 'Fehler: ' + d.text; laeuft = false; knoepfe(); }
+});
+const leser = arbeiter('visot', d => {
+  if (d.typ === 'text' && d.nr === nr) {
+    $('antwort').textContent = '{main_object=' + JSON.stringify(d.main_object) + '; details=' + JSON.stringify(d.details) + '}';
+    $('sicher').textContent = 'Sicherheit beim Hauptobjekt: ' + Math.round(d.sicherheit * 100) + ' %';
+  } else if (d.typ === 'fehler') $('antwort').textContent = 'Fehler: ' + d.text;
+  knoepfe();
+});
+
+function knoepfe() {
+  $('los').disabled = !bereit.alphart || laeuft; $('halt').hidden = !laeuft; $('lies').disabled = !bereit.visot;
+}
+async function lade(art, datei) {
+  bereit[art] = false; knoepfe(); $('g-' + art).textContent = 'Lädt …';
+  const puffer = await datei.arrayBuffer();
+  (art === 'alphart' ? maler : leser).postMessage({ typ: 'laden', wasm: WASM, puffer }, [puffer]);
+}
+const alsBild = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+function speichern(svg, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function karte() {
+  const f = document.createElement('figure'), img = document.createElement('img'), c = document.createElement('figcaption'), t = document.createElement('span');
+  img.alt = 'Entwurf'; t.textContent = 'zeichnet …'; c.append(t); f.append(img, c); $('bilder').append(f);
+  let svg = '';
+  const knopf = (name, tu) => { const b = document.createElement('button'); b.className = 'klein'; b.textContent = name; b.onclick = tu; c.append(b); };
+  return {
+    zeige(s) { svg = s; img.src = alsBild(s); },
+    ende(d) {
+      t.textContent = d.tokens + ' Tokens · Sicherheit ' + d.sicherheit.toFixed(2) + (d.fertig ? '' : ' · abgebrochen');
+      f.style.order = d.fertig ? Math.round((1 - d.sicherheit) * 1000) : 2000;
+      const name = ($('prompt').value.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'bild') + '-' + (d.i + 1) + '.svg';
+      knopf('Speichern', () => speichern(svg, name));
+      knopf('Code kopieren', () => navigator.clipboard.writeText(svg));
+      knopf('Beschreiben', () => { $('code').value = svg; reiter('lesen'); zeigeVorschau(); if (bereit.visot) lies(); });
+    }
+  };
+}
+async function bildAus(svg) {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml'), el = doc.documentElement;
+  if (el.localName !== 'svg' || doc.querySelector('parsererror')) throw new Error('Das ist kein gültiges SVG.');
+  const vb = (el.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+  let w = vb.length === 4 ? vb[2] : parseFloat(el.getAttribute('width')), h = vb.length === 4 ? vb[3] : parseFloat(el.getAttribute('height'));
+  if (!(w > 0 && h > 0)) w = h = 24;
+  if (vb.length !== 4) el.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  const s = Math.max(w, h), bw = 256 * w / s, bh = 256 * h / s; el.setAttribute('width', bw); el.setAttribute('height', bh);
+  const img = new Image(); img.src = alsBild(new XMLSerializer().serializeToString(doc)); await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, (256 - bw) / 2, (256 - bh) / 2, bw, bh);
+  const a = g.getImageData(0, 0, 256, 256).data;
+  let hell = 0, deck = 0; for (let i = 0; i < a.length; i += 4) { const al = a[i + 3] / 255; hell += (a[i] + a[i + 1] + a[i + 2]) / 3 * al; deck += al; }
+  const grund = hell / Math.max(1, deck) > 225 && deck / 65536 < 0.9 ? 34 : 255;   // weisse Motive auf dunklem Grund
+  const out = new Float32Array(3 * 128 * 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) for (let k = 0; k < 3; k++) {
+    let v = 0; for (let j = 0; j < 4; j++) { const i = ((2 * y + (j >> 1)) * 256 + 2 * x + (j & 1)) * 4, al = a[i + 3] / 255; v += Math.floor(a[i + k] * al + grund * (1 - al)); }
+    out[k * 16384 + y * 128 + x] = Math.round(v / 4) / 127.5 - 1;
+  }
+  return out;
+}
+function zeigeVorschau() { const s = $('code').value.trim(); $('vorschau').hidden = !s; if (s) $('vorschau').src = alsBild(s); }
+async function lies() {
+  const meins = ++nr; $('ergebnis').hidden = false; $('sicher').textContent = ''; $('antwort').textContent = 'liest …';
+  try { const bild = await bildAus($('code').value.trim()); if (meins === nr) leser.postMessage({ typ: 'beschreibe', nr: meins, bild, sprache: $('sprache').value }); }
+  catch (x) { $('antwort').textContent = x.message; }
+}
+function reiter(n) {
+  for (const x of ['zeichnen', 'lesen']) { $('s-' + x).hidden = x !== n; $('r-' + x).setAttribute('aria-selected', x === n); }
+}
+$('r-zeichnen').onclick = () => reiter('zeichnen'); $('r-lesen').onclick = () => reiter('lesen');
+$('f-alphart').onchange = e => e.target.files[0] && lade('alphart', e.target.files[0]);
+$('f-visot').onchange = e => e.target.files[0] && lade('visot', e.target.files[0]);
+$('f-svg').onchange = async e => { if (e.target.files[0]) { $('code').value = await e.target.files[0].text(); zeigeVorschau(); } };
+$('code').oninput = zeigeVorschau;
+$('lies').onclick = lies;
+$('kopie').onclick = () => navigator.clipboard.writeText($('antwort').textContent);
+$('halt').onclick = () => maler.postMessage({ typ: 'stopp' });
+$('auftrag').onsubmit = e => {
+  e.preventDefault(); const prompt = $('prompt').value.trim(); if (!prompt || !bereit.alphart || laeuft) return;
+  laeuft = true; knoepfe(); karten = []; $('bilder').replaceChildren();
+  maler.postMessage({ typ: 'zeichne', prompt, stil: $('stil').value, anzahl: +$('anzahl').value, temp: +$('temp').value, seed: Math.floor(Math.random() * 1e9) });
+};
+if (location.protocol.startsWith('http')) for (const art of ['alphart', 'visot'])   // liegen die Gewichte daneben, laden wir sie gleich
+  fetch('modelle/' + art + '.bin').then(r => r.ok ? r.blob() : null).then(b => b && lade(art, b)).catch(() => {});
+</script>
+</body>
+</html>
