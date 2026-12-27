@@ -34,7 +34,7 @@ jobs:
         if: always()
         with: { name: p-windows, path: '${{ runner.temp }}/out' }
   macos:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     defaults: { run: { working-directory: open-suite/harness } }
     steps:
@@ -45,6 +45,7 @@ jobs:
       - name: Dive bauen, damit es im Paket liegt
         working-directory: open-suite/dive
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"; xcodebuild -version
           git clone -q https://github.com/FluidInference/FluidAudio Ohr/FluidAudio && git -C Ohr/FluidAudio checkout -q 7e73ea3
           ./build.sh
       - run: node tools/prepare-web.mjs && npx electron-builder --mac dmg --arm64 --publish never -c.mac.identity=-

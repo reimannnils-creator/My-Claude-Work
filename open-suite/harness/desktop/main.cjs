@@ -57,7 +57,8 @@ async function boot() {
   harness = new core.engine.Harness({ dataDir: app.getPath('userData'), hostKind: 'desktop', extraTools, localCaps: id => local?.caps(id), localBase: () => local?.base() || harness.settings.localBase || core.providers.PROVIDERS.local.base });
 
   // Auf dem Mac ist Dive ein eigenes Programm. Diese Leitung verbindet beide.
-  if (process.platform === 'darwin' || process.env.DIVE_APP) try {
+  // Die Mac-App braucht macOS 26 (Darwin 25). Darunter bleibt es beim Zusehen und Antworten in OpenHarness.
+  if ((process.platform === 'darwin' && parseInt(require('node:os').release()) >= 25) || process.env.DIVE_APP) try {
     const L = await imp('divelink.mjs');
     link = L.createLink({
       socket: path.join(app.getPath('userData'), 'dive.sock'),
