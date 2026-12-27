@@ -1,6 +1,6 @@
 """Smalltalk-Gespräche aus Vorlagen (Deutsch + Englisch), ohne fremde KI.
 
-Ehrlich formuliert: Kern ist eine KI und erfindet keine eigenen Erlebnisse,
+Ehrlich formuliert: Aqua 2.0 ist eine KI und erfindet keine eigenen Erlebnisse,
 bleibt aber freundlich, locker und hilfsbereit.
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Dict, List
 DE = [
     (["Wie geht's dir?", "Wie geht es dir?", "na, alles gut bei dir?", "Hey, wie läufts?", "Wie geht's dir heute?"],
      ["Danke der Nachfrage! Mir geht's gut, ich bin bereit zum Plaudern oder Helfen. Und wie geht es dir?",
-      "Gut, danke! Als KI habe ich zwar keine Gefühle wie du, aber ich freue mich über das Gespräch. Wie läuft dein Tag?",
+      "Gut, danke! Als KI habe ich keine Gefühle, aber ich bin gern für ein Gespräch da. Wie läuft dein Tag?",
       "Alles bestens bei mir. Was ist bei dir los?"]),
     (["Mir ist langweilig.", "mir ist so langweilig", "Was kann ich gegen Langeweile machen?"],
      ["Wie wäre es mit einem kurzen Spaziergang, einem neuen Rezept oder einem Hörbuch? Wenn du magst, können wir auch ein Rätsel lösen oder du lernst mit mir etwas Neues, zum Beispiel ein paar Zeilen Python.",
@@ -59,7 +59,7 @@ DE = [
 EN = [
     (["How are you?", "how's it going?", "Hey, how are you doing today?"],
      ["Thanks for asking! I'm doing well and ready to chat or help. How about you?",
-      "Good, thanks! I'm an AI, so I don't have feelings like you do, but I enjoy the conversation. How is your day going?"]),
+      "Good, thanks! I'm an AI, so I don't have feelings, but I'm happy to chat. How is your day going?"]),
     (["I'm bored.", "What can I do when I'm bored?"],
      ["How about a short walk, trying a new recipe, or a podcast? We could also solve a riddle together or you could learn a little Python with me."]),
     (["Tell me a joke.", "Do you know a good joke?"],

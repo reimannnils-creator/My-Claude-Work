@@ -1328,9 +1328,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import argparse
     from .__main__ import _Formatter, _deutsch  # deutsche argparse-Meldungen wie in python -m kern
     with _deutsch():
-        ap = argparse.ArgumentParser(prog="python -m kern.sft_data", description="SFT-Daten für Kern bauen",
+        ap = argparse.ArgumentParser(prog="python -m kern.sft_data", description="SFT-Daten für Aqua 2.0 bauen (Paket kern)",
                                      formatter_class=_Formatter)
-        ap.add_argument("tokenizer", help="Pfad zu tokenizer.json (Kern-Format)")
+        ap.add_argument("tokenizer", help="Pfad zu tokenizer.json (eigenes Format des Pakets kern)")
         ap.add_argument("out", help="Ausgabeverzeichnis")
         ap.add_argument("--scale", type=float, default=1.0, help="Faktor für alle Limits des Standardplans")
         ap.add_argument("--row-len", type=int, default=2049, help="Zeilenlänge = seq_len + 1 (Standard 2049)")

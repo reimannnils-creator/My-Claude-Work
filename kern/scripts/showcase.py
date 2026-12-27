@@ -1,4 +1,4 @@
-"""Vorführung: stellt dem Modell Testfragen zu allen Schwerpunkten und schreibt die
+"""Vorführung: stellt Aqua 2.0 Testfragen zu allen Schwerpunkten und schreibt die
 ungeschönten Antworten in eine Markdown-Datei.
 
     python scripts/showcase.py --model PFAD/ZUM/MODELL --out ERGEBNISSE.md [--temp 0.0]
@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 PROMPTS = {
     "Smalltalk": ["Hallo! Wie geht es dir?", "Mir ist langweilig, was kann ich machen?", "Erzähl mir einen Witz."],
-    "Identität": ["Wer bist du?", "Bist du ChatGPT?"],
+    "Identität": ["Wer bist du?", "Bist du ChatGPT?", "Auf welchem Modell basierst du?", "Who made you?"],
     "Wissen": ["Was ist die Hauptstadt von Frankreich?", "Was ist Photosynthese?", "Wer war Albert Einstein?",
                "What is the largest planet in our solar system?"],
     "Rechtschreibung": ["Korrigiere die Rechtschreibung: Ich glaube das er morgen kommt, weil er es versprochen hat.",
@@ -46,7 +46,7 @@ def main():
     from kern.generate import generate
     model, cfg = load_model(a.model, device=a.device)
     tok = Tokenizer.load(os.path.join(a.model, "tokenizer.json"))
-    lines = [f"# Kern – echte Antworten ({time.strftime('%Y-%m-%d %H:%M')})", "",
+    lines = [f"# Aqua 2.0 – echte Antworten ({time.strftime('%Y-%m-%d %H:%M')})", "",
              f"Modell: `{a.model}` · {cfg.num_params() / 1e6:.0f} Mio. Parameter · Temperatur {a.temp} · "
              "ungeschönt, nichts ausgewählt oder nachbearbeitet.", ""]
     for area, qs in PROMPTS.items():
@@ -58,7 +58,7 @@ def main():
                            repetition_penalty=1.1, stop_ids={tok.im_end_id, tok.eot_id}, seed=0)
             ans = tok.decode(out).strip()
             print(f"[{area}] {q}\n -> {ans[:300]}\n", flush=True)
-            lines += [f"**Frage:** {q}", "", "**Kern:**", "", ans if ans else "_(keine Antwort)_", "",
+            lines += [f"**Frage:** {q}", "", "**Aqua 2.0:**", "", ans if ans else "_(keine Antwort)_", "",
                       f"<sub>{len(out)} Token in {time.time() - t0:.1f} s</sub>", ""]
     with open(a.out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))

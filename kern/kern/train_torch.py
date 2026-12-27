@@ -17,7 +17,7 @@ import os
 import shutil
 import time
 from contextlib import nullcontext
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 import torch
@@ -145,7 +145,45 @@ def save_ckpt(path: str, model, opts, scaler, meta: Dict, cfg: ModelConfig) -> N
         shutil.rmtree(old)
 
 
-def export_npz(model, cfg: ModelConfig, out_dir: str, tok_path: str = "") -> None:
+# Herkunftsangaben übernommener Gewichte (kern.donor legt DONOR_LICENSE und donor_report.json neben das Modell,
+# NOTICE kann man selbst dazulegen). Sie wandern bei jedem Training ins fertige Modell weiter, damit der Export
+# (kern.export --notice-file/--license-file, kaggle/jobs/export_job.py) sie nach Vortraining und SFT noch findet.
+PROVENANCE_FILES = ("DONOR_LICENSE", "NOTICE", "donor_report.json")
+
+
+def provenance_dirs(tc: TrainConfig) -> List[str]:
+    """Verzeichnisse, aus denen Herkunftsangaben übernommen werden: das Modell aus init_from und beim Fortsetzen
+    das Modellverzeichnis neben dem Checkpoint (``.../out/checkpoint`` -> ``.../out/model``)."""
+    dirs = []
+    if tc.init_from:
+        src = tc.init_from
+        dirs += [os.path.dirname(src)] if src.endswith(".npz") else [os.path.join(src, "model"), src]
+    if tc.resume_from:
+        r = tc.resume_from.rstrip("/")
+        base = os.path.dirname(r) if os.path.basename(r) == "checkpoint" else r
+        dirs.append(os.path.join(base, "model"))
+    return [d for d in dirs if os.path.isdir(d)]
+
+
+def copy_provenance(src_dirs: Sequence[str], out_dir: str) -> List[str]:
+    """Kopiert DONOR_LICENSE, NOTICE und donor_report.json aus dem ersten Verzeichnis, das sie hat, nach out_dir."""
+    copied = []
+    for fname in PROVENANCE_FILES:
+        dst = os.path.join(out_dir, fname)
+        for d in src_dirs:
+            src = os.path.join(d, fname)
+            if os.path.isfile(src):
+                if os.path.abspath(src) != os.path.abspath(dst):
+                    shutil.copyfile(src, dst)
+                copied.append(fname)
+                break
+    return copied
+
+
+def export_npz(model, cfg: ModelConfig, out_dir: str, tok_path: str = "",
+               provenance_from: Sequence[str] = ()) -> None:
+    """Schreibt params.npz, config.json und tokenizer.json nach out_dir, dazu die Herkunftsangaben
+    (PROVENANCE_FILES) aus ``provenance_from``, falls vorhanden."""
     raw = model.module if hasattr(model, "module") else model
     os.makedirs(out_dir, exist_ok=True)
     params = torch_to_jax_params(raw.state_dict(), cfg)
@@ -153,6 +191,7 @@ def export_npz(model, cfg: ModelConfig, out_dir: str, tok_path: str = "") -> Non
     save_json(cfg.to_dict(), os.path.join(out_dir, "config.json"))
     if tok_path and os.path.exists(tok_path):
         shutil.copy(tok_path, os.path.join(out_dir, "tokenizer.json"))
+    copy_provenance(provenance_from, out_dir)
 
 
 # ============================================================================ Training
@@ -431,7 +470,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     checkpoint(stop_reason)
     if rank == 0:
         # Immer ein ladbares Modell hinterlassen - auch wenn das Zeitbudget vor dem Ende griff
-        export_npz(model, mcfg, os.path.join(tc.out_dir, "model"), tok_path)
+        export_npz(model, mcfg, os.path.join(tc.out_dir, "model"), tok_path, provenance_from=provenance_dirs(tc))
         if step >= total_steps:
             log(f"Fertiges Modell: {os.path.join(tc.out_dir, 'model')}")
         else:
@@ -444,7 +483,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Kern mit PyTorch trainieren")
+    ap = argparse.ArgumentParser(description="Aqua 2.0 mit PyTorch trainieren (Paket kern)")
     ap.add_argument("--preset", default="small", choices=sorted(PRESETS))
     ap.add_argument("--model-json", default="")
     ap.add_argument("--train-json", default="")

@@ -1,8 +1,8 @@
-"""Kern im Gespräch: Backends und Terminal-Chat.
+"""Aqua 2.0 im Gespräch: Backends und Terminal-Chat (Paket ``kern``).
 
 Backends
 --------
-``LocalBackend``   lädt Kern aus einem Modellverzeichnis (``config.json``, ``params.npz`` oder
+``LocalBackend``   lädt das Modell aus einem Modellverzeichnis (``config.json``, ``params.npz`` oder
                    ``kern.safetensors``, ``tokenizer.json``) und erzeugt Antworten Token für Token.
 ``OpenAIBackend``  leitet an einen beliebigen OpenAI-kompatiblen Server weiter, z. B. Ollama mit dem
                    exportierten GGUF unter ``http://localhost:11434/v1``.
@@ -33,17 +33,18 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 # ============================================================================ Identität
+DEFAULT_NAME = "Aqua 2.0"
 DEFAULT_CREATOR = "einem privaten Entwickler"
 
 
-def default_system_prompt(creator: str = DEFAULT_CREATOR) -> str:
-    """Standard-Systemanweisung, die Kern beschreibt. ``creator`` ersetzt den Platzhalter CREATOR."""
+def default_system_prompt(creator: str = DEFAULT_CREATOR, name: str = DEFAULT_NAME) -> str:
+    """Standard-Systemanweisung, die Aqua 2.0 beschreibt. ``creator`` ersetzt den Platzhalter CREATOR
+    (im Dativ, weil "von ..." folgt), ``name`` den Modellnamen."""
     return (
-        "Du bist Kern, ein kleines Sprachmodell. Du wurdest von Grund auf neu trainiert, mit eigenem "
-        f"Tokenizer, eigener Architektur und eigenen Gewichten. Entwickelt wurdest du von {creator}. Du baust "
-        "nicht auf GPT, Llama, Qwen, Gemma, Mistral oder Claude auf. Du sprichst Deutsch und Englisch und "
-        "hilfst beim Programmieren. Du hast keinen Internetzugang und kennst das heutige Datum nicht. Du "
-        "kannst dich irren: Wenn du etwas nicht sicher weißt, sag das ehrlich. Antworte klar und freundlich "
+        f"Du bist {name}, ein KI-Assistent. Entwickelt wurdest du von {creator}. Du sprichst Deutsch und "
+        "Englisch und hilfst auch beim Programmieren. Du hast keinen Internetzugang und kennst das heutige "
+        "Datum nicht. Du kannst dich irren: Wenn du etwas nicht sicher weißt, sag das ehrlich. Zu technischen "
+        "Details deines Aufbaus und Trainings machst du keine genaueren Angaben. Antworte klar und freundlich "
         "in der Sprache, in der man dich anspricht."
     )
 
@@ -306,7 +307,7 @@ class PromptPlan:
 
 
 class LocalBackend:
-    """Kern direkt aus einem Modellverzeichnis (PyTorch).
+    """Aqua 2.0 direkt aus einem Modellverzeichnis (PyTorch).
 
     Gerät ``auto``: CUDA (fp16) > MPS (fp32) > CPU (fp32). Es läuft immer nur eine Antwort
     gleichzeitig; eine zweite Anfrage wartet bis zu ``lock_timeout`` Sekunden und bekommt
@@ -348,8 +349,9 @@ class LocalBackend:
         try:
             self.tok = Tokenizer.load(tok_path)
         except (OSError, ValueError, KeyError, TypeError) as e:
-            raise BackendError(f"tokenizer.json in {model_dir} ist kein Kern-Tokenizer oder beschädigt ({e}). "
-                               "Erwartet wird das Kern-Format aus dem Training, nicht das Hugging-Face-Format.") from e
+            raise BackendError(f"tokenizer.json in {model_dir} ist kein Aqua-2.0-Tokenizer oder beschädigt ({e}). "
+                               "Erwartet wird das eigene Format aus dem Training (Paket kern), nicht das "
+                               "Hugging-Face-Format.") from e
         try:
             self.model, self.cfg = load_model(model_dir, self.device, dtype)
         except FileNotFoundError as e:
@@ -365,7 +367,7 @@ class LocalBackend:
                                f"({self.cfg.vocab_size}). Passen Tokenizer und Gewichte zusammen?")
         self.dtype = dtype
         self.model_dir = model_dir
-        self.name = name or os.path.basename(model_dir.rstrip(os.sep)) or "kern"
+        self.name = name or os.path.basename(model_dir.rstrip(os.sep)) or "aqua-2.0"
         self.max_seq_len = int(self.cfg.max_seq_len)
         # <|im_start|> kann nie Teil einer Antwort sein: beginnt das Modell damit eine neue Runde
         # (ohne vorher <|im_end|> zu schreiben), ist die Antwort zu Ende.
@@ -463,7 +465,7 @@ class LocalBackend:
     def _acquire(self, timeout: Optional[float]) -> None:
         t = self.lock_timeout if timeout is None else timeout
         if not self._lock.acquire(timeout=max(0.0, t)):
-            raise BackendBusy("Kern schreibt gerade schon eine andere Antwort. Bitte kurz warten oder sie abbrechen.")
+            raise BackendBusy("Aqua 2.0 schreibt gerade schon eine andere Antwort. Bitte kurz warten oder sie abbrechen.")
 
     def _start(self, ids: List[int], max_new: int, params: GenParams, stop_ids, timeout, **kw) -> Generation:
         if not float(params.repetition_penalty) > 0:
@@ -553,7 +555,7 @@ def _is_loopback(host: str) -> bool:
 class OpenAIBackend:
     """Leitet an einen OpenAI-kompatiblen Server weiter (``/chat/completions`` mit Streaming).
 
-    Beispiel Ollama: ``OpenAIBackend("http://localhost:11434/v1", "kern")``. Ohne ``model`` wird das
+    Beispiel Ollama: ``OpenAIBackend("http://localhost:11434/v1", "aqua-2.0")``. Ohne ``model`` wird das
     erste Modell aus ``/models`` genommen.
     """
 
@@ -809,7 +811,8 @@ def run_repl(backend, system: Optional[str] = DEFAULT_SYSTEM, params: Optional[G
     except ImportError:
         pass
     history: List[Dict[str, str]] = []
-    print(f"Kern im Terminal, Modell {backend.name}. /hilfe zeigt die Befehle, /ende beendet.")
+    where = "Modellordner" if getattr(backend, "kind", "") == "local" else "Modell"  # Ordnername, nicht der Name
+    print(f"Aqua 2.0 im Terminal ({where}: {backend.name}). /hilfe zeigt die Befehle, /ende beendet.")
     while True:
         try:
             text = _read_input("Du › ")
@@ -855,7 +858,7 @@ def run_repl(backend, system: Optional[str] = DEFAULT_SYSTEM, params: Optional[G
                 print(f"Unbekannter Befehl {cmd}. /hilfe zeigt alle Befehle.")
             continue
         history.append({"role": "user", "content": text})
-        sys.stdout.write(f"{st.kern}Kern ›{st.reset} ")
+        sys.stdout.write(f"{st.kern}Aqua 2.0 ›{st.reset} ")
         sys.stdout.flush()
         try:
             answer, gen = stream_answer(backend, with_system(history, system), params)

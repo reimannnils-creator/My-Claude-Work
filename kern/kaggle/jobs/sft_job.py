@@ -59,7 +59,7 @@ def find_tokenizer(prefer_dir=None):
             return h, tok
         except Exception as e:  # z. B. ein fremdes HF-Format
             print(f"Überspringe {h}: {e}", flush=True)
-    raise SystemExit("Keine Kern-tokenizer.json unter /kaggle/input gefunden "
+    raise SystemExit("Keine tokenizer.json im eigenen Format (Paket kern) unter /kaggle/input gefunden "
                      "(Kernel-Ausgabe des Tokenizer-Jobs als Quelle anhängen).")
 
 
@@ -76,7 +76,7 @@ if cfg is not None:
     if not any(k in facts for k in ("params", "params_de", "params_en")):
         facts.update(params_facts(cfg.num_params()))
 if not any(k in facts for k in ("params", "params_de", "params_en")):
-    print("WARNUNG: Parameterzahl unbekannt – die Identitätsdaten nennen den Platzhalter aus kern.identity. "
+    print("WARNUNG: Parameterzahl unbekannt – die Identitätsdaten von Aqua 2.0 nennen dann keine Parameterzahl. "
           "FACTS setzen oder das Modell (config.json) anhängen.", flush=True)
 print(f"Fakten: {json.dumps(facts, ensure_ascii=False)}", flush=True)
 plan = scale_plan(PLAN, SCALE) if SCALE != 1.0 else PLAN

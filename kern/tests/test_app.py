@@ -36,7 +36,7 @@ from kern.chat import BackendBusy, GenParams, LocalBackend, OpenAIBackend, _Stop
 from kern.server import make_server  # noqa: E402
 
 DEFAULT_TOK = "/tmp/claude-0/s/766768518341/scratchpad/tok4k.json"
-SHORT_SYSTEM = "Du bist Kern, ein kleines Sprachmodell."
+SHORT_SYSTEM = "Du bist Aqua 2.0, ein KI-Assistent."
 
 
 # ============================================================================ Testumgebung
@@ -159,7 +159,10 @@ def test_index_is_offline_and_has_strict_csp():
     st, h, p = req(e.port_small, "GET", "/")
     html = p.decode("utf-8")
     assert st == 200 and h["content-type"].startswith("text/html")
-    assert '<html lang="de">' in html and "Nachricht an Kern" in html
+    assert '<html lang="de">' in html and "Nachricht an Aqua 2.0" in html and "<title>Aqua 2.0</title>" in html
+    # keine Behauptungen über die Herkunft der Gewichte in der Oberfläche
+    assert not re.search(r"(?i)von grund auf|eigene gewichte|eigene architektur|kern-server", html)
+    assert not re.search(r">Kern<|'Kern'|· Kern|Kern (läuft|kennt|schreibt|wählt)|an Kern|von Kern", html)
     csp = h["content-security-policy"]
     assert "connect-src 'self'" in csp and "default-src 'none'" in csp
     script_src = re.search(r"script-src ([^;]+)", csp).group(1)
@@ -635,7 +638,7 @@ def test_local_backend_errors_are_german():
         with open(os.path.join(d, "params.npz"), "wb") as f:
             f.write(b"kaputt")
 
-    expect(variant("hf", hf_tokenizer), "kein Kern-Tokenizer")
+    expect(variant("hf", hf_tokenizer), "kein Aqua-2.0-Tokenizer")
     expect(variant("form", wrong_shape), "passen nicht zu config.json")
     expect(variant("npz", broken_npz), "konnte nicht geladen werden")
     expect(e.dir_small, "Unbekanntes Gerät", device="quatsch")
@@ -700,7 +703,7 @@ def test_cli_one_shot_repl_and_generate():
     out = r.stdout
     assert r.returncode == 0, r.stderr
     for needle in ("/neu", "Temperatur ist jetzt 0,30.", "Bitte eine Zahl zwischen 0 und 2", "Systemanweisung gesetzt.",
-                   "Systemanweisung: Sei knapp.", "Kern ›", "Neues Gespräch.", "Unbekannter Befehl /unbekannt"):
+                   "Systemanweisung: Sei knapp.", "Aqua 2.0 ›", "Neues Gespräch.", "Unbekannter Befehl /unbekannt"):
         assert needle in out, (needle, out)
     r = _run(["generate", "--model", e.dir_small, "--max-tokens", "5", "Es war einmal"])
     assert r.returncode == 0, r.stderr
@@ -785,7 +788,9 @@ def test_web_ui_in_browser():
         pg.goto(url)
         pg.wait_for_selector(".intro h2")
         wait_js(pg, "document.querySelector('#fakten').textContent.includes('kern-lang')")
-        assert "Kern" in pg.title()
+        assert pg.title() == "Aqua 2.0"
+        assert pg.inner_text(".intro h2") == "Aqua 2.0" and pg.inner_text(".brand") == "Aqua 2.0"
+        assert pg.get_attribute("#eingabe", "placeholder") == "Nachricht an Aqua 2.0"
 
         # 1) Nachricht senden, gestreamte Antwort erscheint
         pg.fill("#eingabe", "Hallo Kern, wer bist du?")

@@ -2,11 +2,11 @@
 
 Beispiele::
 
-    python -m kern serve --model out/kern-d12                 # Web-Chat unter http://127.0.0.1:8000
-    python -m kern chat --model out/kern-d12                  # Chat im Terminal
-    python -m kern chat --model out/kern-d12 "Was ist RoPE?"   # eine Frage, eine Antwort
-    python -m kern generate --model out/kern-d12 "Es war einmal"   # Text roh fortsetzen
-    python -m kern serve --backend openai --base-url http://localhost:11434/v1 --remote-model kern
+    python -m kern serve --model PFAD/ZUM/MODELL                    # Web-Chat unter http://127.0.0.1:8000
+    python -m kern chat --model PFAD/ZUM/MODELL                     # Chat im Terminal
+    python -m kern chat --model PFAD/ZUM/MODELL "Was ist RoPE?"     # eine Frage, eine Antwort
+    python -m kern generate --model PFAD/ZUM/MODELL "Es war einmal" # Text roh fortsetzen
+    python -m kern serve --backend openai --base-url http://localhost:11434/v1 --remote-model aqua-2.0
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--model", metavar="VERZ", help="Modellverzeichnis (config.json, params.npz oder "
                    "kern.safetensors, tokenizer.json); nötig für --backend local")
     g.add_argument("--backend", choices=("local", "openai"), default="local",
-                   help="local = Kern direkt laden (Standard), openai = an OpenAI-kompatiblen Server weiterleiten")
+                   help="local = Modell direkt laden (Standard), openai = an OpenAI-kompatiblen Server weiterleiten")
     g.add_argument("--base-url", metavar="URL", default="http://localhost:11434/v1",
                    help="Adresse des OpenAI-kompatiblen Servers (Standard: Ollama, %(default)s)")
     g.add_argument("--remote-model", metavar="NAME", default="",
@@ -95,7 +95,7 @@ def _parser() -> argparse.ArgumentParser:
     s = common.add_argument_group("Antworten")
     s.add_argument("--system", default=None, metavar="TEXT", help="eigene Systemanweisung ('' = keine)")
     s.add_argument("--creator", default=None, metavar="NAME",
-                   help="wer Kern entwickelt hat, für die Standard-Systemanweisung (Standard: einem privaten Entwickler)")
+                   help="wer Aqua 2.0 entwickelt hat, für die Standard-Systemanweisung (Standard: einem privaten Entwickler)")
     s.add_argument("--temperature", type=_zahl, metavar="T", default=0.7, help="Temperatur 0 bis 2 (Standard: %(default)s)")
     s.add_argument("--top-p", type=_zahl, metavar="P", default=0.9, help="Top-p 0 bis 1 (Standard: %(default)s)")
     s.add_argument("--top-k", type=_ganzzahl, metavar="K", default=0, help="Top-k, 0 = aus (Standard: %(default)s)")
@@ -104,7 +104,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--seed", type=_ganzzahl, metavar="ZAHL", default=None, help="fester Zufallswert für wiederholbare Antworten")
 
     p = argparse.ArgumentParser(prog="python -m kern", formatter_class=_Formatter,
-                                description="Kern: komplett eigenes Sprachmodell. Chat, Web-Server und Textgenerierung.",
+                                description="Aqua 2.0: KI-Assistent für Deutsch und Englisch. Chat, Web-Server und Textgenerierung.",
                                 epilog="Beispiele:" + __doc__.split("Beispiele::", 1)[1].rstrip(), add_help=False)
     p._optionals.title = "Optionen"
     p._positionals.title = "Befehle"

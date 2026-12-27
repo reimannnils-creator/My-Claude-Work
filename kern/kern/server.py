@@ -1,4 +1,4 @@
-"""Kern als lokaler Web-Server (nur Standardbibliothek).
+"""Aqua 2.0 als lokaler Web-Server (nur Standardbibliothek, Paket ``kern``).
 
 Endpunkte
 ---------
@@ -200,7 +200,7 @@ _CONTROL = str.maketrans({c: f"\\x{c:02x}" for c in list(range(0x20)) + list(ran
 
 
 class KernHandler(BaseHTTPRequestHandler):
-    server_version = "Kern"
+    server_version = "Aqua/2.0"
     sys_version = ""
     protocol_version = "HTTP/1.0"
     # Sekunden ohne Fortschritt beim Lesen der Anfrage oder beim Schreiben (Client liest nicht mehr):
@@ -253,7 +253,7 @@ class KernHandler(BaseHTTPRequestHandler):
 
     def _guard(self) -> bool:
         if not self._host_ok():
-            self._error(403, "Unbekannter Host. Bitte Kern über http://127.0.0.1, http://localhost oder die "
+            self._error(403, "Unbekannter Host. Bitte Aqua 2.0 über http://127.0.0.1, http://localhost oder die "
                         "IP-Adresse dieses Rechners öffnen.", "forbidden")
             return False
         return True
@@ -278,7 +278,7 @@ class KernHandler(BaseHTTPRequestHandler):
         elif path in ("/v1/models", "/models"):
             b = self.server.backend
             self._json(200, {"object": "list", "data": [
-                {"id": b.name, "object": "model", "created": self.server.started_at, "owned_by": "kern",
+                {"id": b.name, "object": "model", "created": self.server.started_at, "owned_by": "aqua-2.0",
                  "max_seq_len": getattr(b, "max_seq_len", None)}]})
         elif path == "/favicon.ico":
             self._send(204, b"", "image/x-icon")
@@ -505,7 +505,7 @@ def serve(backend, host: str = "127.0.0.1", port: int = 8000, system_prompt: Opt
         print(f"Server konnte nicht starten ({host}:{port}): {e.strerror or e}. "
               "Ist der Port schon belegt? Anderen Port mit --port wählen.", file=sys.stderr)
         return 1
-    print(f"Kern läuft unter {srv.url}  (Modell {backend.name}, Strg+C beendet)", flush=True)
+    print(f"Aqua 2.0 läuft unter {srv.url}  (Modell {backend.name}, Strg+C beendet)", flush=True)
     print(f"OpenAI-kompatible API: {srv.url}/v1", flush=True)
     if not srv.loopback_only:
         print("Achtung: Der Server ist im Netzwerk erreichbar und hat keine Anmeldung.", file=sys.stderr)
@@ -514,7 +514,7 @@ def serve(backend, host: str = "127.0.0.1", port: int = 8000, system_prompt: Opt
     try:
         srv.serve_forever(poll_interval=0.25)
     except KeyboardInterrupt:
-        print("\nKern wird beendet.", flush=True)
+        print("\nAqua 2.0 wird beendet.", flush=True)
     finally:
         srv.server_close()
     return 0

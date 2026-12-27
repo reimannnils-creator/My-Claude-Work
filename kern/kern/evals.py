@@ -45,9 +45,9 @@ Prompt-Formate
 
 Aufruf
 ------
-  python -m kern.evals --model out/kern --tasks hellaswag,arc_easy,mmlu --limit 500 --out ergebnisse.json
-  python -m kern.evals --model out/kern-chat --chat --tasks gsm8k,humaneval --samples
-  python -m kern.evals --model out/kern --tasks none --texts heldout_de.txt heldout_en.txt
+  python -m kern.evals --model PFAD/ZUM/MODELL --tasks hellaswag,arc_easy,mmlu --limit 500 --out ergebnisse.json
+  python -m kern.evals --model PFAD/ZUM/CHATMODELL --chat --tasks gsm8k,humaneval --samples
+  python -m kern.evals --model PFAD/ZUM/MODELL --tasks none --texts heldout_de.txt heldout_en.txt
   python -m kern.evals --list-tasks
 
 Robustheit: Einstellungen (Aufgaben, Shots, --limit, Textdateien) werden vor dem Laden des Modells
@@ -1336,7 +1336,7 @@ def _pct(v: Optional[float]) -> str:
 
 def format_table(results: Dict[str, Dict[str, Any]]) -> str:
     """Deutsche Ergebnistabelle mit Zufallsniveau und Referenzwerten."""
-    head = ["Aufgabe", "Metrik", "Kern", "n", "Shots", "Zufall"] + REFERENCE_MODELS
+    head = ["Aufgabe", "Metrik", "Aqua 2.0", "n", "Shots", "Zufall"] + REFERENCE_MODELS
     rows: List[List[str]] = []
     shot_mismatch = False
     sampled = False
@@ -1512,7 +1512,7 @@ def _positive(typ):
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = _Parser(prog="python -m kern.evals", formatter_class=_Formatter, add_help=False,
-                description="Benchmarks für Kern-Modelle (Multiple-Choice, GSM8K, HumanEval, bits/Byte).")
+                description="Benchmarks für Aqua-2.0-Modelle, Paket kern (Multiple-Choice, GSM8K, HumanEval, bits/Byte).")
     p._optionals.title = "Optionen"
     p.add_argument("-h", "--help", action="help", help="diese Hilfe zeigen und beenden")
     p.add_argument("--model", help="Modellverzeichnis (config.json + params.npz/kern.safetensors + tokenizer.json)")

@@ -1,23 +1,38 @@
-"""Export von Kern-Modellen in Standardformate.
+"""Export von Aqua-2.0-Modellen (Paket ``kern``) in Standardformate.
 
-Kern ist ein komplett eigenes Modell (eigener Tokenizer, eigene Architektur,
-eigene Gewichte). Die Rechenvorschrift ist mathematisch identisch zu Qwen3
-(siehe DESIGN.md). Deshalb lassen sich Kerns *eigene* Gewichte ohne
-Zusatzcode in verbreiteten Werkzeugen verwenden:
+Die Rechenvorschrift ist mathematisch identisch zu Qwen3 (siehe DESIGN.md).
+Deshalb lassen sich die Gewichte ohne Zusatzcode in verbreiteten Werkzeugen
+verwenden:
 
 * Hugging Face ``transformers`` (``Qwen3ForCausalLM``):  :func:`export_hf`
 * llama.cpp / LM Studio / Ollama (GGUF, Architektur ``qwen3``): :func:`export_gguf`
 * stärkere Quantisierung (z. B. Q4_K_M) über ``llama-quantize``: :func:`quantize_gguf`
 * Ollama-Modelfile mit ChatML-Vorlage: :func:`write_modelfile`
 
+Dateinamen folgen dem Modellnamen (Standard "Aqua 2.0" -> ``aqua-2.0-q8_0.gguf``,
+Ollama-Name ``aqua-2.0``).
+
+Lizenz und Herkunft: Stammen Teile der Gewichte aus einem offenen Modell (z. B.
+unter Apache-2.0), übergibt man den Hinweistext mit ``notice`` (Kommandozeile:
+``--notice-file``) und optional den Lizenztext mit ``license_file``
+(``--license-file``). Dann bekommt die Modellkarte einen Abschnitt "Lizenz und
+Herkunft", und hf/ und gguf/ enthalten ``NOTICE`` (bzw. ``LICENSE``); das
+Modelfile trägt beide als ``LICENSE``. ``license_id`` (``--license``, z. B.
+``Apache-2.0``) setzt zusätzlich ``license:`` im Kopf der Modellkarte und
+``general.license`` in der GGUF-Datei. :func:`donor_notice` formuliert den
+Hinweistext aus dem Bericht von ``kern.donor`` (``donor_report.json``). Ohne
+Angabe entfällt das alles. Der Text erscheint nie in Systemanweisungen oder
+Modellantworten.
+
 Kommandozeile::
 
     python -m kern.export --model MODELLVERZEICHNIS --out ZIEL \
-        [--formats hf,gguf] [--quant f16,q8_0,q4_k_m]
+        [--formats hf,gguf] [--quant f16,q8_0,q4_k_m] [--notice-file NOTICE.txt] [--license-file LICENSE]
+        [--license Apache-2.0]
 
 Ein Modellverzeichnis enthält ``config.json`` (``ModelConfig.to_dict()``),
-``params.npz`` (JAX-Namen) oder ``kern.safetensors`` (PyTorch-Namen von Kern)
-und ``tokenizer.json`` (Kern-Format).
+``params.npz`` (JAX-Namen) oder ``kern.safetensors`` (PyTorch-Namen des Pakets)
+und ``tokenizer.json`` (eigenes Format des Pakets ``kern``).
 
 Abhängigkeiten: nur numpy. Für GGUF wird ``gguf`` (gguf-py aus llama.cpp)
 benötigt und erst beim Aufruf geladen.
@@ -53,28 +68,28 @@ CHATML_TEMPLATE = (
 )
 
 DEFAULT_CREATOR = "einem privaten Entwickler"
+DEFAULT_NAME = "Aqua 2.0"
 
 # Nur Rückfall, falls kern.chat nicht geladen werden kann. Normalerweise wird dieselbe
-# Systemanweisung wie im Kern-Chat und -Server verwendet (kern.chat.default_system_prompt),
-# damit sich Kern in Ollama genauso vorstellt wie in der eigenen App.
+# Systemanweisung wie in Chat und Server verwendet (kern.chat.default_system_prompt),
+# damit sich Aqua 2.0 in Ollama genauso vorstellt wie in der eigenen App.
 DEFAULT_SYSTEM = (
-    "Du bist Kern, ein kleines, komplett eigenes Sprachmodell. Du wurdest von {creator} von Grund auf "
-    "trainiert – mit eigenem Tokenizer, eigener Architektur und eigenen Gewichten – und baust nicht auf GPT, "
-    "Llama, Qwen, Gemma, Mistral oder Claude auf. Du sprichst Deutsch und Englisch und hilfst auch beim "
-    "Programmieren. Antworte in der Sprache des Nutzers, klar, freundlich und hilfsbereit. Du hast keinen "
-    "Internetzugang und kennst das aktuelle Datum nicht. Du kannst Fehler machen; wenn du etwas nicht "
-    "weißt, sag das ehrlich."
+    "Du bist {name}, ein KI-Assistent. Entwickelt wurdest du von {creator}. Du sprichst Deutsch und "
+    "Englisch und hilfst auch beim Programmieren. Du hast keinen Internetzugang und kennst das heutige "
+    "Datum nicht. Du kannst dich irren: Wenn du etwas nicht sicher weißt, sag das ehrlich. Zu technischen "
+    "Details deines Aufbaus und Trainings machst du keine genaueren Angaben. Antworte klar und freundlich "
+    "in der Sprache, in der man dich anspricht."
 )
 
 
-def default_system(creator: Optional[str] = None) -> str:
-    """Standard-Systemanweisung für das Modelfile (gleich der des Kern-Chats)."""
+def default_system(creator: Optional[str] = None, name: str = DEFAULT_NAME) -> str:
+    """Standard-Systemanweisung für das Modelfile (gleich der von Chat und Server)."""
     creator = creator or DEFAULT_CREATOR
     try:
         from .chat import default_system_prompt
     except Exception:  # pragma: no cover - nur, wenn kern.chat fehlt oder defekt ist
-        return DEFAULT_SYSTEM.replace("{creator}", creator)
-    return default_system_prompt(creator)
+        return DEFAULT_SYSTEM.replace("{creator}", creator).replace("{name}", name)
+    return default_system_prompt(creator, name=name)
 
 # Ollama-Vorlage (Go-Template). Unterstützt .System + .Messages (Chat-API) und als
 # Rückfall .Prompt/.Response (ältere Ollama-Versionen). Erzeugt exakt dasselbe
@@ -150,9 +165,9 @@ def _log(msg: str, verbose: bool = True) -> None:
 # ============================================================================ Quelle laden
 @dataclass
 class ExportSource:
-    """Geladenes Kern-Modell: Konfiguration, Tokenizer und Gewichte.
+    """Geladenes Modell: Konfiguration, Tokenizer und Gewichte.
 
-    ``weights`` nutzt die PyTorch-Namen von Kern (``embed.weight``,
+    ``weights`` nutzt die PyTorch-Namen des Pakets (``embed.weight``,
     ``layers.{i}.wq.weight`` …) als float32-Arrays im Layout [out, in].
     """
     cfg: ModelConfig
@@ -235,7 +250,7 @@ def load_source(model_dir: str) -> ExportSource:
         cfg = ModelConfig.from_dict(json.load(f))
     tpath = os.path.join(model_dir, "tokenizer.json")
     if not os.path.exists(tpath):
-        raise FileNotFoundError(f"Keine tokenizer.json (Kern-Format) in {model_dir}")
+        raise FileNotFoundError(f"Keine tokenizer.json (eigenes Format des Pakets kern) in {model_dir}")
     tok = Tokenizer.load(tpath)
     if tok.vocab_size > cfg.vocab_size:
         raise ValueError(f"Tokenizer hat {tok.vocab_size} Token, das Modell nur {cfg.vocab_size}")
@@ -446,34 +461,54 @@ def hf_generation_config(tok: Tokenizer) -> Dict:
     }
 
 
-def model_card(cfg: ModelConfig, tok: Tokenizer, creator: Optional[str] = None) -> str:
-    """Deutsche Modellkarte (README.md) für Hugging Face."""
+def _notice_section(notice: Optional[str], license_name: Optional[str]) -> str:
+    """Abschnitt "Lizenz und Herkunft" der Modellkarte (leer ohne Hinweistext und Lizenzdatei)."""
+    notice = (notice or "").strip()
+    if not notice and not license_name:
+        return ""
+    parts = ["## Lizenz und Herkunft", ""]
+    if notice:
+        parts += [notice, ""]
+    files = (["`NOTICE`"] if notice else []) + ([f"`{license_name}`"] if license_name else [])
+    one = len(files) == 1
+    parts += [f"Bei Weitergabe des Modells {'gehört' if one else 'gehören'} {' und '.join(files)} dazu "
+              f"({'liegt' if one else 'liegen'} diesem Export bei).", "", ""]
+    return "\n".join(parts)
+
+
+def model_card(cfg: ModelConfig, tok: Tokenizer, creator: Optional[str] = None, name: str = DEFAULT_NAME,
+               notice: Optional[str] = None, license_name: Optional[str] = None,
+               license_id: Optional[str] = None) -> str:
+    """Deutsche Modellkarte (README.md) für Hugging Face.
+
+    notice: Text für den Abschnitt "Lizenz und Herkunft" (z. B. Herkunft übernommener Gewichte unter
+    Apache-2.0); license_name: Dateiname eines beigelegten Lizenztexts. Ohne beides kein Abschnitt.
+    license_id: Lizenzkennung für den Kopf der Karte (``license: apache-2.0``), Standard: keine Angabe."""
     creator = creator or DEFAULT_CREATOR
     n = cfg.num_params()
     n_s = (f"{n / 1e9:.2f} Mrd." if n >= 1e9 else f"{n / 1e6:.1f} Mio.").replace(".", ",", 1)
+    stem = _file_stem(name)
+    license_id = _check_license_id(license_id)
+    lic_line = f"license: {_hf_license(license_id)}\n" if license_id else ""
     return f"""---
-language:
+{lic_line}language:
 - de
 - en
 library_name: transformers
 pipeline_tag: text-generation
 tags:
-- kern
-- from-scratch
+- {stem}
 - german
 - chatml
 ---
 
-# Kern
+# {name}
 
-Kern ist ein kleines, **komplett eigenes Sprachmodell**: eigener Tokenizer, eigene Architektur und eigene
-Gewichte, von Grund auf trainiert von {creator}. Kern baut nicht auf GPT, Llama, Qwen, Gemma, Mistral oder
-Claude auf. Sprachen: Deutsch und Englisch, dazu Programmierung.
+{name} ist ein KI-Assistent für Deutsch und Englisch, dazu Programmierung, entwickelt von {creator}.
 
-> **Hinweis zum Format:** Kerns Rechenvorschrift ist mathematisch identisch zu Qwen3 (Pre-Norm-RMSNorm,
+> **Hinweis zum Format:** Die Rechenvorschrift ist mathematisch identisch zu Qwen3 (Pre-Norm-RMSNorm,
 > QK-Norm, RoPE mit Hälften-Rotation, Grouped-Query-Attention, SwiGLU). Deshalb liegen die Gewichte im
 > `Qwen3ForCausalLM`-Format vor und laufen ohne eigenen Code in `transformers`, llama.cpp und Ollama.
-> Die Gewichte selbst stammen **nicht** von Qwen – sie wurden vollständig selbst trainiert.
 
 ## Technische Daten
 
@@ -508,8 +543,8 @@ Eingaben am besten vorher NFC-normalisieren (`unicodedata.normalize("NFC", text)
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-tok = AutoTokenizer.from_pretrained("PFAD/ZU/KERN")
-model = AutoModelForCausalLM.from_pretrained("PFAD/ZU/KERN")
+tok = AutoTokenizer.from_pretrained("PFAD/ZU/{stem.upper()}")
+model = AutoModelForCausalLM.from_pretrained("PFAD/ZU/{stem.upper()}")
 nachrichten = [{{"role": "user", "content": "Erkläre kurz, was ein Sprachmodell ist."}}]
 ids = tok.apply_chat_template(nachrichten, add_generation_prompt=True, return_tensors="pt")
 ids = ids["input_ids"] if hasattr(ids, "keys") else ids
@@ -521,36 +556,106 @@ print(tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True))
 
 ```
 python -m kern.export --model MODELL --out export --formats gguf --quant q8_0,q4_k_m
-llama-cli -m export/gguf/kern-q8_0.gguf                 # Chat im Terminal (ChatML aus der GGUF-Datei)
-llama-server -m export/gguf/kern-q8_0.gguf --port 8080  # OpenAI-kompatible API
-cd export/gguf && ollama create kern -f Modelfile && ollama run kern
+llama-cli -m export/gguf/{stem}-q8_0.gguf                 # Chat im Terminal (ChatML aus der GGUF-Datei)
+llama-server -m export/gguf/{stem}-q8_0.gguf --port 8080  # OpenAI-kompatible API
+cd export/gguf && ollama create {stem} -f Modelfile && ollama run {stem}
 ```
 
 Für `transformers` wird Version 4.51 oder neuer benötigt (Qwen3-Unterstützung).
 
 ## Grenzen
 
-Kern ist ein kleines Modell. Es kann Fehler machen und Fakten erfinden. Es hat keinen Internetzugang
-und kennt das aktuelle Datum nicht. Wichtige Antworten bitte selbst prüfen.
+{name} ist ein vergleichsweise kleines Modell. Es kann Fehler machen und Fakten erfinden. Es hat keinen
+Internetzugang und kennt das aktuelle Datum nicht. Wichtige Antworten bitte selbst prüfen.
 
 ## Trainingsdaten
 
-Von Menschen geschriebene Texte und permissiv lizenzierte Daten, die von offenen Modellen erzeugt wurden.
-Daten von Llama-3.1 sowie von GPT- und Claude-Modellen sind ausgeschlossen. Jede Trainingszeile behält
-ihre Herkunftsangabe.
-"""
+Im Training durch den Entwickler wurden von Menschen geschriebene Texte und permissiv lizenzierte Daten
+verwendet, die von offenen Modellen erzeugt wurden. Daten von Llama-3.1 sowie von GPT- und Claude-Modellen
+sind ausgeschlossen. Jede Trainingszeile behält ihre Herkunftsangabe.
+
+{_notice_section(notice, license_name)}"""
+
+
+def _hf_license(license_id: str) -> str:
+    """Lizenzkennung im Stil von Hugging Face (klein, ohne Leerzeichen): "Apache-2.0" -> "apache-2.0"."""
+    return re.sub(r"\s+", "-", str(license_id).strip()).lower()
+
+
+def _check_license_id(license_id: Optional[str]) -> Optional[str]:
+    """Prüft eine Lizenzkennung und gibt sie ohne Leerraum am Rand zurück (leer -> None)."""
+    lid = str(license_id).strip() if license_id is not None else ""
+    if not lid:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+\- ]{0,63}", lid):
+        raise ValueError(f"Ungültige Lizenzkennung {license_id!r} (z. B. Apache-2.0)")
+    return lid
+
+
+def donor_notice(report: Dict, name: str = DEFAULT_NAME, with_license: bool = True) -> str:
+    """Hinweistext (NOTICE) zu übernommenen Gewichten aus dem Bericht von kern.donor (``donor_report.json``).
+
+    Für Modelle, die nach der Übernahme weitertrainiert wurden (Vortraining/SFT). with_license: der Lizenztext
+    des Spenders wird als LICENSE beigelegt (``license_file``). Nur Projekt- und Lizenzdokumentation: der Text
+    gelangt nie in Systemanweisungen oder Modellantworten."""
+    sp = report.get("spender") or {}
+    repo = str(sp.get("repo") or "").strip()
+    if not repo:
+        raise ValueError("donor_report.json ohne Angabe des Spender-Modells (spender.repo)")
+    lic = str(sp.get("lizenz") or "").strip()
+    kept = report.get("schichten_behalten")
+    total = sp.get("schichten")
+    if isinstance(kept, list) and total:
+        layers = f"{len(kept)} der {total} Transformer-Schichten wurden übernommen"
+    else:
+        layers = "Eine Auswahl der Transformer-Schichten wurde übernommen"
+    lic_txt = f"; Lizenz: {lic}" if lic else ""
+    text = (f"{name} enthält Gewichte, die aus dem offenen Modell {repo} abgeleitet sind{lic_txt}. {layers}, "
+            "Embeddings und LM-Kopf wurden auf ein eigenes Vokabular übertragen, und das Modell wurde danach "
+            "weitertrainiert.")
+    return text + (" Der Lizenztext des Ausgangsmodells liegt als `LICENSE` bei." if with_license else "")
+
+
+def _write_notice_files(out_dir: str, notice: Optional[str], license_file: Optional[str]) -> List[str]:
+    """Schreibt NOTICE (Hinweistext) und LICENSE (Kopie der Lizenzdatei) nach out_dir, falls angegeben."""
+    if notice and notice.strip():
+        _write_text(notice.strip() + "\n", os.path.join(out_dir, "NOTICE"))
+    if license_file:
+        dst = os.path.join(out_dir, "LICENSE")
+        if os.path.abspath(license_file) != os.path.abspath(dst):
+            shutil.copyfile(license_file, dst)
+    return _notice_paths(out_dir, notice, license_file)
+
+
+def _notice_paths(out_dir: str, notice: Optional[str], license_file: Optional[str]) -> List[str]:
+    """Pfade der Dateien, die _write_notice_files für diese Angaben schreibt."""
+    return ([os.path.join(out_dir, "NOTICE")] if notice and notice.strip() else []) + \
+        ([os.path.join(out_dir, "LICENSE")] if license_file else [])
+
+
+def _check_notice_args(notice: Optional[str], license_file: Optional[str]) -> None:
+    if notice is not None and not isinstance(notice, str):
+        raise TypeError("notice muss ein Text sein")
+    if license_file and not os.path.isfile(license_file):
+        raise FileNotFoundError(f"Lizenzdatei {license_file} nicht gefunden")
 
 
 def export_hf(model_dir: Union[str, ExportSource], out_dir: str, dtype: str = "bfloat16",
-              creator: Optional[str] = None, verbose: bool = True) -> str:
+              creator: Optional[str] = None, verbose: bool = True, name: str = DEFAULT_NAME,
+              notice: Optional[str] = None, license_file: Optional[str] = None,
+              license_id: Optional[str] = None) -> str:
     """Schreibt ein Hugging-Face-Verzeichnis, das ``transformers`` als Qwen3ForCausalLM lädt.
 
     dtype: "bfloat16" (Standard), "float16" oder "float32" für model.safetensors.
+    notice/license_file: optionaler Abschnitt "Lizenz und Herkunft" in README.md plus NOTICE/LICENSE
+    (siehe Modulbeschreibung; Standard: nichts davon). license_id: ``license:`` im Kopf der Modellkarte.
     Gibt ``out_dir`` zurück.
     """
     dt = _HF_DTYPES.get(str(dtype).lower())
     if dt is None:
         raise ValueError(f"Unbekannter Datentyp '{dtype}' (erlaubt: bfloat16, float16, float32)")
+    _check_notice_args(notice, license_file)
+    license_id = _check_license_id(license_id)
     _refuse_kern_model_dir(out_dir)
     src = _source(model_dir)
     cfg, tok = src.cfg, src.tok
@@ -573,25 +678,29 @@ def export_hf(model_dir: Union[str, ExportSource], out_dir: str, dtype: str = "b
     _write_json({"eos_token": "<|im_end|>", "pad_token": "<|pad|>"},
                 os.path.join(out_dir, "special_tokens_map.json"))
     _write_json(hf_generation_config(tok), os.path.join(out_dir, "generation_config.json"))
-    _write_text(model_card(cfg, tok, creator), os.path.join(out_dir, "README.md"))
+    _write_text(model_card(cfg, tok, creator, name=name, notice=notice,
+                           license_name="LICENSE" if license_file else None, license_id=license_id),
+                os.path.join(out_dir, "README.md"))
+    _write_notice_files(out_dir, notice, license_file)
     _log(f"HF-Export fertig: {out_dir} (model.safetensors {dt}, {_human(os.path.getsize(st))})", verbose)
     return out_dir
 
 
 def _refuse_kern_model_dir(out_dir: str) -> None:
-    """Verhindert, dass ein HF-Export ein Kern-Modellverzeichnis überschreibt (config.json und
-    tokenizer.json im Kern-Format gingen sonst verloren)."""
+    """Verhindert, dass ein HF-Export ein Modellverzeichnis im eigenen Format überschreibt (config.json und
+    tokenizer.json gingen sonst verloren)."""
     for f in ("params.npz", "kern.safetensors"):
         if os.path.exists(os.path.join(out_dir, f)):
-            raise ValueError(f"Zielverzeichnis {out_dir} enthält ein Kern-Modell ({f}); dessen config.json und "
-                             f"tokenizer.json würden überschrieben. Bitte ein anderes Zielverzeichnis wählen.")
+            raise ValueError(f"Zielverzeichnis {out_dir} enthält ein Aqua-2.0-Modellverzeichnis ({f}); dessen "
+                             f"config.json und tokenizer.json würden überschrieben. Bitte ein anderes "
+                             f"Zielverzeichnis wählen.")
 
 
 def _file_stem(name: str) -> str:
     """Sicherer Dateiname aus dem Modellnamen: klein geschrieben, nur Buchstaben, Ziffern, '_', '.', '-'
     (keine Pfadtrenner, kein Leerraum, kein führendes '.' oder '-')."""
     stem = re.sub(r"[^\w.-]+", "-", str(name).lower()).strip(".-_")
-    return stem or "kern"
+    return stem or "aqua-2.0"
 
 
 def _check_f16_range(tensors: Dict[str, np.ndarray]) -> None:
@@ -665,15 +774,17 @@ def gguf_vocab(tok: Tokenizer, n_vocab: int) -> Tuple[List[str], List[int], List
     return strings, types, _unique_merges(tok)
 
 
-def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str = "f16", name: str = "Kern",
-                verbose: bool = True) -> str:
+def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str = "f16", name: str = DEFAULT_NAME,
+                verbose: bool = True, license_id: Optional[str] = None) -> str:
     """Schreibt eine GGUF-Datei (Architektur "qwen3") für llama.cpp, LM Studio und Ollama.
 
     outtype: "f16" (Standard), "q8_0" oder "f32". Normgewichte bleiben immer F32.
+    license_id: Lizenz als SPDX-Kennung für ``general.license`` (z. B. "Apache-2.0"), Standard: keine.
     Matrizen, deren Zeilenlänge nicht durch 32 teilbar ist, werden bei q8_0 als F16 gespeichert.
     Für Q4_K_M u. a. danach :func:`quantize_gguf` verwenden. Gibt ``out_path`` zurück.
     """
     outtype = outtype.lower()
+    license_id = _check_license_id(license_id)
     if outtype not in GGUF_DIRECT_TYPES:
         raise ValueError(f"Unbekannter GGUF-Typ '{outtype}' (direkt: {', '.join(GGUF_DIRECT_TYPES)}; "
                          f"andere über quantize_gguf)")
@@ -691,9 +802,10 @@ def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str
     # ---- allgemeine Angaben
     w.add_name(name)
     w.add_type("model")
-    w.add_description("Kern – komplett eigenes Sprachmodell (eigener Tokenizer, eigene Architektur, "
-                      "eigene Gewichte), von Grund auf trainiert.")
+    w.add_description(f"{name} – KI-Assistent für Deutsch und Englisch (Chat-Format ChatML).")
     w.add_languages(["de", "en"])
+    if license_id:
+        w.add_license(license_id)
     w.add_file_type(int(ftype))
     w.add_quantization_version(gguf.GGML_QUANT_VERSION)
     # ---- Architektur (qwen3.*)
@@ -865,15 +977,26 @@ def quantize_gguf(src: str, dst: str, qtype: str = "Q4_K_M", threads: Optional[i
 
 
 # ============================================================================ Ollama
+def _ollama_block(text: str) -> str:
+    """Text für einen \"\"\"-Block im Modelfile: Ollama kennt dort kein Escape, deshalb Dreifach-
+    Anführungszeichen ersetzen und ein abschließendes " vermeiden (sonst endete der Block zu früh)."""
+    text = text.replace('"""', "'''")
+    if text.endswith('"'):
+        text += " "
+    return text
+
+
 def write_modelfile(gguf_filename: str, out_path: str, system: Optional[str] = None, num_ctx: int = 2048,
                     temperature: float = 0.7, top_p: float = 0.9, repeat_penalty: float = 1.05,
-                    creator: Optional[str] = None, top_k: int = 0) -> str:
+                    creator: Optional[str] = None, top_k: int = 0, name: str = DEFAULT_NAME,
+                    licenses: Optional[Sequence[str]] = None) -> str:
     """Schreibt ein Ollama-Modelfile (FROM ./<datei>, ChatML-TEMPLATE, Stopp-Token, Parameter).
 
-    system: Systemanweisung; ohne Angabe dieselbe deutsche Standardbeschreibung wie im Kern-Chat
-    (:func:`default_system`), "" = keine. Die Stichproben-Parameter entsprechen den Standardwerten
-    von Kern (top_k 0 = aus; Ollama nähme sonst 40). Gibt ``out_path`` zurück.
-    Danach: ``ollama create kern -f Modelfile``.
+    system: Systemanweisung; ohne Angabe dieselbe deutsche Standardbeschreibung wie in Chat und Server
+    (:func:`default_system`), "" = keine. name: nur für Kommentar und Ollama-Namen im Modelfile. Die Stichproben-Parameter entsprechen den
+    Standardwerten der App (top_k 0 = aus; Ollama nähme sonst 40). licenses: Texte für LICENSE-Blöcke
+    (Hinweis zu Lizenz und Herkunft, Lizenztext; ``ollama show --license``), Standard: keine.
+    Gibt ``out_path`` zurück. Danach: ``ollama create aqua-2.0 -f Modelfile``.
     """
     out_dir = os.path.dirname(os.path.abspath(out_path))
     if os.path.isabs(gguf_filename) or os.sep in gguf_filename or "/" in gguf_filename:
@@ -884,19 +1007,19 @@ def write_modelfile(gguf_filename: str, out_path: str, system: Optional[str] = N
         raise ValueError("Der GGUF-Dateiname darf keinen Zeilenumbruch enthalten")
     if not rel.startswith(("./", "../", "/")):
         rel = "./" + rel
-    if system is None:
+    if system is None:  # immer die Identität aus dem Training, unabhängig vom Dateinamen
         system = default_system(creator)
-    # Ollama kennt in """-Blöcken kein Escape: Dreifach-Anführungszeichen ersetzen und ein
-    # abschließendes " vermeiden (sonst endete der Block zu früh).
-    system = system.replace('"""', "'''")
-    if system.endswith('"'):
-        system += " "
+    system = _ollama_block(system)
+    stem = _file_stem(name)
+    lic = "".join(f'LICENSE """{_ollama_block(t.strip())}"""\n\n' for t in (licenses or []) if t and t.strip())
+    title = " ".join(str(name).split()) or DEFAULT_NAME
     text = (
-        "# Ollama-Modelfile für Kern – komplett eigenes Sprachmodell (eigener Tokenizer, eigene Architektur,\n"
-        "# eigene Gewichte). Anlegen mit:  ollama create kern -f Modelfile   Starten:  ollama run kern\n"
+        f"# Ollama-Modelfile für {title}.\n"
+        f"# Anlegen mit:  ollama create {stem} -f Modelfile   Starten:  ollama run {stem}\n"
         f"FROM {rel}\n\n"
         f'TEMPLATE """{OLLAMA_TEMPLATE}"""\n\n'
         f'SYSTEM """{system}"""\n\n'
+        f"{lic}"
         'PARAMETER stop "<|im_end|>"\n'
         'PARAMETER stop "<|endoftext|>"\n'
         f"PARAMETER temperature {temperature:g}\n"
@@ -952,14 +1075,23 @@ def _check_quants(quants: Sequence[str], strict_quant: bool) -> List[str]:
 
 def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gguf"),
                quants: Optional[Sequence[str]] = None, hf_dtype: str = "bfloat16", system: Optional[str] = None,
-               creator: Optional[str] = None, name: str = "Kern", strict_quant: bool = True,
-               verbose: bool = True) -> Dict[str, List[str]]:
-    """Exportiert in alle gewünschten Formate. Ergebnis: {"hf": [verz], "gguf": [dateien], "modelfile": [...]}.
+               creator: Optional[str] = None, name: str = DEFAULT_NAME, strict_quant: bool = True,
+               verbose: bool = True, notice: Optional[str] = None,
+               license_file: Optional[str] = None, license_id: Optional[str] = None) -> Dict[str, List[str]]:
+    """Exportiert in alle gewünschten Formate. Ergebnis: {"hf": [verz], "gguf": [dateien], "modelfile": [...],
+    "notice": [NOTICE-/LICENSE-Dateien]}.
 
     Alle Angaben (Formate, Datentyp, GGUF-Typen, nötige Werkzeuge) werden vorab geprüft, damit ein
     Tippfehler nicht erst nach einem langen Export auffällt. quants=None: f16, q8_0, q4_k_m
     (q4_k_m wird bei strict_quant=False ohne llama-quantize mit Warnung ausgelassen).
+    name: Modellname (GGUF general.name, Modellkarte) und vereinfacht Dateiname/Ollama-Name
+    ("Aqua 2.0" -> aqua-2.0-q8_0.gguf). notice/license_file: Abschnitt "Lizenz und Herkunft" in der
+    Modellkarte, NOTICE/LICENSE in hf/ und gguf/ und LICENSE im Modelfile; Standard None = nichts davon.
+    license_id: Lizenzkennung (z. B. "Apache-2.0") für ``license:`` der Modellkarte und ``general.license`` der
+    GGUF-Dateien; Standard None = keine Angabe.
     """
+    _check_notice_args(notice, license_file)
+    license_id = _check_license_id(license_id)
     formats = list(dict.fromkeys(str(f).strip().lower() for f in formats))
     if not formats:
         raise ValueError("Keine Formate angegeben (erlaubt: hf, gguf)")
@@ -978,10 +1110,12 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
     src = load_source(model_dir)
     _log(f"Modell geladen: {_de_int(src.cfg.num_params())} Parameter, {src.cfg.n_layers} Schichten, "
          f"Vokabular {src.tok.vocab_size}", verbose)
-    result: Dict[str, List[str]] = {"hf": [], "gguf": [], "modelfile": []}
+    result: Dict[str, List[str]] = {"hf": [], "gguf": [], "modelfile": [], "notice": []}
     if "hf" in formats:
-        result["hf"].append(export_hf(src, os.path.join(out_dir, "hf"), dtype=hf_dtype, creator=creator,
-                                      verbose=verbose))
+        hdir = export_hf(src, os.path.join(out_dir, "hf"), dtype=hf_dtype, creator=creator, verbose=verbose,
+                         name=name, notice=notice, license_file=license_file, license_id=license_id)
+        result["hf"].append(hdir)
+        result["notice"] += _notice_paths(hdir, notice, license_file)
     if "gguf" in formats:
         gdir = os.path.join(out_dir, "gguf")
         stem = _file_stem(name)
@@ -989,13 +1123,14 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
         made: Dict[str, str] = {}
         for q in quants:
             if q in GGUF_DIRECT_TYPES:
-                made[q] = export_gguf(src, os.path.join(gdir, f"{stem}-{q}.gguf"), q, name=name, verbose=verbose)
+                made[q] = export_gguf(src, os.path.join(gdir, f"{stem}-{q}.gguf"), q, name=name, verbose=verbose,
+                                      license_id=license_id)
         if indirect:
             base = made.get("f32")
             tmp_base = None
             if base is None:
                 tmp_base = base = export_gguf(src, os.path.join(gdir, f".{stem}-f32-tmp.gguf"), "f32", name=name,
-                                              verbose=False)
+                                              verbose=False, license_id=license_id)
             try:
                 for q in indirect:
                     made[q] = quantize_gguf(base, os.path.join(gdir, f"{stem}-{q}.gguf"), q, verbose=verbose)
@@ -1005,9 +1140,14 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
         result["gguf"] = [made[q] for q in quants if q in made]
         if made:
             pick = next((q for q in _MODELFILE_PREF if q in made), next(iter(made)))
+            licenses = [notice or ""]
+            if license_file:
+                with open(license_file, encoding="utf-8", errors="replace") as fh:
+                    licenses.append(fh.read())
             mf = write_modelfile(os.path.basename(made[pick]), os.path.join(gdir, "Modelfile"), system=system,
-                                 num_ctx=src.cfg.max_seq_len, creator=creator)
+                                 num_ctx=src.cfg.max_seq_len, creator=creator, name=name, licenses=licenses)
             result["modelfile"].append(mf)
+            result["notice"] += _write_notice_files(gdir, notice, license_file)
             _log(f"Ollama-Modelfile: {mf} (FROM ./{os.path.basename(made[pick])})", verbose)
     return result
 
@@ -1042,7 +1182,7 @@ class _Parser(argparse.ArgumentParser):
 def _parser() -> argparse.ArgumentParser:
     ap = _Parser(
         prog="python -m kern.export", add_help=False, formatter_class=_Formatter,
-        description="Exportiert ein Kern-Modell nach Hugging Face (Qwen3-Format), GGUF (llama.cpp) "
+        description="Exportiert ein Aqua-2.0-Modell (Paket kern) nach Hugging Face (Qwen3-Format), GGUF (llama.cpp) "
                     "und Ollama.")
     ap._optionals.title = "Optionen"
     ap.add_argument("-h", "--help", action="help", help="diese Hilfe anzeigen und beenden")
@@ -1057,26 +1197,40 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--hf-dtype", default="bfloat16", metavar="TYP",
                     help="Datentyp für model.safetensors: bfloat16, float16, float32 (Standard: bfloat16)")
     ap.add_argument("--system", default=None, metavar="TEXT",
-                    help="Systemanweisung für das Modelfile ('' = keine; Standard: wie im Kern-Chat)")
+                    help="Systemanweisung für das Modelfile ('' = keine; Standard: wie in Chat und Server)")
     ap.add_argument("--creator", default=None, metavar="NAME",
                     help=f'Entwickler für die Standard-Systemanweisung (Standard: "{DEFAULT_CREATOR}")')
-    ap.add_argument("--name", default="Kern", metavar="NAME",
-                    help="Modellname in GGUF (general.name) und, vereinfacht, in den Dateinamen")
+    ap.add_argument("--name", default=DEFAULT_NAME, metavar="NAME",
+                    help="Modellname in GGUF (general.name) und der Modellkarte, vereinfacht auch Dateiname und "
+                         f'Ollama-Name (Standard: "{DEFAULT_NAME}" -> {_file_stem(DEFAULT_NAME)}-q8_0.gguf)')
+    ap.add_argument("--notice-file", default=None, metavar="DATEI",
+                    help='Textdatei für den Abschnitt "Lizenz und Herkunft" (Modellkarte, NOTICE, Modelfile), '
+                         "z. B. wenn Gewichte aus einem Apache-2.0-Modell stammen (Standard: kein Abschnitt)")
+    ap.add_argument("--license-file", default=None, metavar="DATEI",
+                    help="Lizenztext, der als LICENSE in hf/ und gguf/ und ins Modelfile kommt (Standard: keiner)")
+    ap.add_argument("--license", default=None, metavar="KENNUNG", dest="license_id",
+                    help="Lizenzkennung, z. B. Apache-2.0: license: im Kopf der Modellkarte und general.license in "
+                         "GGUF (Standard: keine Angabe)")
     return ap
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        notice = None
+        if args.notice_file:
+            with open(args.notice_file, encoding="utf-8") as fh:
+                notice = fh.read()
         res = export_all(args.model, args.out, _parse_list(args.formats),
                          _parse_list(args.quant) if args.quant is not None else None, hf_dtype=args.hf_dtype,
                          system=args.system, creator=args.creator, name=args.name,
-                         strict_quant=args.quant is not None)
+                         strict_quant=args.quant is not None, notice=notice, license_file=args.license_file,
+                         license_id=args.license_id)
     except Exception as e:  # klare Meldung statt Stacktrace
         print(f"Fehler: {e}", file=sys.stderr)
         return 1
     print("Fertig. Erzeugt:")
-    for k in ("hf", "gguf", "modelfile"):
+    for k in ("hf", "gguf", "modelfile", "notice"):
         for p in res[k]:
             print(f"  {p}")
     return 0

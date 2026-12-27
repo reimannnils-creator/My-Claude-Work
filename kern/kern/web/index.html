@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f7f7f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#181713" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
-<title>Kern</title>
+<title>Aqua 2.0</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12.4' cy='11.8' r='9.6' fill='none' stroke='%235b5c53' stroke-width='1.8'/%3E%3Ccircle cx='12.2' cy='11.9' r='5.6' fill='none' stroke='%235b5c53' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23f0a63c'/%3E%3C/svg%3E">
 <script>
 /* Design vor dem ersten Zeichnen setzen (kein Aufblitzen im falschen Modus). */
@@ -19,12 +19,13 @@
 })();
 </script>
 <style>
-/* ===== DESIGN-ENTSCHEIDUNGEN: Kern-Chat ==========================================================
-   Thema / Welt   : Kern ist das Innerste, aus dem etwas wächst (Kernholz, Jahresringe). Ein kleines,
-                    komplett selbst trainiertes Sprachmodell, das auf dem eigenen Rechner läuft.
+/* ===== DESIGN-ENTSCHEIDUNGEN: Chat von Aqua 2.0 (Paket kern; Klassen und Speicher-Schlüssel heißen
+   weiter "kern") ===================================================================================
+   Thema / Welt   : Ringe, die von einem Mittelpunkt aus wachsen (wie Jahresringe oder Wellenringe
+                    auf Wasser). Ein KI-Assistent, der auf dem eigenen Rechner läuft.
    Hauptaufgabe   : schreiben, die Antwort entstehen sehen, Code kopieren. Der Verlauf steht im Mittelpunkt.
    Wirkungswörter : Jahresring, Harz, Splintholz
-     Jahresring  -> Marke und Signature-Moment: Ringe um einen Kern. Während Kern schreibt, wachsen die
+     Jahresring  -> Marke und Signature-Moment: Ringe um einen Kern. Während Aqua 2.0 schreibt, wachsen die
                     Ringe; danach behält jede Antwort so viele Ringe, wie sie lang ist (1 bis 3).
      Harz        -> genau ein Akzent, Bernstein #f0a63c, nur für Senden, Fokus und den Kern der Marke.
      Splintholz  -> helle, matte, leicht olivgraue Flächen, Haarlinien statt Schatten, kein Glas.
@@ -446,7 +447,7 @@ input[type="range"]{ width: 100%; height: var(--tap); margin: 2px 0 0; accent-co
 <div class="app" id="app">
   <aside class="side" id="seite" aria-label="Unterhaltungen">
     <div class="side-head">
-      <span class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><ellipse class="r r3" cx="12.75" cy="11.5" rx="10.3" ry="9.6"/><ellipse class="r r2" cx="12.45" cy="11.7" rx="7.3" ry="6.75"/><ellipse class="r r1" cx="12.2" cy="11.85" rx="4.5" ry="4.15"/><ellipse class="core" cx="12" cy="12" rx="2.15" ry="2"/></svg>Kern</span>
+      <span class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><ellipse class="r r3" cx="12.75" cy="11.5" rx="10.3" ry="9.6"/><ellipse class="r r2" cx="12.45" cy="11.7" rx="7.3" ry="6.75"/><ellipse class="r r1" cx="12.2" cy="11.85" rx="4.5" ry="4.15"/><ellipse class="core" cx="12" cy="12" rx="2.15" ry="2"/></svg>Aqua 2.0</span>
       <button class="icon-btn side-close" id="seite-zu" type="button" aria-label="Verlauf schließen"><svg class="i"><use href="#ic-zu"/></svg></button>
     </div>
     <button class="btn btn-new" id="neu" type="button"><svg class="i"><use href="#ic-plus"/></svg>Neue Unterhaltung</button>
@@ -478,8 +479,8 @@ input[type="range"]{ width: 100%; height: var(--tap); margin: 2px 0 0; accent-co
     <form class="composer" id="form" autocomplete="off">
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div class="field">
-        <label class="sr" for="eingabe">Nachricht an Kern</label>
-        <textarea id="eingabe" rows="1" placeholder="Nachricht an Kern" enterkeyhint="send" aria-describedby="hinweis"></textarea>
+        <label class="sr" for="eingabe">Nachricht an Aqua 2.0</label>
+        <textarea id="eingabe" rows="1" placeholder="Nachricht an Aqua 2.0" enterkeyhint="send" aria-describedby="hinweis"></textarea>
         <div class="field-row">
           <p class="hint" id="hinweis"><kbd>Enter</kbd> sendet, <kbd>Umschalt</kbd> + <kbd>Enter</kbd> beginnt eine neue Zeile</p>
           <span class="live" id="live" aria-hidden="true"></span>
@@ -514,7 +515,7 @@ input[type="range"]{ width: 100%; height: var(--tap); margin: 2px 0 0; accent-co
     <div class="group">
       <div class="row"><label for="topp">Top-p</label><output id="topp-wert" for="topp"></output></div>
       <input type="range" id="topp" min="0.1" max="1" step="0.05" aria-describedby="topp-hilfe">
-      <p class="help" id="topp-hilfe">Kern wählt nur aus den wahrscheinlichsten Token, die zusammen diesen Anteil ausmachen.</p>
+      <p class="help" id="topp-hilfe">Aqua 2.0 wählt nur aus den wahrscheinlichsten Token, die zusammen diesen Anteil ausmachen.</p>
     </div>
     <div class="group">
       <div class="row"><label for="laenge">Antwortlänge höchstens</label><output id="laenge-wert" for="laenge"></output></div>
@@ -998,13 +999,13 @@ function statsText(m) {
 }
 function introHtml() {
   const facts = server.ok && server.backend === 'local'
-    ? 'Dieses Modell heißt <strong>' + esc(server.model) + '</strong> und überblickt ' + nf0.format(server.max_seq_len || 0) + ' Token Verlauf.'
+    ? 'Geladen: <code>' + esc(server.model) + '</code> · Kontext ' + nf0.format(server.max_seq_len || 0) + ' Token.'
     : '';
   const local = location.protocol === 'file:'
-    ? '<p class="warn">Diese Datei braucht den Kern-Server. Starte ihn mit <code>python -m kern serve --model VERZEICHNIS</code> und öffne dann <code>http://127.0.0.1:8000</code>.</p>' : '';
-  return '<div class="intro">' + MARK + '<div><h2>Kern, von Grund auf trainiert.</h2>' +
-    '<p class="lead">Eigener Tokenizer, eigene Architektur, eigene Gewichte. Kern läuft hier auf deinem Rechner und braucht kein Internet.</p>' +
-    '<p class="note">' + facts + (facts ? ' ' : '') + 'Kern kennt das heutige Datum nicht und kann sich irren. Unterhaltungen bleiben nur in diesem Browser gespeichert.</p>' + local +
+    ? '<p class="warn">Diese Datei braucht den Server von Aqua 2.0. Starte ihn mit <code>python -m kern serve --model VERZEICHNIS</code> und öffne dann <code>http://127.0.0.1:8000</code>.</p>' : '';
+  return '<div class="intro">' + MARK + '<div><h2>Aqua 2.0</h2>' +
+    '<p class="lead">Dein KI-Assistent für Deutsch, Englisch und Code. Aqua 2.0 läuft hier auf deinem Rechner und braucht kein Internet.</p>' +
+    '<p class="note">' + facts + (facts ? ' ' : '') + 'Aqua 2.0 kennt das heutige Datum nicht und kann sich irren. Unterhaltungen bleiben nur in diesem Browser gespeichert.</p>' + local +
     '<h3>Zum Ausprobieren</h3><ul class="starters">' +
     ['Erkläre in drei Sätzen, was ein Tokenizer macht.',
      'Schreib eine Python-Funktion, die prüft, ob ein Wort ein Palindrom ist.',
@@ -1029,20 +1030,20 @@ function msgHtml(m, i, chat) {
   const acts = m.error ? '' : '<div class="acts"><button class="act" type="button" data-act="copy">Kopieren</button>' +
     (last ? '<button class="act" type="button" data-act="regen">Neu erzeugen</button>' : '') + '</div>';
   return '<article class="msg msg-kern" data-i="' + i + '"><div class="who">' +
-    MARK.replace('class="mark"', 'class="mark" data-ringe="' + rings(tokens) + '"') + 'Kern</div><div class="body">' + body +
+    MARK.replace('class="mark"', 'class="mark" data-ringe="' + rings(tokens) + '"') + 'Aqua 2.0</div><div class="body">' + body +
     '<div class="foot"><span class="stats">' + esc(statsText(m)) + '</span>' + acts + '</div></div></article>';
 }
 function renderThread() {
   const chat = activeChat();
   el.title.textContent = chat ? chat.title : 'Neue Unterhaltung';
   el.title.disabled = !chat;
-  document.title = chat ? chat.title + ' · Kern' : 'Kern';
+  document.title = chat ? chat.title + ' · Aqua 2.0' : 'Aqua 2.0';
   if (!chat || !chat.messages.length) {
     el.thread.innerHTML = introHtml();
     return;
   }
   /* Eine laufende Antwort nicht neu zeichnen, sondern ihr Element behalten (sonst schriebe der Strom
-     ins Leere, z. B. nach dem Umbenennen oder nach Rückgängig während Kern schreibt). */
+     ins Leere, z. B. nach dem Umbenennen oder nach Rückgängig während Aqua 2.0 schreibt). */
   const live = run && run.chat === chat && run.art ? run.art : null;
   const shown = live ? chat.messages.slice(0, -1) : chat.messages;
   el.thread.innerHTML = shown.map((m, i) => msgHtml(m, i, chat)).join('');
@@ -1145,10 +1146,10 @@ async function generate(chat) {
   run = { ctrl, chat, msg, art, text: art.querySelector('.text'), t0: performance.now(), tFirst: 0, pieces: 0, raf: 0, usage: null, kern: null, finish: null };
   updateBusy();
   scrollToEnd();
-  announce('Kern schreibt eine Antwort.');
+  announce('Aqua 2.0 schreibt eine Antwort.');
   const preset = PRESETS[settings.preset] || PRESETS.chat;
   const body = {
-    model: server.model || 'kern', messages: historyFor(chat, idx), stream: true, stream_options: { include_usage: true },
+    model: server.model || 'aqua-2.0', messages: historyFor(chat, idx), stream: true, stream_options: { include_usage: true },
     temperature: settings.temperature, top_p: settings.top_p, max_tokens: settings.max_tokens,
     repetition_penalty: preset.repetition_penalty
   };
@@ -1176,7 +1177,7 @@ async function generate(chat) {
     });
   } catch (e) {
     if (e && e.name === 'AbortError') msg.stopped = true;
-    else if (e instanceof TypeError) msg.error = 'Der Kern-Server ist nicht erreichbar. Läuft „python -m kern serve“ noch?';
+    else if (e instanceof TypeError) msg.error = 'Der Server von Aqua 2.0 ist nicht erreichbar. Läuft „python -m kern serve“ noch?';
     else msg.error = (e && e.message) || 'Unbekannter Fehler.';
     if (msg.error) checkHealth();
   } finally {
@@ -1202,7 +1203,7 @@ async function generate(chat) {
       if (stick) scrollToEnd();
     }
     updateBusy();
-    announce(msg.error ? 'Keine Antwort: ' + msg.error : (msg.stopped ? 'Antwort abgebrochen. ' : 'Antwort von Kern: ') + msg.content.slice(0, 1200));
+    announce(msg.error ? 'Keine Antwort: ' + msg.error : (msg.stopped ? 'Antwort abgebrochen. ' : 'Antwort von Aqua 2.0: ') + msg.content.slice(0, 1200));
   }
 }
 function stop() { if (run) run.ctrl.abort(); }
@@ -1501,7 +1502,8 @@ function renderFacts() {
     return;
   }
   if (!server.ok) return;
-  let html = '<dt>Modell</dt><dd title="' + esc(server.model) + '">' + esc(server.model) + '</dd>';
+  // Beim lokalen Modell ist das der Name des Modellordners, nicht der Name des Assistenten (Aqua 2.0)
+  let html = '<dt>' + (server.backend === 'local' ? 'Modellordner' : 'Modell') + '</dt><dd title="' + esc(server.model) + '">' + esc(server.model) + '</dd>';
   if (server.max_seq_len) html += '<dt>Kontext</dt><dd>' + nf0.format(server.max_seq_len) + ' Token</dd>';
   if (server.backend === 'local') html += '<dt>Gerät</dt><dd>' + esc((server.device || 'cpu').toUpperCase()) + '</dd>';
   else if (server.base_url) html += '<dt>Server</dt><dd title="' + esc(server.base_url) + '">' + esc(server.base_url) + '</dd>';
@@ -1512,7 +1514,7 @@ async function checkHealth() {
     const res = await fetch('/health', { cache: 'no-store' });
     if (!res.ok) throw new Error(String(res.status));
     const h = await res.json();
-    server = { ok: true, model: h.model || 'kern', max_seq_len: h.max_seq_len || null, device: h.device || '', backend: h.backend || '',
+    server = { ok: true, model: h.model || 'aqua-2.0', max_seq_len: h.max_seq_len || null, device: h.device || '', backend: h.backend || '',
       system_prompt: h.system_prompt || '', base_url: h.base_url || '' };
   } catch (e) {
     server.ok = false;

@@ -301,8 +301,12 @@ def test_hf_files_structure():
     assert tok.im_end_id in gc["eos_token_id"] and tok.eot_id in gc["eos_token_id"]
 
     readme = open(os.path.join(out, "README.md"), encoding="utf-8").read()
-    assert "komplett eigenes Sprachmodell" in readme and "Technische Daten" in readme
+    assert readme.count("\n# Aqua 2.0\n") == 1 and "Technische Daten" in readme and "- aqua-2.0\n" in readme
     assert f"{cfg.num_params():,}".replace(",", ".") in readme
+    assert "ollama create aqua-2.0 -f Modelfile" in readme and "aqua-2.0-q8_0.gguf" in readme
+    # keine Behauptungen über die Herkunft der Gewichte; ohne Hinweistext kein Abschnitt "Lizenz und Herkunft"
+    assert not re.search(r"(?i)von grund auf|from-scratch|komplett eigen|selbst trainiert|stammen \*\*nicht", readme)
+    assert "Lizenz und Herkunft" not in readme and not os.path.exists(os.path.join(out, "NOTICE"))
 
     # Gewichte: HF-Namen, bf16, Werte = Original (gerundet)
     from kern.safetensors_io import load_safetensors
@@ -446,7 +450,8 @@ def test_gguf_metadata_and_tensors():
                 f = r.fields[key]
                 return f.contents()
 
-            assert val("general.architecture") == "qwen3" and val("general.name") == "Kern"
+            assert val("general.architecture") == "qwen3" and val("general.name") == "Aqua 2.0"
+            assert "von Grund auf" not in val("general.description")
             assert val("qwen3.context_length") == cfg.max_seq_len
             assert val("qwen3.embedding_length") == cfg.d_model
             assert val("qwen3.block_count") == cfg.n_layers
@@ -703,15 +708,17 @@ def test_quantize_q4_k_m():
 # ============================================================================ Ollama
 def test_modelfile_content():
     d = os.path.join(_tmp_root(), "mf")
-    p = ex.write_modelfile("kern-q8_0.gguf", os.path.join(d, "Modelfile"), num_ctx=128)
+    p = ex.write_modelfile("aqua-2.0-q8_0.gguf", os.path.join(d, "Modelfile"), num_ctx=128)
     t = open(p, encoding="utf-8").read()
-    assert "FROM ./kern-q8_0.gguf\n" in t
+    assert "FROM ./aqua-2.0-q8_0.gguf\n" in t
+    assert "ollama create aqua-2.0 -f Modelfile" in t and "ollama run aqua-2.0" in t and "LICENSE" not in t
     assert 'TEMPLATE """' in t and "{{ .System }}" in t and ".Messages" in t and "<|im_start|>" in t
     assert 'PARAMETER stop "<|im_end|>"' in t and 'PARAMETER stop "<|endoftext|>"' in t
     for key in ("temperature 0.7", "top_p 0.9", "top_k 0", "repeat_penalty 1.05", "num_ctx 128"):
         assert f"PARAMETER {key}\n" in t, key
-    assert 'SYSTEM """Du bist Kern' in t and "eigenem Tokenizer" in t and "einem privaten Entwickler" in t
-    # Standard-Systemanweisung = die des Kern-Chats (gleiche Identität in Ollama und in der App)
+    assert 'SYSTEM """Du bist Aqua 2.0, ein KI-Assistent.' in t and "einem privaten Entwickler" in t
+    assert not re.search(r"(?i)qwen|llama|von grund auf|eigene(n)? gewichte", t.split('SYSTEM """')[1].split('"""')[0])
+    # Standard-Systemanweisung = die von Chat und Server (gleiche Identität in Ollama und in der App)
     from kern.chat import default_system_prompt
     assert f'SYSTEM """{default_system_prompt()}"""\n' in t
     assert "von einem privaten Entwickler" in t  # Dativ nach "von" (DESIGN.md)
@@ -839,10 +846,10 @@ def test_cli():
     assert "Fertig" in r.stdout
     assert os.path.exists(os.path.join(out, "hf", "model.safetensors"))
     if gguf_ok:
-        assert os.path.exists(os.path.join(out, "gguf", "kern-f16.gguf"))
-        assert os.path.exists(os.path.join(out, "gguf", "kern-q8_0.gguf"))
+        assert os.path.exists(os.path.join(out, "gguf", "aqua-2.0-f16.gguf"))
+        assert os.path.exists(os.path.join(out, "gguf", "aqua-2.0-q8_0.gguf"))
         mf = open(os.path.join(out, "gguf", "Modelfile"), encoding="utf-8").read()
-        assert "FROM ./kern-q8_0.gguf" in mf and "num_ctx 128" in mf
+        assert "FROM ./aqua-2.0-q8_0.gguf" in mf and "num_ctx 128" in mf and "ollama create aqua-2.0" in mf
         assert not [f for f in os.listdir(os.path.join(out, "gguf")) if f.endswith(".tmp")]
     # Fehlermeldungen auf Deutsch, Rückgabecode 1
     r = subprocess.run([sys.executable, "-m", "kern.export", "--model", os.path.join(out, "fehlt"), "--out", out],
@@ -1067,13 +1074,13 @@ def test_export_all_api_and_guards():
     # Keine Suchorte unter /tmp o. Ä. im Modul (dort könnte jeder Code ablegen)
     for d in ex._LLAMA_BIN_DIRS + ex._GGUF_PY_DIRS:
         assert d.startswith(("~", "/opt", "/usr")), d
-    # HF-Export in ein Kern-Modellverzeichnis würde dessen config.json/tokenizer.json zerstören
+    # HF-Export in ein Modellverzeichnis im eigenen Format würde dessen config.json/tokenizer.json zerstören
     for target in (md, md + os.sep):
         try:
             ex.export_hf(md, target, verbose=False)
             raise AssertionError("Fehler erwartet")
         except ValueError as e:
-            assert "Kern-Modell" in str(e), e
+            assert "Aqua-2.0-Modellverzeichnis" in str(e), e
     assert Tokenizer.load(os.path.join(md, "tokenizer.json")).vocab_size == _tok().vocab_size  # unverändert
     nest = os.path.join(base, "nest")
     os.makedirs(os.path.join(nest, "hf"), exist_ok=True)
@@ -1082,17 +1089,18 @@ def test_export_all_api_and_guards():
         ex.export_all(md, nest, formats=["hf"], verbose=False)
         raise AssertionError("Fehler erwartet")
     except ValueError as e:
-        assert "Kern-Modell" in str(e)
+        assert "Aqua-2.0-Modellverzeichnis" in str(e)
     gguf = _gguf_mod()
     if gguf is None:
         return _skip("gguf-py nicht verfügbar")
     # Großschreibung in der Python-API: Q8_0 ist ein direkter Typ (nicht über llama-quantize)
     res = ex.export_all(md, os.path.join(base, "upper"), formats=["GGUF"], quants=["Q8_0", "F16"], verbose=False)
     names = [os.path.basename(p) for p in res["gguf"]]
-    assert names == ["kern-q8_0.gguf", "kern-f16.gguf"], names
+    assert names == ["aqua-2.0-q8_0.gguf", "aqua-2.0-f16.gguf"], names
     r = gguf.GGUFReader(res["gguf"][0])
     assert r.fields["general.file_type"].contents() == int(gguf.LlamaFileType.MOSTLY_Q8_0)
-    assert "FROM ./kern-q8_0.gguf" in open(res["modelfile"][0], encoding="utf-8").read()
+    assert "FROM ./aqua-2.0-q8_0.gguf" in open(res["modelfile"][0], encoding="utf-8").read()
+    assert res["notice"] == [] and not os.path.exists(os.path.join(base, "upper", "gguf", "NOTICE"))
 
 
 def test_tool_lookup_and_missing_quantize():
@@ -1133,10 +1141,119 @@ def test_tool_lookup_and_missing_quantize():
     r = _run_cli(["--model", md, "--out", out, "--formats", "gguf"], env=env)
     assert r.returncode == 0, r.stderr
     assert "Warnung: llama-quantize nicht gefunden" in r.stderr and "q4_k_m" in r.stderr
-    assert _files_below(out) == ["gguf/Modelfile", "gguf/kern-f16.gguf", "gguf/kern-q8_0.gguf"], _files_below(out)
+    assert _files_below(out) == ["gguf/Modelfile", "gguf/aqua-2.0-f16.gguf", "gguf/aqua-2.0-q8_0.gguf"], \
+        _files_below(out)
     r = _run_cli(["--model", md, "--out", out + "2", "--formats", "gguf", "--quant", "q4_k_m"], env=env)
     assert r.returncode == 1 and "llama-quantize nicht gefunden" in r.stderr, r.stderr
     assert not os.path.exists(out + "2")
+
+
+def test_notice_and_license():
+    """Abschnitt "Lizenz und Herkunft": nur mit notice/license_file, in Modellkarte, NOTICE/LICENSE und
+    Modelfile – nie in der Systemanweisung."""
+    md = make_model_dir("m_untied")
+    base = os.path.join(_tmp_root(), "notice")
+    shutil.rmtree(base, ignore_errors=True)
+    os.makedirs(base)
+    notice = ("Teile der Gewichte (eine Auswahl der Transformer-Schichten) stammen aus BeispielModell-4B "
+              "(Apache-2.0). Tokenizer und Weitertraining: eigener Beitrag.")
+    lic = os.path.join(base, "LIZENZ.txt")
+    with open(lic, "w", encoding="utf-8") as f:
+        f.write('Apache License\nVersion 2.0, January 2004\n"""Test"""\n')
+    gguf_ok = _gguf_mod() is not None
+    formats = ["hf", "gguf"] if gguf_ok else ["hf"]
+    out = os.path.join(base, "api")
+    res = ex.export_all(md, out, formats=formats, quants=["f16"], verbose=False, notice=notice, license_file=lic)
+    readme = open(os.path.join(out, "hf", "README.md"), encoding="utf-8").read()
+    assert "## Lizenz und Herkunft" in readme and notice in readme and "`NOTICE` und `LICENSE`" in readme
+    want = sorted(["hf/LICENSE", "hf/NOTICE"] + (["gguf/LICENSE", "gguf/NOTICE"] if gguf_ok else []))
+    assert sorted(os.path.relpath(p, out) for p in res["notice"]) == want, res["notice"]
+    assert open(os.path.join(out, "hf", "NOTICE"), encoding="utf-8").read() == notice + "\n"
+    assert open(os.path.join(out, "hf", "LICENSE"), encoding="utf-8").read().startswith("Apache License")
+    if gguf_ok:
+        mf = open(os.path.join(out, "gguf", "Modelfile"), encoding="utf-8").read()
+        assert f'LICENSE """{notice}"""' in mf and 'LICENSE """Apache License' in mf and '"""Test"""' not in mf
+        system = mf.split('SYSTEM """')[1].split('"""')[0]
+        assert "BeispielModell" not in system and "Apache" not in system and system.startswith("Du bist Aqua 2.0,")
+    # nur Hinweistext, ohne Lizenzdatei
+    card = ex.model_card(ex.load_source(md).cfg, _tok(), notice=notice)
+    assert "## Lizenz und Herkunft" in card and "`NOTICE` dazu" in card and "LICENSE" not in card
+    assert "Lizenz und Herkunft" not in ex.model_card(ex.load_source(md).cfg, _tok(), notice="  ")
+    # Kommandozeile: --notice-file / --license-file
+    nf = os.path.join(base, "NOTICE.txt")
+    with open(nf, "w", encoding="utf-8") as f:
+        f.write(notice + "\n")
+    out2 = os.path.join(base, "cli")
+    r = _run_cli(["--model", md, "--out", out2, "--formats", "hf", "--notice-file", nf, "--license-file", lic])
+    assert r.returncode == 0, r.stderr
+    assert sorted(os.listdir(os.path.join(out2, "hf"))) == sorted(
+        ["LICENSE", "NOTICE", "README.md", "config.json", "generation_config.json", "model.safetensors",
+         "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json"])
+    assert notice in open(os.path.join(out2, "hf", "README.md"), encoding="utf-8").read()
+    r = _run_cli(["--model", md, "--out", os.path.join(base, "cli2"), "--formats", "hf",
+                  "--license-file", os.path.join(base, "fehlt.txt")])
+    assert r.returncode == 1 and "Lizenzdatei" in r.stderr and not os.path.exists(os.path.join(base, "cli2"))
+    # Lizenzkennung: nur mit --license im Kopf der Modellkarte (license:) und in GGUF (general.license)
+    assert "license:" not in readme.split("---")[1]
+    if gguf_ok:
+        rd = _gguf_mod().GGUFReader(res["gguf"][0])
+        assert "general.license" not in rd.fields
+    out3 = os.path.join(base, "lic")
+    res3 = ex.export_all(md, out3, formats=formats, quants=["f16"], verbose=False, notice=notice, license_file=lic,
+                         license_id=" Apache-2.0 ")
+    head = open(os.path.join(out3, "hf", "README.md"), encoding="utf-8").read().split("---")[1]
+    assert head.startswith("\nlicense: apache-2.0\nlanguage:"), head
+    if gguf_ok:
+        rd = _gguf_mod().GGUFReader(res3["gguf"][0])
+        assert rd.fields["general.license"].contents() == "Apache-2.0"
+    r = _run_cli(["--model", md, "--out", os.path.join(base, "cli3"), "--formats", "hf", "--license", "MIT"])
+    assert r.returncode == 0, r.stderr
+    assert "\nlicense: mit\n" in open(os.path.join(base, "cli3", "hf", "README.md"), encoding="utf-8").read()
+    r = _run_cli(["--model", md, "--out", os.path.join(base, "cli4"), "--formats", "hf", "--license", "a\nb: c"])
+    assert r.returncode == 1 and "Lizenzkennung" in r.stderr, r.stderr
+    # Hinweistext aus dem Bericht von kern.donor
+    rep = {"spender": {"repo": "Beispiel/BeispielModell-4B", "lizenz": "Apache-2.0", "schichten": 36},
+           "schichten_behalten": list(range(24))}
+    t = ex.donor_notice(rep)
+    assert t.startswith("Aqua 2.0 enthält Gewichte, die aus dem offenen Modell Beispiel/BeispielModell-4B abgeleitet")
+    assert "Lizenz: Apache-2.0" in t and "24 der 36" in t and "`LICENSE`" in t
+    assert "`LICENSE`" not in ex.donor_notice(rep, with_license=False)
+    try:
+        ex.donor_notice({})
+        raise AssertionError("fehlende Spenderangabe nicht erkannt")
+    except ValueError:
+        pass
+
+
+def test_provenance_through_training():
+    """DONOR_LICENSE, NOTICE und donor_report.json wandern beim Training ins fertige Modell (kern.train_torch)."""
+    from kern.config import TrainConfig
+    from kern.train_torch import copy_provenance, provenance_dirs
+    base = os.path.join(_tmp_root(), "herkunft")
+    shutil.rmtree(base, ignore_errors=True)
+    donor = os.path.join(base, "spender")
+    os.makedirs(donor)
+    for f, t in (("params.npz", "x"), ("DONOR_LICENSE", "Apache License"), ("donor_report.json", "{}")):
+        with open(os.path.join(donor, f), "w", encoding="utf-8") as fh:
+            fh.write(t)
+    tc = TrainConfig()
+    tc.init_from = donor
+    assert provenance_dirs(tc) == [donor]
+    tc.init_from = os.path.join(donor, "params.npz")
+    assert provenance_dirs(tc) == [donor]
+    out = os.path.join(base, "out", "model")
+    os.makedirs(out)
+    assert copy_provenance(provenance_dirs(tc), out) == ["DONOR_LICENSE", "donor_report.json"]
+    assert open(os.path.join(out, "DONOR_LICENSE"), encoding="utf-8").read() == "Apache License"
+    # Fortsetzen ohne init_from: aus dem bisherigen out/model neben dem Checkpoint
+    tc2 = TrainConfig()
+    tc2.resume_from = os.path.join(base, "out", "checkpoint")
+    assert provenance_dirs(tc2) == [out]
+    out2 = os.path.join(base, "out2", "model")
+    os.makedirs(out2)
+    assert copy_provenance(provenance_dirs(tc2), out2) == ["DONOR_LICENSE", "donor_report.json"]
+    assert copy_provenance(provenance_dirs(tc2), out) == ["DONOR_LICENSE", "donor_report.json"]  # Ziel = Quelle
+    assert provenance_dirs(TrainConfig()) == []
 
 
 if __name__ == "__main__":

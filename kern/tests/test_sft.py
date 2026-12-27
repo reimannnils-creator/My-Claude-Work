@@ -20,8 +20,8 @@ sys.path.insert(0, ROOT)
 
 import numpy as np
 
-from kern.identity import (PERSONA_NAMES, SCENARIOS, identity_conversations, kern_system_prompt, params_facts,
-                           resolve_facts)
+from kern.identity import (BASIS_SCENARIOS, NO_SCENARIOS, PERSONA_NAMES, SCENARIOS, identity_conversations,
+                           kern_system_prompt, params_facts, resolve_facts)
 from kern import sft_data as sd
 from kern.sft_data import (SOURCES, SourceUnavailable, build_sft, clean_messages, convert_gsm8k_answer, dedup_key,
                            foreign_identity, format_multiple_choice, guess_lang, load_source, _oasst_best_path)
@@ -140,8 +140,8 @@ def test_negative_controls_no_self_mention():
             n += 1
             rx = _SELF_DE if c["lang"] == "de" else _SELF_EN
             assert not rx.search(m["content"]), (c["lang"], m["content"])
-            if not re.search(r"\bKern\b", users):
-                assert not re.search(r"\bKern\b", m["content"]), m["content"]
+            if "Aqua 2.0" not in users:
+                assert "Aqua 2.0" not in m["content"], m["content"]
     assert n > 1400, n
 
 
@@ -164,10 +164,10 @@ def test_persona_keeps_operator_name():
         name = min(hits)[1]
         first_answer = c["messages"][2]["content"]
         assert re.search(rf"\b{name}\b", first_answer), (sys_msg["content"], first_answer)
-        # Rolle wird nicht durch "Ich bin Kern" ersetzt
+        # Rolle wird nicht durch "Ich bin Aqua 2.0" ersetzt
         for m in c["messages"]:
             if m["role"] == "assistant":
-                assert not re.search(r"\b(Ich bin|I'm|I am) Kern\b", m["content"]), m["content"]
+                assert not re.search(r"\b(Ich bin|I'm|I am|Ich heiße|My name is) Aqua\b", m["content"]), m["content"]
 
 
 def test_identity_facts_override():
@@ -175,7 +175,10 @@ def test_identity_facts_override():
                                    facts={"name": "Nova", "creator": "Erika Muster", "params": "42 Mio."})
     text = "\n".join(m["content"] for c in convs for m in c["messages"] if m["role"] == "assistant")
     assert "Nova" in text and "Erika Muster" in text
-    assert not re.search(r"\bKern\b", text), "alter Name taucht noch auf"
+    assert not re.search(r"Aqua 2\.0|\bKern\b", text), "alter Name taucht noch auf"
+    # Ohne Versionsangabe im Namen gibt es keine Fragen und Antworten zur "2.0"
+    assert not re.search(r"(?<![\d.])2\.0(?![\d.])", text)  # "12.000 Meter" zählt nicht
+    assert not any(t in ("version_meaning", "version_history") for c in convs for t in c["turns"])
     f = resolve_facts({"cutoff": "Mitte 2025"})
     assert "Mitte 2025" in f["cutoff_sentence_de"] and "Mitte 2025" in f["cutoff_sentence_en"]
     assert f["creator_de"] == "einem privaten Entwickler" and f["creator_en"] == "a private developer"
@@ -194,7 +197,7 @@ def test_identity_uses_deployed_system_prompt():
     custom = identity_conversations(n_de=200, n_en=0, seed=4, facts={"name": "Nova", "creator": "Erika Muster"})
     sys_msgs = {c["messages"][0]["content"] for c in custom if c["messages"][0]["role"] == "system"}
     want = kern_system_prompt(resolve_facts({"name": "Nova", "creator": "Erika Muster"}))
-    assert want in sys_msgs and "Du bist Nova," in want and "Erika Muster" in want and "Kern" not in want, want
+    assert want in sys_msgs and "Du bist Nova," in want and "Erika Muster" in want and "Aqua" not in want, want
 
 
 def test_params_facts():
@@ -208,6 +211,220 @@ def test_params_facts():
     convs = identity_conversations(n_de=400, n_en=400, seed=2, facts=f)
     text = "\n".join(m["content"] for c in convs for m in c["messages"] if m["role"] == "assistant")
     assert f["params_de"] in text and f["params_en"] in text and "300 Mi" not in text
+    # Ohne Angabe nennt keine Antwort eine Parameterzahl (die Zahl wäre später falsch)
+    text = "\n".join(m["content"] for c in _convs() if c["kind"] != "negative"
+                     for m in c["messages"] if m["role"] == "assistant")
+    assert not re.search(r"\d\s*(Millionen|Milliarden|million|billion)\b", text)
+    assert "Eine genaue Parameterzahl kann ich nicht nennen." in text and "I can't give an exact parameter count." in text
+
+
+# Aussagen, die Aqua 2.0 nie über sich macht (Regeln in kern/identity.py und DESIGN.md)
+_FORBIDDEN = re.compile(r"(?i)von grund auf|komplett neu trainiert|komplett (selbst|eigenständig) trainiert|from scratch"
+                        r"|from the ground up|keine hülle|kein wrapper|not a wrapper|nicht von einem anderen modell"
+                        r"|eigenständig|independent(ly)? (model|developed|trained)|eigenen? gewichten?|own weights"
+                        r"|basiere (nicht|weder|auf keinem)|not based on|keine fremden|no outside|nicht von qwen")
+_OPEN_NAMES = re.compile(r"\b(Qwen\w*|Llama|Gemma|Mistral|Mixtral|DeepSeek|Phi|SmolLM|Falcon|OLMo|Alibaba|Meta)\b")
+_NO = re.compile(r"(?i)\b(nein|no|nope)\b")
+_ARTICLE_NAME = re.compile(r"\b(der|die|das|dem|den|des|ein|eine|einem|einen|the|an?) Aqua\b")
+
+
+def _assistant_turns(convs):
+    """(Gespräch, Kennung der Antwort, Frage davor, Antwort) für jede Assistenten-Antwort."""
+    for c in convs:
+        msgs = c["messages"]
+        k = 0
+        for i, m in enumerate(msgs):
+            if m["role"] == "assistant":
+                yield c, c["turns"][k], msgs[i - 1]["content"], m["content"]
+                k += 1
+        assert k == len(c["turns"]), (c["turns"], msgs)
+
+
+def test_identity_aqua_rules():
+    """3000 Identitätsgespräche (DE + EN) gegen die Identitätsregeln von Aqua 2.0 prüfen."""
+    convs = identity_conversations(n_de=1500, n_en=1500, seed=11)
+    assert len(convs) == 3000
+    n_basis = Counter()
+    n_qwen_q = 0
+    n_neg_qwen = 0
+    for c, turn, q, a in _assistant_turns(convs):
+        # nie: "von Grund auf", "from scratch", "keine Hülle", alter Name "Kern" usw.
+        assert not _FORBIDDEN.search(a), (turn, a)
+        assert not re.search(r"\bKern\b", a), (turn, a)
+        assert not _ARTICLE_NAME.search(a), (turn, a)  # "Aqua 2.0" ist ein Name ohne Artikel
+        assert not re.search(r"Aqua (?!2\.0\b)\d|(?<![\d.,])1\.0(?![\d.,])", a), (turn, a)  # keine Aussagen über frühere Versionen
+        if "Qwen" in a:
+            # nur in Gegenbeispielen, in denen nach Qwen gefragt wird, sachlich und ohne Selbstbezug
+            assert turn == "neg_ai" and re.search(r"(?i)q\w{0,2}e?w?\w{0,2}n", q), (turn, q, a)
+            assert not (_SELF_DE if c["lang"] == "de" else _SELF_EN).search(a), (q, a)
+            n_neg_qwen += 1
+        if c["kind"] == "negative":
+            continue
+        # Selbstauskünfte nennen kein offenes Modell und keinen seiner Anbieter
+        assert not _OPEN_NAMES.search(a), (turn, q, a)
+        if turn in BASIS_SCENARIOS:
+            n_basis[(c["lang"], c["kind"])] += 1
+            want = "Aqua 2.0" if c["kind"] == "identity" else None
+            if want:
+                assert want in a, (turn, q, a)
+            else:  # Persona: Name aus der Systemanweisung
+                assert any(re.search(rf"\b{p}\b", a) for p in PERSONA_NAMES), (q, a)
+            assert not _NO.search(a), (turn, q, a)  # weder ja noch nein
+            if turn in ("is_open", "based_on") and re.search(r"(?i)qwen", q):
+                n_qwen_q += 1
+        if turn in NO_SCENARIOS:  # ChatGPT & Co. und ihre Firmen: klares Nein
+            assert re.match(r"(Nein|No)\b", a), (turn, q, a)
+        if turn in ("why_name", "version_meaning"):
+            assert not re.search(r"(?i)wasser|water|latein|latin|1\.0", a), (q, a)  # nichts erfinden
+    for lang in ("de", "en"):
+        assert n_basis[(lang, "identity")] >= 100, n_basis
+        assert n_basis[(lang, "persona")] >= 3, n_basis
+    assert n_qwen_q >= 5 and n_neg_qwen >= 5, (n_qwen_q, n_neg_qwen)
+    print(f"  Basis-Fragen: {dict(n_basis)}, davon zu Qwen: {n_qwen_q}; Gegenbeispiele mit Qwen: {n_neg_qwen}")
+
+
+def test_identity_qwen_and_llama_without_no():
+    """Auf "Bist du Qwen?"/"Bist du Llama?" kommt kein Nein, nur der eigene Name; ChatGPT & Co. werden verneint."""
+    import random as _random
+    from kern.identity import _Gen
+    gen = _Gen(resolve_facts(), _random.Random(0))
+    for other, maker in (("Qwen", "Alibaba"), ("Qwen3", "Alibaba"), ("Llama", "Meta"), ("Llama 3", "Meta")):
+        for lang, reg in (("de", "du"), ("de", "Sie"), ("en", "du")):
+            for _ in range(20):
+                extra = {"other": other, "maker": maker}
+                q = gen.question("is_open", lang, reg, extra, vary=False)
+                a = gen.answer("is_open", lang, reg, extra)
+                assert other in q and not _NO.search(a) and other not in a and maker not in a, (q, a)
+                assert a.startswith(("Ich bin Aqua 2.0", "Mein Name ist Aqua 2.0", "I'm Aqua 2.0",
+                                     "My name is Aqua 2.0")), a
+    for scen in ("base_model", "based_on", "based_on_open", "from_scratch", "company_open"):
+        for lang, reg in (("de", "du"), ("de", "Sie"), ("en", "du")):
+            for _ in range(20):
+                extra = gen._extra_for(scen)
+                a = gen.answer(scen, lang, reg, extra)
+                assert "Aqua 2.0" in a and not _NO.search(a), (scen, a)
+                assert all(v not in a for v in extra.values()), (scen, extra, a)
+    for other, maker in (("ChatGPT", "OpenAI"), ("Claude", "Anthropic"), ("Gemini", "Google"), ("Copilot", "Microsoft")):
+        a = gen.answer("is_other", "de", "du", {"other": other, "maker": maker})
+        assert a.startswith("Nein") and "Aqua 2.0" in a, a
+        a = gen.answer("is_other", "en", "du", {"other": other, "maker": maker})
+        assert a.startswith("No") and "Aqua 2.0" in a, a
+    # Fragen nach der Grundlage gibt es auf Deutsch (du und Sie) und Englisch, auch zu "von Grund auf" und Fine-Tunes
+    qs = {k: " ".join(q for s in BASIS_SCENARIOS for q in SCENARIOS[s][k]) for k in ("de_du", "de_sie", "en")}
+    for word in ("Fine-Tune", "von Grund auf", "Basismodell"):
+        assert word in qs["de_du"] and (word in qs["de_sie"] or word == "Basismodell"), word
+    for word in ("fine-tune", "from scratch", "base model"):
+        assert word in qs["en"], word
+    assert "Basieren Sie" in qs["de_sie"] and "Basierst du" in qs["de_du"]
+
+
+def test_identity_name_and_version_rules():
+    """Name: vom Entwickler gewählt, Version "2.0": Versionsbezeichnung, nichts über frühere Versionen."""
+    convs = identity_conversations(n_de=1500, n_en=1500, seed=12)
+    seen = Counter()
+    for c, turn, q, a in _assistant_turns(convs):
+        if turn == "why_name" and c["kind"] == "identity":
+            seen[turn, c["lang"]] += 1
+            assert re.search(r"gewählt|festgelegt|ausgesucht|chose|chosen|given", a), a
+        if turn in ("version_meaning", "version_history"):
+            seen[turn, c["lang"]] += 1
+            assert "2.0" in a and re.search(r"Versionsbezeichnung|version label", a), a
+        if turn in ("why_name", "version_meaning", "version_history", "version"):
+            # Folgeerwähnung "von meinem Entwickler", nicht "von einem privaten Entwickler gewählt"
+            assert not re.search(r"(?i)einem privaten Entwickler (gewählt|festgelegt)|by a private developer", a), a
+        if turn == "version_history":  # Frage nach Vorgängern: Antwort sagt, dass es darüber nichts weiß
+            assert re.search(r"frühere|Vorgänger|earlier versions|predecessors", a), (q, a)
+    for k in (("why_name", "de"), ("why_name", "en"), ("version_meaning", "de"), ("version_meaning", "en"),
+              ("version_history", "de"), ("version_history", "en")):
+        assert seen[k] >= 10, seen
+    f = resolve_facts()
+    assert (f["name"], f["name_base"], f["version"]) == ("Aqua 2.0", "Aqua", "2.0")
+    from kern.chat import DEFAULT_SYSTEM
+    assert DEFAULT_SYSTEM.startswith("Du bist Aqua 2.0, ein KI-Assistent.") and "einem privaten Entwickler" in DEFAULT_SYSTEM
+    assert not _FORBIDDEN.search(DEFAULT_SYSTEM) and not _OPEN_NAMES.search(DEFAULT_SYSTEM)
+
+
+_GREET_START = re.compile(r"(?i)^(?:[^:!?]{1,25}[:!.] )?(hallo|hi|hey|moin|servus|hoi|griaß di|guten (tag|morgen|abend)"
+                          r"|grüß gott|grüezi|hello)\b")
+_LEADS = (r"(?i)^(danke!|super, danke\.|alles klar\.|okay\.|thanks!|great, thanks\.|got it\.|und noch eine frage:"
+          r"|noch was:|one more question:|also:) (kurze frage|eine frage|mal ehrlich|frage|ich frag mal so|sag mal|also"
+          r"|ähm|entschuldigung|sagen sie mal|quick question|just curious|honest question|question|so|okay|um"
+          r"|excuse me)[,:]")
+
+
+def test_identity_review_fixes():
+    """Einzelne Befunde aus der Prüfung der Identitätsdaten (Widersprüche, Grammatik, Passung Frage/Antwort)."""
+    import random as _random
+    from kern.identity import CLOSED_AIS, OPEN_AIS, PERSONA_FEMININE, vary_question
+    assert all(n != "Bard" for n, _ in CLOSED_AIS)  # seit 2024 Gemini
+    closed = {n for n, _ in CLOSED_AIS}
+    open_ = {n for n, _ in OPEN_AIS}
+    convs = _convs()
+    n_based_closed = n_lead = 0
+    for c, turn, q, a in _assistant_turns(convs):
+        neg = c["kind"] == "negative"
+        if not neg:
+            # Keine Aussage über eine Abstimmung/ein Fine-Tuning (sonst Widerspruch zu "Wurdest du feinjustiert?")
+            assert not re.search(r"(?i)abgestimmt|feinjustiert|fine-tun|\btuned\b", a), (turn, q, a)
+            # Tokenizer: nur Allgemeines, keine technischen Details
+            assert not re.search(r"(?i)byte-level|\bBPE\b|eigenen? Tokenizer|own tokenizer", a), (turn, q, a)
+        if turn == "based_on":  # nur echte Fragen nach der Grundlage, bei geschlossenen KIs kein "Klon/umbenannt"
+            if any(re.search(rf"\b{re.escape(n)}\b", q) for n in closed if n not in open_):
+                n_based_closed += 1
+                assert not re.search(r"(?i)umbenannt|klon|version von|verwandt|zu tun|rebrand|clone|version of"
+                                     r"|related to|anything to do", q), q
+        if turn in ("based_on_open", "is_open"):
+            assert not any(re.search(rf"\b{re.escape(n)}\b", q) for n in closed), q
+        if turn == "company" and c["lang"] == "en":
+            assert not re.search(r"\ba (OpenAI|Anthropic|Apple|Amazon|xAI)\b", a), a
+        if turn == "help":
+            assert not re.search(r"– (Sag|Sagen|Schreib|Nenn)\b", a), a
+        if turn in ("compare", "feelings"):  # Antworten passen auch zu W-Fragen ("Wie gut ...?", "Wie fühlst du dich?")
+            assert not re.match(r"(?i)(ja|nein|yes|no|vermutlich nicht|probably not)\b", a), (q, a)
+        if turn == "size":  # ohne Zahl kein "Eine genaue Parameterzahl ..." bei "Bist du groß?"
+            assert not a.startswith(("Eine genaue Parameterzahl", "I can't give an exact parameter count")), (q, a)
+        if turn == "params":
+            assert a.startswith(("Eine genaue Parameterzahl", "I can't give an exact parameter count")), (q, a)
+        if turn == "multimodal":  # Antworten nennen alle Medien, nicht nur Bilder oder PDFs
+            assert re.search(r"(?i)text", a) and re.search(r"(?i)bild|image", a), a
+        if turn == "neg_ai":  # Hersteller nicht doppelt ("Qwen ist ... von Alibaba. Entwickelt wurde Qwen von Alibaba.")
+            m = re.search(r"\. (?:Entwickelt wurde .+? |It was developed )(?:von|vom|by) (.+)\.$", a)
+            if m:  # Wörter aus dem Namen selbst ("GitHub Copilot" ... "by GitHub") zählen nicht
+                subj = re.split(r" (?:is|ist) ", a, maxsplit=1)[0]
+                words = [w for w in re.findall(r"[\w-]+", m.group(1)) if w[:1].isupper() and len(w) >= 4
+                         and w not in subj]
+                assert not any(w in a[:m.start()] for w in words), a
+        if c["kind"] == "persona" and c["lang"] == "de":
+            # Firmen mit Gattungswort brauchen einen Artikel, die Rolle passt zum Namen
+            for t in (a, c["messages"][0]["content"]):
+                assert not re.search(r"\b(von|für|Auftrag von) (Praxis|Autohaus|Bäckerei|Hotel|TechNova GmbH"
+                                     r"|Fels Versicherung|Bücherwelt)\b", t), t
+            for p in PERSONA_FEMININE:
+                if re.search(rf"\b{p}\b", a):
+                    assert not re.search(r"\bder (KI-|digitale |Chat-)?Assistent\b", a), a
+    assert n_based_closed >= 10, n_based_closed
+    # Folgefragen mitten im Gespräch: keine Begrüßung und keine doppelte Überleitung
+    for c in convs:
+        users = [m["content"] for m in c["messages"] if m["role"] == "user"]
+        for u in users[1:]:
+            assert not _GREET_START.search(u), (u, users)
+            assert not re.search(_LEADS, u), (u, users)
+            n_lead += 1
+    assert n_lead > 1000, n_lead
+    # Sie-Anrede: "Ihr Name, bitte?" bekommt nach einem Präfix kein kleines "ihr"
+    rng = _random.Random(0)
+    for _ in range(3000):
+        v = vary_question("Ihr Name, bitte?", "de", "Sie", rng)
+        assert not re.search(r"\bihr Name\b", v), v
+    # Ohne Versionsangabe im Namen keine Fragen nach Vorgängern
+    plain = identity_conversations(n_de=200, n_en=200, seed=6, facts={"name": "Nova"})
+    assert not any(t in ("version_meaning", "version_history") for c in plain for t in c["turns"])
+    # Echter Entwicklername: Folgeerwähnung mit dem Namen
+    f = resolve_facts({"creator": "Erika Muster"})
+    assert f["creator_ref_de"] == f["creator_ref_en"] == "Erika Muster"
+    f = resolve_facts()
+    assert (f["creator_ref_de"], f["creator_ref_en"]) == ("meinem Entwickler", "my developer")
+    assert "von meinem Entwickler gewählt" in f["version_sentence_de"]
 
 
 # ============================================================================ Hilfsfunktionen
@@ -284,7 +501,7 @@ def test_clean_messages_and_filters():
               "You are a helpful assistant trained by OpenAI.", "You are Gemini, a model from Google."]:
         assert foreign_identity([{"role": "system", "content": t}, {"role": "user", "content": "Hi"},
                                  {"role": "assistant", "content": "Hallo!"}]), t
-    for t in ["You are a helpful assistant.", "Du bist Kern.", "Compare Claude and GPT-4 in a table.",
+    for t in ["You are a helpful assistant.", "Du bist Aqua 2.0.", "Compare Claude and GPT-4 in a table.",
               kern_system_prompt(resolve_facts())]:
         assert not foreign_identity([{"role": "system", "content": t}]), t
 
@@ -306,14 +523,17 @@ FOREIGN_POS = [
 ]
 # ... und Sätze, die NICHT als fremde Identität zählen dürfen.
 FOREIGN_NEG = [
-    "ChatGPT wurde von OpenAI entwickelt.", "Kern ist kleiner als ChatGPT.", "I'm a Gemini, born in June.",
+    "ChatGPT wurde von OpenAI entwickelt.", "Aqua 2.0 ist kleiner als ChatGPT.", "I'm a Gemini, born in June.",
     "Tools such as Claude or Llama are popular.", "I am a bard from the north.", "I am a big fan of Llama models.",
     "I am trained by my coach.", "Ich bin bei Google angestellt.", "Gemma was developed by Google.", "I love Claude Monet.",
     "Ich bin mir nicht sicher, ob das von Google entwickelt wurde.",
     "I'm not sure whether Android was developed by Google.", "As a model from Google, Gemini can process images.",
     "Als Modell von Google wurde Gemini 2023 vorgestellt.", "I am an AI, and the data from Google shows a trend.",
     "Ich bin ein großer Fan von Google.", "I am a software engineer at Google.", "Ich bin Gemini-Fan.",
-    "Ich bin Kern, ein Sprachmodell, das von einem privaten Entwickler von Grund auf trainiert wurde.",
+    "Ich bin Aqua 2.0, ein KI-Assistent, entwickelt von einem privaten Entwickler.",
+    "Nein, ich bin nicht ChatGPT. Ich bin Aqua 2.0, ein KI-Assistent, entwickelt von einem privaten Entwickler.",
+    "Ich bin kein Produkt von OpenAI, Google oder Anthropic: Entwickelt wurde ich von einem privaten Entwickler.",
+    "No. Claude is a different system made by Anthropic. I'm Aqua 2.0.",
 ]
 
 

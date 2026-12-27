@@ -1,4 +1,4 @@
-# Kaggle-CPU-Job: fertiges Kern-Modell exportieren (GGUF + Ollama-Modelfile + Hugging Face) und vorführen.
+# Kaggle-CPU-Job: fertiges Modell von Aqua 2.0 (Paket kern) exportieren (GGUF + Ollama-Modelfile + Hugging Face) und vorführen.
 import glob, json, os, shutil, subprocess, sys, time
 import builtins as _bi
 os.makedirs("/kaggle/working", exist_ok=True)
@@ -23,11 +23,37 @@ print("gguf:", r.returncode, r.stderr[-300:], flush=True)
 env = dict(os.environ, PYTHONPATH=SRC)
 OUT = "/kaggle/working/export"
 cmd = [sys.executable, "-m", "kern.export", "--model", MODEL, "--out", OUT, "--formats", "hf,gguf", "--quant", "{{QUANTS}}"]
+# Lizenz und Herkunft: Stammen Teile der Gewichte aus einem offenen Modell, legt kern.donor DONOR_LICENSE und
+# donor_report.json neben das Spender-Modell; das Training (kern.train_torch) reicht sie ins fertige Modell weiter.
+# Gesucht wird zuerst im Modellverzeichnis, sonst in allen Eingaben. Fehlt ein eigener Hinweistext (NOTICE), wird er
+# aus donor_report.json formuliert. Alles kommt in Modellkarte, NOTICE/LICENSE, Modelfile und GGUF (general.license).
+def _find(fname):
+    p = os.path.join(MODEL, fname)
+    if os.path.isfile(p):
+        return p
+    hits = sorted(glob.glob(f"/kaggle/input/**/{fname}", recursive=True))
+    return hits[0] if hits else ""
+notice_f, license_f, report_f = _find("NOTICE"), _find("DONOR_LICENSE"), _find("donor_report.json")
+report = json.load(open(report_f, encoding="utf-8")) if report_f else {}
+if report and not notice_f:
+    sys.path.insert(0, SRC)
+    from kern.export import donor_notice
+    notice_f = "/kaggle/working/NOTICE.txt"
+    with open(notice_f, "w", encoding="utf-8") as fh:
+        fh.write(donor_notice(report, with_license=bool(license_f)) + "\n")
+if notice_f:
+    cmd += ["--notice-file", notice_f]
+if license_f:
+    cmd += ["--license-file", license_f]
+lic_id = str((report.get("spender") or {}).get("lizenz") or "").strip()
+if lic_id:
+    cmd += ["--license", lic_id]
+print("Herkunft:", {"NOTICE": notice_f or None, "LICENSE": license_f or None, "Bericht": report_f or None}, flush=True)
 print(" ".join(cmd), flush=True)
 p = subprocess.run(cmd, env=env, capture_output=True, text=True)
 print(p.stdout[-3000:], p.stderr[-3000:], flush=True)
-# Modellverzeichnis (eigenes Format) mitliefern: für die Kern-App (python -m kern serve --model ...)
-shutil.copytree(MODEL, "/kaggle/working/kern-modell", dirs_exist_ok=True)
+# Modellverzeichnis (eigenes Format) mitliefern: für die App von Aqua 2.0 (python -m kern serve --model ...)
+shutil.copytree(MODEL, "/kaggle/working/aqua-2.0-modell", dirs_exist_ok=True)
 # Vorführung: echte Antworten zu allen Schwerpunkten
 show = [sys.executable, os.path.join(SRC, "scripts", "showcase.py"), "--model", MODEL, "--out", "/kaggle/working/ERGEBNISSE.md",
         "--max-tokens", "220"]
