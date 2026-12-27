@@ -47,10 +47,37 @@ if missing:
 tok = sorted(glob.glob("/kaggle/input/**/data/tokenizer.json", recursive=True))[0]
 
 resume = ""
-prev = sorted(glob.glob("/kaggle/input/**/out/checkpoint/meta.json", recursive=True))
+# Ein checkpoint/-Ordner ohne meta.json ist unvollständig: laut abbrechen statt still von vorn zu beginnen
+broken = [d for d in sorted(glob.glob("/kaggle/input/**/out/checkpoint", recursive=True))
+          if os.path.isdir(d) and not os.path.exists(os.path.join(d, "meta.json"))]
+if broken:
+    print("FEHLER: Checkpoint ohne meta.json (unvollständig):", broken, flush=True)
+    sys.exit(5)
+# checkpoint.new/.tmp/.old mit meta.json (wird zuletzt geschrieben) sind vollständig; sie bleiben nur bei einem
+# unterbrochenen Tausch liegen. Bei gleichem Schritt gewinnt checkpoint/.
+prev = sorted(sum((glob.glob(f"/kaggle/input/**/out/{n}/meta.json", recursive=True)
+                   for n in ("checkpoint", "checkpoint.new", "checkpoint.tmp", "checkpoint.old")), []))
+TJ0 = json.loads('''{{TRAIN_JSON}}''')
+if prev and TJ0.get("init_from"):
+    # Heilen eines Startmodells: nur Checkpoints desselben Modells fortsetzen (andere Eingaben, z. B. ein
+    # Hilfsmodell mit eigenem Checkpoint, dürfen nicht als Fortsetzung gelten)
+    ih = [TJ0["init_from"]] if os.path.exists(TJ0["init_from"]) else sorted(glob.glob(TJ0["init_from"], recursive=True))
+    icfg = None
+    for h in ih[:1]:
+        d0 = os.path.dirname(h) if h.endswith((".json", ".npz")) else h
+        if os.path.exists(os.path.join(d0, "config.json")):
+            icfg = json.load(open(os.path.join(d0, "config.json")))
+    if icfg is not None:
+        keys = ("vocab_size", "d_model", "n_layers", "n_heads", "n_kv_heads", "head_dim", "ffn_dim")
+        same = [m for m in prev if all(json.load(open(m)).get("model", {}).get(k) == icfg.get(k) for k in keys)]
+        for m in sorted(set(prev) - set(same)):
+            print("Übergehe Checkpoint eines anderen Modells:", m, flush=True)
+        prev = same
 if prev:
-    best = max(prev, key=lambda m: json.load(open(m))["step"])
+    best = max(prev, key=lambda m: (json.load(open(m))["step"], os.path.basename(os.path.dirname(m)) == "checkpoint"))
     resume = os.path.dirname(best)
+    if os.path.basename(resume) != "checkpoint":
+        print("WARNUNG: unterbrochener Checkpoint-Tausch - setze fort aus", resume, flush=True)
     os.makedirs(OUT, exist_ok=True)
     for f in ("run_config.json", "metrics.jsonl"):
         p = os.path.join(os.path.dirname(resume), f)
@@ -82,13 +109,39 @@ if TOTAL.startswith("auto"):
     if seen > (1.0 - float(ex.get("anneal_frac", TJ.get("decay_frac", 0.4)))) * tot:
         ex["anneal_frac"] = rest
         print(f"Abkühlmischung über diese Sitzung: anneal_frac={rest:.3f}", flush=True)
+# Startgewichte (z. B. aus Spendergewichten zusammengesetztes Modell): init_from darf ein Glob-Muster unter
+# /kaggle/input sein; die Modellkonfiguration kommt dann aus dessen config.json (PRESET "auto" = kein Preset).
+if TJ.get("init_from") and not os.path.exists(TJ["init_from"]):
+    hits = sorted(glob.glob(TJ["init_from"], recursive=True))
+    if not hits and not resume:
+        raise SystemExit(f"init_from nicht gefunden: {TJ['init_from']}")
+    if hits:
+        TJ["init_from"] = os.path.dirname(hits[0]) if hits[0].endswith((".json", ".npz")) else hits[0]
+        print("Startgewichte:", TJ["init_from"], flush=True)
+ex = TJ.setdefault("extra", {})
+if ex.get("ckpt_params_only") and not ex.get("ckpt_tmp_dir"):
+    ex["ckpt_tmp_dir"] = os.path.join(TMP, "ckpt_tmp")  # nie zwei Checkpoints gleichzeitig in /kaggle/working
+    os.makedirs(ex["ckpt_tmp_dir"], exist_ok=True)
+PRESET = "{{PRESET}}"
+PRESET_ARGS = [] if PRESET in ("", "auto") else ["--preset", PRESET]
 env = dict(os.environ, PYTHONPATH=SRC, LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536")
 micro0 = int(TJ.get("micro_batch_seqs", 32))
+gbs = int(TJ.get("global_batch_seqs", 256))
+ndev = jax.device_count()
+# Bei Speichermangel halbieren bis hinunter zu 1 Sequenz je Chip (Vielfaches der Chipzahl, teilt den Batch)
+micros, m = [], micro0
+while m >= ndev:
+    if m % ndev == 0 and gbs % m == 0:
+        micros.append(m)
+    m //= 2
+if not micros:
+    micros = [ndev]
+print("Mikro-Batch-Stufen:", micros, flush=True)
 rc = 1
-for micro in [m for m in (micro0, micro0 // 2, micro0 // 4) if m >= jax.device_count()]:
+for micro in micros:
     TJ["micro_batch_seqs"] = micro
     TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
-    cmd = [sys.executable, "-m", "kern.train", "--preset", "{{PRESET}}", "--data", DATA, "--out", OUT, "--tokenizer", tok,
+    cmd = [sys.executable, "-m", "kern.train"] + PRESET_ARGS + ["--data", DATA, "--out", OUT, "--tokenizer", tok,
            "--mixture", '''{{MIXTURE}}''', "--anneal-mixture", '''{{ANNEAL}}''', "--total-tokens", TOTAL,
            "--train-json", json.dumps(TJ), "--prompts", '''{{PROMPTS}}''']
     if resume:
