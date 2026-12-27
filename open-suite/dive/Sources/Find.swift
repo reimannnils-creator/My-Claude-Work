@@ -643,7 +643,7 @@ extension Eyes {
         if b != whole { c.sourceRect = b.offsetBy(dx: -whole.minX, dy: -whole.minY) }
         let f = b.width > 1200 ? 1.4 : 1.8 // kleine Fenster größer aufnehmen: Dann wird auch kleine Schrift gelesen
         c.width = Int(b.width * f); c.height = Int(b.height * f); c.showsCursor = false
-        let image = try await grab(c), top = below.map { ($0 - b.minY) / b.height }
+        let image = try await grab(c), top: Double? = below.map { ($0 - Double(b.minY)) / Double(b.height) }
         guard let h = Self.find(wants, in: image, below: top), !exact || h.score >= 0.92 else { return nil }
         return Hit(point: CGPoint(x: b.minX + h.point.x * b.width, y: b.minY + h.point.y * b.height), score: h.score, name: h.name,
                    box: CGRect(x: b.minX + h.box.minX * b.width, y: b.minY + h.box.minY * b.height, width: h.box.width * b.width, height: h.box.height * b.height), photo: true)

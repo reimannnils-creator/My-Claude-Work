@@ -355,7 +355,7 @@ final class Hands: Body, @unchecked Sendable {
                 else { press(try Keys.parse("cmd+a")) }
             case .click, .double:
                 do {
-                    let hit: Hit, new: Bool?, below = s.spot.map { last.y + ($0.last ?? 0) }
+                    let hit: Hit, new: Bool?, below: Double? = s.spot.map { Double(last.y) + ($0.last ?? 0) }
                     if let h = try await recall(s.text, below: below) { hit = h; new = false }
                     else if let h = try await seek(s.text, s.maybe ? 0.25 : 1.4, below: below) { hit = h; new = true; try await fly(to: h.point) }
                     else if s.maybe { i += 1; continue }

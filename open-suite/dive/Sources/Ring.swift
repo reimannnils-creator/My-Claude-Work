@@ -307,7 +307,7 @@ final class Ring: NSObject {
         } else {
             follow.withLock { $0 = nil }
             let far = hypot(home.x - center.x, home.y - center.y)
-            if trip == nil, far > 0.5, phase != .thinking, phase != .acting, CACurrentMediaTime() > rest { trip = (center, last, 0.16 + 0.34 * sqrt(min(far, 1800) / 1800)) }
+            if trip == nil, far > 0.5, phase != .thinking, phase != .acting, CACurrentMediaTime() > rest { let part: Double = min(Double(far), 1800) / 1800; trip = (center, last, 0.16 + 0.34 * part.squareRoot()) }
             if let t = trip { // ruhig zurück an seinen Platz
                 let u = min(1, (last - t.begun) / t.time), e = u * u * u * (u * (u * 6 - 15) + 10)
                 center = CGPoint(x: t.from.x + (home.x - t.from.x) * e, y: t.from.y + (home.y - t.from.y) * e)
