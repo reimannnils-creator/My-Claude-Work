@@ -49,6 +49,8 @@ jobs:
           git clone -q https://github.com/FluidInference/FluidAudio Ohr/FluidAudio && git -C Ohr/FluidAudio checkout -q 7e73ea3
           ./build.sh
       - run: node tools/prepare-web.mjs && npx electron-builder --mac dmg --arm64 --publish never -c.mac.identity=-
+      - uses: actions/upload-artifact@v7
+        with: { path: 'open-suite/harness/dist/*.dmg', archive: false } # direkt als DMG herunterladbar
       - name: Aus dem DMG installieren und bedienen
         run: |
           ls -la dist/*.dmg; M=$(hdiutil attach -nobrowse dist/*.dmg | grep -o '/Volumes/.*' | tail -1); cp -R "$M/OpenHarness.app" /Applications/; hdiutil detach "$M" -quiet

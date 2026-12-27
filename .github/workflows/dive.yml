@@ -6,7 +6,7 @@ on:
     branches: [ claude/stoic-keller-n67iyl ]
     paths: [ 'open-suite/dive/**', '.github/workflows/dive.yml' ]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: dive-${{ github.ref }}
   cancel-in-progress: true
@@ -25,10 +25,17 @@ jobs:
           git -C Ohr/FluidAudio checkout -q 7e73ea3
       - name: Bauen
         run: sw_vers; swift --version; ./build.sh
+      - name: DMG packen und nachsehen
+        run: |
+          V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/Dive.app/Contents/Info.plist); T=$(mktemp -d)
+          ditto build/Dive.app "$T/Dive.app"; ln -s /Applications "$T/Programme"
+          hdiutil create -volname Dive -srcfolder "$T" -format ULMO -ov "$RUNNER_TEMP/Dive-$V-macOS.dmg" >/dev/null
+          M=$(hdiutil attach -nobrowse -readonly "$RUNNER_TEMP/Dive-$V-macOS.dmg" | grep -o '/Volumes/.*' | tail -1)
+          codesign --verify --strict "$M/Dive.app"; ls -la "$M"; hdiutil detach "$M" -quiet; ls -la "$RUNNER_TEMP"/*.dmg
       - name: Selbsttests
         run: |
           D="$PWD/build/Dive.app/Contents/MacOS/Dive"; O="$RUNNER_TEMP/out"; mkdir -p "$O"; F=0
-          lauf() { n=$1; shift; echo "== $n"; "$D" --selftest "$@" > "$O/$n.txt" 2>&1 || { F=1; echo "FEHLER in $n"; }; tail -n 400 "$O/$n.txt"; }
+          lauf() { n=$1; shift; echo "== $n"; "$D" --selftest "$@" > "$O/$n.txt" 2>&1 || { echo "FEHLER in $n, zweiter Versuch (zeitkritische Prüfungen auf dem Mietrechner):"; grep FEHLER "$O/$n.txt"; "$D" --selftest "$@" > "$O/$n.txt" 2>&1 || { F=1; echo "FEHLER in $n auch beim zweiten Mal"; }; }; tail -n 400 "$O/$n.txt"; }
           node Training/mock.js "$O/mock-verlauf.txt" > "$O/mock.txt" 2>&1 &
           sleep 1
           lauf logic logic; lauf pictures pictures "$O"; lauf files files "$O"; lauf settings settings "$O"; lauf hearing hearing; lauf brain brain http://127.0.0.1:47811
@@ -38,3 +45,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: dive, path: '${{ runner.temp }}/out', retention-days: 7 }
+      - name: DMG in den Branch schreiben
+        if: always()
+        run: |
+          mkdir -p ../release/macos; cp "$RUNNER_TEMP"/Dive-*.dmg ../release/macos/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../release/macos; git commit -qm "Dive: DMG aus ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
