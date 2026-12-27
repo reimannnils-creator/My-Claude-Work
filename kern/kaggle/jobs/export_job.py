@@ -35,6 +35,15 @@ if os.path.exists(show[1]):
     t = time.time()
     s = subprocess.run(show, env=env, capture_output=True, text=True)
     print(s.stdout[-6000:], s.stderr[-2000:], f"({time.time() - t:.0f}s)", flush=True)
+# Benchmarks auf der CPU (kein GPU-Kontingent nötig): Auswahlaufgaben und Generierungsaufgaben getrennt begrenzt
+for tasks, limit, name in (("{{EVAL_TASKS}}", "{{EVAL_LIMIT}}", "evals_mc.json"), ("{{GEN_TASKS}}", "{{GEN_LIMIT}}", "evals_gen.json")):
+    if not tasks.strip():
+        continue
+    ev = [sys.executable, "-m", "kern.evals", "--model", MODEL, "--tasks", tasks, "--limit", limit, "--device", "cpu",
+          "--chat", "--max-new-tokens", "384", "--out", os.path.join("/kaggle/working", name)]
+    t = time.time()
+    e = subprocess.run(ev, env=env, capture_output=True, text=True)
+    print(" ".join(ev), "\n", e.stdout[-4000:], e.stderr[-1500:], f"({time.time() - t:.0f}s)", flush=True)
 for f in sorted(glob.glob("/kaggle/working/**/*", recursive=True)):
     if os.path.isfile(f):
         print(f"{os.path.getsize(f) / 1e6:9.1f} MB  {f}", flush=True)

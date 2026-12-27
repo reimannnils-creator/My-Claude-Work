@@ -429,9 +429,13 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             t_log, tok_log = time.time(), 0
 
     checkpoint(stop_reason)
-    if step >= total_steps and rank == 0:
+    if rank == 0:
+        # Immer ein ladbares Modell hinterlassen - auch wenn das Zeitbudget vor dem Ende griff
         export_npz(model, mcfg, os.path.join(tc.out_dir, "model"), tok_path)
-        log(f"Fertiges Modell: {os.path.join(tc.out_dir, 'model')}")
+        if step >= total_steps:
+            log(f"Fertiges Modell: {os.path.join(tc.out_dir, 'model')}")
+        else:
+            log(f"Zwischenmodell (Schritt {step}/{total_steps}, Zeitbudget) gespeichert: {os.path.join(tc.out_dir, 'model')}")
     if metrics_f:
         metrics_f.close()
     if ddp:

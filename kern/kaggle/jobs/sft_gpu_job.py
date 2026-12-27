@@ -52,11 +52,15 @@ print("Rückgabecode SFT", rc, flush=True)
 if rc != 0:
     sys.exit(rc)
 
-# Kurz-Benchmarks mit dem fertigen Chat-Modell (1 GPU)
+# Kurz-Benchmarks mit dem Chat-Modell (1 GPU) - optional; ohne Aufgaben macht das der CPU-Export-Job
 model_dir = os.path.join(OUT, "model")
-ev = ["python", "-m", "kern.evals", "--model", model_dir, "--tasks", "{{EVAL_TASKS}}", "--limit", "{{EVAL_LIMIT}}",
-      "--device", "auto", "--out", os.path.join(WORK, "evals_chat.json"), "--chat"]
-print(" ".join(ev), flush=True)
-subprocess.run(ev, env=env)
-for d in glob.glob(os.path.join(OUT, "checkpoint*")):
-    shutil.rmtree(d, ignore_errors=True)  # nur das fertige Modell behalten (Platz)
+if not os.path.exists(os.path.join(model_dir, "params.npz")):
+    print("FEHLER: kein Modell in", model_dir, "- Checkpoint bleibt erhalten", flush=True)
+    sys.exit(3)
+TASKS = "{{EVAL_TASKS}}".strip()
+if TASKS:
+    ev = ["python", "-m", "kern.evals", "--model", model_dir, "--tasks", TASKS, "--limit", "{{EVAL_LIMIT}}",
+          "--device", "auto", "--out", os.path.join(WORK, "evals_chat.json"), "--chat"]
+    print(" ".join(ev), flush=True)
+    subprocess.run(ev, env=env)
+# Checkpoint (mit Optimiererzustand) bleibt erhalten: erlaubt Fortsetzen, falls nötig (Platz reicht: < 20 GB)
