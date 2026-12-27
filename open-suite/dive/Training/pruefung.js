@@ -1,5 +1,17 @@
 // Diese Sätze kommen im Training nicht vor. Nur zum Prüfen.
 const T = (l, s) => s.split('|').map(x => [x.trim(), l]);
+// Zweiter Satz vom 27.12.2026: Alltagssprache, Bildbearbeitung und Zoomen. Geschrieben, bevor damit gerechnet wurde.
+const neu = [
+  ...T('zoom_in', 'Zoom mal rein|Kannst du ein bisschen ranzoomen|Geh mal näher dran|Zoom noch weiter rein|Bitte näher ranzoomen|Mach die Ansicht mal größer|Ich möchte es näher sehen'),
+  ...T('zoom_out', 'Zoom mal raus|Kannst du etwas rauszoomen|Geh mal weiter weg|Das ist mir zu nah|Zoom wieder ganz raus|Mach die Ansicht mal kleiner|Ich will das Ganze sehen zoom raus'),
+  ...T('ask', 'Zoom auf die Nase|Zoom auf den roten Knopf|Zoom auf hundert Prozent|Mach das Bild doppelt so groß|Mach den Radierer größer|Scroll bis zu den Bewertungen|Scroll runter bis zum Impressum|Nimm mal den Buntstift|Neue Ebene bitte|Mach den Himmel blauer|Schneid das Bild zu|Mach das Foto bunter|Schieb das ein Stück nach rechts|Ein bisschen mehr davon|Zu viel mach weniger|Dreh das andersrum|Setz den Text in die Mitte|Exportier das als JPEG'),
+  ...T('volume_up', 'Ich hör kaum was|Dreh den Ton mal hoch'), ...T('volume_down', 'Das ist viel zu laut hier mach leiser|Dreh den Ton mal runter'), ...T('mute', 'Mach mal lautlos'), ...T('play_pause', 'Stopp mal das Video|Mach die Musik wieder an'), ...T('next_track', 'Mach mal ein anderes Lied'),
+  ...T('undo', 'Ups das war falsch mach das rückgängig|Geh einen Schritt zurück mach es ungeschehen|Nimm das nochmal zurück'), ...T('redo', 'Stell das wieder her'), ...T('save', 'Kannst du das eben speichern|Sicher mal das Dokument'), ...T('copy', 'Kopier mal den Text'), ...T('paste', 'Und jetzt füg es ein'), ...T('select_all', 'Wähl mal alles aus'),
+  ...T('new_tab', 'Ich hätte gern einen neuen Tab'), ...T('close_tab', 'Mach diesen Tab bitte weg'), ...T('back', 'Bring mich zurück zur letzten Seite'), ...T('reload', 'Lad das mal neu'), ...T('fullscreen', 'Mach das Video auf Vollbild'), ...T('minimize', 'Leg das mal ins Dock'),
+  ...T('scroll_down', 'Geh mal ein Stück runter|Zeig mir mehr weiter unten'), ...T('scroll_up', 'Geh mal wieder ein Stück hoch'), ...T('brightness_up', 'Mach das Display bitte heller'), ...T('brightness_down', 'Der Bildschirm ist viel zu hell'),
+  ...T('ignore', 'Das Bild an der Wand hängt schief|Kommst du nachher mit raus|Geh mal weg da ich will sitzen|Ich komme gleich runter|Papa ist noch nicht näher gekommen'),
+  ...T('app', 'Mach mal Pixelmator auf|Öffne bitte die Vorschau'), ...T('quit', 'Mach Pixelmator zu'),
+];
 module.exports = [
   ...T('search', 'Such nach dem Wetter in Berlin|Google mal wie hoch der Eiffelturm ist|Such auf YouTube nach Minecraft Häusern|Such einen Kuchen für Geburtstage|Such mal Delfine auf Wikipedia'),
   ...T('site', 'Geh auf Wikipedia|Geh mal auf YouTube|Öffne bitte die Webseite von Netflix|Geh auf spiegel.de|Ruf mal Pinterest auf'), ...T('click', 'Und dann klick auf Exportieren|Klick auf Fortfahren|Drück mal auf Hinzufügen|Klick bitte auf Neue Datei|Tipp auf Herunterladen'),
@@ -21,4 +33,6 @@ module.exports = [
   ...T('hold', 'Halte D gedrückt|Halte die Taste W vier Sekunden gedrückt|Drück und halte die Leertaste|Halt mal die linke Maustaste gedrückt|Halte den Knopf Sprechen gedrückt|Halte den Pfeil nach unten gedrückt'), ...T('release', 'Lass die Taste wieder los|Lass jetzt los|Bitte loslassen'),
   ...T('quit', 'Schließ mal alle Apps die du aufgemacht hast|Mach bitte alle Apps zu|Beende alles was du geöffnet hast'),
   ...T('draw', 'Schreib auf den Bildschirm hallo|Zeichne einen Pfeil auf den Knopf'), // was davon nur Claude kann, entscheidet Plan.swift
+  ...neu,
 ];
+module.exports.neu = neu.length;

@@ -229,7 +229,7 @@ final class Ears: @unchecked Sendable {
 
     /// Wörter, die Dive oft hört und die sonst falsch verstanden werden.
     private static let words = ["neuer Tab", "Tab zu", "Tab schließen", "leiser", "lauter", "scroll weiter", "Minecraft", "Minecraft Bedrock", "Bedrock", "Texturen", "Blockbench", "Icon Composer", "YouTube", "Wikipedia",
-        "Google", "GitHub", "Claude", "Claude Code", "Desktop-App", "Safari", "Pages", "2048", "scroll runter", "scroll hoch", "Enter", "Escape", "Screenshot"]
+        "Google", "GitHub", "Claude", "Claude Code", "Desktop-App", "Safari", "Pages", "2048", "scroll runter", "scroll hoch", "zoom rein", "zoom raus", "zoom näher ran", "reinzoomen", "rauszoomen", "Pixelmator", "Enter", "Escape", "Screenshot"]
 
     /// Kürzer wäre schneller, zerhackt aber Wörter (gemessen: 0,09 s ist zu kurz).
     var pauseLength = Double(ProcessInfo.processInfo.environment["WIRBEL_PAUSE"] ?? "") ?? 0.16

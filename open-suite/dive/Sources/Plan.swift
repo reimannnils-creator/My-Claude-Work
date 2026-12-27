@@ -18,6 +18,7 @@ enum Quick: Equatable {
     case hold(Hold)                 // Taste, Maustaste oder Knopf gedrückt halten
     case release                    // wieder loslassen
     case move(Move)                 // Bewegung im Spiel
+    case glide(Glide)               // mit zwei Fingern scrollen oder zoomen
     case quitMine                   // alles schließen, was Dive selbst geöffnet hat
 
     /// Danach wird nach dem Anhalten nicht noch einmal angefangen.
@@ -46,14 +47,14 @@ enum Slots {
     /// Damit fängt ein Auftrag gern an, ohne dass es schon das Verb wäre.
     private static let lead = softeners.union(joints).union(["nun", "erstmal", "erst", "zuerst", "so", "ok", "okay", "also", "hey", "dive", "als", "nächstes"])
     static let verbs: Set<String> = ["öffne", "öffnen", "starte", "mach", "mache", "geh", "gehe", "such", "suche", "google", "googel", "klick", "klicke", "drück", "drücke",
-        "schreib", "schreibe", "tipp", "tippe", "scroll", "scrolle", "schließ", "schließe", "beende", "spiel", "spiele", "zeig", "zeige", "lies", "kopier", "kopiere", "füg", "füge",
+        "schreib", "schreibe", "tipp", "tippe", "scroll", "scrolle", "zoom", "zoome", "schließ", "schließe", "beende", "spiel", "spiele", "zeig", "zeige", "lies", "kopier", "kopiere", "füg", "füge",
         "wechsel", "wechsle", "lad", "lade", "speicher", "speichere", "bau", "baue", "mal", "male", "zeichne", "wisch", "wische", "umkreise", "wähl", "wähle", "schick", "schicke", "stell", "stelle", "erstell", "erstelle",
         "lösch", "lösche", "ändere", "sag", "nimm", "zieh", "ziehe", "markier", "markiere", "ruf", "hol", "bring", "leg", "lege", "fang", "erklär", "erkläre", "übersetz", "übersetze",
         "halt", "halte", "lauf", "laufe", "renn", "renne", "spring", "springe", "dreh", "drehe", "schau", "guck", "setz", "setze", "grab", "hau", "schlag", "iss", "schleich"]
 
     /// Fängt damit etwas an, ist es ein neuer Auftrag, auch ohne „und“: „Öffne Pages, leg eine Tabelle an, mach sie blau“
     private static let heads: Set<String> = ["öffne", "starte", "mach", "mache", "leg", "lege", "erstell", "erstelle", "füg", "füge", "schreib", "schreibe", "tippe", "klick", "klicke", "wähle", "drück", "drücke", "zeichne", "male", "färbe",
-        "gib", "gebe", "nenn", "nenne", "bau", "setz", "setze", "schließ", "schließe", "scrolle", "ziehe", "markier", "markiere", "lösch", "lösche", "speicher", "speichere", "kopier", "kopiere", "dreh", "drehe", "stelle", "baue", "ändere", "geh", "gehe"]
+        "gib", "gebe", "nenn", "nenne", "bau", "setz", "setze", "schließ", "schließe", "scrolle", "zoome", "ziehe", "markier", "markiere", "lösch", "lösche", "speicher", "speichere", "kopier", "kopiere", "dreh", "drehe", "stelle", "baue", "ändere", "geh", "gehe"]
     /// Diese Wörter vor dem Verb heißen: Hier fängt kein neuer Auftrag an („wenn ich öffne“).
     private static let leans: Set<String> = ["ich", "du", "wir", "er", "sie", "man", "nicht", "zu", "nach", "wort", "auf", "das", "die", "der"]
     /// Ab `i` beginnt ein neuer Auftrag, obwohl kein „und“ davorsteht.
@@ -67,7 +68,7 @@ enum Slots {
 
     /// So hört ein Auftrag auf, wenn das Verb hinten steht: „Pages öffnen und eine Tabelle anlegen und die blau machen“
     private static let tails: Set<String> = {
-        let all = ["öffnen", "starten", "machen", "suchen", "klicken", "drücken", "schreiben", "tippen", "scrollen", "schließen", "beenden", "spielen", "kopieren", "einfügen", "hinzufügen", "wechseln", "laden", "speichern", "sichern",
+        let all = ["öffnen", "starten", "machen", "suchen", "klicken", "drücken", "schreiben", "tippen", "scrollen", "zoomen", "schließen", "beenden", "spielen", "kopieren", "einfügen", "hinzufügen", "wechseln", "laden", "speichern", "sichern",
             "bauen", "malen", "zeichnen", "wählen", "auswählen", "erstellen", "löschen", "ändern", "anlegen", "setzen", "drehen", "ziehen", "markieren", "färben", "einfärben", "exportieren", "einstellen", "umbenennen", "aufmachen", "zumachen"]
         return Set(all + all.map { ($0.hasSuffix("en") ? $0.dropLast(2) : $0.dropLast(1)) + "st" } + ["wechselst", "änderst", "speicherst", "sicherst", "öffnest", "startest", "beendest", "zeichnest", "lädst"])
     }()
@@ -157,7 +158,7 @@ enum Slots {
         guard !takesBack(sentence), let c = clauses(sentence).first else { return false }
         let w = Segmenter.plain(c).split(separator: " ").map(String.init)
         guard w.count > 1, let f = w.first(where: { !lead.contains($0) }) else { return false }
-        return heads.contains(f) || ["bau", "such", "suche", "spiel", "spiele", "wechsel", "wechsle", "tipp", "scroll", "lad", "lade", "leg", "färb", "schick", "schicke"].contains(f)
+        return heads.contains(f) || ["bau", "such", "suche", "spiel", "spiele", "wechsel", "wechsle", "tipp", "scroll", "zoom", "lad", "lade", "leg", "färb", "schick", "schicke"].contains(f)
             || tails.contains(w[w.count - 1]) || w[0] == "mal" && w.count > 2
     }
 

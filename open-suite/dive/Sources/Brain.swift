@@ -365,7 +365,7 @@ final class Brain {
         switch tool {
         case "open_app": return .open
         case "open_url": return (input["url"] as? String ?? "").hasPrefix("http") ? .open : .no
-        case "add_cubes", "draw", "mark", "zoom", "scroll", "mouse_move", "wait", "wait_for", "look_back": return .free
+        case "add_cubes", "draw", "mark", "zoom", "scroll", "swipe", "pinch", "mouse_move", "wait", "wait_for", "look_back": return .free
         case "click_on": return easy(input["name"] as? String) ? .click : .no
         case "menu": return easy((input["path"] as? [String])?.last) ? .click : .no
         default: return .no
@@ -496,6 +496,10 @@ final class Brain {
             var i: [String: Any] = ["keys": h.keys]
             i["mouse"] = h.mouse; i["name"] = h.name; i["seconds"] = h.seconds
             return ("hold", false, i, "Halte \(h.label)", h.seconds == nil ? "Halte \(h.label), bis du „lass los“ sagst" : "\(h.label) gehalten")
+        case .glide(let g):
+            var i: [String: Any] = g.zooms ? ["factor": g.way == .bigger ? g.much : 1 / g.much] : ["direction": g.way.rawValue, "pages": g.much]
+            i["spot"] = g.spot
+            return (g.zooms ? "pinch" : "swipe", false, i, g.zooms ? "Zoome" : "Scrolle", g.name)
         case .move(let m): return ("play", false, ["steps": [m.step], "adding": true, "sticky": m.seconds == nil], m.name, m.seconds == nil ? "\(m.name), bis du „stopp“ sagst" : m.name)
         }
     }
@@ -1153,7 +1157,7 @@ final class Brain {
     /// Stimmt das Ergebnis wirklich? Sieht nebenher nach, während Dive längst wieder zuhört. Fehlt etwas, macht Dive es von selbst noch fertig.
     private func prove(_ done: Job, _ words: String) {
         guard proves, phase == .listening, done.checks < 2, done.steps > 0, done.heavy || done.acts >= 2, claude.hasRoom,
-              done.tools.isDisjoint(with: ["play", "hold", "send_to_claude"]), !done.tools.isSubset(of: ["open_app", "quit_app", "draw", "mark", "scroll", "zoom", "wait", "wait_for", "mouse_move", "watch_window", "look_back", "openharness"]) else { return }
+              done.tools.isDisjoint(with: ["play", "hold", "send_to_claude"]), !done.tools.isSubset(of: ["open_app", "quit_app", "draw", "mark", "scroll", "swipe", "pinch", "zoom", "wait", "wait_for", "mouse_move", "watch_window", "look_back", "openharness"]) else { return }
         // Was sich nicht zurücknehmen lässt, macht Dive nie auf Verdacht ein zweites Mal.
         let low = Segmenter.plain(done.whole)
         guard !Slots.delicate.contains(where: low.contains), !["nachricht", "mail", "antwort", "whatsapp", "post", "anruf", "ruf ", "druck"].contains(where: low.contains) else { return }
@@ -1253,7 +1257,8 @@ final class Brain {
         case "key": return "Drücke \(t)"
         case "hold_key": return "Halte \(t)"
         case "keys": return "Drücke " + short((input["keys"] as? [String] ?? []).joined(separator: " "))
-        case "scroll": return "Scrolle"
+        case "scroll", "swipe": return "Scrolle"
+        case "pinch": return "Zoome"
         case "wait": return "Warte kurz"
         case "mouse_move": return "Bewege den Zeiger"
         case "left_click_drag", "drag_path": return "Ziehe"
@@ -1339,6 +1344,14 @@ final class Brain {
         tool("send_to_claude", "Schickt eine Nachricht in der Claude-Desktop-App ab. Nur wenn der Nutzer ausdrücklich möchte, dass Claude etwas geschrieben bekommt.",
              ["text": ["type": "string", "description": "Die Nachricht, so wie der Nutzer sie gemeint hat"],
               "target": ["type": "string", "enum": ["current", "new_chat", "new_code"], "description": "current: der gerade offene Chat. new_chat: neuer Chat. new_code: neue Code-Sitzung. Ohne Angabe current."]], ["text"]),
+        tool("swipe", "Scrollt mit zwei Fingern wie auf dem Touchpad, weich und genau. Besser als scroll. Mit until so lange, bis dieser Text im Fenster zu sehen ist („scroll bis zu den Kommentaren“).",
+             ["direction": ["type": "string", "enum": ["up", "down", "left", "right"], "description": "Wohin die Ansicht wandert. down zeigt, was weiter unten steht."],
+              "pages": ["type": "number", "description": "Wie weit, in Fensterlängen. 0.3 ein bisschen, 0.8 normal, höchstens 12."],
+              "until": ["type": "string", "description": "Beschriftung oder Überschrift, bei der Schluss ist"],
+              "coordinate": point], ["direction"], last: true),
+        tool("pinch", "Zoomt mit der Zwei-Finger-Geste des Touchpads: Finger auseinander (factor über 1) oder zusammen (factor unter 1). Für Bilder, Zeichenflächen, Karten, PDFs, Webseiten und 3D-Ansichten. Ändert nur die Ansicht, nie das Bild selbst. Was unter coordinate liegt, bleibt an seinem Platz: Soll auf etwas Bestimmtes gezoomt werden, gib genau dessen Mitte an.",
+             ["factor": ["type": "number", "description": "2 zeigt alles doppelt so groß, 0.5 halb so groß. Ein bisschen: 1.25 oder 0.8. Höchstens 10."],
+              "coordinate": point], ["factor"], last: true),
         tool("watch_window", "Verfolgt ab jetzt das vordere Fenster und behält die letzten fünf Minuten im Arbeitsspeicher, damit du später mit look_back zurücksehen kannst. Nur wenn der Nutzer es will („schau mit“, „verfolge das Fenster“, „pass auf, was passiert“).",
              ["on": ["type": "boolean", "description": "false: aufhören und alles davon löschen"],
               "sound": ["type": "boolean", "description": "true: auch den Ton dieser App mitschreiben. Nur wenn der Nutzer ausdrücklich möchte, dass du mithörst"]], ["on"], last: true),
@@ -1388,6 +1401,18 @@ final class Brain {
     Die Apps der Open Suite (OpenDocs, OpenSheets, OpenSlides, OpenNotes, OpenBoards, OpenForms, OpenGraphs, OpenIcons, OpenPics, OpenSites, OpenSounds, OpenVids) haben oben Reiter wie Start, Einfügen und Ansicht: erst click_on auf den Reiter, dann auf den Knopf. Zum Knopf Einfügen für die Zwischenablage nimm cmd+v.
     Steht in OpenHarness eine Freigabe offen, bestätigt sie nur der Nutzer. Klick dort nie auf Erlauben, sondern sag ihm, dass sie wartet.
     Zu look_back: Sag nur, was auf den Bildern und im Verlauf wirklich zu sehen ist, und wann. Was in keinem Bild ist, hast du nicht gesehen.
+
+    Scrollen und zoomen: swipe und pinch, beides wie mit zwei Fingern auf dem Touchpad. Das Werkzeug zoom vergrößert dagegen nur dein eigenes Bildschirmfoto, davon sieht der Nutzer nichts.
+    - „Zoom ran“, „näher“, „zeig mir das größer“, „ich will die Augen besser sehen“: pinch mit der Mitte dieser Stelle. „Zoom raus“, „zeig mir das ganze Bild“: pinch unter 1 oder der Menüpunkt für „An Fenster anpassen“.
+    - Nur „mach das Bild größer“, „vergrößere die Form“ oder „skaliere“ ändern wirklich die Größe des Bildes oder der Form. Bei „Zoom auf 200 Prozent“ nimm den Menüpunkt oder das Zoomfeld der App.
+    - Wirkt pinch in einer App nicht, nimm den Zoom im Menü Darstellung oder cmd++ und cmd+-.
+
+    So verstehst du, was gemeint ist:
+    - „Das“, „es“, „ihn“, „den da“ meint zuerst, was gerade ausgewählt ist, dann das, womit du zuletzt etwas gemacht hast (siehe <vorhin>), dann das Auffälligste in der Mitte.
+    - „Nochmal“, „mehr“, „noch ein bisschen“ und „weiter“ wiederholen die letzte Handlung, „zu viel“ und „nicht so doll“ nehmen sie etwa zur Hälfte zurück, „andersrum“ macht das Gegenteil.
+    - Eine Beschreibung ohne Befehl ist ein Wunsch: „Das ist zu dunkel“ in einem Bildprogramm heißt Bild aufhellen, „man kann nichts lesen“ heißt näher heranzoomen, „das ist schief“ heißt gerade ausrichten.
+    - Ergibt ein Wort keinen Sinn, such das ähnlich klingende, das zur vorderen App passt: „Eben“ ist in einem Bildprogramm die Ebene, „Main Kraft“ ist Minecraft.
+    - Passt ein Satz zu mehreren Dingen, entscheide nach der App, die vorne ist, und nach dem, was auf dem Bildschirm steht.
 
     Drücken und halten geht mit hold, zum Beispiel eine Taste, die rechte Maustaste oder einen Knopf.
     Minecraft: open_app Minecraft öffnet den Launcher, dort click_on Spielen. Das Spiel kommt danach in einem eigenen Fenster, das dauert bis zu einer Minute (wait_for Einzelspieler). In der Welt steuerst du nur mit play:

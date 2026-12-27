@@ -96,7 +96,7 @@ enum Hearing {
     static let brands: Set<String> = ["Minecraft", "Bedrock", "Blockbench", "Redstone", "Creeper", "YouTube", "Wikipedia", "GitHub", "Claude", "Safari", "Shader", "Netflix", "Discord", "Spotify", "WebStorm", "PyCharm", "Raycast",
         "Keynote", "Freeform", "Xcode", "Instagram", "TikTok", "Roblox", "Twitch", "WhatsApp"]
     private static let names = Dictionary(uniqueKeysWithValues: brands.map { ($0.lowercased(), $0) })
-    private static let common: Set<String> = ["hallo", "umkreise", "wisch", "wische", "tab", "tabs", "pages", "fotos", "addon", "google", "scroll", "klick", "lauter", "leiser", "mama", "papa", "oma", "opa", "desktop", "download", "downloads"]
+    private static let common: Set<String> = ["hallo", "umkreise", "wisch", "wische", "tab", "tabs", "pages", "fotos", "addon", "google", "scroll", "zoom", "zoome", "klick", "lauter", "leiser", "mama", "papa", "oma", "opa", "desktop", "download", "downloads"]
     private static let twisted = ["schreit": "schreib", "schrei": "schreib", "wirsch": "wisch", "wirscht": "wisch", "klickt": "klick", "glick": "klick"]
 
     static func best(fine raw: String, live: String, apps: Set<String> = []) -> String {

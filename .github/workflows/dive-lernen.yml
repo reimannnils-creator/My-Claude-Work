@@ -1,0 +1,27 @@
+name: Dive lernt
+# Rechnet Dives Sprachverständnis (Training/klein.bin) aus den Beispielsätzen neu und prüft es an Sätzen, die im Training nicht vorkommen.
+# Das Ergebnis liegt danach als Artefakt bereit und wird von Hand übernommen.
+on:
+  push:
+    branches: [ claude/stoic-keller-n67iyl ]
+    paths: [ 'open-suite/dive/Training/beispiele.js', 'open-suite/dive/Training/pruefung.js', 'open-suite/dive/Training/trainieren.js', '.github/workflows/dive-lernen.yml' ]
+permissions:
+  contents: read
+jobs:
+  lernen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: open-suite/dive } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Modell und Laufzeit holen (gleiche Fassung wie in Dive)
+        run: |
+          D="$HOME/Library/Application Support/Wirbel"; mkdir -p "$D/modelle" "$D/llama/b13710" /tmp/l
+          curl -fsSL -o "$D/modelle/embeddinggemma-2-Q8_0.gguf" https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf
+          curl -fsSL https://github.com/ggml-org/llama.cpp/releases/download/b13710/llama-b13710-bin-ubuntu-x64.tar.gz | tar xz -C /tmp/l
+          cp -a "$(dirname "$(find /tmp/l -name llama-server | head -1)")"/. "$D/llama/b13710/"; ls -la "$D/modelle"
+      - run: node Training/trainieren.js --vergleichen --schreiben
+      - uses: actions/upload-artifact@v4
+        with: { name: gelernt, path: 'open-suite/dive/Training/klein.*' }

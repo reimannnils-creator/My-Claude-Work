@@ -434,6 +434,38 @@ enum SelfTest {
 
     // MARK: Kleines Modell
 
+    /// Scrollen und Zoomen wie mit zwei Fingern.
+    private static func fingers() {
+        func g(_ s: String) -> Glide? { Slots.glide(s) }
+        for (say, want) in [("Zoom rein", Glide(way: .bigger, much: 1.6)), ("Zoom mal bitte ein bisschen näher ran", Glide(way: .bigger, much: 1.25)), ("Zoome weit raus", Glide(way: .smaller, much: 2.8)),
+                            ("Kannst du reinzoomen", Glide(way: .bigger, much: 1.6)), ("Etwas rauszoomen bitte", Glide(way: .smaller, much: 1.25)), ("Zoom dreimal ran", Glide(way: .bigger, much: 3)),
+                            ("Zoom doppelt so nah", Glide(way: .bigger, much: 2)), ("Zoom oben links rein", Glide(way: .bigger, much: 1.6, spot: [0.25, 0.25])), ("Zoom zwanzig Prozent raus", Glide(way: .smaller, much: 1.2)),
+                            ("Zoom ganz raus", Glide(way: .smaller, much: 6)), ("Zoom das Bild größer", Glide(way: .bigger, much: 1.6)), ("Scroll ein bisschen runter", Glide(way: .down, much: 0.35)),
+                            ("Scrolle weit nach oben", Glide(way: .up, much: 2.2)), ("Scroll nach rechts", Glide(way: .right)), ("Skroll zwei Seiten runter", Glide(way: .down, much: 1.8)), ("Kannst du mal hochscrollen", Glide(way: .up)), ("Scroll weiter", Glide(way: .up))] {
+            check("„\(say)“", g(say) == want, "\(String(describing: g(say)))")
+        }
+        for say in ["Zoom auf das Gesicht", "Scroll bis zu den Kommentaren", "Zoom auf 200 Prozent", "Scroll ganz nach unten", "Zoom nicht so weit rein", "Öffne Zoom und scroll runter", "Mach das Bild größer", "Scroll in Safari runter"] { check("Dafür braucht es Augen: „\(say)“", g(say) == nil, "\(String(describing: g(say)))") }
+        check("Zoom als App bleibt eine App", Slots.clauses("Öffne Zoom") == ["Öffne Zoom"] && g("Zoom auf") == nil && g("Zoom") == Glide(way: .bigger, much: 1.6))
+        for f in [1.25, 1.6, 6, 0.5, 0.1] {
+            let p = Fingers.parts(f), all = p.reduce(1.0) { $0 * (1 + $1) }
+            check("Zoom um \(f) kommt genau heraus", abs(all / f - 1) < 0.001 && p.allSatisfy { abs($0) < 0.3 }, "\(all), größtes Stück \(p.map(abs).max() ?? 0)")
+        }
+        check("Scrollweg geht genau auf", [640, -640, 30, -5000].allSatisfy { Fingers.strides($0).reduce(0, +) == $0 })
+        // Das Entscheidende: Liest macOS daraus wirklich eine Zoom-Geste?
+        let src = CGEventSource(stateID: .hidSystemState); src?.userData = ownEventMark
+        let e = Fingers.pinch(0.05, .changed, at: CGPoint(x: 300, y: 200), src), n = e.flatMap(NSEvent.init(cgEvent:))
+        check("macOS erkennt die Zwei-Finger-Geste", n?.type == .magnify, "\(String(describing: n))")
+        if let n, n.type == .magnify { check("mit richtigem Maß und Ablauf", abs(n.magnification - 0.05) < 0.001 && n.phase == .changed, "\(n.magnification) \(n.phase)") }
+        check("Dive hält sich nicht selbst für deinen Finger", e?.getIntegerValueField(.eventSourceUserData) == ownEventMark)
+        let s = Fingers.scroll(0, -40, .changed, at: CGPoint(x: 300, y: 200), [], src).flatMap(NSEvent.init(cgEvent:))
+        check("macOS erkennt weiches Scrollen", s?.type == .scrollWheel && s?.hasPreciseScrollingDeltas == true && s?.phase == .changed && (s?.scrollingDeltaY ?? 0) == -40, "\(String(describing: s))")
+        // Und zoomt eine echte Ansicht damit?
+        let view = NSScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 300)), inside = NSView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+        view.allowsMagnification = true; view.minMagnification = 0.1; view.maxMagnification = 20; view.documentView = inside
+        for (part, phase) in [(0, .began)] + Fingers.parts(2).map({ ($0, Fingers.Phase.changed) }) + [(0, .ended)] { if let x = Fingers.pinch(part, phase, at: CGPoint(x: 200, y: 150), src).flatMap(NSEvent.init(cgEvent:)), x.type == .magnify { view.magnify(with: x) } }
+        check("eine Bildansicht wird doppelt so groß", abs(view.magnification - 2) < 0.1, "\(view.magnification)")
+    }
+
     private static func mini() async {
         let apps = AppIndex(); apps.refresh()
         guard let m = Mini(apps: apps) else { check("kleines Modell gefunden", false); return }
@@ -444,14 +476,15 @@ enum SelfTest {
         func google(_ q: String) -> Quick { .site("https://www.google.com/search?q=" + q.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!, "Google: " + q) }
         let wants: [(String, Plan)] = [
             ("Öffne Pages", one(.open("Pages", new: true))), ("Mach mal Safari auf", one(.open("Safari"))), ("Ich brauche den Taschenrechner", one(.open("Rechner"))), ("Starte Blockbench bitte", one(.open("Blockbench"))),
-            ("Lauter", one(.press("volume_up", "Lauter"))), ("Neuer Tab", one(.press("cmd+t", "Neuer Tab"))), ("Scroll nach unten", one(.press("page_down", "Runter"))),
-            ("Und jetzt scroll nach unten", one(.press("page_down", "Runter"))), ("Öffne Safari und geh auf Wikipedia", Plan(steps: [.open("Safari"), .site("https://de.wikipedia.org", "Wikipedia")])),
+            ("Lauter", one(.press("volume_up", "Lauter"))), ("Neuer Tab", one(.press("cmd+t", "Neuer Tab"))), ("Scroll nach unten", one(.glide(Glide(way: .down)))),
+            ("Und jetzt scroll nach unten", one(.glide(Glide(way: .down)))), ("Öffne Safari und geh auf Wikipedia", Plan(steps: [.open("Safari"), .site("https://de.wikipedia.org", "Wikipedia")])),
             ("Such nach dem Wetter in Berlin", one(google("Wetter in Berlin"))), ("Such auf YouTube nach Minecraft Häusern", one(.site("https://www.youtube.com/results?search_query=Minecraft%20H%C3%A4usern", "YouTube: Minecraft Häusern"))),
             ("Geh auf YouTube und such nach Pinguinen", Plan(steps: [.site("https://youtube.com", "YouTube"), .site("https://www.youtube.com/results?search_query=Pinguinen", "YouTube: Pinguinen")])),
             ("Mach mal bitte die Musik etwas leiser", one(.press("volume_down", "Leiser"))), ("Öffne YouTube", one(.site("https://youtube.com", "YouTube"))), ("Klick auf Weiter", one(.click("Weiter"))), ("Schreib hallo Welt", one(.write("hallo Welt"))), ("Mach Pages zu", one(.quit("Pages"))),
             ("Öffne Pages und bau eine schöne Einladung", Plan(steps: [.open("Pages", new: true)], rest: true)), ("Such nach Tim und Struppi", one(google("Tim und Struppi"))),
             ("Klick auf Weiter und dann klick auf Fertig", Plan(steps: [.click("Weiter"), .click("Fertig")])), ("Tab zu und dann lauter bitte", Plan(steps: [.press("cmd+w", "Tab zu"), .press("volume_up", "Lauter")])), ("Tab zu und den Ordner auf", Plan(steps: [.press("cmd+w", "Tab zu")], rest: true)),
             ("Klick auf Löschen", .ask), ("Klick auf den ersten Eintrag", .ask), ("Schreib einen Brief an Oma", .ask), ("Schreib Oma dass wir kommen", .ask), ("Such die Datei Hausaufgaben", .ask), ("Scroll ganz nach unten", one(.press("cmd+Down", "Ganz unten"))),
+            ("Zoom rein", one(.glide(Glide(way: .bigger, much: 1.6)))), ("Geh näher ran", one(.glide(Glide(way: .bigger, much: 1.6)))), ("Zoom auf das Gesicht", .ask), ("Mach das Bild größer", .ask),
             ("Bau mir in Blockbench ein Schwert", .ask), ("Lösch die Datei", .ask), ("Spiel 2048 im Browser", .ask), ("Mach das nicht zu", .ask),
             ("Schreib frohe Weihnachten auf den Bildschirm", one(.note("frohe Weihnachten"))), ("Wisch das bitte weg", one(.wipe)), ("Umkreise mal den Knopf Teilen", one(.mark("Teilen"))), ("Mal einen Drachen", .ask), ("Mal einen Kreis um den Knopf Weiter", .ask),
             ("Halte W gedrückt", one(.hold(Hold(keys: ["w"])))), ("Drück und halte die Leertaste", one(.hold(Hold(keys: ["space"])))), ("Halte die rechte Maustaste vier Sekunden gedrückt", one(.hold(Hold(mouse: "right", seconds: 4)))), ("Lass die Taste wieder los", one(.release)),
@@ -652,6 +685,7 @@ enum SelfTest {
         check("neuer blauer Kreis ist nicht „den Kreis blau“", !same("Erstelle einen blauen Kreis", "Mach den Kreis blau") && kinds("Erstelle einen blauen Kreis") != kinds("Mach den Kreis blau") && !kinds("Erstelle einen blauen Kreis").isEmpty)
         check("Gedicht mit Thema", book.way("Schreib ein Gedicht über den Winter", in: "com.apple.Pages")?.steps.last?.text == Poems.theme("Winter") && Poems.theme("Winter") != nil && Poems.theme("Steuererklärung") == nil && Poems.pick("") != nil)
         check("Klickwege für Pixelmator Pro dabei", kinds("Erstelle einen Kreis", "com.apple.pixelmator").contains(.pull) && kinds("Füge einen Würfel hinzu", "blockbench") == [.cube] && kinds("Erstelle einen Würfel", "blockbench") == [.cube] && kinds("Erstelle ein neues Modell", "blockbench") == [.model])
+        fingers()
         let docs = "com.nilsreimann.opendocs"
         check("Klickwege für die Open Suite dabei", kinds("Füge eine Fußzeile ein", docs) == [.near, .click] && kinds("Mach den Text fett", docs) == [.click, .click] && kinds("Übertrage das Format", docs) == [.click, .click]
             && ["openboards", "openforms", "opengraphs", "openicons", "opennotes", "openpics", "opensheets", "opensites", "openslides", "opensounds", "openvids"].allSatisfy { kinds("Versionsverlauf", "com.nilsreimann.\($0)").count == 2 }, "\(kinds("Füge eine Fußzeile ein", docs))")

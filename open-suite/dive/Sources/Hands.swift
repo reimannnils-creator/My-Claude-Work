@@ -703,6 +703,8 @@ final class Hands: Body, @unchecked Sendable {
                 return try await quitApp(try string(input, "name"))
             case "click_on": try guardFrontApp(); return try await clickOn(input)
             case "add_cubes": return try await cubes(input)
+            case "swipe": try guardFrontApp(); return try await swipe(input)
+            case "pinch": try guardFrontApp(); return try await pinch(input)
             case "way": return try await way(input["steps"] as? [Memory.Step] ?? [])
             case "wait_for":
                 let text = try string(input, "text")
@@ -1023,6 +1025,74 @@ final class Hands: Body, @unchecked Sendable {
         let item = Canvas.Item(kind: .circle, points: [CGPoint(x: b.minX, y: b.minY), CGPoint(x: b.maxX, y: b.maxY)], text: String((input["text"] as? String ?? "").prefix(200)))
         await MainActor.run { [self] in canvas.add([item]); eyes.show(window: canvas.windowID) }
         return Outcome(text: "Umkreist: „\(hit.name.prefix(60))“", settle: 0.2)
+    }
+
+    /// Dort liegen die Finger: auf der genannten Stelle, sonst auf der Arbeitsfläche des vorderen Fensters.
+    private func rest(_ input: [String: Any]) throws -> (point: CGPoint, area: CGRect) {
+        guard let area = Outline.paper() ?? Outline.stage()?.window, area.width > 60, area.height > 60 else { throw HandError.failed("Hier ist kein Fenster") }
+        if input["coordinate"] != nil { return (try point(input["coordinate"]), area) }
+        let f = (input["spot"] as? [Double]).flatMap { $0.count == 2 ? $0 : nil } ?? [0.5, 0.5]
+        return (CGPoint(x: area.minX + area.width * f[0], y: area.minY + area.height * f[1]), area)
+    }
+
+    private func swipe(_ input: [String: Any]) async throws -> Outcome {
+        guard let way = (input["direction"] as? String).flatMap(Glide.Way.init), !Glide(way: way).zooms else { throw HandError.failed("direction fehlt") }
+        let (p, area) = try rest(input), tall = way == .up || way == .down
+        let pages = min(max((input["pages"] as? NSNumber)?.doubleValue ?? 0.8, 0.05), 12), sign = way == .up || way == .left ? 1 : -1
+        try await fly(to: p)
+        if let goal = input["until"] as? String, !Hands.squash(goal).isEmpty {
+            for round in 0..<30 {
+                // Zu sehen heißt: im Fenster, nicht nur irgendwo in der Seite.
+                if let h = try await seek(goal, 0.12), area.contains(h.point) { return Outcome(text: "„\(h.name.prefix(60))“ ist zu sehen", settle: 0.1) }
+                if let h = try? await eyes.find([goal], in: area, exact: true), area.contains(h.point) { return Outcome(text: "„\(h.name.prefix(60))“ ist zu sehen", settle: 0.1) }
+                let before = (try? await eyes.tiny()) ?? []
+                try await slide(Int((tall ? area.height : area.width) * 0.7) * sign, tall, p)
+                try await Task.sleep(for: .milliseconds(90))
+                if round > 0, let now = try? await eyes.tiny(), !before.isEmpty, Eyes.same(before, now) { throw HandError.failed("„\(goal)“ kam bis zum Ende nicht vor") }
+            }
+            throw HandError.failed("„\(goal)“ ist nach langem Scrollen nicht aufgetaucht")
+        }
+        let before = (try? await eyes.tiny()) ?? []
+        try await slide(Int((tall ? area.height : area.width) * pages) * sign, tall, p)
+        awaitEffect(before, 0.3)
+        return Outcome(settle: 0.05)
+    }
+    private func slide(_ total: Int, _ tall: Bool, _ p: CGPoint) async throws {
+        func send(_ d: Int, _ phase: Fingers.Phase) { Fingers.scroll(tall ? 0 : d, tall ? d : 0, phase, at: p, [], source)?.post(tap: .cghidEventTap) }
+        send(0, .began)
+        defer { send(0, .ended) } // auch beim Anhalten: Finger wieder hoch
+        for d in Fingers.strides(total) {
+            try halt.check()
+            send(d, .changed)
+            try await Task.sleep(for: .milliseconds(8))
+        }
+    }
+
+    private func pinch(_ input: [String: Any]) async throws -> Outcome {
+        guard let f = (input["factor"] as? NSNumber)?.doubleValue, f > 0, abs(f - 1) > 0.01 else { throw HandError.failed("factor fehlt: über 1 größer, unter 1 kleiner") }
+        let p = try rest(input).point
+        try await fly(to: p)
+        let before = (try? await eyes.tiny()) ?? []
+        try await squeeze(min(max(f, 0.1), 10), p)
+        try await Task.sleep(for: .milliseconds(120))
+        // Manche Apps kennen die Geste nicht. Dann der Zoom, den fast jede App auf der Tastatur hat.
+        if !before.isEmpty, let now = try? await eyes.tiny(), Eyes.same(before, now) {
+            let chord = try Keys.parse(f > 1 ? "cmd++" : "cmd+-")
+            for _ in 0..<min(max(Int((abs(log(f)) / 0.4).rounded()), 1), 6) { try halt.check(); press(chord); try await Task.sleep(for: .milliseconds(60)) }
+            awaitEffect(before, 0.4)
+            return Outcome(text: "Die Geste hat hier nichts bewegt. Stattdessen \(f > 1 ? "cmd++" : "cmd+-") gedrückt", settle: 0.1)
+        }
+        return Outcome(settle: 0.08)
+    }
+    private func squeeze(_ factor: Double, _ p: CGPoint) async throws {
+        func send(_ part: Double, _ phase: Fingers.Phase) { Fingers.pinch(part, phase, at: p, source)?.post(tap: .cghidEventTap) }
+        send(0, .began)
+        defer { send(0, .ended) }
+        for part in Fingers.parts(factor) {
+            try halt.check()
+            send(part, .changed)
+            try await Task.sleep(for: .milliseconds(12))
+        }
     }
 
     private func scroll(_ input: [String: Any]) async throws {

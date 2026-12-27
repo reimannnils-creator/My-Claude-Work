@@ -138,6 +138,12 @@ final class Mini: @unchecked Sendable {
                 if i == parts.count - 1 { plan.hold = 0.2 }
                 continue
             }
+            // Scrollen und Zoomen mit Richtung und Menge ist eindeutig, da muss das Modell nicht raten.
+            if let g = Slots.glide(part) {
+                plan.steps.append(.glide(g))
+                if i == parts.count - 1 { plan.hold = 0.24 } // „… ein bisschen“, „… auf das Gesicht“
+                continue
+            }
             guard let (id, sure) = await meaning(part) else { return nil }
             // „Kursiv“, „Neues Dokument“: Steht genau das im Menü oder auf einem Knopf, ist die Sache klar.
             if parts.count == 1, ["ask", "ignore"].contains(id), let q = named(part) { return Plan(steps: [q], hold: 0.24) }
@@ -157,6 +163,7 @@ final class Mini: @unchecked Sendable {
                 case .press(let key, _): plan.early = sure > 0.85 && Self.gentle.contains(key)
                 case .site, .write, .click, .mark, .note: plan.hold = 0.28 // hier kommt gern noch ein Wort
                 case .hold: plan.hold = 0.3 // „… drei Sekunden lang“
+                case .glide: plan.hold = 0.24
                 case .quit, .quitMine, .wipe, .draw, .menu, .release, .move, .way: break
                 }
             }
@@ -250,10 +257,21 @@ final class Mini: @unchecked Sendable {
         }
         // Zwei Aufträge in einem Satz, aber nur einer erkannt: nichts verschlucken.
         guard Slots.halves(part) == nil else { return nil }
-        guard sure > 0.6, words.count <= 9, let l = about.labels.first(where: { $0.id == id }), var key = l.key else { return nil }
+        guard sure > 0.6, words.count <= 9, let l = about.labels.first(where: { $0.id == id }) else { return nil }
+        var key = l.key ?? ""
+        if let way = ["zoom_in": Glide.Way.bigger, "zoom_out": .smaller][id] {
+            // Mit Ziel („das Gesicht“) muss jemand hinsehen.
+            guard !words.contains(where: ["auf", "gesicht", "stelle", "ecke", "prozent", "schrift", "text", "fenster"].contains) else { return nil }
+            let little = words.contains(where: ["bisschen", "etwas", "stück", "leicht"].contains), lots = words.contains(where: ["viel", "weit", "ganz", "stark"].contains)
+            return .glide(Glide(way: way, much: little ? 1.25 : lots ? 2.8 : 1.6))
+        }
         if words.contains("ganz"), let far = ["scroll_up": ("cmd+Up", "Ganz oben"), "scroll_down": ("cmd+Down", "Ganz unten")][id] { return .press(far.0, far.1) }
+        if let way = ["scroll_up": Glide.Way.up, "scroll_down": .down][id] {
+            let little = words.contains(where: ["bisschen", "etwas", "stück", "stückchen"].contains), lots = words.contains(where: ["viel", "weit"].contains)
+            return .glide(Glide(way: way, much: little ? 0.35 : lots ? 2.2 : 0.8))
+        }
         if id == "close_window", !Self.browsers.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "") { key = "cmd+w" }
-        return .press(key, l.done ?? "Erledigt")
+        return key.isEmpty ? nil : .press(key, l.done ?? "Erledigt")
     }
     private static let browsers: Set<String> = ["com.apple.Safari", "net.imput.helium", "com.google.Chrome", "org.mozilla.firefox", "com.microsoft.edgemac"]
 

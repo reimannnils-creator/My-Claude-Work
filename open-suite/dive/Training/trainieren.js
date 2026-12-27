@@ -32,9 +32,17 @@ process.on('exit', () => p.kill());
   for (let ep = 0; ep < 220; ep++) { const G = W.map(() => new Float64Array(dim + 1)); X.forEach((v, n) => { const q = probs(v), c = Math.sqrt(1 / count[Y[n]]) * 3; for (let k = 0; k < K; k++) { const g = (q[k] - (k === Y[n])) * c / 60; if (Math.abs(g) < 1e-7) continue; for (let i = 0; i < dim; i++) G[k][i] += g * v[i]; G[k][dim] += g; } });
     for (let k = 0; k < K; k++) for (let i = 0; i <= dim; i++) { M[k][i] = 0.9 * M[k][i] - 0.35 * (G[k][i] + (i < dim ? 0.0025 * W[k][i] : 0)); W[k][i] += M[k][i]; } }
   const top = async s => { const b = performance.now(), v = (await embed(s)).map((x, i) => (x - mean[i]) * 10), ms = performance.now() - b, q = probs(v), i = q.indexOf(Math.max(...q)); return [labels[i], q[i], ms]; };
+  // --vergleichen: dieselben Prüfsätze mit der bisherigen Schicht, vor dem Überschreiben.
+  if (process.argv.includes('--vergleichen') && !game) {
+    const J = JSON.parse(fs.readFileSync(path.join(__dirname, 'klein.json'))), b = fs.readFileSync(path.join(__dirname, 'klein.bin')), F = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = J.labels.length, off = n * (dim + 1);
+    const old = async s => { const v = await embed(s); let best = 0, top = -Infinity; for (let k = 0; k < n; k++) { let z = F[k * (dim + 1) + dim]; for (let i = 0; i < dim; i++) z += F[k * (dim + 1) + i] * (v[i] - F[off + i]) * 10; if (z > top) { top = z; best = k; } } return J.labels[best].id; };
+    const cut = tests.length - (tests.neu || 0); let a = 0, c = 0; for (let i = 0; i < tests.length; i++) { const ok = await old(tests[i][0]) === tests[i][1]; if (ok) i < cut ? a++ : c++; }
+    console.log(`bisher: alte Prüfsätze ${a}/${cut}, neue ${c}/${tests.length - cut}`);
+  }
   const rows = []; for (const [s, want] of tests) rows.push([s, want, ...(await top(s))]);
   const ms = rows.map(r => r[4]).sort((a, b) => a - b);
   console.log(`${model}: geladen in ${load} ms, ${dim} Werte, ${each.toFixed(1)} ms je Satz, Prüfung Mitte ${ms[ms.length >> 1].toFixed(1)} ms, langsamster ${ms.at(-1).toFixed(1)} ms`);
+  if (tests.neu) { const cut = tests.length - tests.neu, good = l => l.filter(r => r[1] === r[2]).length; console.log(`jetzt: alte Prüfsätze ${good(rows.slice(0, cut))}/${cut}, neue ${good(rows.slice(cut))}/${tests.neu}`); }
   console.log(`erste Wahl richtig ${rows.filter(r => r[1] === r[2]).length}/${rows.length}`);
   for (const t of [0.5, 0.6, 0.7, 0.8]) { const act = rows.filter(r => r[2] !== never && r[3] >= t), wrong = act.filter(r => r[1] !== r[2]); console.log(` ab ${t}: selbst entschieden ${act.length} von ${rows.filter(r => r[1] !== never).length}, davon falsch ${wrong.length}${wrong.length ? ': ' + wrong.map(r => `${r[0]} → ${r[2]} ${r[3].toFixed(2)}`).join('; ') : ''}`); }
   console.log(' daneben:', rows.filter(r => r[1] !== r[2]).map(r => `${r[0]} → ${r[2]} ${r[3].toFixed(2)}`).join('; '));
