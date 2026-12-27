@@ -226,7 +226,7 @@ def jax_to_torch_state(params: Dict[str, np.ndarray], cfg: ModelConfig) -> Dict[
     """Wandelt flache JAX-Parameter ("layers/wq" [L, D, Q] usw.) in einen
     PyTorch-state_dict ([out, in]-Matrizen) um."""
     sd: Dict[str, torch.Tensor] = {}
-    t = lambda a: torch.from_numpy(np.ascontiguousarray(a)).float()
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(_to_float32(a))).float()
     sd["embed.weight"] = t(params["embed"])
     sd["final_norm.weight"] = t(params["final_norm"])
     if not cfg.tie_embeddings:
@@ -240,6 +240,13 @@ def jax_to_torch_state(params: Dict[str, np.ndarray], cfg: ModelConfig) -> Dict[
         for k in ("wq", "wk", "wv", "wo", "w_gate", "w_up", "w_down"):
             sd[f"layers.{i}.{k}.weight"] = t(g(k).T)
     return sd
+
+
+def _to_float32(a: np.ndarray) -> np.ndarray:
+    """bfloat16 aus einer .npz (numpy liest es als '|V2') exakt nach float32."""
+    if a.dtype.itemsize == 2 and (a.dtype.kind == "V" or a.dtype.name == "bfloat16"):
+        return (a.view(np.uint16).astype(np.uint32) << 16).view(np.float32)
+    return a
 
 
 def torch_to_jax_params(sd: Dict[str, torch.Tensor], cfg: ModelConfig) -> Dict[str, np.ndarray]:
@@ -257,28 +264,44 @@ def torch_to_jax_params(sd: Dict[str, torch.Tensor], cfg: ModelConfig) -> Dict[s
     return out
 
 
+def default_dtype(device) -> torch.dtype:
+    """Rechen-Datentyp beim Laden: CPU float32; GPU mit echter bf16-Hardware (NVIDIA ab Ampere, AMD) bfloat16
+    (wie beim Training, ohne die Überlaufgefahr von fp16), sonst fp16. Bewusst nicht is_bf16_supported():
+    Das meldet auch auf T4/P100 (Kaggle) True, dort wird bf16 aber nur langsam nachgebildet."""
+    kind = torch.device(device).type
+    if kind == "cpu":
+        return torch.float32
+    if kind == "cuda" and torch.cuda.is_available():
+        try:
+            if torch.cuda.get_device_capability(torch.device(device))[0] >= 8:
+                return torch.bfloat16
+        except (AssertionError, RuntimeError):  # z. B. Gerätenummer, die es nicht gibt: das meldet erst das Laden
+            pass
+    return torch.float16
+
+
 def load_model(model_dir: str, device: str = "cpu", dtype=None) -> Tuple[KernModel, ModelConfig]:
-    """Lädt ein Modell aus einem Verzeichnis mit config.json und params.npz
-    (JAX-Format) oder model.safetensors (PyTorch/HF-Namen von Kern)."""
-    import json, os
-    with open(os.path.join(model_dir, "config.json")) as f:
-        cfg = ModelConfig.from_dict(json.load(f))
-    model = KernModel(cfg)
-    npz = os.path.join(model_dir, "params.npz")
-    st = os.path.join(model_dir, "kern.safetensors")
-    if os.path.exists(st):
-        from .safetensors_io import load_safetensors
-        sd = {k: torch.from_numpy(v) for k, v in load_safetensors(st).items()}
-    elif os.path.exists(npz):
-        z = np.load(npz)
-        sd = jax_to_torch_state({k: z[k] for k in z.files}, cfg)
-    else:
-        raise FileNotFoundError(f"Keine Gewichte in {model_dir}")
-    missing, unexpected = model.load_state_dict(sd, strict=False)
-    missing = [m for m in missing if not (cfg.tie_embeddings and m.startswith("lm_head"))]
-    if missing or unexpected:
-        raise ValueError(f"Gewichte passen nicht: fehlend={missing[:5]} unerwartet={unexpected[:5]}")
+    """Lädt ein Modell aus einem Verzeichnis mit config.json und params.npz (JAX-Format; float32, float16
+    oder bfloat16) oder kern.safetensors (PyTorch-Namen von Kern).
+
+    Speichersparend: Das Modell entsteht zuerst ohne Speicher (Gerät "meta"), dann wird jeder Tensor einzeln
+    gelesen (kern.weights), umgewandelt und eingesetzt. Im RAM liegt nie mehr als das Modell im Zieldatentyp
+    plus ein Tensor (bei 3,5 Mrd. Parametern auf der CPU rund 14 GB statt rund 35-42 GB), beim Laden auf die
+    GPU nur ein Tensor. Braucht keinen Tokenizer. ``dtype=None``: siehe :func:`default_dtype`."""
+    from .weights import open_weights, read_config
+    cfg = read_config(model_dir)
+    weights = open_weights(model_dir, cfg)  # prüft Vollständigkeit und Formen gegen config.json
     if dtype is None:
-        dtype = torch.float32 if device == "cpu" else torch.float16
-    model = model.to(device=device, dtype=dtype).eval()
-    return model, cfg
+        dtype = default_dtype(device)
+    with torch.device("meta"):
+        model = KernModel(cfg)
+    state = {}
+    for name in weights:
+        state[name] = torch.from_numpy(weights[name]).to(device=device, dtype=dtype)
+    missing, unexpected = model.load_state_dict(state, strict=False, assign=True)
+    missing = [m for m in missing if not (cfg.tie_embeddings and m.startswith("lm_head"))]
+    left = [n for n, p in list(model.named_parameters()) + list(model.named_buffers()) if p.is_meta]
+    if missing or unexpected or left:
+        raise RuntimeError(f"Gewichte passen nicht zum Modell: fehlend={missing[:3]} unerwartet={unexpected[:3]} "
+                           f"ohne Speicher={left[:3]}")
+    return model.eval(), cfg

@@ -99,8 +99,9 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--temperature", type=_zahl, metavar="T", default=0.7, help="Temperatur 0 bis 2 (Standard: %(default)s)")
     s.add_argument("--top-p", type=_zahl, metavar="P", default=0.9, help="Top-p 0 bis 1 (Standard: %(default)s)")
     s.add_argument("--top-k", type=_ganzzahl, metavar="K", default=0, help="Top-k, 0 = aus (Standard: %(default)s)")
-    s.add_argument("--repetition-penalty", type=_zahl, metavar="STRAFE", default=1.05, help="Wiederholungsstrafe (Standard: %(default)s)")
-    s.add_argument("--max-tokens", type=_ganzzahl, metavar="N", default=512, help="höchstens so viele neue Token (Standard: %(default)s)")
+    s.add_argument("--repetition-penalty", type=_zahl, metavar="STRAFE", default=1.0,
+                   help="Wiederholungsstrafe nur auf erzeugte Token, 1 = aus (Standard: %(default)s)")
+    s.add_argument("--max-tokens", type=_ganzzahl, metavar="N", default=1024, help="höchstens so viele neue Token (Standard: %(default)s)")
     s.add_argument("--seed", type=_ganzzahl, metavar="ZAHL", default=None, help="fester Zufallswert für wiederholbare Antworten")
 
     p = argparse.ArgumentParser(prog="python -m kern", formatter_class=_Formatter,

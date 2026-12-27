@@ -24,14 +24,19 @@ Hinweistext aus dem Bericht von ``kern.donor`` (``donor_report.json``). Ohne
 Angabe entfällt das alles. Der Text erscheint nie in Systemanweisungen oder
 Modellantworten.
 
+Große Modelle: Die Gewichte werden Tensor für Tensor gelesen und geschrieben (Speicher-Spitze etwa 8 Byte je
+Gewicht des größten Tensors), nie als Ganzes in float32. Ab 1 Mrd. Parametern entsteht keine float32-Datei.
+q8_0/q4_k_m macht llama-quantize aus einer f16-GGUF; wird es eng (``--max-out-gb``), ist diese nur eine
+Zwischendatei in ``--tmp-dir``.
+
 Kommandozeile::
 
     python -m kern.export --model MODELLVERZEICHNIS --out ZIEL \
         [--formats hf,gguf] [--quant f16,q8_0,q4_k_m] [--notice-file NOTICE.txt] [--license-file LICENSE]
-        [--license Apache-2.0]
+        [--license Apache-2.0] [--tmp-dir VERZ] [--max-out-gb 19] [--skip-failed-quant] [--threads N]
 
 Ein Modellverzeichnis enthält ``config.json`` (``ModelConfig.to_dict()``),
-``params.npz`` (JAX-Namen) oder ``kern.safetensors`` (PyTorch-Namen des Pakets)
+``params.npz`` (JAX-Namen; float32, float16 oder bfloat16) oder ``kern.safetensors`` (PyTorch-Namen des Pakets)
 und ``tokenizer.json`` (eigenes Format des Pakets ``kern``).
 
 Abhängigkeiten: nur numpy. Für GGUF wird ``gguf`` (gguf-py aus llama.cpp)
@@ -49,16 +54,21 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
 from .config import ModelConfig
-from .safetensors_io import load_safetensors, save_safetensors
+from .safetensors_io import _bf16_bits
 from .tokenizer import Tokenizer
+# Stückweises Lesen der Gewichte; _LAYER_* nutzt auch kern.donor über dieses Modul
+from .weights import _LAYER_MATS, _LAYER_NORMS, LazyWeights, open_weights, read_config  # noqa: F401
 
 # ============================================================================ Konstanten
 # Standard-ChatML-Vorlage (Jinja) aus DESIGN.md – für tokenizer_config.json und GGUF.
@@ -120,8 +130,6 @@ OLLAMA_TEMPLATE = """{{- if .Messages }}
 {{- end }}"""
 
 # Kern-Namen (PyTorch) je Schicht -> Hugging-Face- bzw. GGUF-Namen.
-_LAYER_NORMS = ("attn_norm", "q_norm", "k_norm", "mlp_norm")
-_LAYER_MATS = ("wq", "wk", "wv", "wo", "w_gate", "w_up", "w_down")
 
 _HF_LAYER = {
     "attn_norm": "input_layernorm", "mlp_norm": "post_attention_layernorm",
@@ -137,6 +145,9 @@ _GGUF_LAYER = {
 
 # Ausgabetypen, die direkt geschrieben werden (alles andere über llama-quantize).
 GGUF_DIRECT_TYPES = ("f32", "f16", "q8_0")
+
+# Darüber gilt ein Modell als groß: keine float32-Dateien (GGUF F32, HF float32), siehe is_large().
+LARGE_MODEL_PARAMS = 1_000_000_000
 
 # Zusätzliche Orte, an denen nach llama.cpp-Programmen gesucht wird (nach
 # $KERN_LLAMA_CPP_BIN, PATH und $LLAMA_CPP_DIR). Bewusst keine Verzeichnisse unter /tmp
@@ -162,92 +173,53 @@ def _log(msg: str, verbose: bool = True) -> None:
         print(msg, flush=True)
 
 
-# ============================================================================ Quelle laden
+class _Renamed(Mapping):
+    """Dieselben Gewichte unter anderen Namen (ohne sie zu lesen)."""
+
+    def __init__(self, base: Mapping, names: Dict[str, str]):
+        self._base, self._names = base, names
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        return self._base[self._names[name]]
+
+    def __iter__(self):
+        return iter(self._names)
+
+    def __len__(self) -> int:
+        return len(self._names)
+
+    def __contains__(self, name) -> bool:
+        return name in self._names
+
+    def shape(self, name: str) -> Tuple[int, ...]:
+        return _shape(self._base, self._names[name])
+
+
+def _shape(weights: Mapping, name: str) -> Tuple[int, ...]:
+    """Form eines Gewichts, möglichst ohne es zu lesen."""
+    s = getattr(weights, "shape", None)
+    return tuple(s(name)) if s else tuple(weights[name].shape)
+
+
 @dataclass
 class ExportSource:
-    """Geladenes Modell: Konfiguration, Tokenizer und Gewichte.
+    """Modell zum Exportieren: Konfiguration, Tokenizer und Gewichte.
 
     ``weights`` nutzt die PyTorch-Namen des Pakets (``embed.weight``,
-    ``layers.{i}.wq.weight`` …) als float32-Arrays im Layout [out, in].
+    ``layers.{i}.wq.weight`` …) als float32-Arrays im Layout [out, in] und liest
+    jeden Tensor erst beim Zugriff (siehe :class:`LazyWeights`).
     """
     cfg: ModelConfig
     tok: Tokenizer
-    weights: Dict[str, np.ndarray]
+    weights: Mapping
     model_dir: str = ""
 
 
-def _to_f32(a: np.ndarray) -> np.ndarray:
-    """Wandelt gespeicherte Gewichte (float32/16, bfloat16, rohe bf16-Bits) in float32."""
-    a = np.asarray(a)
-    if a.dtype == np.float32:
-        return a
-    if a.dtype.kind == "V" and a.dtype.itemsize == 2:  # bfloat16 ohne ml_dtypes
-        return (a.view(np.uint16).astype(np.uint32) << 16).view(np.float32)
-    try:
-        return a.astype(np.float32)
-    except (TypeError, ValueError) as e:
-        raise TypeError(f"Gewichte mit Datentyp {a.dtype} können nicht nach float32 gewandelt werden") from e
-
-
-def _weights_from_jax(params: Dict[str, np.ndarray], cfg: ModelConfig) -> Dict[str, np.ndarray]:
-    """JAX-Namen ("layers/wq" [L, D, Q] usw.) -> Kern-PyTorch-Namen ([out, in])."""
-    def get(k: str) -> np.ndarray:
-        if k not in params:
-            raise KeyError(f"params.npz: Schlüssel '{k}' fehlt (vorhanden: {sorted(params)[:12]} …)")
-        return _to_f32(params[k])
-
-    w: Dict[str, np.ndarray] = {"embed.weight": get("embed"), "final_norm.weight": get("final_norm")}
-    if not cfg.tie_embeddings:
-        w["lm_head.weight"] = np.ascontiguousarray(get("lm_head").T)
-    stacked = {k: get(f"layers/{k}") for k in _LAYER_NORMS + _LAYER_MATS}
-    for k, v in stacked.items():
-        if v.shape[0] != cfg.n_layers:
-            raise ValueError(f"params.npz: 'layers/{k}' hat {v.shape[0]} Schichten, config.json sagt {cfg.n_layers}")
-    for i in range(cfg.n_layers):
-        for k in _LAYER_NORMS:
-            w[f"layers.{i}.{k}.weight"] = stacked[k][i]
-        for k in _LAYER_MATS:
-            w[f"layers.{i}.{k}.weight"] = np.ascontiguousarray(stacked[k][i].T)
-    return w
-
-
-def _expected_shapes(cfg: ModelConfig) -> Dict[str, Tuple[int, ...]]:
-    D, V, F, hd = cfg.d_model, cfg.vocab_size, cfg.ffn_dim, cfg.head_dim
-    shapes: Dict[str, Tuple[int, ...]] = {"embed.weight": (V, D), "final_norm.weight": (D,)}
-    if not cfg.tie_embeddings:
-        shapes["lm_head.weight"] = (V, D)
-    per = {"attn_norm": (D,), "mlp_norm": (D,), "q_norm": (hd,), "k_norm": (hd,),
-           "wq": (cfg.q_dim, D), "wk": (cfg.kv_dim, D), "wv": (cfg.kv_dim, D), "wo": (D, cfg.q_dim),
-           "w_gate": (F, D), "w_up": (F, D), "w_down": (D, F)}
-    for i in range(cfg.n_layers):
-        for k, s in per.items():
-            shapes[f"layers.{i}.{k}.weight"] = s
-    return shapes
-
-
-def _check_weights(w: Dict[str, np.ndarray], cfg: ModelConfig) -> Dict[str, np.ndarray]:
-    exp = _expected_shapes(cfg)
-    missing = [k for k in exp if k not in w]
-    if missing:
-        raise ValueError(f"Gewichte unvollständig, es fehlen z. B.: {missing[:5]}")
-    out = {}
-    for k, s in exp.items():
-        a = _to_f32(w[k])
-        if tuple(a.shape) != s:
-            raise ValueError(f"Gewicht '{k}' hat Form {tuple(a.shape)}, erwartet {s} (config.json prüfen)")
-        if not np.isfinite(a).all():
-            raise ValueError(f"Gewicht '{k}' enthält NaN oder Unendlich – Export abgebrochen")
-        out[k] = a
-    return out
-
-
-def load_source(model_dir: str) -> ExportSource:
-    """Lädt config.json, Gewichte (kern.safetensors oder params.npz) und tokenizer.json."""
-    cpath = os.path.join(model_dir, "config.json")
-    if not os.path.exists(cpath):
-        raise FileNotFoundError(f"Keine config.json in {model_dir}")
-    with open(cpath, encoding="utf-8") as f:
-        cfg = ModelConfig.from_dict(json.load(f))
+def load_source(model_dir: str, tmp_dir: Optional[str] = None) -> ExportSource:
+    """Lädt config.json und tokenizer.json und bereitet die Gewichte (kern.safetensors oder params.npz)
+    zum stückweisen Lesen vor (Formen werden sofort geprüft, Werte beim Lesen). ``tmp_dir``: Platz für
+    den seltenen Fall komprimierter .npz-Dateien."""
+    cfg = read_config(model_dir)
     tpath = os.path.join(model_dir, "tokenizer.json")
     if not os.path.exists(tpath):
         raise FileNotFoundError(f"Keine tokenizer.json (eigenes Format des Pakets kern) in {model_dir}")
@@ -257,17 +229,7 @@ def load_source(model_dir: str) -> ExportSource:
     for s in ("<|endoftext|>", "<|im_start|>", "<|im_end|>", "<|pad|>"):
         if s not in tok.special_to_id:
             raise ValueError(f"Spezialtoken {s} fehlt im Tokenizer")
-    # gleiche Reihenfolge wie kern.model_torch.load_model
-    st = os.path.join(model_dir, "kern.safetensors")
-    npz = os.path.join(model_dir, "params.npz")
-    if os.path.exists(st):
-        w = load_safetensors(st)
-    elif os.path.exists(npz):
-        with np.load(npz) as z:
-            w = _weights_from_jax({k: z[k] for k in z.files}, cfg)
-    else:
-        raise FileNotFoundError(f"Keine Gewichte (params.npz oder kern.safetensors) in {model_dir}")
-    return ExportSource(cfg, tok, _check_weights(w, cfg), model_dir)
+    return ExportSource(cfg, tok, open_weights(model_dir, cfg, tmp_dir), model_dir)
 
 
 def _source(model: Union[str, ExportSource]) -> ExportSource:
@@ -275,27 +237,111 @@ def _source(model: Union[str, ExportSource]) -> ExportSource:
 
 
 def _rename(src: ExportSource, table: Dict[str, str], fmt_layer: str, embed: str, norm: str,
-            head: str) -> Dict[str, np.ndarray]:
-    w, cfg = src.weights, src.cfg
-    out = {embed: w["embed.weight"], norm: w["final_norm.weight"]}
+            head: str) -> Mapping:
+    cfg = src.cfg
+    names = {embed: "embed.weight", norm: "final_norm.weight"}
     if not cfg.tie_embeddings:
-        out[head] = w["lm_head.weight"]
+        names[head] = "lm_head.weight"
     for i in range(cfg.n_layers):
         for k, name in table.items():
-            out[fmt_layer.format(i=i, name=name)] = w[f"layers.{i}.{k}.weight"]
-    return out
+            names[fmt_layer.format(i=i, name=name)] = f"layers.{i}.{k}.weight"
+    return _Renamed(src.weights, names)
 
 
-def hf_state_dict(src: ExportSource) -> Dict[str, np.ndarray]:
-    """Gewichte mit Hugging-Face-Namen (Qwen3ForCausalLM), float32."""
+def hf_state_dict(src: ExportSource) -> Mapping:
+    """Gewichte mit Hugging-Face-Namen (Qwen3ForCausalLM), float32, erst beim Zugriff gelesen."""
     return _rename(src, _HF_LAYER, "model.layers.{i}.{name}.weight", "model.embed_tokens.weight",
                    "model.norm.weight", "lm_head.weight")
 
 
-def gguf_state_dict(src: ExportSource) -> Dict[str, np.ndarray]:
-    """Gewichte mit GGUF-Namen (llama.cpp, Architektur qwen3), float32, Layout [out, in]."""
+def gguf_state_dict(src: ExportSource) -> Mapping:
+    """Gewichte mit GGUF-Namen (llama.cpp, Architektur qwen3), float32, Layout [out, in], erst beim
+    Zugriff gelesen."""
     return _rename(src, _GGUF_LAYER, "blk.{i}.{name}.weight", "token_embd.weight", "output_norm.weight",
                    "output.weight")
+
+
+# ============================================================================ PyTorch
+def load_model_lean(model_dir: str, device: str = "cpu", dtype=None):
+    """Alter Name für kern.model_torch.load_model, das selbst speichersparend lädt."""
+    from .model_torch import load_model
+    return load_model(model_dir, device, dtype)
+
+
+# ============================================================================ Größen
+# Ungefähre Bytes je Gewicht (Matrizen); Normgewichte bleiben in GGUF immer F32.
+_BYTES_PER_WEIGHT = {"f32": 4.0, "f16": 2.0, "bf16": 2.0, "q8_0": 34 / 32, "q6_k": 0.83, "q5_k_m": 0.72,
+                     "q5_k_s": 0.70, "q4_k_m": 0.63, "q4_k_s": 0.60, "q4_0": 0.57, "q3_k_m": 0.50}
+
+
+def is_large(cfg: ModelConfig) -> bool:
+    """Große Modelle (> 1 Mrd. Parameter): keine float32-Dateien."""
+    return cfg.num_params() > LARGE_MODEL_PARAMS
+
+
+def estimate_sizes(cfg: ModelConfig, quants: Sequence[str] = ("f16", "q8_0", "q4_k_m"),
+                   hf_dtype: Optional[str] = None) -> Dict[str, int]:
+    """Ungefähre Dateigrößen in Bytes je GGUF-Typ, dazu "hf" (model.safetensors), falls ``hf_dtype``."""
+    n = cfg.num_params()
+    norms = cfg.d_model + cfg.n_layers * (2 * cfg.d_model + 2 * cfg.head_dim)
+    meta = 64 * cfg.vocab_size  # Tokenizer und Kopfdaten in der GGUF-Datei (großzügig)
+    out = {q: int((n - norms) * _BYTES_PER_WEIGHT.get(q, 2.0) + 4 * norms + meta) for q in quants}
+    if hf_dtype:
+        out["hf"] = int(n * (4 if _HF_DTYPES.get(str(hf_dtype).lower()) == "float32" else 2) + meta)
+    return out
+
+
+def _gb(n: float) -> str:
+    return (f"{n / 1e9:.2f} GB" if n >= 1e9 else f"{n / 1e6:.1f} MB").replace(".", ",")
+
+
+def _existing(path: str) -> str:
+    """``path`` bzw. der nächste vorhandene Ordner darüber."""
+    p = os.path.abspath(path)
+    while not os.path.exists(p):
+        p = os.path.dirname(p)
+    return p
+
+
+def _free_bytes(path: str) -> int:
+    """Freier Platz auf dem Dateisystem von ``path`` (auch wenn der Ordner noch nicht existiert)."""
+    return shutil.disk_usage(_existing(path)).free
+
+
+def _same_filesystem(a: str, b: str) -> bool:
+    return os.stat(_existing(a)).st_dev == os.stat(_existing(b)).st_dev
+
+
+# Reserve auf der Zielplatte (Kopfdaten, Modellkarte, Tokenizer …)
+_DISK_MARGIN = 100 * 10 ** 6
+
+
+def _plan_disk(cfg: ModelConfig, quants: Sequence[str], hf_dtype: Optional[str], out_dir: str, tmp_dir: str,
+               max_out_bytes: Optional[int], needs_base: bool) -> bool:
+    """Prüft vorab, ob die Ausgaben in ``out_dir`` passen (freier Platz und ``max_out_bytes``), und gibt zurück,
+    ob die f16-GGUF dort bleibt. Wird es knapp, entsteht sie nur als Zwischendatei in ``tmp_dir``."""
+    sizes = estimate_sizes(cfg, quants, hf_dtype)
+    limit = _free_bytes(out_dir) - _DISK_MARGIN
+    if max_out_bytes:
+        limit = min(limit, max_out_bytes)
+    keep_f16 = "f16" in quants
+    if sum(sizes.values()) > limit and keep_f16 and len([q for q in quants if q != "f16"]) > 0:
+        keep_f16 = False
+        print(f"Warnung: Platz knapp ({_gb(sum(sizes.values()))} Ausgaben, {_gb(limit)} verfügbar) - die f16-GGUF "
+              f"wird nicht behalten.", file=sys.stderr)
+    total = sum(v for k, v in sizes.items() if k != "f16" or keep_f16)
+    if total > limit:
+        raise OSError(f"Zu wenig Platz in {out_dir}: etwa {_gb(total)} nötig, {_gb(limit)} verfügbar "
+                      f"(weniger --quant/--formats wählen)")
+    if needs_base and not keep_f16:
+        need = estimate_sizes(cfg, ["f16"])["f16"]
+        free = _free_bytes(tmp_dir) - _DISK_MARGIN
+        if _same_filesystem(tmp_dir, out_dir):  # Ausgaben und Zwischendatei brauchen gleichzeitig Platz
+            free -= total
+        if need > free:
+            raise OSError(f"Zu wenig Platz für die Zwischendatei in {tmp_dir}: {_gb(need)} nötig, "
+                          f"{_gb(free)} frei (--tmp-dir setzen)")
+    return keep_f16
 
 
 # ============================================================================ Hilfen
@@ -456,8 +502,8 @@ def hf_generation_config(tok: Tokenizer) -> Dict:
         "temperature": 0.7,
         "top_p": 0.9,
         "top_k": 0,
-        "repetition_penalty": 1.05,
-        "max_new_tokens": 512,
+        "repetition_penalty": 1.0,
+        "max_new_tokens": 1024,
     }
 
 
@@ -506,9 +552,9 @@ tags:
 
 {name} ist ein KI-Assistent für Deutsch und Englisch, dazu Programmierung, entwickelt von {creator}.
 
-> **Hinweis zum Format:** Die Rechenvorschrift ist mathematisch identisch zu Qwen3 (Pre-Norm-RMSNorm,
-> QK-Norm, RoPE mit Hälften-Rotation, Grouped-Query-Attention, SwiGLU). Deshalb liegen die Gewichte im
-> `Qwen3ForCausalLM`-Format vor und laufen ohne eigenen Code in `transformers`, llama.cpp und Ollama.
+> **Hinweis zum Format:** Die Gewichte liegen in einem verbreiteten Transformer-Format vor (Pre-Norm-RMSNorm,
+> QK-Norm, RoPE mit Hälften-Rotation, Grouped-Query-Attention, SwiGLU) und laufen ohne eigenen Code in
+> `transformers`, llama.cpp und Ollama.
 
 ## Technische Daten
 
@@ -561,7 +607,7 @@ llama-server -m export/gguf/{stem}-q8_0.gguf --port 8080  # OpenAI-kompatible AP
 cd export/gguf && ollama create {stem} -f Modelfile && ollama run {stem}
 ```
 
-Für `transformers` wird Version 4.51 oder neuer benötigt (Qwen3-Unterstützung).
+Für `transformers` wird Version 4.51 oder neuer benötigt.
 
 ## Grenzen
 
@@ -592,16 +638,22 @@ def _check_license_id(license_id: Optional[str]) -> Optional[str]:
     return lid
 
 
-def donor_notice(report: Dict, name: str = DEFAULT_NAME, with_license: bool = True) -> str:
+def donor_notice(report: Dict, name: str = DEFAULT_NAME, with_license: bool = True, license_name: str = "LICENSE",
+                 trained: bool = True) -> str:
     """Hinweistext (NOTICE) zu übernommenen Gewichten aus dem Bericht von kern.donor (``donor_report.json``).
 
-    Für Modelle, die nach der Übernahme weitertrainiert wurden (Vortraining/SFT). with_license: der Lizenztext
-    des Spenders wird als LICENSE beigelegt (``license_file``). Nur Projekt- und Lizenzdokumentation: der Text
-    gelangt nie in Systemanweisungen oder Modellantworten."""
+    with_license: der Lizenztext des Spenders liegt bei, und zwar unter ``license_name`` - im Export ``LICENSE``
+    (``license_file``), in den Modellordnern der Trainingskette ``DONOR_LICENSE``. trained: Das Modell wurde
+    nach der Übernahme schon weitertrainiert (Heilen/Vortraining/SFT); ``False`` für das Startmodell direkt aus
+    kern.donor ("wird danach weitertrainiert"). Nur Projekt- und Lizenzdokumentation: der Text gelangt nie in
+    Systemanweisungen oder Modellantworten."""
     sp = report.get("spender") or {}
     repo = str(sp.get("repo") or "").strip()
     if not repo:
         raise ValueError("donor_report.json ohne Angabe des Spender-Modells (spender.repo)")
+    license_name = str(license_name or "").strip() or "LICENSE"
+    if "`" in license_name or "\n" in license_name:
+        raise ValueError(f"Ungültiger Dateiname der Lizenz: {license_name!r}")
     lic = str(sp.get("lizenz") or "").strip()
     kept = report.get("schichten_behalten")
     total = sp.get("schichten")
@@ -611,9 +663,9 @@ def donor_notice(report: Dict, name: str = DEFAULT_NAME, with_license: bool = Tr
         layers = "Eine Auswahl der Transformer-Schichten wurde übernommen"
     lic_txt = f"; Lizenz: {lic}" if lic else ""
     text = (f"{name} enthält Gewichte, die aus dem offenen Modell {repo} abgeleitet sind{lic_txt}. {layers}, "
-            "Embeddings und LM-Kopf wurden auf ein eigenes Vokabular übertragen, und das Modell wurde danach "
-            "weitertrainiert.")
-    return text + (" Der Lizenztext des Ausgangsmodells liegt als `LICENSE` bei." if with_license else "")
+            "Embeddings und LM-Kopf wurden auf ein eigenes Vokabular übertragen, und das Modell "
+            + ("wurde danach weitertrainiert." if trained else "wird danach weitertrainiert."))
+    return text + (f" Der Lizenztext des Ausgangsmodells liegt als `{license_name}` bei." if with_license else "")
 
 
 def _write_notice_files(out_dir: str, notice: Optional[str], license_file: Optional[str]) -> List[str]:
@@ -640,13 +692,42 @@ def _check_notice_args(notice: Optional[str], license_file: Optional[str]) -> No
         raise FileNotFoundError(f"Lizenzdatei {license_file} nicht gefunden")
 
 
+def _write_safetensors_stream(path: str, tensors: Mapping, dtype: str, metadata: Dict[str, str]) -> None:
+    """Schreibt dieselbe Datei wie safetensors_io.save_safetensors, liest und schreibt aber Tensor für
+    Tensor. dtype: "BF16", "F16" oder "F32" (tensors liefert float32)."""
+    names = sorted(tensors)
+    size = 4 if dtype == "F32" else 2
+    header: Dict = {"__metadata__": {k: str(v) for k, v in metadata.items()}}
+    off = 0
+    for name in names:
+        shape = _shape(tensors, name)
+        nbytes = int(np.prod(shape, dtype=np.int64)) * size
+        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [off, off + nbytes]}
+        off += nbytes
+    hj = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    hj += b" " * ((8 - len(hj) % 8) % 8)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<Q", len(hj)))
+        f.write(hj)
+        for name in names:
+            a = tensors[name]
+            if dtype == "BF16":
+                a = _bf16_bits(a)
+            elif dtype == "F16":
+                _check_f16_range({name: a})
+                a = a.astype(np.float16)
+            f.write(memoryview(np.ascontiguousarray(a)).cast("B"))
+            del a
+
+
 def export_hf(model_dir: Union[str, ExportSource], out_dir: str, dtype: str = "bfloat16",
               creator: Optional[str] = None, verbose: bool = True, name: str = DEFAULT_NAME,
               notice: Optional[str] = None, license_file: Optional[str] = None,
               license_id: Optional[str] = None) -> str:
     """Schreibt ein Hugging-Face-Verzeichnis, das ``transformers`` als Qwen3ForCausalLM lädt.
 
-    dtype: "bfloat16" (Standard), "float16" oder "float32" für model.safetensors.
+    dtype: "bfloat16" (Standard), "float16" oder "float32" für model.safetensors (float32 nicht bei großen
+    Modellen). Die Gewichte werden Tensor für Tensor geschrieben.
     notice/license_file: optionaler Abschnitt "Lizenz und Herkunft" in README.md plus NOTICE/LICENSE
     (siehe Modulbeschreibung; Standard: nichts davon). license_id: ``license:`` im Kopf der Modellkarte.
     Gibt ``out_dir`` zurück.
@@ -659,14 +740,15 @@ def export_hf(model_dir: Union[str, ExportSource], out_dir: str, dtype: str = "b
     _refuse_kern_model_dir(out_dir)
     src = _source(model_dir)
     cfg, tok = src.cfg, src.tok
+    if dt == "float32" and is_large(cfg):
+        raise ValueError(f"float32 wird bei großen Modellen ({_de_int(cfg.num_params())} Parameter) nicht "
+                         f"geschrieben; bitte bfloat16 oder float16")
     os.makedirs(out_dir, exist_ok=True)
-    tensors = hf_state_dict(src)
-    if dt == "float16":
-        _check_f16_range(tensors)
-        tensors = {k: v.astype(np.float16) for k, v in tensors.items()}
+    t0 = time.time()
     st = os.path.join(out_dir, "model.safetensors")
     try:
-        save_safetensors(tensors, st + ".tmp", metadata={"format": "pt"}, bf16=(dt == "bfloat16"))
+        _write_safetensors_stream(st + ".tmp", hf_state_dict(src),
+                                  {"bfloat16": "BF16", "float16": "F16", "float32": "F32"}[dt], {"format": "pt"})
     except BaseException:  # z. B. Platte voll oder Abbruch: keine halbe Datei liegen lassen
         if os.path.exists(st + ".tmp"):
             os.remove(st + ".tmp")
@@ -682,7 +764,8 @@ def export_hf(model_dir: Union[str, ExportSource], out_dir: str, dtype: str = "b
                            license_name="LICENSE" if license_file else None, license_id=license_id),
                 os.path.join(out_dir, "README.md"))
     _write_notice_files(out_dir, notice, license_file)
-    _log(f"HF-Export fertig: {out_dir} (model.safetensors {dt}, {_human(os.path.getsize(st))})", verbose)
+    _log(f"HF-Export fertig: {out_dir} (model.safetensors {dt}, {_human(os.path.getsize(st))}, "
+         f"{time.time() - t0:.0f} s)", verbose)
     return out_dir
 
 
@@ -718,7 +801,8 @@ def _gguf_usable(mod) -> bool:
     return (w is not None and hasattr(mod, "LlamaFileType") and hasattr(mod, "GGMLQuantizationType")
             and hasattr(mod, "quants") and hasattr(mod.quants, "quantize")
             and all(hasattr(w, m) for m in ("add_languages", "add_chat_template", "add_key_length",
-                                            "add_add_bos_token", "add_token_merges")))
+                                            "add_add_bos_token", "add_token_merges", "add_tensor_info",
+                                            "write_ti_data_to_file", "write_tensor_data")))
 
 
 def _import_gguf():
@@ -778,7 +862,8 @@ def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str
                 verbose: bool = True, license_id: Optional[str] = None) -> str:
     """Schreibt eine GGUF-Datei (Architektur "qwen3") für llama.cpp, LM Studio und Ollama.
 
-    outtype: "f16" (Standard), "q8_0" oder "f32". Normgewichte bleiben immer F32.
+    outtype: "f16" (Standard), "q8_0" oder "f32" (nicht bei großen Modellen). Normgewichte bleiben immer
+    F32. Die Gewichte werden Tensor für Tensor gelesen, umgewandelt und geschrieben.
     license_id: Lizenz als SPDX-Kennung für ``general.license`` (z. B. "Apache-2.0"), Standard: keine.
     Matrizen, deren Zeilenlänge nicht durch 32 teilbar ist, werden bei q8_0 als F16 gespeichert.
     Für Q4_K_M u. a. danach :func:`quantize_gguf` verwenden. Gibt ``out_path`` zurück.
@@ -791,12 +876,16 @@ def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str
     gguf = _import_gguf()
     src = _source(model_dir)
     cfg, tok = src.cfg, src.tok
+    if outtype == "f32" and is_large(cfg):
+        raise ValueError(f"GGUF F32 wird bei großen Modellen ({_de_int(cfg.num_params())} Parameter) nicht "
+                         f"geschrieben; bitte f16 verwenden")
     Q = gguf.GGMLQuantizationType
     ftype = {"f32": gguf.LlamaFileType.ALL_F32, "f16": gguf.LlamaFileType.MOSTLY_F16,
              "q8_0": gguf.LlamaFileType.MOSTLY_Q8_0}[outtype]
 
     d = os.path.dirname(os.path.abspath(out_path))
     os.makedirs(d, exist_ok=True)
+    t0 = time.time()
     tmp = out_path + ".tmp"
     w = gguf.GGUFWriter(tmp, "qwen3")
     # ---- allgemeine Angaben
@@ -836,35 +925,48 @@ def export_gguf(model_dir: Union[str, ExportSource], out_path: str, outtype: str
     w.add_add_bos_token(False)
     w.add_add_eos_token(False)
     w.add_chat_template(CHATML_TEMPLATE)
-    # ---- Tensoren
+    # ---- Tensoren: erst alle Angaben (nur Formen), dann die Daten einzeln
+    tensors = gguf_state_dict(src)
+    plan: List[Tuple[str, str]] = []
     n_fallback = 0
-    for tname, arr in gguf_state_dict(src).items():
-        a = np.ascontiguousarray(arr, dtype=np.float32)
-        if a.ndim == 1 or outtype == "f32":
-            w.add_tensor(tname, a)
-        elif outtype == "f16":
-            _check_f16_range({tname: a})
-            w.add_tensor(tname, a.astype(np.float16))
-        else:  # q8_0
-            if a.shape[-1] % 32 == 0:
-                w.add_tensor(tname, gguf.quants.quantize(a, Q.Q8_0), raw_dtype=Q.Q8_0)
-            else:
-                n_fallback += 1
-                _check_f16_range({tname: a})
-                w.add_tensor(tname, a.astype(np.float16))
+    for tname in tensors:
+        shape = _shape(tensors, tname)
+        n = int(np.prod(shape, dtype=np.int64))
+        kind = "f32" if len(shape) == 1 else outtype
+        if kind == "q8_0" and shape[-1] % 32:
+            kind = "f16"
+            n_fallback += 1
+        if kind == "f32":
+            w.add_tensor_info(tname, shape, np.dtype(np.float32), 4 * n)
+        elif kind == "f16":
+            w.add_tensor_info(tname, shape, np.dtype(np.float16), 2 * n)
+        else:  # Q8_0: je 32 Werte 34 Byte
+            bshape = (*shape[:-1], shape[-1] // 32 * 34)
+            w.add_tensor_info(tname, bshape, np.dtype(np.uint8), int(np.prod(bshape, dtype=np.int64)), raw_dtype=Q.Q8_0)
+        plan.append((tname, kind))
     try:
         w.write_header_to_file()
         w.write_kv_data_to_file()
-        w.write_tensors_to_file()
+        w.write_ti_data_to_file()
+        for tname, kind in plan:
+            a = tensors[tname]
+            if kind == "f16":
+                _check_f16_range({tname: a})
+                a = a.astype(np.float16)
+            elif kind == "q8_0":
+                a = gguf.quants.quantize(a, Q.Q8_0)
+            w.write_tensor_data(a)
+            del a
+        w.close()
     except BaseException:
         w.close()
         if os.path.exists(tmp):
             os.remove(tmp)
         raise
-    w.close()
     os.replace(tmp, out_path)
     extra = f", {n_fallback} Matrizen als F16" if n_fallback else ""
-    _log(f"GGUF-Export fertig: {out_path} ({outtype}{extra}, {_human(os.path.getsize(out_path))})", verbose)
+    _log(f"GGUF-Export fertig: {out_path} ({outtype}{extra}, {_human(os.path.getsize(out_path))}, "
+         f"{time.time() - t0:.0f} s)", verbose)
     return out_path
 
 
@@ -986,15 +1088,16 @@ def _ollama_block(text: str) -> str:
     return text
 
 
-def write_modelfile(gguf_filename: str, out_path: str, system: Optional[str] = None, num_ctx: int = 2048,
-                    temperature: float = 0.7, top_p: float = 0.9, repeat_penalty: float = 1.05,
+def write_modelfile(gguf_filename: str, out_path: str, system: Optional[str] = None, num_ctx: int = 4096,
+                    temperature: float = 0.7, top_p: float = 0.9, repeat_penalty: float = 1.0,
                     creator: Optional[str] = None, top_k: int = 0, name: str = DEFAULT_NAME,
                     licenses: Optional[Sequence[str]] = None) -> str:
     """Schreibt ein Ollama-Modelfile (FROM ./<datei>, ChatML-TEMPLATE, Stopp-Token, Parameter).
 
     system: Systemanweisung; ohne Angabe dieselbe deutsche Standardbeschreibung wie in Chat und Server
-    (:func:`default_system`), "" = keine. name: nur für Kommentar und Ollama-Namen im Modelfile. Die Stichproben-Parameter entsprechen den
-    Standardwerten der App (top_k 0 = aus; Ollama nähme sonst 40). licenses: Texte für LICENSE-Blöcke
+    (:func:`default_system`), "" = keine. name: nur für Kommentar und Ollama-Namen im Modelfile.
+    Stichproben: top_k 0 = aus (Ollama nähme sonst 40), repeat_penalty 1.0 = aus (Ollama nähme sonst 1.1, das
+    stört Code, SVG und Rechtschreibaufgaben). num_ctx: Kontextlänge des Modells. licenses: Texte für LICENSE-Blöcke
     (Hinweis zu Lizenz und Herkunft, Lizenztext; ``ollama show --license``), Standard: keine.
     Gibt ``out_path`` zurück. Danach: ``ollama create aqua-2.0 -f Modelfile``.
     """
@@ -1077,18 +1180,24 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
                quants: Optional[Sequence[str]] = None, hf_dtype: str = "bfloat16", system: Optional[str] = None,
                creator: Optional[str] = None, name: str = DEFAULT_NAME, strict_quant: bool = True,
                verbose: bool = True, notice: Optional[str] = None,
-               license_file: Optional[str] = None, license_id: Optional[str] = None) -> Dict[str, List[str]]:
+               license_file: Optional[str] = None, license_id: Optional[str] = None,
+               tmp_dir: Optional[str] = None, max_out_bytes: Optional[int] = None,
+               threads: Optional[int] = None) -> Dict[str, List[str]]:
     """Exportiert in alle gewünschten Formate. Ergebnis: {"hf": [verz], "gguf": [dateien], "modelfile": [...],
     "notice": [NOTICE-/LICENSE-Dateien]}.
 
-    Alle Angaben (Formate, Datentyp, GGUF-Typen, nötige Werkzeuge) werden vorab geprüft, damit ein
-    Tippfehler nicht erst nach einem langen Export auffällt. quants=None: f16, q8_0, q4_k_m
-    (q4_k_m wird bei strict_quant=False ohne llama-quantize mit Warnung ausgelassen).
+    Alle Angaben (Formate, Datentyp, GGUF-Typen, nötige Werkzeuge, Platz) werden vorab geprüft, damit ein
+    Fehler nicht erst nach einem langen Export auffällt. quants=None: f16, q8_0, q4_k_m.
+    Ist llama-quantize vorhanden, entstehen q8_0, q4_k_m usw. aus einer f16-GGUF (bzw. f32, falls
+    verlangt); ist f16 nicht verlangt oder der Platz knapp, ist sie nur eine Zwischendatei in ``tmp_dir``
+    (Standard: Zielordner). Ohne llama-quantize entsteht q8_0 direkt (gguf-py). strict_quant=False:
+    Typen, die llama-quantize braucht, werden bei fehlendem oder fehlschlagendem Werkzeug mit Warnung
+    ausgelassen. max_out_bytes: Obergrenze für die Ausgabe (z. B. 20-GB-Grenze auf Kaggle).
     name: Modellname (GGUF general.name, Modellkarte) und vereinfacht Dateiname/Ollama-Name
     ("Aqua 2.0" -> aqua-2.0-q8_0.gguf). notice/license_file: Abschnitt "Lizenz und Herkunft" in der
     Modellkarte, NOTICE/LICENSE in hf/ und gguf/ und LICENSE im Modelfile; Standard None = nichts davon.
     license_id: Lizenzkennung (z. B. "Apache-2.0") für ``license:`` der Modellkarte und ``general.license`` der
-    GGUF-Dateien; Standard None = keine Angabe.
+    GGUF-Dateien; Standard None = keine Angabe. Große Modelle (> 1 Mrd. Parameter): kein float32.
     """
     _check_notice_args(notice, license_file)
     license_id = _check_license_id(license_id)
@@ -1107,9 +1216,27 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
             quants = DEFAULT_QUANTS
         quants = _check_quants(quants, strict_quant)
         _import_gguf()  # fehlt gguf-py, sofort melden (nicht erst nach dem HF-Export)
-    src = load_source(model_dir)
-    _log(f"Modell geladen: {_de_int(src.cfg.num_params())} Parameter, {src.cfg.n_layers} Schichten, "
+    else:
+        quants = []
+    src = load_source(model_dir, tmp_dir)
+    cfg = src.cfg
+    _log(f"Modell geladen: {_de_int(cfg.num_params())} Parameter, {cfg.n_layers} Schichten, "
          f"Vokabular {src.tok.vocab_size}", verbose)
+    if is_large(cfg):
+        if "hf" in formats and _HF_DTYPES[str(hf_dtype).lower()] == "float32":
+            raise ValueError("Großes Modell: kein float32 für Hugging Face (bfloat16 oder float16 wählen)")
+        if "f32" in quants:
+            raise ValueError("Großes Modell: keine GGUF F32 (f16 wählen)")
+    gdir = os.path.join(out_dir, "gguf")
+    wdir = tmp_dir or gdir
+    exe = find_llama_tool("llama-quantize") if quants else None
+    via = [q for q in quants if q not in ("f32", "f16") and (exe or q not in GGUF_DIRECT_TYPES)]
+    os.makedirs(out_dir, exist_ok=True)
+    keep_f16 = _plan_disk(cfg, quants, hf_dtype if "hf" in formats else None, out_dir, wdir, max_out_bytes,
+                          needs_base=bool(via) and "f32" not in quants)
+    sizes = estimate_sizes(cfg, quants, hf_dtype if "hf" in formats else None)
+    _log("Geschätzte Größen: " + ", ".join(f"{k} {_gb(v)}" for k, v in sizes.items())
+         + ("" if keep_f16 or "f16" not in quants else " (f16 nur Zwischendatei)"), verbose)
     result: Dict[str, List[str]] = {"hf": [], "gguf": [], "modelfile": [], "notice": []}
     if "hf" in formats:
         hdir = export_hf(src, os.path.join(out_dir, "hf"), dtype=hf_dtype, creator=creator, verbose=verbose,
@@ -1117,38 +1244,47 @@ def export_all(model_dir: str, out_dir: str, formats: Sequence[str] = ("hf", "gg
         result["hf"].append(hdir)
         result["notice"] += _notice_paths(hdir, notice, license_file)
     if "gguf" in formats:
-        gdir = os.path.join(out_dir, "gguf")
         stem = _file_stem(name)
-        indirect = [q for q in quants if q not in GGUF_DIRECT_TYPES]
         made: Dict[str, str] = {}
         for q in quants:
-            if q in GGUF_DIRECT_TYPES:
+            if q not in via and (q != "f16" or keep_f16):
                 made[q] = export_gguf(src, os.path.join(gdir, f"{stem}-{q}.gguf"), q, name=name, verbose=verbose,
                                       license_id=license_id)
-        if indirect:
-            base = made.get("f32")
+        if via:
+            base = made.get("f32") or made.get("f16")
             tmp_base = None
-            if base is None:
-                tmp_base = base = export_gguf(src, os.path.join(gdir, f".{stem}-f32-tmp.gguf"), "f32", name=name,
-                                              verbose=False, license_id=license_id)
             try:
-                for q in indirect:
-                    made[q] = quantize_gguf(base, os.path.join(gdir, f"{stem}-{q}.gguf"), q, verbose=verbose)
+                if base is None:
+                    tmp_base = os.path.join(wdir, f".{stem}-f16-tmp.gguf")
+                    base = export_gguf(src, tmp_base, "f16", name=name, verbose=verbose, license_id=license_id)
+                for q in via:
+                    dst = os.path.join(gdir, f"{stem}-{q}.gguf")
+                    try:
+                        made[q] = quantize_gguf(base, dst, q, threads=threads, verbose=verbose)
+                    except (OSError, RuntimeError) as e:
+                        if q == "q8_0":  # gleiches Format, direkt mit gguf-py
+                            print(f"Warnung: {e}\nq8_0 wird stattdessen mit gguf-py geschrieben.", file=sys.stderr)
+                            made[q] = export_gguf(src, dst, q, name=name, verbose=verbose, license_id=license_id)
+                        elif strict_quant:
+                            raise
+                        else:
+                            print(f"Warnung: {e}\n{q} wird übersprungen.", file=sys.stderr)
             finally:
                 if tmp_base and os.path.exists(tmp_base):
                     os.remove(tmp_base)
         result["gguf"] = [made[q] for q in quants if q in made]
-        if made:
-            pick = next((q for q in _MODELFILE_PREF if q in made), next(iter(made)))
-            licenses = [notice or ""]
-            if license_file:
-                with open(license_file, encoding="utf-8", errors="replace") as fh:
-                    licenses.append(fh.read())
-            mf = write_modelfile(os.path.basename(made[pick]), os.path.join(gdir, "Modelfile"), system=system,
-                                 num_ctx=src.cfg.max_seq_len, creator=creator, name=name, licenses=licenses)
-            result["modelfile"].append(mf)
-            result["notice"] += _write_notice_files(gdir, notice, license_file)
-            _log(f"Ollama-Modelfile: {mf} (FROM ./{os.path.basename(made[pick])})", verbose)
+        if not made:
+            raise RuntimeError("Keine GGUF-Datei erzeugt")
+        pick = next((q for q in _MODELFILE_PREF if q in made), next(iter(made)))
+        licenses = [notice or ""]
+        if license_file:
+            with open(license_file, encoding="utf-8", errors="replace") as fh:
+                licenses.append(fh.read())
+        mf = write_modelfile(os.path.basename(made[pick]), os.path.join(gdir, "Modelfile"), system=system,
+                             num_ctx=cfg.max_seq_len, creator=creator, name=name, licenses=licenses)
+        result["modelfile"].append(mf)
+        result["notice"] += _write_notice_files(gdir, notice, license_file)
+        _log(f"Ollama-Modelfile: {mf} (FROM ./{os.path.basename(made[pick])})", verbose)
     return result
 
 
@@ -1159,6 +1295,7 @@ _ARGPARSE_DE = (
     (r"argument (\S+): expected one argument", r"Argument \1 erwartet einen Wert"),
     (r"ambiguous option: (\S+) could match (.*)", r"mehrdeutige Option \1, passt zu \2"),
     (r"argument (\S+): invalid choice: (.*)", r"Argument \1: ungültige Auswahl \2"),
+    (r"argument (\S+): invalid \w+ value: (.*)", r"Argument \1: ungültiger Wert \2"),
 )
 
 
@@ -1211,6 +1348,14 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--license", default=None, metavar="KENNUNG", dest="license_id",
                     help="Lizenzkennung, z. B. Apache-2.0: license: im Kopf der Modellkarte und general.license in "
                          "GGUF (Standard: keine Angabe)")
+    ap.add_argument("--tmp-dir", default=None, metavar="VERZ",
+                    help="Ordner für Zwischendateien (f16-GGUF für llama-quantize; Standard: Zielordner)")
+    ap.add_argument("--max-out-gb", type=float, default=None, metavar="GB",
+                    help="Obergrenze der Ausgabe in GB; wird sie knapp, bleibt die f16-GGUF nicht liegen")
+    ap.add_argument("--threads", type=int, default=None, metavar="N",
+                    help="Fäden für llama-quantize (Standard: alle)")
+    ap.add_argument("--skip-failed-quant", action="store_true",
+                    help="Typen auslassen, wenn llama-quantize fehlt oder scheitert (q8_0 dann mit gguf-py)")
     return ap
 
 
@@ -1224,8 +1369,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         res = export_all(args.model, args.out, _parse_list(args.formats),
                          _parse_list(args.quant) if args.quant is not None else None, hf_dtype=args.hf_dtype,
                          system=args.system, creator=args.creator, name=args.name,
-                         strict_quant=args.quant is not None, notice=notice, license_file=args.license_file,
-                         license_id=args.license_id)
+                         strict_quant=args.quant is not None and not args.skip_failed_quant, notice=notice,
+                         license_file=args.license_file, license_id=args.license_id, tmp_dir=args.tmp_dir,
+                         max_out_bytes=int(args.max_out_gb * 1e9) if args.max_out_gb else None,
+                         threads=args.threads)
     except Exception as e:  # klare Meldung statt Stacktrace
         print(f"Fehler: {e}", file=sys.stderr)
         return 1
@@ -1233,7 +1380,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     for k in ("hf", "gguf", "modelfile", "notice"):
         for p in res[k]:
             print(f"  {p}")
+    peak = _peak_rss()
+    if peak:
+        print(f"Speicher-Spitze: {_gb(peak)}")
     return 0
+
+
+def _peak_rss() -> int:
+    """Höchster Arbeitsspeicher (RSS) dieses Prozesses in Bytes (0, wenn nicht messbar, z. B. unter Windows)."""
+    try:
+        import resource
+    except ImportError:
+        return 0
+    n = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return int(n if sys.platform == "darwin" else n * 1024)
 
 
 if __name__ == "__main__":

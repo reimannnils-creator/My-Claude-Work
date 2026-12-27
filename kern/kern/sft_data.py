@@ -19,19 +19,42 @@ Quellen (Generator laut Datensatzkarte bzw. Pipeline geprüft, Stand 12/2026):
 | smoltalk_constraints_en      | HuggingFaceTB/smoltalk smol-constraints                  | Qwen2.5-72B-Instruct (argilla/ifeval-like-data) | Apache-2.0 laut smoltalk |
 | smoltalk_rewrite_en          | HuggingFaceTB/smoltalk smol-rewrite                      | Qwen2.5-72B-Instruct (argilla-warehouse/FinePersonas-Email-Conversations) | Apache-2.0 laut smoltalk |
 | self_oss_instruct            | bigcode/self-oss-instruct-sc2-exec-filter-50k            | StarCoder2-15B, ausführungsgeprüft       | ODC-By |
-| opc_educational              | OpenCoder-LLM/opc-sft-stage2 educational_instruct        | synthetisch, testfallgeprüft             | MIT |
+| opencodeinstruct             | nvidia/OpenCodeInstruct (average_test_score == 1.0)      | Qwen2.5-Coder-32B, alle Unit-Tests bestanden | CC-BY-4.0 |
+| mbpp                         | google-research-datasets/mbpp full train+validation+prompt | Menschen (test bleibt zur Bewertung)   | CC-BY-4.0 |
+| code_contests_py             | deepmind/code_contests train, PYTHON3-Lösungen           | Menschen (Wettbewerbsteilnehmer)         | CC-BY-4.0 |
+| tldr_pages_en / tldr_pages_de| tldr-pages (GitHub), pages/ bzw. pages.de/, common+linux | Menschen                                 | CC-BY-4.0 |
+| nl2bash                      | TellinaTool/nl2bash data/bash, streng gefiltert          | Menschen                                 | MIT (Daten) |
+| bash_instruct_55k            | F-A-I-L/bash-instruct-55k                                | Regel-Vorlagen, ausführungsgeprüft       | Apache-2.0 |
+| icon_svg                     | npm: lucide-static, @tabler/icons, bootstrap-icons, @material-symbols/svg-400 | Icons von Menschen, Prompts aus eigenen Vorlagen | ISC/MIT/MIT/Apache-2.0 |
+| svg_sft_aixon                | aixonlab/svg-sft-v1, nur svgrepo + iconify               | Vorlagen-Prompts (kein LLM)              | je Zeile (MIT, Apache, CC0, CC-BY-4.0 ...) |
 | identity                     | kern.identity (Vorlagen, kein LLM)                       | eigene Vorlagen                          | – |
 | smalltalk                    | kern.smalltalk (Vorlagen, kein LLM)                      | eigene Vorlagen                          | – |
-| shell_basics                 | kern.shell_basics (Vorlagen, kein LLM)                   | eigene Vorlagen, Bash-Syntax geprüft     | – |
+| shell_basics, shell_advanced | kern.shell_basics / kern.shell_advanced (Vorlagen)       | eigene Vorlagen, Bash-Syntax geprüft     | – |
 | web_basics                   | kern.web_basics (Vorlagen, kein LLM)                     | eigene Vorlagen, HTML/CSS/JS geprüft     | – |
+| python_basics                | kern.python_basics (Vorlagen, kein LLM)                  | eigene Vorlagen, Code ausgeführt         | – |
+| svg_basics                   | kern.svg_basics (Vorlagen, kein LLM)                     | eigene Vorlagen, SVG geprüft             | – |
 | spelling_de / spelling_en    | kern.spelling + FineWeb2-HQ bzw. FineWeb-Edu (Sätze)     | Fehler per Regel eingebaut, kein LLM     | ODC-By (Texte) |
-| tldr_bash                    | neulab/tldr (tldr-train/-dev.jsonl)                      | Menschen (tldr-pages)                    | MIT |
+| wiki_qa_de / wiki_qa_en      | HuggingFaceFW/finewiki (erste Sätze der Artikel)         | Menschen (Wikipedia)                     | CC-BY-SA-4.0 |
+
+Die Lader der Zusatzquellen (Python, Shell/Bash, SVG aus fremden Datensätzen) stehen in kern/sft_extra.py.
 
 Bewusst NICHT verwendet (Generator verletzt die Datenpolitik oder ist nicht
 belegt): smoltalk smol-magpie-ultra und everyday-conversations (Llama-3.1),
 explore-instruct-rewriting, openhermes, metamathqa, numina-cot, table-gpt,
 tulu-3-personas (GPT-3.5/GPT-4/GPT-4o), smol-summarize und systemchats
 (Generator auf der Karte nicht genannt), longalign, apigen.
+Seit v5 außerdem entfernt:
+* opc_webcode (OpenCoder opc-sft-stage1): realuser_instruct stammt aus ShareGPT/WildChat (GPT-Gespräche),
+  filtered_infinity_instruct aus Infinity-Instruct (GPT-Ausgaben); für largescale_diverse_instruct nennt
+  die Datensatzkarte kein Erzeugermodell. Kein Teil hat eine nachweislich erlaubte Herkunft.
+* opc_educational (opc-sft-stage2 educational_instruct): Die Karte sagt nur "we generated ... triples";
+  welches Modell erzeugt hat, steht nicht darin -> Herkunft unklar. (evol_instruct dort ist
+  Magicoder-Evol-Instruct = GPT-Ausgaben, ebenfalls ausgeschlossen.)
+* tldr_bash (neulab/tldr): ein älterer, nur englischer Abzug der tldr-pages; ersetzt durch tldr_pages_en/_de
+  direkt aus dem Original (aktuell, mit deutschen Seiten, Lizenz CC BY 4.0 statt der fraglichen
+  Umetikettierung als MIT). Beide zusammen wären Dopplungen.
+* Ebenfalls nicht: KodCode (CC-BY-NC), Magicoder (GPT), MDN-de (unklare Lizenz), text2svg-stack-Captions
+  (Lizenz nicht erklärt), NL2SH-ALFA (Herkunft unsicher), sagoge/svg-sophia-Zeilen in svg-sft-v1.
 
 (*) Nicht im Standardplan: Die Prompts von smoltalk2_multilingual_de sind laut
 Datensatzkarte mit Qwen übersetzte Prompts aus Smol-Magpie-Ultra, und diese hat
@@ -51,6 +74,9 @@ Hinweise:
 * Für Qwen2.5-72B-Ausgaben verlangt die Qwen-Lizenz bei veröffentlichten
   Modellen den Hinweis "Built with Qwen" bzw. "Improved using Qwen" in der
   Dokumentation.
+* Bewertungsdaten: build_sft lädt HumanEval und den MBPP-Testteil nur, um Gespräche mit
+  diesen Aufgaben zu verwerfen (kern.sft_extra.BenchmarkFilter; MBPP hat einige Aufgaben
+  doppelt in train und test, Code-Datensätze enthalten vereinzelt MBPP-Testaufgaben wörtlich).
 
 Verwendung:
 
@@ -76,7 +102,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .data import HF, HTTPRangeFile, hf_tree, http_get, pack_conversations
+from .data import HF, HTTPRangeFile, pack_conversations
 
 
 class SourceUnavailable(RuntimeError):
@@ -85,6 +111,32 @@ class SourceUnavailable(RuntimeError):
 
 # ============================================================================ Netzwerk
 _UA = {"User-Agent": "kern-sft/1.0"}
+
+
+def _hf_auth(url: str) -> Dict[str, str]:
+    """Authorization-Kopf mit HF_TOKEN für huggingface.co (ohne Token drosselt HF schnell mit 429)."""
+    tok = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
+    if tok and urllib.parse.urlparse(url).hostname == "huggingface.co":
+        return {"Authorization": f"Bearer {tok}"}
+    return {}
+
+
+class _NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+    """Wie urllib, aber ohne Authorization bei Weiterleitung auf einen anderen Host: huggingface.co leitet
+    Downloads auf ein CDN mit signierter URL um, dorthin gehört HF_TOKEN nicht (wie in kern.evals und
+    bei requests). Signierte S3-Adressen lehnen einen zusätzlichen Authorization-Kopf sogar ab."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(new.full_url).hostname != \
+                urllib.parse.urlsplit(req.full_url).hostname:
+            new.remove_header("Authorization")
+        return new
+
+
+def _hf_open(req: urllib.request.Request, timeout: float = 60):
+    """urlopen mit _NoAuthRedirect (Opener je Aufruf, damit Proxy-Variablen aktuell gelesen werden)."""
+    return urllib.request.build_opener(_NoAuthRedirect).open(req, timeout=timeout)
 
 
 class _RangeFile(HTTPRangeFile):
@@ -97,8 +149,8 @@ class _RangeFile(HTTPRangeFile):
         last = None
         for i in range(self.retries):
             try:
-                req = urllib.request.Request(self.src, headers={**_UA, "Range": "bytes=0-0"})
-                with urllib.request.urlopen(req, timeout=60) as r:
+                req = urllib.request.Request(self.src, headers={**_UA, **_hf_auth(self.src), "Range": "bytes=0-0"})
+                with _hf_open(req, timeout=60) as r:
                     self.url = r.geturl()
                     cr = r.headers.get("Content-Range", "")
                     self.size = int(cr.split("/")[-1]) if "/" in cr else int(r.headers["Content-Length"])
@@ -136,29 +188,60 @@ def _hf_url(repo: str, file: str) -> str:
     return f"{HF}/datasets/{repo}/resolve/main/{urllib.parse.quote(file)}"
 
 
+_MAX_WAIT = 600.0  # längste Pause, die Retry-After/RateLimit erzwingen kann (HF zählt in 5-Minuten-Fenstern)
+
+
 def _retry_after(e: urllib.error.HTTPError, attempt: int) -> float:
+    """Pause vor dem nächsten Versuch: Retry-After (Sekunden) oder HFs "RateLimit: ...;t=<s>" (Zeit bis
+    zum neuen Fenster, bei 429 oft ohne Retry-After), sonst 5, 10, 20 ... höchstens 120 s."""
+    hdrs = getattr(e, "headers", None) or {}
     try:
-        ra = float(e.headers.get("Retry-After", ""))
-        return max(1.0, min(120.0, ra))
+        ra = float(hdrs.get("Retry-After", "") or "")
+        return max(1.0, min(_MAX_WAIT, ra))
     except (TypeError, ValueError):
-        return min(120.0, 5 * 2 ** attempt)
+        pass
+    rl = hdrs.get("RateLimit", "") or ""
+    m = re.search(r"(?:^|;)\s*t=(\d+(?:\.\d+)?)", rl)
+    if m and (getattr(e, "code", None) == 429 or re.search(r"(?:^|;)\s*r=0\b", rl)):  # Kontingent erschöpft
+        return max(1.0, min(_MAX_WAIT, float(m.group(1)) + 1.0))
+    return min(120.0, 5 * 2 ** attempt)
 
 
-def _list_files(repo: str, path: str, contains: str = "", suffix: str = ".parquet") -> List[str]:
-    """Dateiliste über die HF-API (nur als Rückfall, falls bekannte Pfade fehlen)."""
+def _hf_tree(repo: str, path: str) -> List[Dict]:
+    """Dateiliste eines HF-Datensatzes (rekursiv) über die API, mit HF_TOKEN (höheres Kontingent)."""
+    out: List[Dict] = []
+    url: Optional[str] = f"{HF}/api/datasets/{repo}/tree/main/{path}?recursive=true&expand=false"
+    while url:
+        req = urllib.request.Request(url, headers={**_UA, **_hf_auth(url)})
+        with _hf_open(req, timeout=60) as r:
+            out += json.loads(r.read().decode())
+            link = r.headers.get("Link", "")
+        url = None
+        for part in link.split(","):
+            if 'rel="next"' in part:
+                url = part[part.find("<") + 1: part.find(">")]
+    return [x for x in out if x.get("type") == "file"]
+
+
+def _list_files(repo: str, path: str, contains: str = "", suffix: str = ".parquet", attempts: int = 6) -> List[str]:
+    """Dateiliste über die HF-API (nur als Rückfall, falls bekannte Pfade fehlen). Die API drosselt ohne
+    Token schon nach wenigen hundert Anfragen je 5 Minuten und IP (auf Kaggle teilen sich viele eine IP);
+    bei 429 wird bis zum neuen Fenster gewartet."""
     last = None
-    for i in range(5):
+    for i in range(attempts):
         try:
-            fs = [x["path"] for x in hf_tree(repo, path)]
+            fs = [x["path"] for x in _hf_tree(repo, path)]
             return sorted(f for f in fs if f.endswith(suffix) and contains in f)
         except urllib.error.HTTPError as e:
             last = e
             if e.code in (401, 403, 404):
                 break
-            time.sleep(_retry_after(e, i))
+            if i + 1 < attempts:
+                time.sleep(_retry_after(e, i))
         except Exception as e:
             last = e
-            time.sleep(5 * 2 ** i)
+            if i + 1 < attempts:
+                time.sleep(min(120, 5 * 2 ** i))
     raise SourceUnavailable(f"Dateiliste {repo}/{path} nicht abrufbar: {last}")
 
 
@@ -546,22 +629,6 @@ def load_self_oss_instruct(limit: int, seed: int = 0) -> Iterator[Dict]:
             return
 
 
-def load_opc_educational(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """OpenCoder-LLM/opc-sft-stage2, Teilmenge educational_instruct (MIT)."""
-    repo = "OpenCoder-LLM/opc-sft-stage2"
-    files = _resolve_files(repo, ["educational_instruct/train-00000-of-00001.parquet"], "educational_instruct", "")
-    n = 0
-    for f in files:
-        for r in iter_rows(repo, f, ["instruction", "output"], shuffle_groups=True, seed=seed):
-            if not r["instruction"] or not r["output"]:
-                continue
-            yield _conv([{"role": "user", "content": r["instruction"]},
-                         {"role": "assistant", "content": r["output"]}], "opc_educational", "code")
-            n += 1
-            if n >= limit:
-                return
-
-
 def load_gsm8k(limit: int, seed: int = 0) -> Iterator[Dict]:
     """openai/gsm8k main/train; Lösungswege in Klartext, Schluss "The answer is N."."""
     n = 0
@@ -723,37 +790,7 @@ def load_identity(limit: int, seed: int = 0, facts: Optional[Dict[str, str]] = N
         yield c
 
 
-# Name -> (Ladefunktion, feste Argumente, Sprache/Bereich für die Statistik)
-
 # ============================================================================ Zusatzquellen (Schwerpunkte)
-_WEBCODE_RE = re.compile(r"\b(html5?|css3?|javascript|typescript|jquery|react|vue\.?js|node\.js|bash|shell script|"
-                         r"shell command|sql query|sql|flexbox|dom|stylesheet)\b|<div|<html|\.css\b|\.sh\b", re.I)
-_REFUSAL_RE = re.compile(r"^\s*(I'm sorry|I am sorry|I can't|I cannot|Sorry,|As an AI)", re.I)
-
-
-def load_opc_webcode(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """OpenCoder opc-sft-stage1 (MIT), gefiltert auf HTML/CSS/JavaScript/TypeScript/Bash/SQL."""
-    repo = "OpenCoder-LLM/opc-sft-stage1"
-    files = [f"data/largescale_diverse_instruct-{i:05d}-of-00013.parquet" for i in range(13)] + \
-            [f"data/realuser_instruct-{i:05d}-of-00005.parquet" for i in range(5)]
-    random.Random(seed).shuffle(files)
-    n = 0
-    for f in files:
-        for r in iter_rows(repo, f, ["instruction", "output"], pre=["instruction"],
-                           keep=lambda r: bool(r.get("instruction")) and bool(_WEBCODE_RE.search(r["instruction"])),
-                           shuffle_groups=True, seed=seed):
-            out = r.get("output") or ""
-            ins = r["instruction"]
-            if (not out or "```" not in out or _NONLATIN_RE.search(ins) or _NONLATIN_RE.search(out)
-                    or "**Answer**" in ins or _REFUSAL_RE.search(out)):
-                continue
-            yield _conv([{"role": "user", "content": r["instruction"].strip()},
-                         {"role": "assistant", "content": r["output"].strip()}], "opc_webcode", "code")
-            n += 1
-            if n >= limit:
-                return
-
-
 def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: float = 0.3) -> Iterator[Dict]:
     """Rechtschreib-Aufgaben (kern.spelling.spelling_tasks): gezielt eingebaute Fehler in korrekten Sätzen.
 
@@ -791,7 +828,6 @@ def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: floa
         yield _conv(t["messages"], f"spelling_{lang}", lang)
 
 
-_NONLATIN_RE = re.compile(r"[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 _DEF_RE = {"de": re.compile(r"\b(ist|war|sind|waren|bezeichnet|bezeichnen|nennt man)\b"),
            "en": re.compile(r"\b(is|was|are|were|refers to)\b")}
 _WIKI_SKIP = re.compile(r"(Liste |Begriffsklärung|disambiguation|List of |\(|:)")
@@ -826,15 +862,6 @@ def load_wiki_qa(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             n += 1
             if n >= limit:
                 return
-
-
-def load_smalltalk(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """Smalltalk aus kern.smalltalk (eigene Vorlagen). "source" ist wie bei allen Ladern der Name der
-    Quelle im Plan ("smalltalk"); die Sprache steht in "lang"."""
-    from .smalltalk import smalltalk_conversations
-    n_de = int(limit * 0.65)
-    for c in smalltalk_conversations(n_de, limit - n_de, seed):
-        yield _conv(c["messages"], "smalltalk", c["lang"])
 
 
 def _unique_conversations(make: Callable[[int, int], List[Dict]], limit: int, seed: int,
@@ -881,50 +908,52 @@ def load_web_basics(limit: int, seed: int = 0) -> Iterator[Dict]:
     yield from _unique_conversations(web_conversations, limit, seed)
 
 
-def load_tldr_bash(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """neulab/tldr (MIT): Aufgabe in natürlicher Sprache -> Shell-Befehl (aus den tldr-pages, von Menschen).
-
-    Die Frage nennt immer das Werkzeug. tldr hat zu derselben Aufgabe ("list all files") viele
-    verschiedene Werkzeuge; ohne Werkzeug in der Frage lernt das Modell nur die Form der Antwort
-    und rät das Werkzeug ("Mit `babel` ..."). Allgemeine Fragen ohne Werkzeug decken die
-    kuratierten Aufgaben aus kern.shell_basics ab."""
-    rnd = random.Random(seed)
-    rows = []
-    for f in ("tldr-train.jsonl", "tldr-dev.jsonl"):
-        try:
-            data = http_get(_hf_url("neulab/tldr", f)).decode("utf-8")
-        except Exception as e:
-            raise SourceUnavailable(f"tldr {f}: {e}")
-        for line in data.splitlines():
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                pass
-    rnd.shuffle(rows)
-    qde = ["Wie kann ich mit `{tool}` Folgendes tun: {nl}?", "{nl} - wie geht das mit `{tool}`?",
-           "Welcher `{tool}`-Befehl erledigt das: {nl}?", "Terminal mit `{tool}`: {nl}"]
-    qen = ["How do I {nl} using `{tool}`?", "`{tool}`: how do I {nl}?", "What's the `{tool}` command to {nl}?",
-           "Using `{tool}`, how can I {nl}?"]
-    n = 0
-    for r in rows:
-        nl, cmd = (r.get("nl") or "").strip(), (r.get("cmd") or "").strip()
-        if not nl or not cmd:
-            continue
-        has_ph = "{{" in cmd
-        cmd = re.sub(r"\{\{(.*?)\}\}", lambda m: "<" + m.group(1).strip() + ">", cmd)
-        tool = (r.get("cmd_name") or cmd.split()[0]).strip()
-        lang = "de" if rnd.random() < 0.5 else "en"
-        q = rnd.choice(qde if lang == "de" else qen).format(nl=nl, tool=tool)
-        if lang == "de":
-            a = f"Mit `{tool}`:\n\n```bash\n{cmd}\n```" + ("\n\nErsetze die Platzhalter in spitzen Klammern durch deine Werte." if has_ph else "")
-        else:
-            a = f"Use `{tool}`:\n\n```bash\n{cmd}\n```" + ("\n\nReplace the placeholders in angle brackets with your values." if has_ph else "")
-        yield _conv([{"role": "user", "content": q}, {"role": "assistant", "content": a}], "tldr_bash", lang)
-        n += 1
-        if n >= limit:
-            return
+def load_svg_basics(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Kuratierte SVG-Aufgaben (kern.svg_basics: Icons, Grafiken, Einbettung in HTML/CSS/JS, Fehlersuche;
+    eigene Vorlagen, kein LLM), Deutsch und Englisch."""
+    from .svg_basics import svg_conversations
+    yield from _unique_conversations(svg_conversations, limit, seed)
 
 
+def load_python_basics(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Kuratierte Python-Aufgaben (kern.python_basics: Code, Programme, Fehlermeldungen, Fehlersuche,
+    Erklärungen; Beispielcode ausgeführt, kein LLM), Deutsch und Englisch."""
+    from .python_basics import python_conversations
+    yield from _unique_conversations(python_conversations, limit, seed)
+
+
+def load_shell_advanced(limit: int, seed: int = 0) -> Iterator[Dict]:
+    """Fortgeschrittene Shell-/Bash-Aufgaben (kern.shell_advanced: Skripte, Pipelines, Fehlersuche;
+    eigene Vorlagen, Syntax geprüft, kein LLM), Deutsch und Englisch."""
+    from .shell_advanced import shell_advanced_conversations
+    yield from _unique_conversations(shell_advanced_conversations, limit, seed)
+
+
+def load_smalltalk(limit: int, seed: int = 0, de_share: float = 0.65) -> Iterator[Dict]:
+    """Smalltalk aus kern.smalltalk (eigene Vorlagen) über _unique_conversations: Die Vorlagen liefern bei
+    einem Zug nur ~1/3 verschiedene Gespräche (6.000 gezogen -> ~1.950 verschieden), deshalb in Runden
+    ziehen, bis `limit` verschiedene beisammen sind. Englisch ist schneller erschöpft (~3.500 verschiedene),
+    der deutsche Anteil steigt bei großen Limits deshalb über de_share."""
+    from .smalltalk import smalltalk_conversations
+
+    def make(n: int, s: int) -> List[Dict]:
+        n_de = int(n * de_share)
+        return [dict(c, source="smalltalk") for c in smalltalk_conversations(n_de, n - n_de, s)]
+
+    yield from _unique_conversations(make, limit, seed)
+
+
+def _extra(fn_name: str) -> Callable[..., Iterator[Dict]]:
+    """Lader aus kern.sft_extra erst beim Aufruf importieren (sft_extra importiert dieses Modul)."""
+    def fn(limit: int, seed: int = 0, **kw) -> Iterator[Dict]:
+        from . import sft_extra
+        return getattr(sft_extra, fn_name)(limit, seed=seed, **kw)
+    fn.__name__ = fn.__qualname__ = fn_name
+    fn.__doc__ = f"Siehe kern.sft_extra.{fn_name}."
+    return fn
+
+
+# Name -> (Ladefunktion, feste Argumente, Bereich für die Statistik: "de", "en", "code" oder "de+en")
 SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
     "euromultisynth_de": (load_euromultisynth_de, {}, "de"),
     "smoltalk2_multilingual_de": (load_smoltalk2_multilingual_de, {}, "de"),
@@ -938,60 +967,112 @@ SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
     "gsm8k_en": (load_gsm8k, {}, "en"),
     "aya_en": (load_aya, {"lang": "en"}, "en"),
     "arc_en": (load_arc, {}, "en"),
-    "self_oss_instruct": (load_self_oss_instruct, {}, "code"),
-    "opc_educational": (load_opc_educational, {}, "code"),
     "identity": (load_identity, {}, "de+en"),
-    "opc_webcode": (load_opc_webcode, {}, "code"),
     "spelling_de": (load_spelling, {"lang": "de"}, "de"),
     "spelling_en": (load_spelling, {"lang": "en"}, "en"),
     "wiki_qa_de": (load_wiki_qa, {"lang": "de"}, "de"),
     "wiki_qa_en": (load_wiki_qa, {"lang": "en"}, "en"),
     "smalltalk": (load_smalltalk, {}, "de+en"),
-    "tldr_bash": (load_tldr_bash, {}, "code"),
-    "shell_basics": (load_shell_basics, {}, "code"),
+    # Python
+    "self_oss_instruct": (load_self_oss_instruct, {}, "code"),
+    "opencodeinstruct": (_extra("load_opencodeinstruct"), {}, "code"),
+    "mbpp": (_extra("load_mbpp"), {}, "code"),
+    "code_contests_py": (_extra("load_code_contests_py"), {}, "code"),
+    "python_basics": (load_python_basics, {}, "code"),
+    # HTML/CSS/JavaScript
     "web_basics": (load_web_basics, {}, "code"),
+    # Shell/Bash
+    "shell_basics": (load_shell_basics, {}, "code"),
+    "shell_advanced": (load_shell_advanced, {}, "code"),
+    "tldr_pages_en": (_extra("load_tldr_pages"), {"lang": "en"}, "code"),
+    "tldr_pages_de": (_extra("load_tldr_pages"), {"lang": "de"}, "code"),
+    "nl2bash": (_extra("load_nl2bash"), {}, "code"),
+    "bash_instruct_55k": (_extra("load_bash_instruct"), {}, "code"),
+    # SVG
+    "svg_basics": (load_svg_basics, {}, "code"),
+    "icon_svg": (_extra("load_icon_svg"), {}, "code"),
+    "svg_sft_aixon": (_extra("load_svg_aixon"), {}, "code"),
 }
 # Quellen aus eigenen Vorlagen: brauchen kein Netz und werden auch offline gebaut.
-OFFLINE_SOURCES = {"identity", "smalltalk", "shell_basics", "web_basics"}
+OFFLINE_SOURCES = {"identity", "smalltalk", "shell_basics", "web_basics", "svg_basics", "python_basics",
+                   "shell_advanced"}
 
-# Standardmischung für ~460k Gespräche (Limit x repeat): Deutsch ~40 %, Englisch ~30 %, Code ~30 %.
-# Bei kleinen Quellen (oasst2, aya, arc, gsm8k) ist das Limit höher als der Bestand -> alles.
+# Geschätzter deutscher Anteil je Quelle (Sprache der Nutzerfrage) für plan_shares(); nicht genannte
+# Quellen: Bereich "de" -> 1, "en"/"code" -> 0, "de+en" -> 0,5. Vorlagen-Generatoren ziehen 55 % Deutsch,
+# Smalltalk wird bei großen Limits deutschlastig (Englisch erschöpft, siehe load_smalltalk), icon_svg hat
+# nur für Icon-Namen aus der eingebauten Wörterliste eine deutsche Frage (~3.500 von ~22.500).
+DE_SHARE: Dict[str, float] = {"identity": 0.5, "smalltalk": 0.78, "shell_basics": 0.55, "web_basics": 0.55,
+                              "svg_basics": 0.55, "python_basics": 0.55, "shell_advanced": 0.55,
+                              "tldr_pages_de": 1.0, "icon_svg": 0.23, "mbpp": 0.35}
+
+# Standardmischung v5, ~500k Gespräche (Limit x repeat). Bei kleinen Quellen (oasst2, aya, arc, gsm8k,
+# mbpp, tldr_pages_de) ist das Limit höher als der Bestand -> alles. Sprachen (Nutzerfrage, plan_shares):
+# Deutsch ~44 %, sonst Englisch; Bereiche: Deutsch ~33 %, Englisch ~28 %, Code ~37 %, gemischt ~5 %.
 PLAN: Dict[str, object] = {
-    # Deutsch (~156k). smoltalk2_multilingual_de fehlt bewusst (übersetzte Llama-3.1-Prompts, siehe oben);
-    # EuroMultiSynth hat ~223k Zeilen mit judge_score 10, 140k davon reichen dafür aus.
-    "euromultisynth_de": 120_000,
+    # Deutsch: Chat, Wissen, Rechtschreibung. smoltalk2_multilingual_de fehlt bewusst (übersetzte
+    # Llama-3.1-Prompts, siehe oben); EuroMultiSynth hat ~223k Zeilen mit judge_score 10.
+    "euromultisynth_de": 95_000,
     "mmlu_de": 10_000,
     "oasst2_de": 2_000,     # ~600 beste Pfade vorhanden
     "aya_de": 1_000,        # ~240 Zeilen vorhanden
-    # Englisch (~121k)
-    "smoltalk_rewrite_en": 40_000,
-    "smoltalk_constraints_en": 34_000,
-    "mmlu_en": 22_000,
+    # Rechtschreibung: 30 % eingebaute Alltagssätze (dass/das, Kommas, seit/seid ...), 70 % Webtext-Sätze
+    "spelling_de": 30_000,
+    "wiki_qa_de": 18_000,
+    # Englisch: Chat, Wissen, Mathe, Rechtschreibung
+    "smoltalk_rewrite_en": 32_000,
+    "smoltalk_constraints_en": 30_000,
+    "mmlu_en": 20_000,
     "oasst2_en": 10_000,    # ~5.400 beste Pfade vorhanden
     "gsm8k_en": 7_473,
     "aya_en": 4_000,        # ~3.900 Zeilen vorhanden
     "arc_en": 3_370,
-    # Code (~70k)
-    "self_oss_instruct": 35_000,
-    "opc_educational": 35_000,
-    # Identität (je 2.500 DE/EN), doppelt gewichtet
-    "identity": {"limit": 5_000, "repeat": 2},
-    # Schwerpunkte (Rechtschreibung, Wissen, Smalltalk, Web-Code/Bash)
-    "opc_webcode": 30_000,
-    # Rechtschreibung: 30 % eingebaute Alltagssätze (dass/das, Kommas, seit/seid ...), 70 % Webtext-Sätze
-    "spelling_de": 30_000,
     "spelling_en": 8_000,
-    "wiki_qa_de": 15_000,
-    "wiki_qa_en": 8_000,
-    "smalltalk": {"limit": 6_000, "repeat": 1},
-    # tldr: die Frage nennt das Werkzeug (siehe load_tldr_bash); 5.000 Befehle doppelt = 10.000
-    "tldr_bash": {"limit": 5_000, "repeat": 2},
-    # Kuratierte Vorlagen (Code ~26k): der Lader liefert nur verschiedene Gespräche, das Gewicht kommt
-    # über repeat. Shell: 210 Aufgaben, 4.000 Gespräche x 3 = 12.000. Web: 329 Antworten (HTML, CSS,
-    # JavaScript), 2.000 Gespräche x 7 = 14.000; mehr verschiedene gäbe es nur über Nachfragen.
-    "shell_basics": {"limit": 4_000, "repeat": 3},
-    "web_basics": {"limit": 2_000, "repeat": 7},
+    "wiki_qa_en": 10_000,
+    # Identität (je 2.500 DE/EN) doppelt; Smalltalk: 7.000 verschiedene Gespräche doppelt
+    "identity": {"limit": 5_000, "repeat": 2},
+    "smalltalk": {"limit": 7_000, "repeat": 2},
+    # Python (~79k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
+    # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2)
+    "self_oss_instruct": 35_000,
+    "opencodeinstruct": 25_000,
+    "mbpp": {"limit": 1_000, "repeat": 2},   # 474 Aufgaben (train+validation+prompt), ~453 nach Filtern
+    "code_contests_py": 4_000,
+    "python_basics": {"limit": 6_000, "repeat": 2},
+    # HTML/CSS/JavaScript (~16k): nur kuratierte Vorlagen (opc_webcode ist entfernt, siehe oben). 209 Aufgaben
+    # mit ~330 Antworten: über ~2.000 verschiedene Gespräche hinaus kämen fast nur noch Nachfragen dazu
+    # (bei 6.000 wären es 68 % statt 27 %), deshalb 2.000 x 8
+    "web_basics": {"limit": 2_000, "repeat": 8},
+    # Shell/Bash (~47k): kuratierte Grundlagen (210 Aufgaben) und Fortgeschrittenes (189), tldr (Frage nennt
+    # das Werkzeug), NL2Bash (streng gefiltert), bash-instruct (eine Lösung je Anfrage)
+    "shell_basics": {"limit": 6_000, "repeat": 2},
+    "shell_advanced": {"limit": 5_000, "repeat": 2},
+    "tldr_pages_en": 10_000,
+    "tldr_pages_de": {"limit": 3_000, "repeat": 2},  # ~1.900 Beispiele vorhanden
+    "nl2bash": 2_000,  # Prüfung: ~1 von 7 Paaren inhaltlich falsch, deshalb klein gehalten
+    "bash_instruct_55k": 6_000,
+    # SVG (~39k): kuratierte Aufgaben (195; ab ~5.000 verschiedenen steigt der Nachfrage-Anteil über 1/3),
+    # Icons aus vier freien Sets, svg-sft-v1 (svgrepo + iconify)
+    "svg_basics": {"limit": 4_000, "repeat": 3},
+    "icon_svg": 15_000,
+    "svg_sft_aixon": 12_000,
 }
+
+
+def plan_shares(plan: Dict[str, object], avail: Optional[Dict[str, int]] = None) -> Dict[str, Dict[str, float]]:
+    """Erwartete Anteile eines Plans (Limit x repeat, gekappt auf `avail` = bekannter Bestand kleiner
+    Quellen): {"total": n, "area": {Bereich: Anteil}, "lang": {"de": Anteil, "en": Anteil}}."""
+    avail = {"oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944, "mbpp": 453,
+             "tldr_pages_de": 1900, **(avail or {})}
+    area: Counter = Counter()
+    de = 0.0
+    for name, spec in normalize_plan(plan).items():
+        n = min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"]
+        a = SOURCES[name][2] if name in SOURCES else "custom"
+        area[a] += n
+        de += n * DE_SHARE.get(name, {"de": 1.0, "de+en": 0.5}.get(a, 0.0))
+    tot = sum(area.values()) or 1
+    return {"total": tot, "area": {k: v / tot for k, v in sorted(area.items())},
+            "lang": {"de": de / tot, "en": 1 - de / tot}}
 
 
 def normalize_plan(plan: Dict[str, object]) -> Dict[str, Dict]:
@@ -1172,16 +1253,18 @@ def pack_order(lengths: Sequence[int], row_len: int, seed: int = 0,
 def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None, row_len: int = 2049,
               seed: int = 0, facts: Optional[Dict[str, str]] = None, workers: int = 1, val_frac: float = 0.01,
               strict: bool = False, samples_per_source: int = 3, log: Callable[[str], None] = print,
-              check_network: bool = True, pack: str = "bfd") -> Dict:
+              check_network: bool = True, pack: str = "bfd", decontaminate: bool = True) -> Dict:
     """Baut den SFT-Datensatz.
 
     Ablauf je Quelle: laden -> clean_messages (NFC usw.) -> fremde Identitäten
-    verwerfen -> doppelte Gespräche (quellenübergreifend) verwerfen ->
-    rendern (render_chat, with_mask=True) -> zu lange (> row_len) verwerfen.
+    verwerfen -> Aufgaben aus HumanEval/MBPP-test verwerfen -> doppelte Gespräche
+    (quellenübergreifend) verwerfen -> rendern (render_chat, with_mask=True) -> zu lange
+    (> row_len) verwerfen.
     Danach werden Quellen mit "repeat" vervielfacht, alles gemischt und mit
     kern.data.pack_conversations nach rows.bin/mask.bin/rows.json gepackt.
-    Zusätzlich: stats.json (Beispiele, Token, gelernte Token je Quelle) und
-    samples.jsonl (einige Beispiele je Quelle zum Ansehen).
+    Zusätzlich: stats.json (Beispiele, Token, gelernte Token je Quelle, by_area, by_lang),
+    samples.jsonl (einige Beispiele je Quelle zum Ansehen) und – falls Quellen Namensnennungen
+    mitliefern (CC BY, Feld "credit") – credits.tsv.
 
     `tokenizer`: Tokenizer-Objekt oder Pfad zu tokenizer.json.
     `strict=False`: nicht erreichbare oder fehlerhafte Quellen werden
@@ -1191,6 +1274,10 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     ohne Netz werden alle Online-Quellen sofort übersprungen (bzw. bei strict=True
     sofort ein Fehler gemeldet) statt stundenlang erneut versucht.
     `pack="bfd"`: dichte Packung (pack_order); "random" = zufällige Reihenfolge.
+    `decontaminate=True`: Sobald die erste Online-Quelle Gespräche liefert, werden HumanEval und der
+    MBPP-Testteil geladen (kern.sft_extra.BenchmarkFilter); Gespräche mit diesen Aufgaben werden ab da
+    in allen Quellen verworfen (stats "benchmark", Stand in stats["decontam"]). Sind die
+    Bewertungsdaten nicht erreichbar, nur eine Warnung (bei strict=True ein Fehler).
     """
     from .tokenizer import Tokenizer
     tok = Tokenizer.load(tokenizer) if isinstance(tokenizer, str) else tokenizer
@@ -1207,12 +1294,32 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
         if strict:
             raise SourceUnavailable(offline_reason)
         log(f"WARNUNG: {offline_reason} – überspringe {len(online)} Online-Quellen")
+    bench = None  # BenchmarkFilter: erst geladen, wenn die erste Online-Quelle Gespräche liefert
+    decontam: Dict[str, object] = {"status": "aus"}
+
+    def load_bench() -> None:
+        nonlocal bench, decontam
+        if not decontaminate or decontam["status"] != "aus":
+            return
+        try:
+            from .sft_extra import BenchmarkFilter
+            bench = BenchmarkFilter.load()
+            decontam = {"status": "ok", "items": bench.size}
+            log(f"Bewertungsdaten-Schutz: {bench.size} Aufgaben aus HumanEval und MBPP-test geladen")
+        except Exception as e:  # Netz, Schema: SFT trotzdem bauen, aber deutlich melden
+            if strict:
+                raise SourceUnavailable(f"Bewertungsdaten (HumanEval/MBPP-test) nicht ladbar: {e}") from e
+            decontam = {"status": f"nicht verfügbar: {type(e).__name__}: {e}"}
+            log(f"WARNUNG: Bewertungsdaten nicht ladbar ({e}) – SFT ohne Schutz vor HumanEval/MBPP-test")
+
     seen = set()
     stats: Dict[str, Dict] = {}
     errors: Dict[str, str] = {}
     store: List[Tuple[str, List[Tuple[np.ndarray, np.ndarray]], int]] = []
     samples: List[Dict] = []
     n_samples: Counter = Counter()
+    by_lang: Counter = Counter()  # Beispiele (mit repeat) je Sprache der Lader ("de", "en", "code" ...)
+    credits: List[Dict] = []      # Namensnennungen (CC BY) der verwendeten Zeilen -> credits.tsv
     for name, spec in plan_n.items():
         st = Counter()
         try:
@@ -1240,7 +1347,10 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
             log(f"[{name}] ÜBERSPRUNGEN (Fehler beim Laden): {type(e).__name__}: {e}")
             continue
         st["loaded"] = len(convs)
+        if convs and name in online:
+            load_bench()
         kept: List[List[Dict[str, str]]] = []
+        meta_k: List[Tuple[str, Optional[Dict]]] = []  # (Sprache, Namensnennung) je behaltenem Gespräch
         for c in convs:
             msgs = clean_messages(c["messages"] if isinstance(c, dict) else c)
             if msgs is None:
@@ -1249,16 +1359,22 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
             if name != "identity" and foreign_identity(msgs):
                 st["foreign_identity"] += 1
                 continue
+            if bench is not None and bench.hit(msgs):
+                st["benchmark"] += 1
+                continue
             k = dedup_key(msgs)
             if k in seen:
                 st["duplicates"] += 1
                 continue
             seen.add(k)
             kept.append(msgs)
+            meta_k.append((str(c.get("lang", "?")) if isinstance(c, dict) else "?",
+                           c.get("credit") if isinstance(c, dict) else None))
         del convs
         enc = encode_conversations(tok, kept, row_len, workers)
         good = []
-        for msgs, e in zip(kept, enc):
+        rep = int(spec["repeat"])
+        for msgs, e, (lang, credit) in zip(kept, enc, meta_k):
             if e is None:
                 st["too_long"] += 1
                 continue
@@ -1266,10 +1382,12 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
                 st["invalid"] += 1
                 continue
             good.append(e)
+            by_lang[lang] += rep
+            if credit:
+                credits.append({"source": name, **credit})
             if n_samples[name] < samples_per_source:
                 n_samples[name] += 1
                 samples.append({"source": name, "messages": msgs})
-        rep = int(spec["repeat"])
         st["unique_examples"] = len(good)
         st["repeat"] = rep
         st["examples"] = len(good) * rep
@@ -1279,7 +1397,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
         store.append((name, good, rep))
         log(f"[{name}] geladen {st['loaded']}, behalten {len(good)} (x{rep}), doppelt {st['duplicates']}, "
             f"zu lang {st['too_long']}, ungültig {st['invalid']}, fremde Identität {st['foreign_identity']}, "
-            f"{st['tokens'] / 1e6:.2f}M Token, {time.time() - t0:.0f}s")
+            f"Bewertungsaufgabe {st['benchmark']}, {st['tokens'] / 1e6:.2f}M Token, {time.time() - t0:.0f}s")
     order = [(si, ei) for si, (_, good, rep) in enumerate(store) for ei in range(len(good)) for _ in range(rep)]
     if not order:
         raise RuntimeError("Keine SFT-Beispiele übrig – alle Quellen leer oder nicht erreichbar: " + json.dumps(errors))
@@ -1300,14 +1418,15 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     meta = pack_conversations(examples(), row_len, tok.pad_id, out_dir, val_frac=val_frac, seed=seed)
     total = {k: sum(s.get(k, 0) for s in stats.values()) for k in
              ("loaded", "unique_examples", "examples", "tokens", "masked_tokens", "duplicates", "too_long",
-              "invalid", "foreign_identity")}
+              "invalid", "foreign_identity", "benchmark")}
     by_area: Dict[str, Dict[str, int]] = defaultdict(lambda: {"examples": 0, "tokens": 0})
     for name, s in stats.items():
         area = SOURCES[name][2] if name in SOURCES else "custom"
         by_area[area]["examples"] += s["examples"]
         by_area[area]["tokens"] += s["tokens"]
     meta["fill"] = round(total["tokens"] / max(1, meta["rows"] * row_len), 4)
-    result = {"sources": stats, "total": total, "by_area": dict(by_area), "rows": meta, "row_len": row_len,
+    result = {"sources": stats, "total": total, "by_area": dict(by_area), "by_lang": dict(by_lang),
+              "credits": len(credits), "decontam": decontam, "rows": meta, "row_len": row_len,
               "pad_id": tok.pad_id, "vocab_size": tok.vocab_size, "errors": errors, "seed": seed,
               "plan": {k: {kk: vv for kk, vv in v.items() if kk != "conversations"} for k, v in plan_n.items()},
               "seconds": round(time.time() - t0, 1)}
@@ -1316,6 +1435,15 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     with open(os.path.join(out_dir, "samples.jsonl"), "w", encoding="utf-8") as f:
         for s in samples:
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
+    credits_path = os.path.join(out_dir, "credits.tsv")
+    if credits:  # Namensnennung für CC-BY-Zeilen (gehört in die Doku, nie in Antworten)
+        cols = ["source", "license", "author", "url", "id"]
+        with open(credits_path, "w", encoding="utf-8") as f:
+            f.write("\t".join(cols) + "\n")
+            for c in credits:
+                f.write("\t".join(" ".join(str(c.get(k, "")).split()) for k in cols) + "\n")
+    elif os.path.exists(credits_path):  # alte Liste eines früheren Laufs im selben Ordner wäre falsch
+        os.remove(credits_path)
     log(f"Fertig: {total['examples']} Beispiele, {total['tokens'] / 1e6:.1f}M Token "
         f"({total['masked_tokens'] / 1e6:.1f}M gelernt), {meta['rows']} Zeilen à {row_len} "
         f"({meta['fill']:.0%} gefüllt), "

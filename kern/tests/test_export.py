@@ -18,6 +18,7 @@ import os
 import random
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,7 @@ import torch  # noqa: E402
 from kern import export as ex  # noqa: E402
 from kern.config import PRESETS, ModelConfig, save_json  # noqa: E402
 from kern.generate import generate  # noqa: E402
-from kern.model_torch import KernModel, load_model, torch_to_jax_params  # noqa: E402
+from kern.model_torch import KernModel, jax_to_torch_state, load_model, torch_to_jax_params  # noqa: E402
 from kern.tokenizer import Tokenizer, train_tokenizer  # noqa: E402
 
 _DEV_SCRATCH = "/tmp/claude-0/s/766768518341/scratchpad"  # Entwicklungsumgebung (nur Rückfall)
@@ -299,6 +300,7 @@ def test_hf_files_structure():
     assert tc["model_max_length"] == cfg.max_seq_len
     gc = json.load(open(os.path.join(out, "generation_config.json"), encoding="utf-8"))
     assert tok.im_end_id in gc["eos_token_id"] and tok.eot_id in gc["eos_token_id"]
+    assert gc["repetition_penalty"] == 1.0 and gc["max_new_tokens"] == 1024
 
     readme = open(os.path.join(out, "README.md"), encoding="utf-8").read()
     assert readme.count("\n# Aqua 2.0\n") == 1 and "Technische Daten" in readme and "- aqua-2.0\n" in readme
@@ -714,10 +716,12 @@ def test_modelfile_content():
     assert "ollama create aqua-2.0 -f Modelfile" in t and "ollama run aqua-2.0" in t and "LICENSE" not in t
     assert 'TEMPLATE """' in t and "{{ .System }}" in t and ".Messages" in t and "<|im_start|>" in t
     assert 'PARAMETER stop "<|im_end|>"' in t and 'PARAMETER stop "<|endoftext|>"' in t
-    for key in ("temperature 0.7", "top_p 0.9", "top_k 0", "repeat_penalty 1.05", "num_ctx 128"):
+    for key in ("temperature 0.7", "top_p 0.9", "top_k 0", "repeat_penalty 1", "num_ctx 128"):
         assert f"PARAMETER {key}\n" in t, key
     assert 'SYSTEM """Du bist Aqua 2.0, ein KI-Assistent.' in t and "einem privaten Entwickler" in t
     assert not re.search(r"(?i)qwen|llama|von grund auf|eigene(n)? gewichte", t.split('SYSTEM """')[1].split('"""')[0])
+    d0 = open(ex.write_modelfile("k.gguf", os.path.join(d, "Modelfile_std")), encoding="utf-8").read()
+    assert "PARAMETER num_ctx 4096\n" in d0 and "PARAMETER repeat_penalty 1\n" in d0  # keine Strafe, nicht Ollamas 1.1
     # Standard-Systemanweisung = die von Chat und Server (gleiche Identität in Ollama und in der App)
     from kern.chat import default_system_prompt
     assert f'SYSTEM """{default_system_prompt()}"""\n' in t
@@ -1217,7 +1221,16 @@ def test_notice_and_license():
     t = ex.donor_notice(rep)
     assert t.startswith("Aqua 2.0 enthält Gewichte, die aus dem offenen Modell Beispiel/BeispielModell-4B abgeleitet")
     assert "Lizenz: Apache-2.0" in t and "24 der 36" in t and "`LICENSE`" in t
+    assert "wurde danach weitertrainiert" in t
     assert "`LICENSE`" not in ex.donor_notice(rep, with_license=False)
+    # Modellordner der Trainingskette: Lizenz als DONOR_LICENSE; Startmodell (noch untrainiert): "wird"
+    t0 = ex.donor_notice(rep, license_name="DONOR_LICENSE", trained=False)
+    assert "liegt als `DONOR_LICENSE` bei" in t0 and "`LICENSE`" not in t0 and "wird danach weitertrainiert" in t0
+    try:
+        ex.donor_notice(rep, license_name="a`b")
+        raise AssertionError("ungültiger Dateiname nicht erkannt")
+    except ValueError:
+        pass
     try:
         ex.donor_notice({})
         raise AssertionError("fehlende Spenderangabe nicht erkannt")
@@ -1254,6 +1267,429 @@ def test_provenance_through_training():
     assert copy_provenance(provenance_dirs(tc2), out2) == ["DONOR_LICENSE", "donor_report.json"]
     assert copy_provenance(provenance_dirs(tc2), out) == ["DONOR_LICENSE", "donor_report.json"]  # Ziel = Quelle
     assert provenance_dirs(TrainConfig()) == []
+
+
+# ============================================================================ Großes Modell: stückweise, Platz, Fehler
+class _Env:
+    """Umgebungsvariablen und Modulwerte vorübergehend ändern."""
+
+    def __init__(self, large=None, **env):
+        self.large, self.env = large, env
+
+    def __enter__(self):
+        self.old_env, self.old_large = dict(os.environ), ex.LARGE_MODEL_PARAMS
+        for k, v in self.env.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        if self.large is not None:
+            ex.LARGE_MODEL_PARAMS = self.large
+        ex._QTYPE_CACHE.clear()
+
+    def __exit__(self, *exc):
+        os.environ.clear()
+        os.environ.update(self.old_env)
+        ex.LARGE_MODEL_PARAMS = self.old_large
+        ex._QTYPE_CACHE.clear()
+
+
+def _variant_dir(name, transform=None, compressed=False):
+    """Kopie von m_untied mit verändert gespeicherter params.npz."""
+    md = make_model_dir("m_untied")
+    d = os.path.join(_tmp_root(), name)
+    os.makedirs(d, exist_ok=True)
+    for f in ("config.json", "tokenizer.json"):
+        shutil.copy(os.path.join(md, f), d)
+    with np.load(os.path.join(md, "params.npz")) as z:
+        params = {k: (transform(k, z[k]) if transform else z[k]) for k in z.files}
+    (np.savez_compressed if compressed else np.savez)(os.path.join(d, "params.npz"), **params)
+    return d
+
+
+def test_lazy_source_formats():
+    """Stückweises Lesen: fortran-Reihenfolge, komprimierte .npz, float16 und bfloat16 liefern dieselben
+    Gewichte; nichts wird zwischengespeichert."""
+    base = ex.load_source(make_model_dir("m_untied"))
+    assert isinstance(base.weights, ex.LazyWeights)
+    a, b = base.weights["layers.0.wq.weight"], base.weights["layers.0.wq.weight"]
+    assert a is not b and np.array_equal(a, b) and a.dtype == np.float32 and a.flags["C_CONTIGUOUS"]
+    assert base.weights.shape("layers.1.w_down.weight") == (64, 192)
+    fort = _variant_dir("src_fortran", lambda k, v: np.asfortranarray(v))
+    comp = _variant_dir("src_compressed", compressed=True)
+    f16 = _variant_dir("src_f16", lambda k, v: v.astype(np.float16))
+    from kern.safetensors_io import _bf16_bits
+    bf16 = _variant_dir("src_bf16_fortran", lambda k, v: np.asfortranarray(_bf16_bits(v).view("V2")))
+    for d, conv in ((fort, lambda v: v), (comp, lambda v: v),
+                    (f16, lambda v: v.astype(np.float16).astype(np.float32)),
+                    (bf16, lambda v: (_bf16_bits(v).astype(np.uint32) << 16).view(np.float32))):
+        s = ex.load_source(d, tmp_dir=_tmp_root())
+        assert set(s.weights) == set(base.weights)
+        for k in base.weights:
+            assert np.array_equal(s.weights[k], conv(base.weights[k])), (d, k)
+    # ein noch nicht vorhandener tmp_dir wird angelegt (export_all legt ihn erst später an)
+    s = ex.load_source(comp, tmp_dir=os.path.join(_tmp_root(), "noch", "nicht", "da"))
+    assert np.array_equal(s.weights["layers.0.wq.weight"], base.weights["layers.0.wq.weight"])
+
+
+def test_hf_stream_matches_save_safetensors():
+    """Der stückweise Schreiber erzeugt Byte für Byte dieselbe Datei wie save_safetensors."""
+    from kern.safetensors_io import save_safetensors
+    src = ex.load_source(make_model_dir("m_tied_pad", tie=True, pad_vocab=64, seed=1))
+    full = {k: v for k, v in ex.hf_state_dict(src).items()}
+    for dtype, st_dtype, ref in (("float32", "F32", full), ("bfloat16", "BF16", full),
+                                 ("float16", "F16", {k: v.astype(np.float16) for k, v in full.items()})):
+        a, b = os.path.join(_tmp_root(), f"a_{dtype}.st"), os.path.join(_tmp_root(), f"b_{dtype}.st")
+        ex._write_safetensors_stream(a, ex.hf_state_dict(src), st_dtype, {"format": "pt"})
+        save_safetensors(ref, b, metadata={"format": "pt"}, bf16=(dtype == "bfloat16"))
+        assert open(a, "rb").read() == open(b, "rb").read(), dtype
+
+
+def _eager_model(model_dir):
+    """Vergleichsmodell auf dem einfachen Weg: alles lesen, umordnen, load_state_dict (ohne "meta")."""
+    with open(os.path.join(model_dir, "config.json")) as f:
+        cfg = ModelConfig.from_dict(json.load(f))
+    with np.load(os.path.join(model_dir, "params.npz")) as z:
+        sd = jax_to_torch_state({k: z[k] for k in z.files}, cfg)
+    model = KernModel(cfg)
+    model.load_state_dict(sd, strict=not cfg.tie_embeddings)
+    return model.eval()
+
+
+def test_load_model_lean():
+    """load_model lädt speichersparend (Modell auf "meta", Tensor für Tensor) und rechnet bit-genau wie das
+    einfache Laden - mit geteilten Embeddings, aus bf16-params.npz, mit anderem Datentyp, ohne Tokenizer."""
+    x = torch.randint(0, _tok().vocab_size, (2, 20), generator=torch.Generator().manual_seed(3))
+    from kern.safetensors_io import _bf16_bits
+    bf16 = _variant_dir("lean_bf16", lambda k, v: _bf16_bits(v).view("V2"))
+    for md in _model_variants() + [bf16]:
+        a = _eager_model(md)
+        for load in (load_model, ex.load_model_lean):
+            b, cfg = load(md)
+            assert not any(p.is_meta for p in b.parameters()) and not b.training and cfg == a.cfg
+            assert all(p.dtype == torch.float32 for p in b.parameters())
+            with torch.no_grad():
+                assert torch.equal(a(x)[0], b(x)[0]), md
+    b16, _ = load_model(make_model_dir("m_untied"), dtype=torch.bfloat16)
+    assert all(p.dtype == torch.bfloat16 for p in b16.parameters())
+    a_w = _eager_model(make_model_dir("m_untied")).layers[0].wq.weight
+    assert torch.equal(b16.layers[0].wq.weight, a_w.to(torch.bfloat16))
+    notok = os.path.join(_tmp_root(), "lean_ohne_tokenizer")
+    os.makedirs(notok, exist_ok=True)
+    for f in ("config.json", "params.npz"):
+        shutil.copy(os.path.join(bf16, f), notok)
+    assert load_model(notok)[1].n_layers == 2
+    assert load_model(notok, device=torch.device("cpu"))[0].embed.weight.dtype == torch.float32
+
+
+def test_default_dtype():
+    """CPU float32; GPU bfloat16 nur mit echter Hardware (ab Capability 8, also Ampere), sonst fp16 - auch
+    wenn torch bf16 nur nachbilden kann (T4/P100). kern.evals (--dtype auto) wählt genauso."""
+    from unittest import mock
+    from kern.evals import _resolve_dtype
+    from kern.model_torch import default_dtype
+    assert default_dtype("cpu") == torch.float32 and _resolve_dtype("auto", "cpu") == torch.float32
+    for cap, want in (((6, 0), torch.float16), ((7, 5), torch.float16), ((8, 0), torch.bfloat16),
+                      ((9, 0), torch.bfloat16)):
+        with mock.patch.object(torch.cuda, "is_available", return_value=True), \
+                mock.patch.object(torch.cuda, "get_device_capability", return_value=cap), \
+                mock.patch.object(torch.cuda, "is_bf16_supported", return_value=True):
+            assert default_dtype("cuda") == want, cap
+            assert default_dtype(torch.device("cuda:1")) == want, cap
+            assert _resolve_dtype("auto", "cuda") == want, cap
+    with mock.patch.object(torch.cuda, "is_available", return_value=False):
+        assert default_dtype("cuda") == torch.float16  # Laden scheitert dann ohnehin mit klarer Meldung
+    # Gerätenummer, die es nicht gibt (--device cuda:5): kein Abbruch mit Stacktrace schon bei der Wahl des
+    # Datentyps, sondern die übliche Meldung beim Laden
+    from kern.chat import BackendError, LocalBackend
+    with mock.patch.object(torch.cuda, "is_available", return_value=True), \
+            mock.patch.object(torch.cuda, "get_device_capability", side_effect=AssertionError("Invalid device id")):
+        assert default_dtype("cuda:5") == torch.float16 and _resolve_dtype("auto", "cuda:5") == torch.float16
+        try:
+            LocalBackend(make_model_dir("m_untied"), device="cuda:5")
+            raise AssertionError("BackendError erwartet")
+        except BackendError as e:
+            assert "Modell konnte nicht geladen werden" in str(e), e
+    assert _resolve_dtype("bf16", "cuda") == torch.bfloat16  # ausdrückliche Wahl gilt
+
+
+def test_load_model_errors():
+    """Passen Gewichte und config.json nicht zusammen oder ist die Datei kaputt, gibt es klare Fehler."""
+    from kern.safetensors_io import save_safetensors
+    md = make_model_dir("m_untied")
+    src = ex.load_source(md)
+
+    def expect(d, needle, exc=ValueError):
+        try:
+            load_model(d)
+        except exc as e:
+            assert needle in str(e), str(e)
+            return
+        raise AssertionError(f"{d}: Fehler erwartet")
+
+    def variant(name, cfg_change=None, files=("config.json",)):
+        d = os.path.join(_tmp_root(), name)
+        os.makedirs(d, exist_ok=True)
+        for f in files:
+            shutil.copy(os.path.join(md, f), d)
+        if cfg_change:
+            c = json.load(open(os.path.join(d, "config.json")))
+            c.update(cfg_change)
+            save_json(c, os.path.join(d, "config.json"))
+        return d
+
+    expect(variant("err_dim", {"d_model": 128}, ("config.json", "params.npz")), "passen nicht zu config.json")
+    expect(variant("err_layers", {"n_layers": 1}, ("config.json", "params.npz")), "Schichten")
+    # Datentyp im Kopf passt nicht zur Datenlänge: nie still die Nachbardaten mitlesen
+    d = variant("err_st_len")
+    st = os.path.join(d, "kern.safetensors")
+    save_safetensors(src.weights, st, bf16=True)
+    with open(st, "rb") as f:
+        raw = f.read()
+    n = struct.unpack("<Q", raw[:8])[0]
+    head = json.loads(raw[8:8 + n])
+    head["layers.0.wq.weight"]["dtype"] = "F32"
+    hj = json.dumps(head, separators=(",", ":")).encode("utf-8")
+    hj += b" " * ((8 - len(hj) % 8) % 8)
+    with open(st, "wb") as f:
+        f.write(struct.pack("<Q", len(hj)) + hj + raw[8 + n:])
+    expect(d, "Datenlänge passt nicht")
+    d = variant("err_st", {"n_layers": 1})  # mehr Schichten in den Gewichten als in config.json
+    save_safetensors(src.weights, os.path.join(d, "kern.safetensors"))
+    expect(d, "unerwartet")
+    d = variant("err_npz")
+    with open(os.path.join(d, "params.npz"), "wb") as f:
+        f.write(b"kaputt")
+    expect(d, "keine gültige .npz-Datei")
+    d = variant("err_stk")
+    with open(os.path.join(d, "kern.safetensors"), "wb") as f:
+        f.write(b"kaputt" * 3)
+    expect(d, "keine gültige safetensors-Datei")
+    expect(variant("err_leer"), "Keine Gewichte", FileNotFoundError)
+
+
+def test_large_model_guards_and_disk_plan():
+    """Große Modelle: nie float32 auf Platte; bei knappem Platz bleibt f16 nur Zwischendatei."""
+    if _gguf_mod() is None:
+        return _skip("gguf-py nicht verfügbar")
+    md = make_model_dir("m_untied")
+    base = os.path.join(_tmp_root(), "large")
+    with _Env(large=1000):
+        assert ex.is_large(ex.load_source(md).cfg)
+        for kw in (dict(formats=["hf"], hf_dtype="float32"), dict(formats=["gguf"], quants=["f32"])):
+            try:
+                ex.export_all(md, os.path.join(base, "no"), verbose=False, **kw)
+                raise AssertionError("Fehler erwartet")
+            except ValueError as e:
+                assert "float32" in str(e) or "F32" in str(e), e
+        for fn in (lambda: ex.export_gguf(md, os.path.join(base, "x.gguf"), "f32", verbose=False),
+                   lambda: ex.export_hf(md, os.path.join(base, "xhf"), dtype="float32", verbose=False)):
+            try:
+                fn()
+                raise AssertionError("Fehler erwartet")
+            except ValueError as e:
+                assert "nicht" in str(e), e
+        assert not os.path.exists(os.path.join(base, "no", "gguf")) and not os.path.exists(os.path.join(base, "xhf"))
+    cfg = ex.load_source(md).cfg
+    sizes = ex.estimate_sizes(cfg, ["f16", "q8_0"])
+    # Grenze knapp unter f16 + q8_0: f16 entsteht nur in tmp_dir und wird gelöscht
+    have_q = _llama("llama-quantize") is not None
+    out, tmp = os.path.join(base, "tight"), os.path.join(base, "tight_tmp")
+    res = ex.export_all(md, out, formats=["gguf"], quants=["f16", "q8_0"], verbose=False, tmp_dir=tmp,
+                        max_out_bytes=sizes["q8_0"] + sizes["f16"] - 1)
+    assert [os.path.basename(p) for p in res["gguf"]] == ["aqua-2.0-q8_0.gguf"], res
+    assert _files_below(out) == ["gguf/Modelfile", "gguf/aqua-2.0-q8_0.gguf"], _files_below(out)
+    if have_q:
+        assert os.path.isdir(tmp) and os.listdir(tmp) == []
+    r = _gguf_mod().GGUFReader(res["gguf"][0])
+    assert r.fields["general.file_type"].contents() == int(_gguf_mod().LlamaFileType.MOSTLY_Q8_0)
+    # passt gar nicht: Fehler vor jedem Schreiben
+    out = os.path.join(base, "full")
+    try:
+        ex.export_all(md, out, formats=["hf", "gguf"], quants=["q8_0"], verbose=False, max_out_bytes=1000)
+        raise AssertionError("Fehler erwartet")
+    except OSError as e:
+        assert "Zu wenig Platz" in str(e)
+    assert _files_below(out) == []
+    # gleiches Dateisystem: Ausgaben und Zwischendatei müssen gleichzeitig passen
+    cfg = ex.load_source(md).cfg
+    need = ex.estimate_sizes(cfg, ["f16"])["f16"] + ex.estimate_sizes(cfg, ["q8_0"])["q8_0"]
+    free_orig = ex._free_bytes
+    try:
+        ex._free_bytes = lambda path: need + ex._DISK_MARGIN - 10
+        try:
+            ex._plan_disk(cfg, ["q8_0"], None, base, base, None, True)
+            raise AssertionError("Fehler erwartet")
+        except OSError as e:
+            assert "Zwischendatei" in str(e)
+        ex._free_bytes = lambda path: need + ex._DISK_MARGIN + 10
+        assert ex._plan_disk(cfg, ["q8_0"], None, base, base, None, True) is False
+    finally:
+        ex._free_bytes = free_orig
+    # Schätzung für das geplante Modell (~3,5 Mrd.): Grenzen der Größenordnungen
+    big = ModelConfig(vocab_size=49152, d_model=2560, n_layers=32, n_heads=32, n_kv_heads=8, head_dim=128,
+                      ffn_dim=9728, max_seq_len=4096)
+    e = ex.estimate_sizes(big, ["f16", "q8_0", "q4_k_m"], "bfloat16")
+    assert 3.4e9 < big.num_params() < 3.6e9 and ex.is_large(big)
+    assert 6.8e9 < e["f16"] < 7.1e9 and 3.6e9 < e["q8_0"] < 3.8e9 and 2.0e9 < e["q4_k_m"] < 2.4e9
+    assert 6.8e9 < e["hf"] < 7.1e9 and e["f16"] + e["q8_0"] + e["q4_k_m"] < 19e9
+
+
+def test_quantize_failure_falls_back():
+    """Scheitert llama-quantize, entsteht q8_0 mit gguf-py; andere Typen werden (ohne strict_quant) ausgelassen."""
+    if _gguf_mod() is None:
+        return _skip("gguf-py nicht verfügbar")
+    md = make_model_dir("m_untied")
+    fake = os.path.join(_tmp_root(), "broken_bin")
+    os.makedirs(fake, exist_ok=True)
+    with open(os.path.join(fake, "llama-quantize"), "w") as f:
+        f.write("#!/bin/sh\necho kaputt >&2\nexit 1\n")
+    os.chmod(os.path.join(fake, "llama-quantize"), 0o755)
+    with _Env(KERN_LLAMA_CPP_BIN=fake):
+        out = os.path.join(_tmp_root(), "broken_q")
+        res = ex.export_all(md, out, formats=["gguf"], quants=["f16", "q8_0", "q4_k_m"], strict_quant=False,
+                            verbose=False)
+        assert [os.path.basename(p) for p in res["gguf"]] == ["aqua-2.0-f16.gguf", "aqua-2.0-q8_0.gguf"], res
+        assert _files_below(out) == ["gguf/Modelfile", "gguf/aqua-2.0-f16.gguf", "gguf/aqua-2.0-q8_0.gguf"]
+        r = _run_cli(["--model", md, "--out", out + "2", "--formats", "gguf", "--quant", "q4_k_m,q8_0",
+                      "--skip-failed-quant"])
+        assert r.returncode == 0 and "kaputt" in r.stderr and "q4_k_m wird übersprungen" in r.stderr, r.stderr
+        assert _files_below(out + "2") == ["gguf/Modelfile", "gguf/aqua-2.0-q8_0.gguf"]
+        r = _run_cli(["--model", md, "--out", out + "3", "--formats", "gguf", "--quant", "q4_k_m"])
+        assert r.returncode == 1 and "llama-quantize ist fehlgeschlagen" in r.stderr, r.stderr
+        assert _files_below(out + "3") == []
+        r = _run_cli(["--model", md, "--out", out + "4", "--max-out-gb", "viel"])
+        assert r.returncode == 2 and "ungültiger Wert" in r.stderr, r.stderr
+
+
+def test_nan_aborts_without_partial_files():
+    """NaN in einer späteren Schicht wird beim Lesen erkannt; es bleibt keine halbe Datei zurück."""
+    def poison(k, v):
+        if k == "layers/w_up":
+            v = v.copy()
+            v[1, 3, 5] = np.nan
+        return v
+    d = _variant_dir("src_nan", poison)
+    ex.load_source(d)  # Formen stimmen, Werte werden erst beim Lesen geprüft
+    for formats in (["hf"], ["gguf"]):
+        if formats == ["gguf"] and _gguf_mod() is None:
+            continue
+        out = os.path.join(_tmp_root(), "nan_" + formats[0])
+        try:
+            ex.export_all(d, out, formats=formats, quants=["f16"], verbose=False)
+            raise AssertionError("Fehler erwartet")
+        except ValueError as e:
+            assert "NaN" in str(e) and "layers.1.w_up.weight" in str(e), e
+        assert not [f for f in _files_below(out) if f.endswith((".gguf", ".safetensors", ".tmp"))], _files_below(out)
+
+
+# ============================================================================ Vorführung und Export-Job
+def _showcase():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("kern_showcase", os.path.join(ROOT, "scripts", "showcase.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_showcase_questions():
+    sc = _showcase()
+    areas = {a: (kind, qs) for a, kind, qs in sc.AREAS}
+    for a in ("Smalltalk", "Identität", "Wissen", "Rechtschreibung", "Python", "HTML", "CSS", "JavaScript",
+              "Bash und Skripte", "SVG"):
+        assert a in areas and len(areas[a][1]) >= 2, a
+    assert 2 <= len(areas["SVG"][1]) <= 3 and areas["SVG"][0] == "code"
+    assert sc.fenced("<svg><circle/></svg>", "code").startswith("```svg\n<svg>")
+    assert sc.fenced("```python\nx = 1\n```", "code") == "```python\nx = 1\n```"
+    assert sc.fenced("Paris ist die Hauptstadt.", "text") == "Paris ist die Hauptstadt."
+    assert sc.fenced("def f(x):\n    return x", "code").startswith("```\ndef f")
+    assert sc.fenced("", "text") == "_(keine Antwort)_"
+    # abgeschnittene Codeblöcke und HTML-Kommentare dürfen den Rest der Datei nicht verschlucken
+    assert sc.fenced("```python\ndef f():\n    pass", "code").endswith("pass\n```")
+    assert sc.fenced("````\n```\ninnen", "code").endswith("innen\n````")
+    assert sc.fenced("Er sagte <!-- und", "text").startswith("```html")
+    assert sc.visible("a\x1b[31mb\r\nc\td") == "a\\x1b[31mb\nc\td"
+    assert sc.endpoint_urls("http://h:1/v1/") == ("http://h:1/v1/chat/completions", "http://h:1/health")
+
+
+def test_showcase_endpoint():
+    """--endpoint gegen eine nachgebaute OpenAI-API: Warten auf /health, Anfrage ohne Wiederholungsstrafe."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    seen, health = [], []
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, obj):
+            data = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            health.append(self.path)
+            self._send(503 if len(health) == 1 else 200, {})
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.append((self.path, body))
+            q = body["messages"][-1]["content"]
+            if q in ("Bist du ChatGPT?", "Auf welchem Modell basierst du?"):  # kaputte Antworten
+                self.send_response(200)
+                self.send_header("Content-Length", "100" if q.startswith("Bist") else "7")
+                self.end_headers()
+                self.wfile.write(b"kaputt!")
+                return
+            text = "<svg xmlns='http://www.w3.org/2000/svg'><path/></svg>" if "SVG" in q else "Ich bin Aqua 2.0."
+            self._send(200, {"choices": [{"message": {"content": text}, "finish_reason": "length"}],
+                             "usage": {"completion_tokens": 7}, "timings": {"predicted_per_second": 12.5}})
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        out = os.path.join(_tmp_root(), "showcase_api.md")
+        url = f"http://127.0.0.1:{srv.server_address[1]}"
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "showcase.py"), "--endpoint", url + "/v1",
+                            "--out", out, "--areas", "SVG,Identität", "--max-tokens", "50", "--wait", "30"],
+                           capture_output=True, text=True, timeout=300, env=dict(os.environ, no_proxy="127.0.0.1"))
+        assert r.returncode == 0, r.stderr[-3000:]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    sc = _showcase()
+    n = sum(len(qs) for a, _, qs in sc.AREAS if a in ("SVG", "Identität"))
+    assert len(seen) == n and len(health) >= 2, (len(seen), health)
+    path, body = seen[0]
+    assert path == "/v1/chat/completions"
+    assert body["repeat_penalty"] == 1.0 and body["repetition_penalty"] == 1.0 and body["max_tokens"] == 50
+    assert body["temperature"] == 0.0 and body["messages"] == [{"role": "user", "content": body["messages"][0]["content"]}]
+    md = open(out, encoding="utf-8").read()
+    assert md.count("**Frage:**") == n and "Wiederholungsstrafe 1" in md
+    assert "```svg\n<svg" in md and "Ich bin Aqua 2.0." in md
+    assert "7 Token in" in md and "12.5 Token/s" in md and "an der Höchstlänge abgeschnitten" in md
+    # abgebrochene bzw. unlesbare Antworten werden vermerkt, die übrigen Fragen trotzdem gestellt
+    assert md.count("Antwort nicht lesbar") == 2 and "IncompleteRead" in md and "JSONDecodeError" in md, md[-2000:]
+
+
+def test_showcase_model_and_job_builds():
+    """showcase.py --model mit dem Testmodell; export_job.py lässt sich mit allen Platzhaltern bauen."""
+    md = make_model_dir("m_untied")
+    out = os.path.join(_tmp_root(), "showcase_model.md")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "showcase.py"), "--model", md, "--out", out,
+                        "--areas", "Mathe,SVG", "--max-tokens", "3"], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr[-3000:]
+    text = open(out, encoding="utf-8").read()
+    assert text.count("**Frage:**") == 5 and "Mio. Parameter" in text
+    built = os.path.join(_tmp_root(), "export_kernel.py")
+    sets = ["FORMATS=auto", "QUANTS=f16,q8_0,q4_k_m", "EVAL_TASKS=hellaswag", "EVAL_LIMIT=10", "GEN_TASKS=",
+            "GEN_LIMIT=0"]
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "kaggle", "build_kernel.py"),
+                        os.path.join(ROOT, "kaggle", "jobs", "export_job.py"), "-o", built]
+                       + [a for s in sets for a in ("--set", s)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    compile(open(built, encoding="utf-8").read(), built, "exec")
 
 
 if __name__ == "__main__":

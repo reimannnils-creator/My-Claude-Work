@@ -77,10 +77,11 @@ class GenParams:
     top_p: float = 0.9
     top_k: int = 0
     min_p: float = 0.0
-    repetition_penalty: float = 1.05
-    max_tokens: int = 512
+    repetition_penalty: float = 1.0  # 1 = aus; > 1 wirkt nur auf erzeugte Token
+    max_tokens: int = 1024  # wird auf den freien Kontext begrenzt
     stop: List[str] = field(default_factory=list)
     seed: Optional[int] = None
+    loop_guard: bool = True  # Endlosschleifen abbrechen (nur lokales Modell, siehe generate.LoopGuard)
 
 
 def normalize_messages(messages: Sequence[Dict]) -> List[Dict[str, str]]:
@@ -165,7 +166,8 @@ class Generation:
 
     ``cancel()`` bricht ab (auch aus einem anderen Thread), ``close()`` gibt das Modell frei.
     Nach dem Ende stehen ``prompt_tokens``, ``completion_tokens``, ``finish_reason``
-    ("stop", "length" oder "cancelled"), ``seconds`` und ``tokens_per_second`` bereit.
+    ("stop", "length", "cancelled" oder "repetition" = wegen Endlosschleife beendet), ``seconds`` und
+    ``tokens_per_second`` bereit.
     Als Kontextmanager benutzt, wird ``close()`` automatisch aufgerufen.
     """
 
@@ -309,7 +311,8 @@ class PromptPlan:
 class LocalBackend:
     """Aqua 2.0 direkt aus einem Modellverzeichnis (PyTorch).
 
-    Gerät ``auto``: CUDA (fp16) > MPS (fp32) > CPU (fp32). Es läuft immer nur eine Antwort
+    Gerät ``auto``: CUDA (bf16 ab Ampere, sonst fp16) > MPS (fp32) > CPU (fp32). Geladen wird speichersparend
+    (load_model liest die Gewichte Tensor für Tensor). Es läuft immer nur eine Antwort
     gleichzeitig; eine zweite Anfrage wartet bis zu ``lock_timeout`` Sekunden und bekommt
     sonst ``BackendBusy``.
     """
@@ -322,7 +325,7 @@ class LocalBackend:
             import torch
         except ImportError as e:  # pragma: no cover
             raise BackendError("Für das lokale Modell wird PyTorch gebraucht: pip install torch") from e
-        from .model_torch import load_model
+        from .model_torch import default_dtype, load_model
         from .tokenizer import Tokenizer
 
         model_dir = os.path.abspath(os.path.expanduser(model_dir))
@@ -344,8 +347,8 @@ class LocalBackend:
         if dev.type == "mps" and not (getattr(torch.backends, "mps", None) and torch.backends.mps.is_available()):
             raise BackendError("--device mps geht nicht: Apple-GPU (MPS) ist hier nicht verfügbar. "
                                "Mit --device cpu oder --device auto starten.")
-        if dtype is None:
-            dtype = torch.float16 if self.device.startswith("cuda") else torch.float32
+        if dtype is None:  # GPU: bf16 bzw. fp16 (halber Speicher); CPU und MPS: fp32
+            dtype = default_dtype(dev) if dev.type == "cuda" else torch.float32
         try:
             self.tok = Tokenizer.load(tok_path)
         except (OSError, ValueError, KeyError, TypeError) as e:
@@ -356,10 +359,10 @@ class LocalBackend:
             self.model, self.cfg = load_model(model_dir, self.device, dtype)
         except FileNotFoundError as e:
             raise BackendError(f"Modell konnte nicht geladen werden: {e}") from e
-        except RuntimeError as e:  # u. a. falsche Tensorformen beim Laden der Gewichte
+        except (RuntimeError, MemoryError) as e:  # u. a. zu wenig (GPU-)Speicher
             first = str(e).strip().splitlines()[0] if str(e).strip() else type(e).__name__
-            raise BackendError("Die Gewichte passen nicht zu config.json (falsche Formen) oder das Gerät ist nicht "
-                               f"nutzbar: {first}") from e
+            raise BackendError("Modell konnte nicht geladen werden: Es passt nicht in den Speicher oder das Gerät "
+                               f"ist nicht nutzbar: {first}") from e
         except (OSError, ValueError, KeyError, TypeError, AssertionError, EOFError) as e:
             raise BackendError(f"Modell konnte nicht geladen werden ({type(e).__name__}): {e}") from e
         if self.tok.vocab_size > self.cfg.vocab_size:
@@ -402,12 +405,14 @@ class LocalBackend:
         return head + (body[-n_body:] if n_body > 0 else []) + tail
 
     def build_prompt(self, messages: Sequence[Dict], max_tokens: int) -> PromptPlan:
-        """Rendert den Verlauf als ChatML und kürzt ihn von vorn, bis er in
-        ``max_seq_len - max_tokens`` passt.
+        """Rendert den Verlauf als ChatML und kürzt ihn von vorn, bis Platz für die Antwort bleibt.
 
-        Reihenfolge: (1) älteste Nachrichten nach der Systemanweisung weglassen; (2) reicht das nicht,
-        die Antwortlänge bis auf ein Achtel des Kontexts (mind. 16) senken; (3) den Anfang der letzten
-        Nachricht abschneiden; (4) notfalls auch die Systemanweisung weglassen.
+        Freigehalten wird ``max_tokens``, aber höchstens ein Viertel des Kontexts (mind. 512 Token): So
+        verdrängt eine große Antwortgrenze nicht unnötig früh ältere Nachrichten.
+
+        Reihenfolge: (1) älteste Nachrichten nach der Systemanweisung weglassen; (2) die Antwortlänge auf
+        den freien Platz senken (bei Platzmangel bis auf ein Achtel des Kontexts, mind. 16); (3) den Anfang
+        der letzten Nachricht abschneiden; (4) notfalls auch die Systemanweisung weglassen.
         """
         msgs = normalize_messages(messages)
         ctx = self.max_seq_len
@@ -431,11 +436,12 @@ class LocalBackend:
             trimmed += 1
 
         # (1) älteste Nachrichten weglassen; keine Antwort ohne ihre Frage am Anfang stehen lassen
-        while total > ctx - max_new and len(parts) > 1:
+        reserve = min(max_new, max(512, ctx // 4))
+        while total > ctx - reserve and len(parts) > 1:
             drop_first()
             while len(parts) > 1 and rest[0]["role"] == "assistant":
                 drop_first()
-        # (2) Antwortlänge senken
+        # (2) Antwortlänge an den freien Platz anpassen
         if total > ctx - max_new:
             min_new = min(max_new, max(16, ctx // 8))
             max_new = max(min_new, ctx - total)
@@ -511,10 +517,12 @@ class LocalBackend:
         stops = _StopFilter(p.stop)
         # torch.Generator nimmt nur Werte in [0, 2**64); negative und größere Seeds abbilden statt abzustürzen.
         seed = None if p.seed is None else int(p.seed) % (2 ** 64)
+        loops: List[int] = []  # Periode, falls der Schleifenschutz abgebrochen hat
         it = generate_stream(self.model, ids, max_new_tokens=max_new, temperature=float(p.temperature),
                              top_k=int(p.top_k), top_p=float(p.top_p), min_p=float(p.min_p),
                              repetition_penalty=float(p.repetition_penalty), stop_ids=stop_ids,
-                             seed=seed, should_stop=g.cancel_event.is_set)
+                             seed=seed, should_stop=g.cancel_event.is_set, loop_guard=bool(p.loop_guard),
+                             on_loop=loops.append)
         try:
             for tid in it:
                 g.completion_tokens += 1
@@ -536,7 +544,12 @@ class LocalBackend:
             text += "" if hit else stops.flush()
             if text:
                 yield text
-            g.finish_reason = "length" if (not hit and g.completion_tokens >= max_new) else "stop"
+            if hit:
+                g.finish_reason = "stop"
+            elif loops:
+                g.finish_reason = "repetition"
+            else:
+                g.finish_reason = "length" if g.completion_tokens >= max_new else "stop"
         finally:
             it.close()
 
@@ -787,6 +800,8 @@ def _stats_line(gen: Generation) -> str:
         s += ", Eingabe gekürzt"
     if gen.finish_reason == "length":
         s += ", Längengrenze erreicht"
+    elif gen.finish_reason == "repetition":
+        s += ", wegen Wiederholung beendet"
     return s
 
 

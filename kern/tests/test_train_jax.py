@@ -1,12 +1,15 @@
-"""JAX-Trainer (CPU, 8 virtuelle Geräte, winziges Modell): Einfrierphase (Clip nur über trainierbare
-Gruppen), Gruppen-Lernraten, Checkpoints nur mit Gewichten + Fortsetzen mit Wiederaufwärmen,
+"""JAX-Trainer (CPU, 8 virtuelle Geräte, winziges Modell): Einfrierphase (eigener Schritt ohne
+Gewichtsgradienten der Schichten, Clip nur über trainierbare Gruppen, Embedding-Lernrate danach),
+Gruppen-Lernraten, Checkpoints nur mit Gewichten + Fortsetzen mit Wiederaufwärmen,
 Lernratenplan über drei Sitzungen (Plan-Verschiebung in meta.json), Muon-Pfad, AdamW mit
 bf16-Momenten, Konfiguration aus init_from/config.json, speicherschonendes Laden/Speichern
-(auch bf16), Checkpoint-Tausch über ein anderes Dateisystem und TPU-Schätzer.
+(auch bf16), Checkpoint-Tausch über ein anderes Dateisystem bzw. einen anderen Einhängepunkt
+(EXDEV), Geräteprüfung (KERN_EXPECT_*) und TPU-Schätzer.
 
     cd kern && python3 tests/test_train_jax.py
 """
 import contextlib
+import errno
 import io
 import json
 import os
@@ -131,6 +134,16 @@ def test_schedules():
     # Wiederaufwärmen ab Schritt 10 über 4 Schritte: Faktor 1/4, 2/4, ...
     rw = [current_lrs(tc, 100, s, rewarm_from=10)["block"] for s in (10, 11, 13, 20)]
     assert np.allclose(rw, [2.5e-4, 5e-4, 1e-3, 1e-3]), rw
+    # Embeddings nach der Einfrierphase niedriger: bis Schritt 3 die hohe Spitze, dann linear über warmup_steps
+    # (2) auf embed_lr_after_freeze; Schichten und Normen unverändert
+    tc2 = TrainConfig(optimizer="adamw", lr=1e-3, warmup_steps=2, decay_frac=0.5,
+                      extra={"embed_lr_adamw": 4e-3, "embed_lr_after_freeze": 1e-3, "freeze_backbone_steps": 4})
+    e = [current_lrs(tc2, 100, s)["embed"] for s in (0, 1, 3, 4, 5, 20)]
+    assert np.allclose(e, [2e-3, 4e-3, 4e-3, 2.5e-3, 1e-3, 1e-3]), e
+    assert abs(current_lrs(tc2, 100, 99)["embed"] - 1e-3 / 50) < 1e-9  # Abfall am Ende bleibt (WSD)
+    assert [current_lrs(tc2, 100, s)["block"] for s in (3, 4, 5)] == [current_lrs(
+        TrainConfig(optimizer="adamw", lr=1e-3, warmup_steps=2, decay_frac=0.5,
+                    extra={"embed_lr_adamw": 4e-3, "freeze_backbone_steps": 4}), 100, s)["block"] for s in (3, 4, 5)]
     # Ohne Einfrieren identisch zum bisherigen WSD-Plan (auch Muon nutzt ihn unverändert)
     from kern.train_torch import wsd
     f = wsd_schedule(0.02, 7, 50, 0.4, 0.1)
@@ -431,6 +444,89 @@ def test_freeze_clip_trainable_only():
     assert abs(gn_after - n_all) / n_all < 2e-3, (gn_after, n_all)
 
 
+def test_freeze_step_skips_weight_grads():
+    """Eigener Schritt der Einfrierphase: gleiche Ergebnisse wie der volle Schritt mit maskierten Gradienten
+    (Verlust, |g|, Adam-Momente der Embeddings, eingefrorene Gewichte bit-genau), aber ohne die
+    Gewichtsgradienten der Schichten - laut XLA-Kostenanalyse deutlich weniger Rechnung."""
+    cfg = ModelConfig(vocab_size=512, d_model=128, n_layers=2, n_heads=4, n_kv_heads=2, head_dim=32, ffn_dim=512,
+                      max_seq_len=64)
+    devs = jax.devices()
+    mesh = Mesh(np.array(devs), ("data",))
+    key = jax.random.PRNGKey(5)
+    abstract = jax.eval_shape(lambda k: mj.init_params(cfg, k), key)
+    psh = T.to_shardings(mesh, T.tree_specs(abstract, len(devs)))
+    tc = TrainConfig(seq_len=SEQ, global_batch_seqs=16, micro_batch_seqs=8, optimizer="adamw", lr=1e-3,
+                     warmup_steps=1, decay_frac=0.0, grad_clip=1.0, z_loss=1e-4, remat="block",
+                     extra={"freeze_backbone_steps": 3, "embed_lr_adamw": 1e-3})
+    tx = build_optimizer(tc, 10, abstract)
+    osh = T.to_shardings(mesh, T.tree_specs(jax.eval_shape(tx.init, abstract), len(devs)))
+    step_fn, _, bsh, _ = T.build_step_fns(cfg, tc, tx, mesh, psh, osh, 2)
+    host = {k: np.array(v) for k, v in T._flat(mj.init_params(cfg, key)).items()}
+
+    def fresh():
+        params = jax.tree.map(lambda x, s: jax.device_put(x, s), jax.tree_util.tree_unflatten(
+            jax.tree_util.tree_structure(abstract), [host[k] for k, _ in T._iter_flat(abstract)]), psh)
+        return params, jax.jit(tx.init, out_shardings=osh)(params)
+
+    rng = np.random.default_rng(1)
+    tb = jax.device_put(rng.integers(10, 500, size=(2, 8, SEQ + 1)).astype(np.int32), bsh)
+    mb = jax.device_put(np.ones((2, 8, SEQ + 1), np.int32), bsh)
+    flops = {}
+    for name, fn in (("einfrier", step_fn.frozen), ("voll", step_fn.full)):
+        ca = fn.lower(*fresh(), tb, mb, np.int32(0)).compile().cost_analysis()
+        flops[name] = float((ca[0] if isinstance(ca, (list, tuple)) else ca)["flops"])
+    assert flops["einfrier"] < 0.9 * flops["voll"], flops  # mit remat "block" etwa 3/4
+    p1, o1, m1 = step_fn(*fresh(), tb, mb, np.int32(0))  # Weiche -> Schritt der Einfrierphase
+    p2, o2, m2 = step_fn.full(*fresh(), tb, mb, np.int32(0))
+    assert abs(float(m1["loss"]) - float(m2["loss"])) < 1e-5, (float(m1["loss"]), float(m2["loss"]))
+    assert abs(float(m1["gnorm"]) - float(m2["gnorm"])) < 1e-4 * float(m2["gnorm"]), (m1["gnorm"], m2["gnorm"])
+    mu1, mu2 = _opt_leaves(o1, "embed", "mu"), _opt_leaves(o2, "embed", "mu")
+    assert mu1 and set(mu1) == set(mu2)
+    for k in mu2:
+        assert np.allclose(np.asarray(mu1[k]), np.asarray(mu2[k]), rtol=1e-3, atol=1e-9), k
+    assert all(float(jnp.abs(v).max()) == 0.0 for v in _opt_leaves(o1, "block", "mu").values())
+    f1 = T._flat(p1)
+    for k in [f"layers/{m}" for m in MATS] + list(NORMS):
+        assert _bits_equal(f1[k], host[k]), k
+    assert not np.array_equal(f1["embed"], host["embed"]) and not np.array_equal(f1["lm_head"], host["lm_head"])
+
+
+def test_check_devices():
+    """KERN_EXPECT_PLATFORM/KERN_EXPECT_DEVICES: Abweichung (z. B. still auf die CPU gefallen) -> Abbruch mit 4."""
+    devs = jax.devices()
+    old = {k: os.environ.get(k) for k in ("KERN_EXPECT_PLATFORM", "KERN_EXPECT_DEVICES")}
+    try:
+        for k in old:
+            os.environ.pop(k, None)
+        T.check_devices(devs)  # ohne Erwartung: nichts prüfen
+        os.environ.update(KERN_EXPECT_PLATFORM="cpu", KERN_EXPECT_DEVICES=str(len(devs)))
+        T.check_devices(devs)
+        for p, n in (("tpu", len(devs)), ("cpu", len(devs) + 1)):
+            os.environ.update(KERN_EXPECT_PLATFORM=p, KERN_EXPECT_DEVICES=str(n))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                try:
+                    T.check_devices(devs)
+                    raise AssertionError("Abweichung nicht erkannt")
+                except SystemExit as e:
+                    assert e.code == 4
+            assert "FEHLER: Geräte passen nicht" in buf.getvalue(), buf.getvalue()
+        # im Trainer: Abbruch vor dem Laden, Rückgabecode 4
+        os.environ.update(KERN_EXPECT_PLATFORM="tpu", KERN_EXPECT_DEVICES=str(len(devs)))
+        try:
+            _train(os.path.join(_TMP, "run_expect"), 1, {}, init_from=_make_init("init_expect", seed=12))
+            raise AssertionError("Trainer lief trotz falscher Geräte")
+        except SystemExit as e:
+            assert e.code == 4
+        assert not os.path.exists(os.path.join(_TMP, "run_expect", "checkpoint"))
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 # ---------------------------------------------------------------------------- AdamW mit bf16-Momenten
 def test_adam_lowp_matches_optax_and_rounding():
     rng = np.random.default_rng(1)
@@ -528,6 +624,43 @@ def test_checkpoint_swap_cross_fs():
         T.save_checkpoint(ck, p1, None, {"step": 4}, tmp_root=os.path.join(_TMP, "ck_same"))
         assert json.load(open(os.path.join(ck, "meta.json")))["step"] == 4
         assert sorted(os.listdir(root)) == ["checkpoint"] and not os.listdir(os.path.join(_TMP, "ck_same"))
+        # gleiches Gerät, aber anderer Einhängepunkt (z. B. zwei Bind-Mounts): rename meldet EXDEV -> Kopierweg
+        orig_replace = os.replace
+        same = os.path.join(_TMP, "ck_same")
+
+        def exdev(src, dst, *a, **k):
+            if os.path.dirname(os.path.abspath(src)) == os.path.abspath(same) and dst.endswith(".new"):
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            return orig_replace(src, dst, *a, **k)
+
+        os.replace = exdev
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                T.save_checkpoint(ck, p2, None, {"step": 5}, tmp_root=same)
+        finally:
+            os.replace = orig_replace
+        assert "anderer Einhängepunkt" in buf.getvalue(), buf.getvalue()
+        assert json.load(open(os.path.join(ck, "meta.json")))["step"] == 5
+        assert np.array_equal(_params(os.path.join(ck, "params.npz"))["w"], p2["w"])
+        assert sorted(os.listdir(root)) == ["checkpoint"] and not os.listdir(same)
+        # andere Fehler beim Umbenennen werden nicht verschluckt; der alte Checkpoint bleibt
+
+        def denied(src, dst, *a, **k):
+            if dst.endswith(".new"):
+                raise OSError(errno.EACCES, "verboten")
+            return orig_replace(src, dst, *a, **k)
+
+        os.replace = denied
+        try:
+            T.save_checkpoint(ck, p1, None, {"step": 6}, tmp_root=same)
+            raise AssertionError("Fehler wurde verschluckt")
+        except OSError as e:
+            assert e.errno == errno.EACCES
+        finally:
+            os.replace = orig_replace
+        assert json.load(open(os.path.join(ck, "meta.json")))["step"] == 5
+        assert sorted(os.listdir(root)) == ["checkpoint"]
         # unterbrochener Tausch: checkpoint.new mit meta.json wird von --resume direkt erkannt
         assert T.resume_dir(ck) == ck and T.resume_dir(root) == ck
         os.replace(ck, ck + ".new")
@@ -552,6 +685,31 @@ def test_no_ckpt_memlog_with_params_only():
     assert "Speicher" in log and "Fertiges Modell" in log, log
     assert not os.path.exists(os.path.join(out, "checkpoint"))
     assert os.path.exists(os.path.join(out, "model", "params.npz"))
+
+
+def test_bf16_checkpoint_and_model_after_time_budget():
+    """ckpt_dtype bfloat16 + model_every_session: schon nach einem Zeitbudget-Stopp liegt out/model in bf16 vor
+    (der Checkpoint verweist darauf); die nächste Sitzung setzt fort, PyTorch liest bf16 exakt."""
+    from kern import model_torch as mt
+    init = _make_init("init_bf16ck", seed=3, neg_zero=False)
+    out = os.path.join(_TMP, "run_bf16ck")
+    ex = {"ckpt_params_only": True, "ckpt_dtype": "bfloat16", "model_every_session": True}
+    log = _train(out, 4, ex, init_from=init, time_budget_s=0.0)
+    assert "Zeitbudget erreicht" in log and "Zwischenstand (Schritt 1)" in log, log
+    meta = json.load(open(os.path.join(out, "checkpoint", "meta.json")))
+    assert meta["step"] == 1 and meta["params_dtype"] == "bfloat16"
+    assert meta["params_file"] == os.path.join("..", "model", "params.npz")
+    assert not os.path.exists(os.path.join(out, "checkpoint", "params.npz"))
+    mp = os.path.join(out, "model", "params.npz")
+    p1 = _params(mp)
+    assert {v.dtype for v in p1.values()} == {np.dtype(ml_dtypes.bfloat16)}
+    log2 = _train(out, 4, ex, resume=out)
+    assert "Fertiges Modell" in log2, log2
+    assert json.load(open(os.path.join(out, "checkpoint", "meta.json")))["step"] == 4
+    p2 = _params(mp)
+    assert not _bits_equal(p1["embed"], p2["embed"])
+    model, _ = mt.load_model(os.path.join(out, "model"))
+    assert np.array_equal(model.embed.weight.detach().numpy(), p2["embed"].astype(np.float32))
 
 
 if __name__ == "__main__":

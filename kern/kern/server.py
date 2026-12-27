@@ -6,11 +6,14 @@ Endpunkte
 ``GET  /health``               Zustand, Modellname, Kontextlänge, Standard-Systemanweisung
 ``GET  /v1/models``            Modellliste im OpenAI-Format
 ``POST /v1/chat/completions``  OpenAI-kompatibel: ``messages``, ``temperature``, ``top_p``, ``max_tokens``,
-                               ``stream``, ``stop``, ``seed`` (dazu ``top_k``, ``min_p``, ``repetition_penalty``)
+                               ``stream``, ``stop``, ``seed`` (dazu ``top_k``, ``min_p``, ``repetition_penalty``,
+                               ``loop_guard``)
 ``POST /v1/completions``       roher Text ohne Chat-Vorlage (``prompt`` statt ``messages``)
 
 Mit ``stream=true`` kommt ``text/event-stream`` mit ``data: {...}``-Stücken und am Ende ``data: [DONE]``.
 Trennt der Client die Verbindung (Stopp-Knopf, Tab geschlossen), wird die Erzeugung sofort beendet.
+Bricht der Schleifenschutz eine Antwort ab, steht in ``choices`` der übliche Wert ``stop`` (für
+OpenAI-Clients) und in ``kern.finish_reason`` der genaue Grund ``repetition``.
 
 Sicherheit: bindet standardmäßig an 127.0.0.1, erlaubt CORS nur für localhost-Seiten, prüft bei
 Bindung an localhost den Host-Header (Schutz vor DNS-Rebinding) und liefert die Oberfläche mit einer
@@ -62,7 +65,7 @@ def _num(body: Dict, key: str, default, lo, hi, cast=float):
     return v
 
 
-def parse_params(body: Dict, default_max_tokens: int = 512, defaults: Optional[GenParams] = None) -> GenParams:
+def parse_params(body: Dict, default_max_tokens: int = 1024, defaults: Optional[GenParams] = None) -> GenParams:
     """Liest die Erzeugungs-Parameter einer OpenAI-Anfrage und prüft die Wertebereiche.
 
     Fehlende Werte kommen aus ``defaults`` (z. B. ``--temperature`` von ``python -m kern serve``)."""
@@ -86,6 +89,11 @@ def parse_params(body: Dict, default_max_tokens: int = 512, defaults: Optional[G
         raise RequestError(400, "'seed' muss eine ganze Zahl sein.")
     if seed is None:
         seed = d.seed
+    loop_guard = body.get("loop_guard")
+    if loop_guard is None:
+        loop_guard = d.loop_guard
+    elif not isinstance(loop_guard, bool):
+        raise RequestError(400, "'loop_guard' muss true oder false sein.")
     return GenParams(
         temperature=_num(body, "temperature", d.temperature, 0.0, 2.0),
         top_p=_num(body, "top_p", d.top_p, 0.0, 1.0) or 1.0,
@@ -95,6 +103,7 @@ def parse_params(body: Dict, default_max_tokens: int = 512, defaults: Optional[G
         max_tokens=_num({"max_tokens": max_tokens}, "max_tokens", d.max_tokens, 1, 1_000_000, int),
         stop=[s for s in stop if s],
         seed=seed,
+        loop_guard=loop_guard,
     )
 
 
@@ -104,7 +113,7 @@ class KernHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
 
     def __init__(self, addr, backend, system_prompt: Optional[str] = DEFAULT_SYSTEM, quiet: bool = False,
-                 default_max_tokens: int = 512, defaults: Optional[GenParams] = None):
+                 default_max_tokens: int = 1024, defaults: Optional[GenParams] = None):
         host = addr[0]
         if ":" in host:
             self.address_family = socket.AF_INET6
@@ -402,7 +411,7 @@ class KernHandler(BaseHTTPRequestHandler):
             return  # Client ist weg
         out = self._base("text_completion" if raw else "chat.completion", cid, created)
         choice = {"index": 0, "text": text} if raw else {"index": 0, "message": {"role": "assistant", "content": text}}
-        choice["finish_reason"] = gen.finish_reason
+        choice["finish_reason"] = _openai_finish(gen.finish_reason)
         out.update(choices=[choice], usage=gen.usage(), kern=gen.stats())
         try:
             self._json(200, out)
@@ -452,7 +461,7 @@ class KernHandler(BaseHTTPRequestHandler):
                 return
             if gen.cancelled:
                 return
-            send(chunk({}, gen.finish_reason))
+            send(chunk({}, _openai_finish(gen.finish_reason)))
             if include_usage:
                 u = self._base(kind, cid, created)
                 u.update(choices=[], usage=gen.usage(), kern=gen.stats())
@@ -460,6 +469,11 @@ class KernHandler(BaseHTTPRequestHandler):
             send("[DONE]")
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, socket.timeout):
             gen.cancel()
+
+
+def _openai_finish(reason: Optional[str]) -> Optional[str]:
+    """``finish_reason`` für OpenAI-Clients: ein Abbruch durch den Schleifenschutz zählt als ``stop``."""
+    return "stop" if reason == "repetition" else reason
 
 
 def _internal_message(e: BaseException) -> str:
@@ -486,7 +500,7 @@ def _watch_disconnect(conn: socket.socket, gen, done: threading.Event) -> None:
 
 # ============================================================================ Start
 def make_server(backend, host: str = "127.0.0.1", port: int = 8000, system_prompt: Optional[str] = DEFAULT_SYSTEM,
-                quiet: bool = False, default_max_tokens: int = 512,
+                quiet: bool = False, default_max_tokens: int = 1024,
                 defaults: Optional[GenParams] = None) -> KernHTTPServer:
     """Erzeugt den Server (noch nicht gestartet). ``port=0`` wählt einen freien Port.
 
@@ -496,7 +510,7 @@ def make_server(backend, host: str = "127.0.0.1", port: int = 8000, system_promp
 
 
 def serve(backend, host: str = "127.0.0.1", port: int = 8000, system_prompt: Optional[str] = DEFAULT_SYSTEM,
-          open_browser: bool = False, quiet: bool = False, default_max_tokens: int = 512,
+          open_browser: bool = False, quiet: bool = False, default_max_tokens: int = 1024,
           defaults: Optional[GenParams] = None) -> int:
     """Startet den Server und läuft bis Strg+C."""
     try:

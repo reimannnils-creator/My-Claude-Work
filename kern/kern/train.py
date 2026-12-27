@@ -22,17 +22,31 @@ Wichtige Eigenschaften
   Optimierer neu angelegt und über extra["rewarm_steps"] (Standard 100) wieder aufgewärmt.
   Dessen Plan-Verschiebung (opt_step_offset, opt_rewarm_from) steht in meta.json und gilt
   weiter, wenn eine spätere Sitzung den dann gespeicherten Optimiererzustand lädt.
-* extra["ckpt_tmp_dir"]: neuer Checkpoint wird dort geschrieben (z. B. /kaggle/tmp); liegt das
-  auf einem anderen Dateisystem, wird er danach vollständig nach checkpoint.new kopiert und
-  erst dann gegen den alten getauscht. Es gibt also nie einen Moment ohne gültigen Checkpoint,
-  dafür liegen beim Tausch kurz zwei im Ausgabeordner (Platz: 2 x Checkpoint-Größe).
+* extra["ckpt_tmp_dir"]: neuer Checkpoint wird dort geschrieben (z. B. /kaggle/tmp) und danach als
+  checkpoint.new neben den alten gelegt - per rename, oder (anderes Dateisystem bzw. rename geht
+  nicht, z. B. EXDEV über zwei Einhängepunkte) vollständig kopiert - und erst dann gegen den alten
+  getauscht. Es gibt also nie einen Moment ohne gültigen Checkpoint, dafür liegen beim Tausch kurz
+  zwei im Ausgabeordner (Platz: 2 x Checkpoint-Größe).
+* Einfrierphase (extra["freeze_backbone_steps"]): eigener kompilierter Schritt, in dem die
+  eingefrorenen Gewichte Konstanten sind (stop_gradient) - ihre Gewichtsgradienten werden gar nicht
+  berechnet (mit remat "block" rund ein Viertel weniger Rechnung je Schritt); ab dem Ende der Phase
+  der volle Schritt (wird dann einmal nachkompiliert).
 * extra["adam_moments_dtype"] = "bfloat16": AdamW-Momente in bf16 (siehe kern/optim.py).
+* extra["ckpt_dtype"] = "bfloat16": Gewichte in Checkpoints und im Modell-Ordner in bf16 (halbe
+  Größe, damit beim Tausch zwei Checkpoints in Kaggles 20 GB passen). Gerechnet wird weiter
+  mit float32-Gewichten; gerundet wird nur beim Speichern.
+* extra["model_every_session"] = True: out/model am Ende jeder Sitzung schreiben, auch nach
+  Zeitbudget-Stopp (mit ckpt_params_only ohne Mehrplatz: die Gewichte wandern vom Checkpoint
+  dorthin). Für Heil-Läufe empfohlen, damit immer ein Modell für das SFT vorliegt.
 * Umgebung: KERN_MEMLOG=1 schreibt zu jeder Logzeile den Gerätespeicher, KERN_NO_CKPT=1
-  (Messläufe) speichert keine Checkpoints.
+  (Messläufe) speichert keine Checkpoints. KERN_EXPECT_PLATFORM (z. B. tpu) und KERN_EXPECT_DEVICES
+  (z. B. 8): Sieht der Trainer andere Geräte als der aufrufende Job vorab abgefragt hat (etwa still auf
+  die CPU zurückgefallen), bricht er mit Rückgabecode 4 ab, statt stundenlang falsch zu rechnen.
 """
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import math
 import os
@@ -62,6 +76,23 @@ PEAK_FLOPS = {"TPU v5 lite": 197e12, "TPU v5e": 197e12, "TPU v4": 275e12, "TPU v
 
 def log(msg: str) -> None:
     print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+def check_devices(devices) -> None:
+    """Vergleicht die Geräte mit KERN_EXPECT_PLATFORM/KERN_EXPECT_DEVICES (vom Kaggle-Job vorab in einem eigenen
+    Prozess abgefragt). Abweichung -> SystemExit(4): z. B. JAX ist nach einem gescheiterten TPU-Start still auf
+    die CPU zurückgefallen, oder ein Teil der Chips fehlt."""
+    want_p = os.environ.get("KERN_EXPECT_PLATFORM", "").strip().lower()
+    want_n = os.environ.get("KERN_EXPECT_DEVICES", "").strip()
+    got_p, got_n = devices[0].platform.lower(), len(devices)
+    bad = []
+    if want_p and got_p != want_p:
+        bad.append(f"Plattform {got_p} statt {want_p}")
+    if want_n and got_n != int(want_n):
+        bad.append(f"{got_n} statt {want_n} Geräte")
+    if bad:
+        log(f"FEHLER: Geräte passen nicht zur Abfrage des Jobs ({', '.join(bad)}): {devices} - Abbruch")
+        raise SystemExit(4)
 
 
 # ============================================================================ Sharding-Helfer
@@ -281,28 +312,64 @@ def _same_fs(a: str, b: str) -> bool:
 
 
 def _swap_in(src: str, ckpt_dir: str) -> None:
-    """Fertigen Checkpoint-Ordner `src` (gleiches Dateisystem) an die Stelle von `ckpt_dir`
-    setzen: alter Ordner -> .old, neuer -> ckpt_dir (beides rename), dann .old löschen."""
+    """Fertigen Checkpoint-Ordner `src` (im selben Ordner wie `ckpt_dir`) an dessen Stelle setzen:
+    alter Ordner -> .old, neuer -> ckpt_dir (beides rename im selben Ordner), dann .old löschen.
+    Scheitert das zweite rename, kommt der alte Stand zurück an seinen Platz."""
     old = ckpt_dir + ".old"
     if os.path.exists(old):
         shutil.rmtree(old)
     if os.path.exists(ckpt_dir):
         os.replace(ckpt_dir, old)
-    os.replace(src, ckpt_dir)
+    try:
+        os.replace(src, ckpt_dir)
+    except OSError:
+        if os.path.exists(old) and not os.path.exists(ckpt_dir):
+            os.replace(old, ckpt_dir)
+        raise
     if os.path.exists(old):
         shutil.rmtree(old, ignore_errors=True)
 
 
-def save_checkpoint(ckpt_dir: str, params, opt_state, meta: Dict, tmp_root: str = "") -> None:
+def _copy_checkpoint(src: str, new: str, files: List[str], parent: str) -> None:
+    """Fertigen Checkpoint `src` vollständig nach `new` kopieren (meta.json zuletzt: ohne sie gilt ein Ordner als
+    unvollständig). Zu wenig Platz oder ein Fehler beim Kopieren: `new` wird entfernt, der Fehler geworfen."""
+    need = sum(os.path.getsize(os.path.join(src, f)) for f in files + ["meta.json"])
+    free = shutil.disk_usage(parent).free
+    if free < need:
+        raise OSError(f"Checkpoint: zu wenig Platz in {parent} ({free / 2**30:.2f} GiB frei, "
+                      f"{need / 2**30:.2f} GiB nötig) - alter Checkpoint bleibt, neuer liegt in {src}")
+    try:
+        os.makedirs(new)
+        for f in files + ["meta.json"]:
+            shutil.copyfile(os.path.join(src, f), os.path.join(new, f))
+    except BaseException:
+        shutil.rmtree(new, ignore_errors=True)
+        raise
+
+
+CKPT_DTYPES = ("float32", "bfloat16")
+
+
+def _as_dtype(items: Iterable[Tuple[str, Any]], dtype: str) -> Iterable[Tuple[str, Any]]:
+    """Gleitkomma-Blätter zum Speichern auf `dtype` runden ("float32": unverändert)."""
+    for key, x in items:
+        if dtype == "bfloat16" and jnp.issubdtype(x.dtype, jnp.floating):
+            x = x.astype(jnp.bfloat16)
+        yield key, x
+
+
+def save_checkpoint(ckpt_dir: str, params, opt_state, meta: Dict, tmp_root: str = "",
+                    params_dtype: str = "float32") -> None:
     """Schreibt params.npz (+ opt.npz, wenn opt_state nicht None) + meta.json (zuletzt).
 
     Es gibt nie einen Moment ohne gültigen Checkpoint: Der neue entsteht vollständig in einem
     eigenen Ordner und wird dann per rename gegen den alten getauscht.
-    Ohne tmp_root oder mit tmp_root auf demselben Dateisystem: schreiben in ``<name>.tmp``,
-    dann Tausch. Mit tmp_root auf einem anderen Dateisystem (z. B. /kaggle/tmp): schreiben
-    dort, dann vollständig nach ``<ckpt_dir>.new`` kopieren (meta.json zuletzt), dann Tausch.
-    Schlägt das Kopieren fehl (z. B. Platz), wird ``.new`` entfernt und der Fehler geworfen -
-    der alte Checkpoint bleibt unberührt.
+    Ohne tmp_root: schreiben in ``<ckpt_dir>.tmp``, dann Tausch. Mit tmp_root (z. B. /kaggle/tmp):
+    schreiben dort, dann als ``<ckpt_dir>.new`` neben den alten legen - auf demselben Dateisystem
+    per rename; auf einem anderen, oder wenn rename mit EXDEV scheitert (gleiches Gerät, aber
+    anderer Einhängepunkt, z. B. zwei Bind-Mounts), vollständig kopiert (meta.json zuletzt) -,
+    dann Tausch. Schlägt das Kopieren fehl (z. B. Platz), wird ``.new`` entfernt und der Fehler
+    geworfen - der alte Checkpoint bleibt unberührt.
     """
     ckpt_dir = os.path.normpath(ckpt_dir)
     parent = os.path.dirname(os.path.abspath(ckpt_dir))
@@ -316,33 +383,33 @@ def save_checkpoint(ckpt_dir: str, params, opt_state, meta: Dict, tmp_root: str 
     os.makedirs(tmp)
     files = []
     if params is not None:
-        save_npz_stream(os.path.join(tmp, "params.npz"), _iter_flat(params))
+        save_npz_stream(os.path.join(tmp, "params.npz"), _as_dtype(_iter_flat(params), params_dtype))
         files.append("params.npz")
     if opt_state is not None:
         save_npz_stream(os.path.join(tmp, "opt.npz"),
                         ((f"arr_{i}", x) for i, x in enumerate(jax.tree.leaves(opt_state))))
         files.append("opt.npz")
     save_json(meta, os.path.join(tmp, "meta.json"))
-    if tmp_root and not _same_fs(tmp, parent):
-        new = ckpt_dir + ".new"
-        if os.path.exists(new):
-            shutil.rmtree(new)
-        need = sum(os.path.getsize(os.path.join(tmp, f)) for f in files + ["meta.json"])
-        free = shutil.disk_usage(parent).free
-        if free < need:
-            raise OSError(f"Checkpoint: zu wenig Platz in {parent} ({free / 2**30:.2f} GiB frei, "
-                          f"{need / 2**30:.2f} GiB nötig) - alter Checkpoint bleibt, neuer liegt in {tmp}")
-        try:
-            os.makedirs(new)
-            for f in files + ["meta.json"]:  # meta.json zuletzt: ohne sie gilt ein Ordner als unvollständig
-                shutil.copyfile(os.path.join(tmp, f), os.path.join(new, f))
-        except BaseException:
-            shutil.rmtree(new, ignore_errors=True)
-            raise
-        _swap_in(new, ckpt_dir)
-        shutil.rmtree(tmp, ignore_errors=True)
+    if not tmp_root:
+        _swap_in(tmp, ckpt_dir)
         return
-    _swap_in(tmp, ckpt_dir)
+    new = ckpt_dir + ".new"
+    if os.path.exists(new):
+        shutil.rmtree(new)
+    moved = False
+    if _same_fs(tmp, parent):
+        try:
+            os.replace(tmp, new)  # schlägt das fehl, ist noch nichts verändert
+            moved = True
+        except OSError as e:
+            if e.errno != errno.EXDEV:
+                raise
+            log(f"Hinweis: {tmp} lässt sich nicht nach {new} umbenennen (anderer Einhängepunkt) - wird kopiert")
+    if not moved:
+        _copy_checkpoint(tmp, new, files, parent)
+    _swap_in(new, ckpt_dir)
+    if not moved:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def checkpoint_params_path(rdir: str, meta: Dict) -> str:
@@ -427,35 +494,64 @@ def build_step_fns(mcfg: ModelConfig, tc: TrainConfig, tx, mesh, param_sh, opt_s
                                      act_spec=act_spec)
         return total * ntok, (nll * ntok, ntok)
 
-    grad_fn = jax.value_and_grad(micro_loss, has_aux=True)
     n_freeze = freeze_steps(tc)
     fmask = frozen_mask(tc, param_sh)  # None ohne Einfrierphase
 
-    def train_step(params, opt_state, tokens, masks, step):
-        def body(carry, xs):
-            g_acc, nll_acc, n_acc = carry
-            tok, msk = xs
-            (_, (nll_sum, ntok)), g = grad_fn(params, tok, msk)
-            g_acc = jax.tree.map(lambda a, b: a + b.astype(jnp.float32), g_acc, g)
-            return (g_acc, nll_acc + nll_sum, n_acc + ntok), None
+    def make_train_step(freeze_phase: bool):
+        """Ein Optimiererschritt mit Akkumulation über die Mikro-Batches. freeze_phase=True: Schritt der
+        Einfrierphase - die eingefrorenen Blätter gehen als Konstanten (stop_gradient) in den Verlust, ihre
+        Gewichtsgradienten (dW = x^T dy) werden also gar nicht berechnet; der Gradient der Aktivierungen läuft
+        weiter durch alle Schichten bis zu den Embeddings."""
+        def loss_of(params, tok, msk):
+            if freeze_phase:
+                params = jax.tree.map(lambda p, f: jax.lax.stop_gradient(p) if f else p, params, fmask)
+            return micro_loss(params, tok, msk)
 
-        g0 = jax.tree.map(lambda p: jnp.zeros(p.shape, jnp.float32), params)
-        g0 = jax.lax.with_sharding_constraint(g0, param_sh)
-        (g, nll_sum, ntok), _ = jax.lax.scan(body, (g0, jnp.float32(0), jnp.float32(0)), (tokens, masks))
-        g = jax.tree.map(lambda x: x / ntok, g)
-        if fmask is not None:
-            # Einfrierphase: Gradienten eingefrorener Gruppen vor dem Clip auf 0, damit die Clip-Norm
-            # (und |g| im Log) nur die trainierbaren Gruppen misst
-            frozen_now = step < n_freeze
-            g = jax.tree.map(lambda x, f: jnp.where(frozen_now, jnp.zeros_like(x), x) if f else x, g, fmask)
-        gnorm = optax.global_norm(g)
-        updates, opt_state = tx.update(g, opt_state, params)
-        # Update exakt 0 (Einfrierphase, Lernrate 0) -> Gewicht bit-genau unverändert (auch -0.0)
-        params = jax.tree.map(lambda p, u: jnp.where(u == 0, p, p + u.astype(p.dtype)), params, updates)
-        return params, opt_state, {"loss": nll_sum / ntok, "gnorm": gnorm, "ntok": ntok}
+        grad_fn = jax.value_and_grad(loss_of, has_aux=True)
 
-    train_step = jax.jit(train_step, in_shardings=(param_sh, opt_sh, batch_sh, batch_sh, NamedSharding(mesh, P())),
-                         out_shardings=(param_sh, opt_sh, None), donate_argnums=(0, 1))
+        def train_step(params, opt_state, tokens, masks, step):
+            def body(carry, xs):
+                g_acc, nll_acc, n_acc = carry
+                tok, msk = xs
+                (_, (nll_sum, ntok)), g = grad_fn(params, tok, msk)
+                if freeze_phase:  # eingefrorene Blätter: Gradient ist 0, nichts aufaddieren
+                    g_acc = jax.tree.map(lambda a, b, f: a if f else a + b.astype(jnp.float32), g_acc, g, fmask)
+                else:
+                    g_acc = jax.tree.map(lambda a, b: a + b.astype(jnp.float32), g_acc, g)
+                return (g_acc, nll_acc + nll_sum, n_acc + ntok), None
+
+            g0 = jax.tree.map(lambda p: jnp.zeros(p.shape, jnp.float32), params)
+            g0 = jax.lax.with_sharding_constraint(g0, param_sh)
+            (g, nll_sum, ntok), _ = jax.lax.scan(body, (g0, jnp.float32(0), jnp.float32(0)), (tokens, masks))
+            g = jax.tree.map(lambda x: x / ntok, g)
+            if fmask is not None and not freeze_phase:
+                # Voller Schritt, aber noch in der Einfrierphase aufgerufen: Gradienten eingefrorener Gruppen vor
+                # dem Clip auf 0, damit die Clip-Norm (und |g| im Log) nur die trainierbaren Gruppen misst (im
+                # Schritt der Einfrierphase sind sie ohnehin 0)
+                frozen_now = step < n_freeze
+                g = jax.tree.map(lambda x, f: jnp.where(frozen_now, jnp.zeros_like(x), x) if f else x, g, fmask)
+            gnorm = optax.global_norm(g)
+            updates, opt_state = tx.update(g, opt_state, params)
+            # Update exakt 0 (Einfrierphase, Lernrate 0) -> Gewicht bit-genau unverändert (auch -0.0)
+            params = jax.tree.map(lambda p, u: jnp.where(u == 0, p, p + u.astype(p.dtype)), params, updates)
+            return params, opt_state, {"loss": nll_sum / ntok, "gnorm": gnorm, "ntok": ntok}
+
+        return jax.jit(train_step, in_shardings=(param_sh, opt_sh, batch_sh, batch_sh, NamedSharding(mesh, P())),
+                       out_shardings=(param_sh, opt_sh, None), donate_argnums=(0, 1))
+
+    full_step = make_train_step(False)
+    if fmask is None:
+        train_step = full_step
+    else:
+        frozen_step = make_train_step(True)
+
+        def train_step(params, opt_state, tokens, masks, step):
+            """Schritte 0..n_freeze-1: Schritt der Einfrierphase, danach der volle (jeder wird beim ersten
+            Aufruf kompiliert; spätere Sitzungen ab Schritt n_freeze kompilieren nur den vollen)."""
+            fn = frozen_step if int(step) < n_freeze else full_step
+            return fn(params, opt_state, tokens, masks, step)
+
+        train_step.frozen, train_step.full = frozen_step, full_step
 
     eval_sh = NamedSharding(mesh, P("data", None))
 
@@ -474,10 +570,11 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     os.makedirs(tc.out_dir, exist_ok=True)
     devices = jax.devices()
     n_dev = len(devices)
-    mesh = Mesh(np.array(devices), ("data",))
     kind = devices[0].device_kind
-    peak = PEAK_FLOPS.get(kind, PEAK_FLOPS.get(devices[0].platform, 1e12))
     log(f"Geräte: {n_dev} x {kind}  (JAX {jax.__version__})")
+    check_devices(devices)
+    mesh = Mesh(np.array(devices), ("data",))
+    peak = PEAK_FLOPS.get(kind, PEAK_FLOPS.get(devices[0].platform, 1e12))
 
     assert tc.global_batch_seqs % tc.micro_batch_seqs == 0
     assert tc.micro_batch_seqs % n_dev == 0, "micro_batch_seqs muss durch Gerätezahl teilbar sein"
@@ -498,6 +595,9 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     extra = tc.extra or {}
     params_only = bool(extra.get("ckpt_params_only", False))
     ckpt_tmp = str(extra.get("ckpt_tmp_dir", "") or "")
+    ckpt_dtype = str(extra.get("ckpt_dtype", "float32") or "float32")
+    if ckpt_dtype not in CKPT_DTYPES:
+        raise ValueError(f"extra['ckpt_dtype'] muss eines von {CKPT_DTYPES} sein, nicht {ckpt_dtype!r}")
     key = jax.random.PRNGKey(tc.seed)
     abstract = jax.eval_shape(lambda k: init_params(mcfg, k), key)
     p_specs = tree_specs(abstract, n_dev, tc.fsdp)
@@ -549,6 +649,8 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     else:
         if tc.init_from:
             src = tc.init_from
+            if src.endswith(".json"):  # config.json des Startmodells genannt: dessen Ordner nehmen
+                src = os.path.dirname(src)
             if os.path.isdir(src):
                 cand = [os.path.join(src, "checkpoint", "params.npz"), os.path.join(src, "params.npz"),
                         os.path.join(src, "model", "params.npz")]
@@ -643,10 +745,19 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         t0 = time.time()
         meta = dict(meta_base, step=step, tokens_seen=tokens_seen, loader=loader.state_dict(),
                     elapsed_s=time.time() - t_start, session_tokens=tokens_seen - tokens0, reason=reason,
-                    opt_saved=not params_only, opt_step_offset=step_offset, opt_rewarm_from=rewarm_from)
-        save_checkpoint(ckpt_dir, params, None if params_only else opt_state, meta, tmp_root=ckpt_tmp)
+                    opt_saved=not params_only, opt_step_offset=step_offset, opt_rewarm_from=rewarm_from,
+                    params_dtype=ckpt_dtype)
+        save_checkpoint(ckpt_dir, params, None if params_only else opt_state, meta, tmp_root=ckpt_tmp,
+                        params_dtype=ckpt_dtype)
         log(f"Checkpoint gespeichert (Schritt {step}, {reason}{', nur Gewichte' if params_only else ''}) "
             f"in {time.time() - t0:.0f}s")
+
+    def require_finite(m):
+        """Nicht endlicher Gradient = Gewichte verdorben: den letzten guten Stand nicht überschreiben."""
+        if m is not None and not math.isfinite(float(m["gnorm"])):
+            log("Gradient ist NaN/Inf - Abbruch ohne Speichern (der letzte Checkpoint bleibt)")
+            metrics_f.close()
+            raise SystemExit(3)
 
     if anneal_mixture and not sft:
         decay_start = int(total_steps * (1 - float(tc.extra.get("anneal_frac", tc.decay_frac))))
@@ -657,8 +768,9 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     last_ckpt = time.time()
     t_log = time.time()
     tok_log = 0
-    first = True
+    compiled = set()  # kompilierte Schritt-Arten: "einfrier" (Einfrierphase), "voll"
     stop_reason = "fertig"
+    m = None
     while step < total_steps:
         if decay_start is not None and not annealed and step >= decay_start:
             loader.set_weights(anneal_mixture)
@@ -673,15 +785,19 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
         msks = msks.reshape(accum, tc.micro_batch_seqs, tc.seq_len + 1).astype(np.int32)
         tb = jax.device_put(toks, batch_sh)
         mb = jax.device_put(msks, batch_sh)
-        if first:
-            log("Kompiliere Trainingsschritt ...")
+        variant = "einfrier" if step < n_freeze else "voll"
+        new_variant = variant not in compiled
+        if new_variant:
+            log("Kompiliere Trainingsschritt"
+                + (" der Einfrierphase (ohne Gewichtsgradienten der eingefrorenen Gruppen)" if variant == "einfrier"
+                   else (" für alle Gewichte" if compiled else "")) + " ...")
             tc0 = time.time()
         params, opt_state, m = train_step(params, opt_state, tb, mb, np.int32(step))
         step += 1
-        if first:
+        if new_variant:  # Kompilieren zählt nicht in den Durchsatz
             jax.block_until_ready(m["loss"])
             log(f"Kompiliert in {time.time() - tc0:.0f}s")
-            first = False
+            compiled.add(variant)
             t_log = time.time()
             tok_log = 0
         else:
@@ -737,14 +853,18 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             log(f"Zeitbudget erreicht ({elapsed / 3600:.2f} h)")
             break
         if time.time() - last_ckpt > tc.ckpt_every_s:
+            require_finite(m)
             checkpoint("periodisch")
             last_ckpt = time.time()
             t_log = time.time()
             tok_log = 0
 
+    require_finite(m)
     checkpoint(stop_reason)
-    if step >= total_steps:
-        # Endgültige Gewichte zusätzlich separat (für Export/SFT)
+    every_session = bool(extra.get("model_every_session", False)) and not os.environ.get("KERN_NO_CKPT")
+    if step >= total_steps or every_session:
+        # Endgültige Gewichte zusätzlich separat (für Export/SFT); mit model_every_session auch
+        # als Zwischenstand nach einem Zeitbudget-Stopp
         mdir = os.path.join(tc.out_dir, "model")
         os.makedirs(mdir, exist_ok=True)
         ck_params = os.path.join(ckpt_dir, "params.npz")
@@ -760,11 +880,12 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             os.replace(mp + ".part", mp)
             os.replace(ck_params, os.path.join(mdir, "params.npz"))
         else:
-            save_npz_stream(os.path.join(mdir, "params.npz"), _iter_flat(params))
+            save_npz_stream(os.path.join(mdir, "params.npz"), _as_dtype(_iter_flat(params), ckpt_dtype))
         save_json(mcfg.to_dict(), os.path.join(mdir, "config.json"))
         if tok_path and os.path.exists(tok_path):
             shutil.copy(tok_path, os.path.join(mdir, "tokenizer.json"))
-        log(f"Fertiges Modell gespeichert in {mdir}")
+        log(f"{'Fertiges Modell' if step >= total_steps else f'Zwischenstand (Schritt {step})'} "
+            f"gespeichert in {mdir}")
     metrics_f.close()
     return stop_reason
 

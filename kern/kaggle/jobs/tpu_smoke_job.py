@@ -15,28 +15,54 @@ def print(*a, **k):  # noqa: A001
 
 SRC = _SRC
 T0 = time.time()
-r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "libtpu==0.0.44.1"], capture_output=True, text=True)
-print("libtpu:", r.returncode, r.stderr[-300:], flush=True)
-import jax
-print("Geräte:", jax.devices(), flush=True)
-if jax.devices()[0].platform != "tpu" and not os.environ.get("KERN_ALLOW_CPU"):
-    print("FEHLER: keine TPU zugeteilt - Abbruch", flush=True)
+ALLOW_CPU = bool(os.environ.get("KERN_ALLOW_CPU"))  # lokale Probeläufe auf der CPU
+if not ALLOW_CPU:
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "libtpu==0.0.44.1"], capture_output=True,
+                       text=True)
+    print("libtpu:", r.returncode, r.stderr[-300:], flush=True)
+# Geräte in einem eigenen, kurzen Prozess abfragen (wie in pretrain_tpu_job.py): Dieser Prozess darf jax nicht
+# importieren - wer die TPU einmal geöffnet hat, hält sie bis zu seinem Ende, und die Messläufe bekämen sie nicht.
+try:
+    _q = subprocess.run([sys.executable, "-c", "import jax, json; d = jax.devices(); "
+                         "print(json.dumps([d[0].platform, len(d), str(d)]))"], capture_output=True, text=True,
+                        timeout=600)
+except subprocess.TimeoutExpired:
+    print("FEHLER: Geräteabfrage nach 600 s ohne Antwort (TPU-Start hängt?) - Abbruch", flush=True)
+    sys.exit(4)
+try:
+    PLATFORM, NDEV, _desc = json.loads(_q.stdout.strip().splitlines()[-1])
+except (IndexError, ValueError):
+    print("FEHLER: JAX findet keine Geräte:", _q.stderr[-1500:], flush=True)
+    sys.exit(4)
+print("Geräte:", _desc, flush=True)
+if PLATFORM != "tpu" and not ALLOW_CPU:
+    print("FEHLER: keine TPU zugeteilt - Abbruch. Meldungen der Abfrage:", _q.stderr[-1500:], flush=True)
     sys.exit(4)
 DATA = "/kaggle/tmp/data"
 os.makedirs(DATA, exist_ok=True)
-shards, dom = [], {}
-for man in sorted(glob.glob("/kaggle/input/**/data/manifest.json", recursive=True)):
+shards, dom, seen_dirs = [], {}, set()
+for i, man in enumerate(sorted(glob.glob("/kaggle/input/**/data/manifest.json", recursive=True))):
     d = os.path.dirname(man)
+    if os.path.realpath(d) in seen_dirs:  # dieselbe Kernel-Ausgabe unter zweitem Pfad (Symlink)
+        continue
+    seen_dirs.add(os.path.realpath(d))
     for s in json.load(open(man))["shards"]:
-        dst = os.path.join(DATA, s["file"])
-        if not os.path.exists(dst):
-            os.symlink(os.path.join(d, s["file"]), dst)
-        shards.append(s)
+        src = os.path.join(d, s["file"])
+        name = s["file"]
+        if os.path.lexists(os.path.join(DATA, name)) and os.readlink(os.path.join(DATA, name)) != src:
+            name = f"q{i}_{name}"  # gleicher Dateiname in zwei Datenkerneln: beide behalten
+        if not os.path.lexists(os.path.join(DATA, name)):
+            os.symlink(src, os.path.join(DATA, name))
+        shards.append(dict(s, file=name))
         dom[s["domain"]] = dom.get(s["domain"], 0) + s["tokens"]
 json.dump({"shards": shards, "domains": dom}, open(os.path.join(DATA, "manifest.json"), "w"))
 print("Daten:", {k: f"{v / 1e9:.2f}B" for k, v in dom.items()}, flush=True)
 tok = sorted(glob.glob("/kaggle/input/**/data/tokenizer.json", recursive=True))[0]
-env = dict(os.environ, PYTHONPATH=SRC, KERN_MEMLOG="1", KERN_NO_CKPT="1", LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536")
+env = dict(os.environ, PYTHONPATH=SRC, KERN_MEMLOG="1", KERN_NO_CKPT="1",
+           LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536", KERN_EXPECT_PLATFORM=str(PLATFORM),
+           KERN_EXPECT_DEVICES=str(NDEV))
+if not ALLOW_CPU:  # gescheiterter TPU-Start: laut abbrechen statt still auf der CPU zu messen
+    env["JAX_PLATFORMS"] = "tpu,cpu"
 RUNS = json.loads('''{{RUNS}}''')
 MIX = '''{{MIXTURE}}'''
 for i, run in enumerate(RUNS):

@@ -15,9 +15,10 @@ Gewichte aus einem offenen Modell zu übernehmen (README, Abschnitt „Herkunft 
 | `kern/generate.py` | `generate_stream(model, prompt_ids, max_new_tokens, temperature, top_k, top_p, min_p, repetition_penalty, stop_ids, device, amp_dtype, seed, should_stop)` → Generator neuer Token-IDs; `generate(...) -> list[int]`. |
 | `kern/safetensors_io.py` | `save_safetensors(dict[str, np.ndarray], path, metadata=None, bf16=False)`, `load_safetensors(path)`. |
 | `kern/data.py` | HF-Streaming (`iter_parquet_texts(repo, file, column)` mit HTTP-Range, `iter_jsonl_gz_texts`, `hf_tree`, `http_get`), Shards (`ShardWriter`, `write_manifest`), Loader (`MixtureLoader`, `RowLoader`), `pack_conversations(examples, row_len, pad_id, out_dir)` → `rows.bin`/`mask.bin`/`rows.json`. |
-| `kern/model_jax.py`, `kern/train.py`, `kern/optim.py` | JAX-Training (TPU). Konfiguration aus Checkpoint > `<init_from>/config.json` > `--preset` (+ `--model-json`); AdamW-Gruppen `block`/`norm`/`embed` mit eigenen WSD-Plänen; `extra`: `embed_lr_adamw`, `norm_lr_adamw`, `freeze_backbone_steps` (eingefrorene Gradienten vor dem Clip auf 0), `freeze_train_norms`, `ckpt_params_only`, `rewarm_steps` (Plan-Verschiebung `opt_step_offset`/`opt_rewarm_from` in meta.json), `ckpt_tmp_dir` (anderes Dateisystem: erst vollständig nach `checkpoint.new` kopieren, dann Tausch), `reset_optimizer`, `adam_moments_dtype` (`bfloat16`: m, v in bf16, Rechnung fp32, `adam_moments_rounding` `stochastic`/`nearest`), `muon_momentum_warmup`; `seq_len` ohne Angabe 2048 (höchstens `max_seq_len`); bfloat16 in params.npz/opt.npz wird gelesen; Umgebung `KERN_MEMLOG`, `KERN_NO_CKPT`. |
+| `kern/model_jax.py`, `kern/train.py`, `kern/optim.py` | JAX-Training (TPU). Konfiguration aus Checkpoint > `<init_from>/config.json` > `--preset` (+ `--model-json`); AdamW-Gruppen `block`/`norm`/`embed` mit eigenen WSD-Plänen; `extra`: `embed_lr_adamw`, `embed_lr_after_freeze` (Spitze von embed/lm_head nach der Einfrierphase, Übergang über `warmup_steps`), `norm_lr_adamw`, `freeze_backbone_steps` (eigener Schritt ohne Gewichtsgradienten der eingefrorenen Gruppen, stop_gradient; deren Gradienten sind vor dem Clip 0), `freeze_train_norms`, `ckpt_params_only`, `rewarm_steps` (Plan-Verschiebung `opt_step_offset`/`opt_rewarm_from` in meta.json), `ckpt_tmp_dir` (erst als `checkpoint.new` neben den alten: per rename, bei anderem Dateisystem oder EXDEV vollständig kopiert, dann Tausch), `reset_optimizer`, `adam_moments_dtype` (`bfloat16`: m, v in bf16, Rechnung fp32, `adam_moments_rounding` `stochastic`/`nearest`), `muon_momentum_warmup`; `seq_len` ohne Angabe 2048 (höchstens `max_seq_len`); bfloat16 in params.npz/opt.npz wird gelesen; Umgebung `KERN_MEMLOG`, `KERN_NO_CKPT`, `KERN_EXPECT_PLATFORM`/`KERN_EXPECT_DEVICES` (andere Geräte als erwartet -> Abbruch mit Code 4). |
 | `kern/tpu_plan.py` | `estimate(cfg, micro_batch_seqs, ..., moments="fp32"|"bf16")`, `recommend(cfg, global_batch_seqs)`, CLI `python -m kern.tpu_plan --layers 30,32,34 --moments both`: Speicher je Chip (GiB) und Tok/s bei angenommener MFU auf TPU v5e-8 (Schätzung, keine Messung). |
 | `kern/train_torch.py` | PyTorch-Training (GPU, DDP). |
+| `kern/quick_eval.py` | `python -m kern.quick_eval --spec spec.json`: bits pro Byte (`kern.donor.bits_per_byte`, Stücke à 4000 Zeichen mit `<\|endoftext\|>` davor) und Greedy-Proben auf der CPU, für einen Modellordner (`kind: ergebnis`, unser Tokenizer) oder einen HF-Qwen3-Ordner (`kind: original`, dessen Tokenizer). Ein Prozess je Modell. |
 
 ### Modell-Mathematik (identisch zu Qwen3)
 Pre-Norm. `h = RMSNorm(x)*w`; `q = h Wq`, `k = h Wk`, `v = h Wv`, je Kopf `q = RMSNorm_head(q)*q_norm`, `k = RMSNorm_head(k)*k_norm`
@@ -52,6 +53,40 @@ und `general.license` in GGUF. `donor_notice(report)` formuliert den Hinweistext
 Standard: nichts davon. Der Text gelangt nie in Systemanweisungen oder Antworten. Damit die Dateien nach dem Training
 noch da sind, kopiert `kern.train_torch` `DONOR_LICENSE`, `NOTICE` und `donor_report.json` aus `init_from` (bzw. beim
 Fortsetzen aus dem bisherigen `out/model`) ins neue Modellverzeichnis.
+
+### Kaggle-Kette: Startmodell und Heilen (`kaggle/run_pretrain.py init|heal`)
+| Kernel | Job | Quellen | Ausgabe |
+|---|---|---|---|
+| `aqua-donor-init` (CPU, Internet) | `kaggle/jobs/donor_init_job.py` (`build_init`, `INIT_SETTINGS`) | `kern-pretrain-2`, `kern-data-*` | `out/model` (`params.npz` bf16, `config.json`, `tokenizer.json`, `donor_report.json`, `DONOR_LICENSE`, `NOTICE`), `out/init_eval.json` |
+| `aqua-heal-<k>` (TPU v5e-8) | `kaggle/jobs/pretrain_tpu_job.py` (`build_heal`, `HEAL_TRAIN`, Preset `auto`) | `kern-data-*`, `aqua-data-code2` (`HEAL_MIX`), `aqua-donor-init`, ab k = 2 `aqua-heal-<k-1>` | `out/checkpoint` (nur Gewichte, `params_file` → `../model/params.npz`), `out/model`, `metrics.jsonl` |
+| `aqua-sft-tpu-<k>` (TPU) | `kaggle/jobs/sft_tpu_job.py` (`kaggle/run_sft_tpu.py`) | letzte Heil-Sitzung, SFT-Daten, `aqua-donor-init`, ab k = 2 die vorige SFT-Sitzung | `out/model` (SFT, bf16) |
+| `aqua-export-<n>` (CPU) | `kaggle/jobs/export_job.py` | die SFT-Sitzung | GGUF + Modelfile, `ERGEBNISSE.md` (große Modelle nur aus SFT-Stand mit `DONOR_LICENSE`) |
+
+Init-Job, Platzhalter: `REPO`, `KEEP`, `SELECT`, `METHOD`, `MAX_SEQ_LEN`, `PARAMS_DTYPE`, `HELPER` (Muster; gewählt
+wird das größte Modell mit unserem Tokenizer), `CALIB_KB`, `CALIB_MAX_TOKENS`, `EVAL_KB`, `OMP_K`, `OMP_CANDIDATES`,
+`OMP_GRAM_GB`, `DOWNLOAD` (0 = Spender liegt schon in `/kaggle/tmp/donor/<besitzer>--<name>`), `REFERENCE` (Spender
+mitmessen), `SAMPLE_TOKENS`, dazu `PROMPTS` und `FALLBACK` (beim Bauen eingebettete Repo-Texte). Texte je Gruppe
+`GROUPS` (DE: `de_hq`+`de_web`, EN: `en`, Code: `code`): Kalibrierung vom Anfang des ersten Shards, Messung aus dem
+Ende des letzten Shards, das der `MixtureLoader` (seq_len 2048, 64 Fenster) zurückhält (`holdout_start`);
+Kalibrierstücke à 3000 Zeichen abwechselnd je Gruppe, damit das Token-Budget von `kern.donor` alle gleich trifft.
+`kern.donor` läuft als eigener Prozess (Ergebnis float32 in `/kaggle/tmp`), `convert_params` rundet danach stückweise
+nach bf16 (`|V2` wie die bf16-Checkpoints des Trainers), `kern.quick_eval` misst je Modell in einem eigenen Prozess.
+`quality_gate`: Messung des Startmodells fehlgeschlagen, ohne Werte oder ein bpb nicht endlich -> `INIT-STATUS: fehler`,
+Code 6 (Ausgabe bleibt); mittleres bpb über dem 2-Fachen des Spenders -> Warnung (`qualitaet` in `init_eval.json`).
+`NOTICE` im Modellordner nennt die Lizenz als `DONOR_LICENSE` ("wird danach weitertrainiert"); der Heil-Job formuliert
+sie in `out/model` neu ("wurde danach weitertrainiert"), der Export-Job macht für den Export `LICENSE` daraus.
+
+TPU-Job: Geräteabfrage in einem eigenen kurzen Prozess mit Zeitgrenze 600 s (ein Prozess, der die TPU geöffnet hat,
+hält sie bis zu seinem Ende); der Trainer läuft mit `JAX_PLATFORMS=tpu,cpu` (sonst fiele JAX nach einem gescheiterten
+TPU-Start still auf die CPU zurück), `KERN_EXPECT_PLATFORM`/`KERN_EXPECT_DEVICES` und `KERN_MEMLOG=1`; Datenkernel werden
+nach echtem Ordner und (Domäne, Datei, Token, Anfang/Ende) entdoppelt; die Tokenizer aller Datenkernel, des Startmodells
+und der Vorsitzung müssen gleich sein (sonst Code 2); `extra.adam_moments_dtype = "auto"`: float32, wenn es laut
+`kern.tpu_plan` beim ersten Mikro-Batch passt, sonst bfloat16, nach Speichermangel als letzte Stufe bfloat16; lief die
+Vorsitzung schon mit bfloat16, gleich bfloat16; nach einem Fehlversuch geht es am eigenen, neueren Checkpoint weiter;
+mit `init_from` werden nur Checkpoints desselben Modells fortgesetzt; ab Sitzung 2 (`build_heal(session=k)`, Platzhalter
+`REQUIRE_RESUME` = `aqua-heal-<k-1>`) ohne passenden Checkpoint Abbruch mit Code 5; `TOTAL_TOKENS=auto` (letzte
+Sitzung) legt Abfall und Abkühlmischung in die Sitzung; beim Start eine Probe, ob der Checkpoint aus `/kaggle/tmp` per
+rename oder per Kopie in die Ausgabe kommt. Lokal: `KERN_ALLOW_CPU=1` (ohne libtpu-Installation).
 
 ### Identität
 Umgesetzt in `kern/identity.py` (Trainingsgespräche) und `kern.chat.default_system_prompt` (Systemanweisung in Chat,
@@ -92,6 +127,6 @@ Server und Modelfile, beginnt mit „Du bist Aqua 2.0, ein KI-Assistent.“). Re
 
 ### Datenpolitik für SFT
 Erlaubt: von Menschen geschriebene Daten und permissiv lizenzierte Daten, die von **offenen** Modellen erzeugt wurden
-(z. B. EuroMultiSynth-Instruct de/Gemma-4/Apache-2.0, smoltalk2-Qwen-Teilmengen, self-oss-instruct, opc-sft-stage2).
+(z. B. EuroMultiSynth-Instruct de/Gemma-4/Apache-2.0, smoltalk-Teilmengen von Qwen, self-oss-instruct, OpenCodeInstruct).
 Ausgeschlossen: Daten von Llama-3.1 (Lizenz verlangt "Llama" im Modellnamen) und von GPT/Claude (Nutzungsbedingungen).
 Jede Zeile behält ihre Herkunft (`source`).

@@ -15,10 +15,15 @@ Einfrierphase für das "Heilen" eines aus Spendergewichten zusammengesetzten Mod
 ``extra["freeze_backbone_steps"] = N`` -> in den Schritten 0..N-1 ist die Lernrate der
 Schicht-Matrizen (und der Normen, außer ``extra["freeze_train_norms"]``) exakt 0; ihr
 Aufwärmen beginnt erst bei Schritt N. ``embed``/``lm_head`` lernen von Anfang an.
+``extra["embed_lr_after_freeze"]`` (nur AdamW): Spitzen-Lernrate von ``embed``/``lm_head`` nach der
+Einfrierphase - in der Phase gilt ``embed_lr_adamw``, danach geht sie linear über ``warmup_steps``
+Schritte (gleichzeitig mit dem Aufwärmen der Schichten) auf diesen Wert; die WSD-Form (Abfall am
+Ende) bleibt. Ohne Angabe gilt ``embed_lr_adamw`` über den ganzen Lauf.
 
-In der Einfrierphase werden die Gradienten der eingefrorenen Gruppen schon vor dem
-Gradienten-Clipping auf 0 gesetzt (``frozen_mask``, angewandt in ``kern.train``): Die Clip-Norm
-misst dann nur die trainierbaren Gruppen, und die Adam-Momente der eingefrorenen Gruppen
+In der Einfrierphase sind die Gradienten der eingefrorenen Gruppen schon vor dem
+Gradienten-Clipping 0 (``frozen_mask``, angewandt in ``kern.train``: dessen Schritt für die
+Einfrierphase behandelt sie als Konstanten und berechnet ihre Gewichtsgradienten gar nicht): Die
+Clip-Norm misst dann nur die trainierbaren Gruppen, und die Adam-Momente der eingefrorenen Gruppen
 bleiben 0, bis sie ab Schritt N mit eigenem Aufwärmen loslernen.
 
 Fortsetzen ohne Optimiererzustand (``extra["ckpt_params_only"]``): ``step_offset`` verschiebt
@@ -65,6 +70,19 @@ def wsd_schedule(peak: float, warmup: int, total: int, decay_frac: float, min_fr
         if start > 0:
             lr = jnp.where(step < start, 0.0, lr)
         return lr
+
+    return f
+
+
+def switch_peak(before: Callable, after: Callable, start: int, ramp: int) -> Callable:
+    """Plan `before` bis Schritt start-1, ab `start` linear über `ramp` Schritte zu `after` (Faktor wie beim
+    Aufwärmen: (Schritt - start + 1) / ramp). Beide Pläne haben dieselbe WSD-Form, nur ihre Spitze unterscheidet
+    sich (z. B. Embeddings: hohe Lernrate in der Einfrierphase, danach niedriger)."""
+
+    def f(step):
+        step = jnp.asarray(step, jnp.float32)
+        t = jnp.clip((step - float(start) + 1.0) / float(max(1, ramp)), 0.0, 1.0)
+        return (1.0 - t) * before(step) + t * after(step)
 
     return f
 
@@ -126,7 +144,7 @@ class MuonState(NamedTuple):
 def scale_by_muon(beta: float = 0.95, nesterov: bool = True, ns_steps: int = 5, warmup_steps: int = 0,
                   beta0: float = 0.85) -> optax.GradientTransformation:
     """Momentum + Orthogonalisierung. Unsere Matrizen sind [.., fan_in, fan_out]
-    (x @ W); skaliert wird mit sqrt(max(1, fan_out / fan_in)) wie bei Keller Jordan.
+    (x @ W); skaliert wird mit sqrt(max(1, fan_out / fan_in)) wie in der ursprünglichen Muon-Veröffentlichung.
     Mit warmup_steps > 0 steigt das Momentum linear von beta0 auf beta (wie im PyTorch-Trainer)."""
 
     def init(params):
@@ -306,9 +324,13 @@ def group_schedules(tc: TrainConfig, total_steps: int) -> Dict[str, Callable]:
         return wsd_schedule(peak, tc.warmup_steps, total_steps, tc.decay_frac, tc.min_lr_frac, start=start)
 
     if tc.optimizer == "adamw":
+        embed = wsd(float(extra.get("embed_lr_adamw", tc.lr)))
+        after = extra.get("embed_lr_after_freeze")
+        if after is not None and n_freeze > 0:
+            embed = switch_peak(embed, wsd(float(after)), n_freeze, tc.warmup_steps)
         return {"block": wsd(tc.lr, n_freeze),
                 "norm": wsd(float(extra.get("norm_lr_adamw", tc.lr)), norm_start),
-                "embed": wsd(float(extra.get("embed_lr_adamw", tc.lr)))}
+                "embed": embed}
     if tc.optimizer == "muon":
         return {"muon": wsd(tc.muon_lr, n_freeze),
                 "embed": wsd(tc.embed_lr),

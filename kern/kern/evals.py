@@ -1447,8 +1447,9 @@ def _resolve_device(name: str) -> str:
 
 def _resolve_dtype(name: str, device: str):
     if name == "auto":
-        if device.startswith("cuda"):
-            return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+        if device.startswith("cuda"):  # wie load_model: bf16 nur mit echter Hardware (T4/P100: fp16)
+            from .model_torch import default_dtype
+            return default_dtype(device)
         return torch.float32
     return {"float32": torch.float32, "fp32": torch.float32, "bfloat16": torch.bfloat16, "bf16": torch.bfloat16,
             "float16": torch.float16, "fp16": torch.float16}[name]

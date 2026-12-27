@@ -21,14 +21,17 @@ OUT = os.path.join(WORK, "out")
 
 # ---------------------------------------------------------------- Datensätze zusammenführen (Symlinks)
 shards = []
-for man in sorted(glob.glob("/kaggle/input/**/data/manifest.json", recursive=True)):
+for i, man in enumerate(sorted(glob.glob("/kaggle/input/**/data/manifest.json", recursive=True))):
     d = os.path.dirname(man)
     m = json.load(open(man))
     for s in m["shards"]:
-        dst = os.path.join(DATA, s["file"])
-        if not os.path.exists(dst):
-            os.symlink(os.path.join(d, s["file"]), dst)
-        shards.append(s)
+        src = os.path.join(d, s["file"])
+        name = s["file"]
+        if os.path.lexists(os.path.join(DATA, name)) and os.readlink(os.path.join(DATA, name)) != src:
+            name = f"q{i}_{name}"  # gleicher Dateiname in zwei Datenkerneln: beide behalten
+        if not os.path.lexists(os.path.join(DATA, name)):
+            os.symlink(src, os.path.join(DATA, name))
+        shards.append(dict(s, file=name))
     print("Daten:", d, m["domains"], flush=True)
 dom = {}
 for s in shards:

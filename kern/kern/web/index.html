@@ -289,6 +289,21 @@ svg.i{ width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; 
 .code pre{ margin: 0; padding: 12px 14px 14px; overflow-x: auto; font: 400 .8438rem/1.62 var(--font-mono); letter-spacing: -.02em; tab-size: 4; white-space: pre; scrollbar-width: thin }
 .code pre:focus-visible{ outline-offset: -2px }
 .code code{ font: inherit }
+.code-acts{ display: flex; gap: 2px }
+.streaming [data-act="code-preview"]{ display: none }
+[data-act="code-preview"][aria-expanded="true"]{ background: var(--s2); color: var(--ink) }
+/* Vorschau: SVG auf hellem Karomuster (auch im dunklen Design), damit helle und dunkle Formen sichtbar sind */
+.preview{ border-bottom: 1px solid var(--line) }
+.preview-svg{
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 16px;
+  background: conic-gradient(#e6e6df 25%, #fff 0 50%, #e6e6df 0 75%, #fff 0) 0 0 / 16px 16px;
+}
+.preview img{ display: block; max-width: 100%; max-height: 420px; object-fit: contain }
+.preview img.frei{ width: min(360px, 100%) }
+.preview iframe{ display: block; width: 100%; height: min(60vh, 420px); border: 0; background: #fff }
+.preview p{ margin: 0; max-width: none }  /* sonst gelten die Absatzregeln der Antwort (.md p) */
+.preview-note{ padding: 6px 12px; border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--muted) }
+.preview-fehler{ padding: 12px 14px; background: var(--bad-l); font-size: var(--t-s) }
 .streaming .code[data-offen] pre code::after{ content: ""; display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--accent); border-radius: 2px; animation: blink 1.1s steps(2, jump-none) infinite }
 .t-kw{ color: var(--hl-kw) } .t-str{ color: var(--hl-str) } .t-num, .t-con{ color: var(--hl-num) }
 .t-fn{ color: var(--hl-fn) } .t-com{ color: var(--hl-com) } .t-attr, .t-typ{ color: var(--hl-attr) }
@@ -505,7 +520,7 @@ input[type="range"]{ width: 100%; height: var(--tap); margin: 2px 0 0; accent-co
         <label><input type="radio" name="preset" value="chat"><span>Chat</span></label>
         <label><input type="radio" name="preset" value="code"><span>Code</span></label>
       </div>
-      <p class="help" id="preset-hilfe">Chat antwortet lockerer und abwechslungsreicher. Code antwortet genauer, darf länger werden und wiederholt Zeichen ohne Strafe.</p>
+      <p class="help" id="preset-hilfe">Chat antwortet lockerer und abwechslungsreicher. Code antwortet genauer und darf länger werden.</p>
     </fieldset>
     <div class="group">
       <div class="row"><label for="temp">Temperatur</label><output id="temp-wert" for="temp"></output></div>
@@ -663,11 +678,161 @@ function highlight(code, key) {
 }
 
 function codeBlock(code, lang, closed) {
-  const key = LANG_ALIAS[(lang || '').toLowerCase()] || '';
-  const label = LANG_NAME[key] || (lang ? lang : 'Text');
+  const raw = (lang || '').toLowerCase();
+  const key = LANG_ALIAS[raw] || '';
+  const label = raw === 'svg' || raw === 'xml' ? raw.toUpperCase() : LANG_NAME[key] || (lang ? lang : 'Text');
+  const kind = previewKind(code, raw);
+  const preview = kind ? '<button type="button" class="act" data-act="code-preview" data-kind="' + kind + '" aria-expanded="false">Vorschau</button>' : '';
   return '<div class="code"' + (closed ? '' : ' data-offen') + '><div class="code-head"><span class="code-lang">' + esc(label) +
-    '</span><button type="button" class="act" data-act="code-copy">Kopieren</button></div><pre tabindex="0"><code' +
+    '</span><span class="code-acts">' + preview + '<button type="button" class="act" data-act="code-copy">Kopieren</button></span></div><pre tabindex="0"><code' +
     (key ? ' class="lang-' + key + '"' : '') + '>' + highlight(code, key) + '</code></pre></div>';
+}
+
+/* ====================================================================== Vorschau für SVG und HTML
+   SVG erscheint nur als Bild (Bilder führen keine Skripte aus und laden nichts nach), HTML nur in einem
+   iframe mit leerem sandbox-Attribut: keine Skripte, kein eigener Ursprung. Die strenge Richtlinie der
+   Seite gilt auch darin, externe Adressen werden also nicht geladen. */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_PROLOG = /^(?:\s*(?:<\?xml[\s\S]*?\?>|<!--[\s\S]*?-->|<!doctype\s+svg[^>]*>))*\s*/i;
+const PREVIEW_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+
+/* 'svg', 'html', 'auto' (SVG, wenn der Block nur aus einem SVG besteht, sonst HTML) oder '' (keine Vorschau) */
+function previewKind(code, lang) {
+  const rest = code.replace(/^\uFEFF/, '').replace(SVG_PROLOG, '');
+  if (lang === 'svg') return 'svg';
+  const svg = /^<svg[\s/>]/i.test(rest);
+  if (lang === 'html' || lang === 'htm' || lang === 'xhtml') return svg ? 'auto' : 'html';
+  if (lang === 'xml') return svg ? 'svg' : '';
+  if (lang) return '';
+  if (svg) return 'auto';
+  return /^<(?:!doctype\s+html|html)[\s>]/i.test(rest) ? 'html' : '';
+}
+function onlySvg(code) {
+  const body = new DOMParser().parseFromString(code, 'text/html').body;
+  return body.childElementCount === 1 && body.firstElementChild.localName === 'svg' &&
+    !Array.from(body.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+}
+function parseSvg(text) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  return { root: doc.documentElement, error: doc.getElementsByTagName('parsererror')[0] };
+}
+function previewError(pane, text) {
+  pane.className = 'preview preview-fehler';
+  pane.textContent = '';
+  const p = document.createElement('p');
+  p.textContent = text;
+  pane.appendChild(p);
+}
+function renderSvg(pane, code) {
+  const broken = 'Dieses SVG ist fehlerhaft und lässt sich nicht anzeigen.';
+  let src = code.replace(/^[\uFEFF\s]+/, '');
+  const at = SVG_PROLOG.exec(src)[0].length + 4;  /* gleich hinter "<svg" */
+  const addAttr = (attr) => { src = src.slice(0, at) + ' ' + attr + src.slice(at); };
+  if (/\sxlink:[\w-]+\s*=/.test(src) && !/\sxmlns:xlink\s*=/.test(src)) addAttr('xmlns:xlink="http://www.w3.org/1999/xlink"');
+  let svg = parseSvg(src);
+  /* In HTML darf xmlns fehlen, als Bild wird ein SVG ohne xmlns aber nicht gezeichnet. */
+  if (!svg.error && svg.root.localName === 'svg' && !svg.root.namespaceURI) { addAttr('xmlns="' + SVG_NS + '"'); svg = parseSvg(src); }
+  if (svg.error || svg.root.localName !== 'svg' || svg.root.namespaceURI !== SVG_NS) {
+    const line = svg.error && /line (\d+)/.exec(svg.error.textContent);
+    previewError(pane, broken + (line ? ' Der erste Fehler steht in Zeile ' + line[1] + '.' : ''));
+    return;
+  }
+  const size = (name) => { const m = /^\s*(\d*\.?\d+)\s*(?:px)?\s*$/i.exec(svg.root.getAttribute(name) || ''); return m ? +m[1] : 0; };
+  const w = size('width'), h = size('height');
+  const img = document.createElement('img');
+  img.alt = 'SVG-Vorschau';
+  if (!w || !h) img.className = 'frei';
+  else if (Math.max(w, h) < 96) img.style.width = Math.round(w * 128 / Math.max(w, h)) + 'px';  /* kleine Icons vergrößern */
+  img.addEventListener('error', () => previewError(pane, broken));
+  img.addEventListener('load', () => pane.scrollIntoView({ block: 'nearest' }));
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+  pane.appendChild(img);
+}
+/* Die Richtlinie sperrt das Laden, aber nicht das Vorab-Verbinden des Browsers: <link rel=preconnect>,
+   Adressen in Links (schon beim Überfahren oder Klicken) und in Rahmen (auch per srcdoc) bauten sonst
+   Verbindungen auf. Entfernt all das aus ``root``; gibt true zurück, wenn etwas geändert wurde.
+   Sprungmarken funktionieren weiter, andere Links öffnen nichts. */
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+const MATHML_NS = 'http://www.w3.org/1998/Math/MathML';
+function defusePreview(root) {
+  let changed = false;
+  for (const n of root.querySelectorAll('link, base, meta[http-equiv="refresh" i]')) { n.remove(); changed = true; }
+  for (const n of root.querySelectorAll('iframe, frame, object, embed, fencedframe, portal')) {
+    for (const name of ['src', 'srcdoc', 'data']) if (n.hasAttribute(name)) { n.removeAttribute(name); changed = true; }
+  }
+  for (const a of root.querySelectorAll('a, area, math, math *')) {
+    /* Firefox macht auch MathML-Elemente mit href zu Links */
+    if (a.localName !== 'a' && a.localName !== 'area' && a.namespaceURI !== MATHML_NS) continue;
+    let href = a.getAttribute('href');
+    if (a.hasAttributeNS(XLINK_NS, 'href')) {  /* Links in SVG */
+      if (href === null) href = a.getAttributeNS(XLINK_NS, 'href');
+      a.removeAttributeNS(XLINK_NS, 'href');
+      changed = true;
+    }
+    if (href === null) continue;
+    let safe = href.trim();
+    const jump = safe.startsWith('#') || safe.startsWith('about:srcdoc#');
+    if (!jump) safe = 'about:invalid';
+    else if (safe.startsWith('#')) safe = 'about:srcdoc' + safe;
+    const target = jump ? null : '_blank';  /* die Sandbox erlaubt keine neuen Fenster */
+    if (a.getAttribute('href') !== safe) { a.setAttribute('href', safe); changed = true; }
+    if (a.getAttribute('target') !== target) {
+      if (target === null) a.removeAttribute('target'); else a.setAttribute('target', target);
+      changed = true;
+    }
+  }
+  /* Auch in <template>: als deklarativer Shadow DOM würde sein Inhalt beim Anzeigen wirksam. */
+  for (const t of root.querySelectorAll('template')) if (t.content && defusePreview(t.content)) changed = true;
+  return changed;
+}
+/* Kopie des HTML für die Vorschau (DOMParser führt nichts aus und lädt nichts). <base> entfällt schon vor dem
+   Parsen, sonst meldet der Browser beim Entfernen einen Verstoß gegen base-uri; DNS-Vorabfragen sind aus. */
+function htmlPreviewDocument(code) {
+  const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
+  const write = (doc) => '<!DOCTYPE html>' + doc.documentElement.outerHTML;
+  /* Immer mit Doctype: So liest DOMParser wie der srcdoc-Rahmen (nie im Quirks-Modus). */
+  let html = write(parse('<!DOCTYPE html>' + code.replace(/^\uFEFF/, '').replace(/<base\b[^>]*>/gi, '')));
+  /* Manches HTML liest der Browser beim zweiten Mal anders (aus Text wird dann ein Element). Deshalb so lange
+     entschärfen, bis erneutes Einlesen nichts mehr findet, und genau diese geprüfte Zeichenfolge anzeigen. */
+  for (let i = 0; i < 10; i++) {
+    const doc = parse(html);
+    if (!defusePreview(doc)) {
+      return html.replace('<!DOCTYPE html>', '<!DOCTYPE html><meta http-equiv="x-dns-prefetch-control" content="off">' +
+        '<meta http-equiv="Content-Security-Policy" content="' + PREVIEW_CSP + '">');
+    }
+    html = write(doc);
+  }
+  throw new Error('Vorschau nicht sicher darstellbar');
+}
+function renderHtml(pane, code) {
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', '');
+  frame.setAttribute('referrerpolicy', 'no-referrer');
+  frame.title = 'HTML-Vorschau';
+  frame.srcdoc = htmlPreviewDocument(code);
+  const note = document.createElement('p');
+  note.className = 'preview-note';
+  note.textContent = 'Vorschau ohne Skripte und ohne Zugriff aufs Netz.';
+  pane.append(frame, note);
+}
+function togglePreview(btn) {
+  const box = btn.closest('.code');
+  const label = (open) => { btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Vorschau schließen' : 'Vorschau'; };
+  const shown = box.querySelector(':scope > .preview');
+  if (shown) { shown.remove(); label(false); return; }
+  const code = box.querySelector('pre > code').textContent;
+  let kind = btn.dataset.kind;
+  if (kind === 'auto') kind = onlySvg(code) ? 'svg' : 'html';
+  const pane = document.createElement('div');
+  pane.className = 'preview preview-' + kind;
+  try {
+    if (kind === 'svg') renderSvg(pane, code); else renderHtml(pane, code);
+  } catch (e) {
+    previewError(pane, 'Die Vorschau ließ sich nicht erzeugen.');
+  }
+  box.insertBefore(pane, box.querySelector(':scope > pre'));
+  label(true);
+  pane.scrollIntoView({ block: 'nearest' });
 }
 
 function safeUrl(raw) {
@@ -846,10 +1011,11 @@ function safeMarkdown(src) {
 /* ====================================================================== Speicher */
 const LS_CHATS = 'kern.unterhaltungen.v1', LS_SET = 'kern.einstellungen.v1';
 const PRESETS = {
-  chat: { temperature: 0.7, top_p: 0.9, max_tokens: 512, repetition_penalty: 1.05 },
-  code: { temperature: 0.2, top_p: 0.95, max_tokens: 1024, repetition_penalty: 1.0 }
+  chat: { temperature: 0.7, top_p: 0.9, max_tokens: 1024, repetition_penalty: 1.0 },
+  code: { temperature: 0.2, top_p: 0.95, max_tokens: 2048, repetition_penalty: 1.0 }
 };
-const DEFAULTS = Object.assign({ preset: 'chat', system: '', theme: 'system' }, PRESETS.chat);
+const DEFAULTS = Object.assign({ preset: 'chat', system: '', theme: 'system', version: 2 }, PRESETS.chat);
+const OLD_MAX_TOKENS = { chat: 512, code: 1024 };  /* Längen der früheren Voreinstellungen (Version 1) */
 let settings = Object.assign({}, DEFAULTS);
 let store = { chats: [], activeId: null };
 let storageWarned = false;
@@ -871,6 +1037,8 @@ function loadAll() {
     settings.temperature = clamp(settings.temperature, 0, 2, DEFAULTS.temperature);
     settings.top_p = clamp(settings.top_p, 0.05, 1, DEFAULTS.top_p);
     settings.max_tokens = Math.round(clamp(settings.max_tokens, 1, 100000, DEFAULTS.max_tokens));
+    /* Wer die frühere Länge einer Voreinstellung gespeichert hat, bekommt die heutige. */
+    if (!s.version && settings.max_tokens === OLD_MAX_TOKENS[settings.preset]) settings.max_tokens = PRESETS[settings.preset].max_tokens;
   }
   const c = readJSON(LS_CHATS);
   if (c && Array.isArray(c.chats)) {
@@ -993,6 +1161,7 @@ function statsText(m) {
   if (s.tps > 0 && s.tokens > 1) t += ' (' + nf1.format(s.tps) + ' Token/s)';
   if (m.stopped) t += ', abgebrochen';
   else if (s.finish === 'length') t += ', Längengrenze erreicht';
+  else if (s.finish === 'repetition') t += ', wegen Wiederholung beendet';
   if (s.trimmed > 0) t += '. ' + (s.trimmed === 1 ? 'Eine ältere Nachricht passte' : nf0.format(s.trimmed) + ' ältere Nachrichten passten') + ' nicht mehr in den Kontext';
   if (s.truncated) t += '. Der Anfang deiner Nachricht wurde gekürzt';
   return t;
@@ -1187,7 +1356,8 @@ async function generate(chat) {
       const tokens = r.usage ? r.usage.completion_tokens : r.pieces;
       const tps = r.kern && r.kern.tokens_per_second ? r.kern.tokens_per_second
         : (r.tFirst && r.pieces > 1 ? (r.pieces - 1) / ((performance.now() - r.tFirst) / 1000) : 0);
-      msg.stats = { tokens, tps, seconds: r.kern && r.kern.seconds ? r.kern.seconds : secs, finish: r.finish,
+      const finish = r.kern && r.kern.finish_reason === 'repetition' ? 'repetition' : r.finish;
+      msg.stats = { tokens, tps, seconds: r.kern && r.kern.seconds ? r.kern.seconds : secs, finish,
         trimmed: r.kern ? r.kern.trimmed_messages || 0 : 0, truncated: !!(r.kern && r.kern.truncated) };
     }
     run = null;
@@ -1274,7 +1444,8 @@ el.thread.addEventListener('click', (e) => {
   const chat = activeChat();
   const i = art ? +art.dataset.i : -1;
   if (act === 'starter') { sendText(b.textContent.replace(/^\d+/, '')); return; }
-  if (act === 'code-copy') { copyText(b.closest('.code').querySelector('code').textContent, b); return; }
+  if (act === 'code-copy') { copyText(b.closest('.code').querySelector('pre > code').textContent, b); return; }
+  if (act === 'code-preview') { togglePreview(b); return; }
   if (!chat || i < 0) return;
   if (act === 'copy') copyText(chat.messages[i].content, b);
   else if (act === 'edit') startEdit(art, i);

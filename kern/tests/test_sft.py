@@ -734,6 +734,8 @@ def test_plan_policy():
     from kern.sft_data import LLAMA_DERIVED, PLAN, normalize_plan
     assert "smoltalk2_multilingual_de" in LLAMA_DERIVED
     assert not LLAMA_DERIVED & set(PLAN), sorted(LLAMA_DERIVED & set(PLAN))
+    # v5: Quellen mit GPT-Herkunft bzw. ohne belegten Erzeuger sind entfernt (siehe Modulbeschreibung)
+    assert not {"opc_webcode", "opc_educational"} & (set(PLAN) | set(SOURCES))
     try:
         normalize_plan({"smoltalk2_multilingual_de": 10})
     except ValueError as e:
@@ -757,38 +759,53 @@ def test_plan_policy():
 
 
 def test_plan_shares():
-    from kern.sft_data import PLAN, normalize_plan
+    """Plan v5: ~450-550k Gespräche (Limit x repeat), Deutsch 40-45 % (Sprache der Nutzerfrage), alle
+    Schwerpunkte (Smalltalk, Wissen, Rechtschreibung, Python, HTML/CSS/JS, Shell/Bash, SVG) sichtbar,
+    kuratierte Vorlagen sichtbar, aber nicht dominierend."""
+    from kern.sft_data import PLAN, normalize_plan, plan_shares
     p = normalize_plan(PLAN)
-    area = Counter()
-    avail = {"oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944}
-    for name, spec in p.items():
-        n = min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"]
-        if SOURCES[name][2] == "de+en":  # Identität, Smalltalk: je zur Hälfte
-            area["de"] += n / 2
-            area["en"] += n / 2
-        else:
-            area[SOURCES[name][2]] += n
-    tot = sum(area.values())
-    print(f"  Plan: {tot:.0f} Gespräche, " + ", ".join(f"{k} {v / tot:.0%}" for k, v in sorted(area.items())))
-    # Plan mit kuratierten Shell-/Web-Vorlagen und mehr Rechtschreibung: ~460k Gespräche (Limit x repeat),
-    # Deutsch ~40 %, Englisch ~30 %, Code ~30 %. Die Toleranzen fangen versehentliche Verschiebungen um
-    # mehr als ~10k Gespräche in einem Bereich ab, lassen aber kleine Anpassungen einzelner Limits zu.
-    assert 440_000 <= tot <= 480_000, tot
-    assert abs(area["de"] / tot - 0.40) < 0.025, area["de"] / tot
-    assert abs(area["en"] / tot - 0.305) < 0.025, area["en"] / tot
-    assert abs(area["code"] / tot - 0.295) < 0.025, area["code"] / tot
-    # gezielte Schwerpunkte (effektive Anzahl = Limit x repeat)
-    eff = {name: spec["limit"] * spec["repeat"] for name, spec in p.items()}
-    assert eff["shell_basics"] == 12_000 and eff["web_basics"] == 14_000 and eff["tldr_bash"] == 10_000, eff
-    assert eff["spelling_de"] == 30_000 and eff["spelling_en"] == 8_000, eff
+    sh = plan_shares(PLAN)
+    tot = sh["total"]
+    print(f"  Plan: {tot:.0f} Gespräche, Bereiche " + ", ".join(f"{k} {v:.1%}" for k, v in sh["area"].items())
+          + f"; Sprache: Deutsch {sh['lang']['de']:.1%}")
+    assert 450_000 <= tot <= 550_000, tot
+    assert 0.40 <= sh["lang"]["de"] <= 0.45, sh["lang"]
+    assert 0.28 <= sh["area"]["de"] <= 0.38 and 0.22 <= sh["area"]["en"] <= 0.32, sh["area"]
+    assert 0.32 <= sh["area"]["code"] <= 0.42, sh["area"]
+    avail = {"mbpp": 453, "tldr_pages_de": 1900, "oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944}
+    eff = {name: min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"] for name, spec in p.items()}
+    groups = {
+        "python": ["self_oss_instruct", "opencodeinstruct", "mbpp", "code_contests_py", "python_basics"],
+        "web": ["web_basics"],
+        "shell": ["shell_basics", "shell_advanced", "tldr_pages_en", "tldr_pages_de", "nl2bash", "bash_instruct_55k"],
+        "svg": ["svg_basics", "icon_svg", "svg_sft_aixon"],
+        "spelling": ["spelling_de", "spelling_en"],
+        "wissen": ["wiki_qa_de", "wiki_qa_en", "mmlu_de", "mmlu_en", "arc_en"],
+        "smalltalk": ["smalltalk"],
+    }
+    share = {g: sum(eff[n] for n in names) / tot for g, names in groups.items()}
+    print("  Schwerpunkte: " + ", ".join(f"{g} {v:.1%}" for g, v in share.items()))
+    low = {"python": 0.12, "web": 0.03, "shell": 0.08, "svg": 0.06, "spelling": 0.06, "wissen": 0.10, "smalltalk": 0.02}
+    for g, lo in low.items():
+        assert share[g] >= lo, (g, share[g])
+    assert max(share.values()) <= 0.25, share
+    curated = ["shell_basics", "shell_advanced", "web_basics", "svg_basics", "python_basics", "smalltalk", "identity"]
+    cur = sum(eff[n] for n in curated) / tot
+    assert 0.08 <= cur <= 0.20, cur  # sichtbar, aber nicht dominierend
+    for n in curated:  # web_basics: nur ~2.000 verschiedene Gespräche ohne Nachfrage, deshalb repeat 8
+        assert p[n]["repeat"] <= (8 if n == "web_basics" else 3) and eff[n] / tot <= 0.04, (n, p[n], eff[n] / tot)
+    # entfernte Quellen sind weder im Plan noch als Lader vorhanden
+    for gone in ("opc_webcode", "opc_educational", "tldr_bash"):
+        assert gone not in PLAN and gone not in SOURCES, gone
+    assert eff["spelling_de"] == 30_000 and eff["identity"] == 10_000, eff
 
 
 def test_template_sources():
-    """Kuratierte Vorlagen (shell_basics, web_basics): als Code-Quellen eingetragen, offline nutzbar, und der
-    Lader liefert für das Plan-Limit lauter verschiedene Gespräche (build_sft würde Doppelte verwerfen)."""
+    """Kuratierte Vorlagen: als Code-Quellen eingetragen, offline nutzbar, und der Lader liefert für das
+    Plan-Limit lauter verschiedene Gespräche (build_sft würde Doppelte verwerfen)."""
     from kern.sft_data import OFFLINE_SOURCES, PLAN, normalize_plan
     p = normalize_plan(PLAN)
-    for name in ("shell_basics", "web_basics"):
+    for name in ("shell_basics", "web_basics", "svg_basics", "python_basics", "shell_advanced"):
         assert SOURCES[name][2] == "code", SOURCES[name]
         assert name in OFFLINE_SOURCES
         limit = p[name]["limit"]
@@ -798,38 +815,25 @@ def test_template_sources():
         assert len(keys) == limit, (name, len(keys))
         assert {c["source"] for c in convs} == {name}
         langs = Counter(c["lang"] for c in convs)
-        assert set(langs) == {"de", "en"} and 0.4 < langs["de"] / limit < 0.7, langs
+        assert set(langs) == {"de", "en"} and 0.4 < langs["de"] / limit < 0.7, (name, langs)
         follow = sum(len(c["messages"]) > 2 for c in convs) / limit
         assert 0.05 < follow < 0.35, (name, follow)  # Nachfragen bleiben die Ausnahme
         for c in convs[:200]:
             assert "```" in c["messages"][1]["content"], c["messages"][1]["content"][:200]
         a, b = load_source(name, 300, seed=3), load_source(name, 300, seed=3)
         assert [c["messages"] for c in a] == [c["messages"] for c in b]  # deterministisch
+        print(f"  {name}: {limit} verschiedene Gespräche, Deutsch {langs['de'] / limit:.0%}, Nachfragen {follow:.0%}")
     # das gemeldete Beispiel: Dateien auflisten -> ls, nicht irgendein Werkzeug
     convs = load_source("shell_basics", 4000, seed=0)
     hits = [c for c in convs if "liste ich alle dateien in einem ordner mit bash" in c["messages"][0]["content"].lower()]
     assert hits and all("```bash\nls -la" in c["messages"][1]["content"] for c in hits), hits[:1]
-
-
-def test_tldr_question_names_tool():
-    """tldr_bash: die Frage nennt das Werkzeug, die Antwort bleibt "Mit `tool`:" + Codeblock."""
-    rows = [{"nl": "list all files in a directory", "cmd": "babel {{path/to/directory}}", "cmd_name": "babel"},
-            {"nl": "list all files in a directory", "cmd": "ls -la", "cmd_name": "ls"},
-            {"nl": "show disk usage", "cmd": "df -h", "cmd_name": "df"}] * 20
-    data = "\n".join(json.dumps(r) for r in rows).encode("utf-8")
-    orig = sd.http_get
-    sd.http_get = lambda url, *a, **k: data
-    try:
-        convs = list(sd.load_tldr_bash(60, seed=1))
-    finally:
-        sd.http_get = orig
-    assert len(convs) == 60 and {c["lang"] for c in convs} == {"de", "en"}
-    for c in convs:
-        q, a = c["messages"][0]["content"], c["messages"][1]["content"]
-        tool = re.match(r"(?:Mit|Use) `([^`]+)`:\n\n```bash\n", a).group(1)
-        assert f"`{tool}`" in q, (q, a)
-        assert ("<path/to/directory>" in a) == (tool == "babel"), a
-        assert ("Platzhalter" in a or "placeholders" in a) == (tool == "babel"), a
+    # Smalltalk: lauter verschiedene Gespräche (früher waren von 6.000 gezogenen nur ~1.950 verschieden)
+    st = load_source("smalltalk", p["smalltalk"]["limit"], seed=0)
+    assert "smalltalk" in OFFLINE_SOURCES and len(st) == p["smalltalk"]["limit"], len(st)
+    assert len({dedup_key(clean_messages(c["messages"])) for c in st}) == len(st)
+    langs = Counter(c["lang"] for c in st)
+    assert {c["source"] for c in st} == {"smalltalk"} and 0.6 <= langs["de"] / len(st) <= 0.9, langs
+    print(f"  smalltalk: {len(st)} verschiedene Gespräche, Deutsch {langs['de'] / len(st):.0%}")
 
 
 def test_spelling_loader():
@@ -885,10 +889,10 @@ def test_offline_skips_fast():
             # nur Offline-Quellen: keine Netzprüfung nötig
             sd.hf_reachable = lambda *a, **k: (_ for _ in ()).throw(AssertionError("unnötige Netzprüfung"))
             build_sft(tok, d, {"identity": 20}, row_len=512, log=lambda s: None)
-            st = build_sft(tok, d, {"identity": 10, "smalltalk": 20, "shell_basics": 20, "web_basics": 20},
-                           row_len=2049, log=lambda s: None)
+            offline = ("smalltalk", "shell_basics", "web_basics", "svg_basics", "python_basics", "shell_advanced")
+            st = build_sft(tok, d, {"identity": 10, **{n: 20 for n in offline}}, row_len=2049, log=lambda s: None)
             assert not st["errors"], st["errors"]
-            assert all(st["sources"][n]["examples"] > 0 for n in ("smalltalk", "shell_basics", "web_basics"))
+            assert all(st["sources"][n]["examples"] > 0 for n in offline), st["sources"]
     finally:
         sd.hf_reachable = orig
 
@@ -968,8 +972,11 @@ def test_live_loaders():
         print("  übersprungen (KERN_SKIP_NETWORK=1)")
         return
     skipped = {}
+    # Schwere Quellen laden schon für 3 Gespräche ganze Zeilengruppen (OpenCodeInstruct ~130 MB,
+    # CodeContests ~55 MB); sie laufen nur mit KERN_TEST_HEAVY=1 (sonst über die Probe mit build_sft).
+    heavy = set() if os.environ.get("KERN_TEST_HEAVY") == "1" else {"opencodeinstruct", "code_contests_py"}
     for name in SOURCES:
-        if name == "identity":
+        if name == "identity" or name in heavy:
             continue
         kw = {"allow_llama_prompts": True} if name in sd.LLAMA_DERIVED else {}
         try:
@@ -1002,7 +1009,7 @@ def test_live_loaders():
                 assert re.fullmatch(r"[A-H]", c["messages"][-1]["content"]), c["messages"][-1]
     if skipped:
         print(f"  Nicht erreichbar: {sorted(skipped)}")
-    if len(skipped) == len(SOURCES) - 1:
+    if len(skipped) == len(SOURCES) - 1 - len(heavy):
         print("  WARNUNG: keine einzige Quelle erreichbar – Netzwerk prüfen; Live-Test damit übersprungen")
 
 

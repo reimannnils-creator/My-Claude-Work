@@ -57,7 +57,7 @@ def newton_schulz(G: torch.Tensor, steps: int = 5, eps: float = 1e-7) -> torch.T
 
 
 class Muon(torch.optim.Optimizer):
-    """Momentum + Orthogonalisierung (Keller Jordan). Gewichte im PyTorch-Format
+    """Momentum + Orthogonalisierung (Muon). Gewichte im PyTorch-Format
     [out, in]; Skalierung sqrt(max(1, out/in)). Entkoppelter Gewichtsverfall."""
 
     def __init__(self, params, lr=0.02, momentum=0.95, nesterov=True, ns_steps=5, weight_decay=0.0):

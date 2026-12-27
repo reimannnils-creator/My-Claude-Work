@@ -9,7 +9,9 @@ Umgebungsvariablen:
   KERN_TEST_SHOTS      Ordner für Screenshots der Oberfläche (Standard: temporärer Ordner)
 """
 import atexit
+import contextlib
 import http.client
+import inspect
 import json
 import os
 import re
@@ -33,7 +35,9 @@ from kern.model_torch import KernModel, torch_to_jax_params  # noqa: E402
 from kern.tokenizer import Tokenizer, train_tokenizer  # noqa: E402
 from kern import chat as kchat  # noqa: E402
 from kern.chat import BackendBusy, GenParams, LocalBackend, OpenAIBackend, _StopFilter  # noqa: E402
-from kern.server import make_server  # noqa: E402
+from kern import generate as kgenerate  # noqa: E402
+from kern.generate import LoopGuard, generate, generate_stream  # noqa: E402
+from kern.server import make_server, parse_params  # noqa: E402
 
 DEFAULT_TOK = "/tmp/claude-0/s/766768518341/scratchpad/tok4k.json"
 SHORT_SYSTEM = "Du bist Aqua 2.0, ein KI-Assistent."
@@ -361,6 +365,167 @@ def test_generation_cancel_and_stats():
     finally:
         e.long.stop_ids = old
     assert not e.long.busy
+
+
+# ============================================================================ Antwortqualität
+@contextlib.contextmanager
+def scripted_forward(logits_for_step):
+    """Ersetzt den Vorwärtsdurchlauf der Erzeugung: ``logits_for_step(i, vocab)`` bestimmt das i-te neue Token."""
+    original, step = kgenerate._forward, {"i": 0}
+
+    def fake(model, tokens, caches, pos):
+        if pos == 0:  # neue Antwort
+            step["i"] = 0
+        logits = logits_for_step(step["i"], model.cfg.vocab_size)
+        step["i"] += 1
+        return logits.view(1, 1, -1), caches
+
+    kgenerate._forward = fake
+    try:
+        yield
+    finally:
+        kgenerate._forward = original
+
+
+def _favour(*scores):
+    def logits(i, vocab):
+        z = torch.zeros(vocab)
+        for token, value in scores:
+            z[token] = value
+        return z
+    return logits
+
+
+def test_repetition_penalty_only_on_generated_tokens():
+    """Die Strafe darf die Token der Frage nicht treffen (Korrigieren, Code reparieren, SVG/HTML)."""
+    assert inspect.signature(generate_stream).parameters["repetition_penalty"].default == 1.0
+    e = env()
+    a, b = 5, 6
+    with scripted_forward(_favour((a, 10.0), (b, 9.0))):
+        # a steht dreimal in der Eingabe und bleibt trotzdem das erste Token; erst seine eigene Ausgabe zählt
+        assert generate(e.small.model, [a, a, a], max_new_tokens=3, temperature=0, repetition_penalty=1.5) == [a, b, a]
+        assert generate(e.small.model, [a, a, a], max_new_tokens=3, temperature=0) == [a, a, a]
+
+
+def _first_loop(ids):
+    guard = LoopGuard()
+    for i, token in enumerate(ids, 1):
+        period = guard.push(token)
+        if period:
+            return i, period
+    return None
+
+
+def test_loop_guard_thresholds():
+    assert inspect.signature(generate_stream).parameters["loop_guard"].default is True
+    assert _first_loop([7] * 255) is None and _first_loop([7] * 400) == (256, 1)
+    assert _first_loop([1, 2, 3] * 100) == (256, 3)
+    assert _first_loop(list(range(100, 130)) * 11 + list(range(100, 129))) is None  # Periode 30, 359 Token
+    assert _first_loop(list(range(100, 130)) * 20) == (360, 30)  # zwölf Wiederholungen
+    assert _first_loop(list(range(200, 264)) * 13) == (768, 64)
+    assert _first_loop(list(range(300, 365)) * 20) is None  # längere Perioden werden nicht geprüft
+    assert _first_loop(list(range(50)) + [1, 2] * 200) == (50 + 256, 2)  # der Vorlauf zählt nicht
+    assert _first_loop(([1, 2, 3, 4] * 60 + [1, 2, 3, 5]) * 3) is None  # eine Abweichung setzt zurück
+    assert _first_loop([1, 2, 3, 4] * 70) == (256, 4)
+
+
+def test_loop_guard_keeps_legitimate_output():
+    """Echte Tokenizer: Tabellen, SVG mit ähnlichen Zeilen und eingerückter Code bleiben vollständig."""
+    e = env()
+    legit = {
+        "tabelle": "| " + " | ".join(f"S{i}" for i in range(30)) + " |\n|" + "---|" * 30 + "\n",
+        "tabelle_ausgerichtet": "|" + ":------|" * 20 + "\n",
+        "trennlinien": "-" * 400 + "\n" + "=" * 400 + "\n",
+        "svg": "<svg>\n" + "".join(f'  <rect x="{i * 10}" y="20" width="8" height="30" fill="#4a7"/>\n'
+                                  for i in range(40)) + "</svg>",
+        "einrueckung": "".join("    " * d + f"if x > {d}:\n" for d in range(12)) + "    " * 12 + "pass\n" +
+                       "".join(f"        werte[{i}] = {i}\n" for i in range(40)),
+        "json": "[\n" + ",\n".join(f'  {{"id": {i}, "aktiv": true}}' for i in range(40)) + "\n]",
+    }
+    loops = {"satz": "Das ist gut. " * 200, "wort": "ja " * 600, "zeile": "    print(i)\n" * 100}
+    paths = [e.tok_path, os.path.join(ROOT, "kern", "assets", "tokenizer.json")]
+    for path in [p for p in paths if os.path.exists(p)]:
+        tok = Tokenizer.load(path)
+        for name, text in legit.items():
+            assert _first_loop(tok.encode(text)) is None, (name, path)
+        for name, text in loops.items():
+            assert _first_loop(tok.encode(text)), (name, path)
+    # Gleiche Blöcke, wie sie in fertigem Code vorkommen (mit den früheren Schwellen 4/96 abgeschnitten);
+    # gemessen mit dem Tokenizer des Modells.
+    karte = ('  <div class="card">\n    <h3>Titel</h3>\n    <p>Lorem ipsum dolor sit amet.</p>\n  </div>\n')
+    blocks = {
+        "null_matrix": "const feld = [\n" + "  [0, 0, 0, 0, 0, 0, 0, 0],\n" * 8 + "];\n",
+        "leere_divs": '<div class="box"></div>\n' * 16,
+        "karten": '<div class="grid">\n' + karte * 8 + "</div>\n",
+        "leere_zeilen": "| Name | Alter | Ort |\n|------|-------|-----|\n" + "|      |       |     |\n" * 15,
+        "nullen": "[" + ", ".join(["0"] * 64) + "]",
+    }
+    tok = Tokenizer.load(paths[1])
+    for name, text in blocks.items():
+        assert _first_loop(tok.encode(text)) is None, name
+
+
+def test_loop_guard_ends_answer_in_backend_and_server():
+    e = env()
+    cycle = [10, 11, 12]
+
+    def looping(i, vocab):
+        return _favour((cycle[i % 3], 20.0))(i, vocab)
+
+    old = e.long.stop_ids
+    e.long.stop_ids = set()
+    try:
+        with scripted_forward(looping):
+            periods = []
+            out = generate(e.long.model, [1, 2], max_new_tokens=300, temperature=0, on_loop=periods.append)
+            assert len(out) == 256 and periods == [3], (len(out), periods)
+            assert len(generate(e.long.model, [1, 2], max_new_tokens=300, temperature=0, loop_guard=False)) == 300
+            g = e.long.chat([{"role": "user", "content": "Hallo"}], GenParams(max_tokens=300, temperature=0))
+            g.text()
+            assert g.finish_reason == "repetition" and g.completion_tokens == 256, (g.finish_reason, g.completion_tokens)
+            assert "wegen Wiederholung beendet" in kchat._stats_line(g)
+            # Server: OpenAI-Clients sehen "stop", der genaue Grund steht in "kern"
+            body = chat_body(max_tokens=300, temperature=0)
+            j = json.loads(req(e.port_long, "POST", "/v1/chat/completions", body)[2])
+            assert j["choices"][0]["finish_reason"] == "stop" and j["kern"]["finish_reason"] == "repetition", j
+            p = req(e.port_long, "POST", "/v1/chat/completions",
+                    dict(body, stream=True, stream_options={"include_usage": True}))[2]
+            objs = [json.loads(x) for x in sse_events(p)[:-1]]
+            finishes = [o["choices"][0]["finish_reason"] for o in objs if o["choices"] and o["choices"][0]["finish_reason"]]
+            assert finishes == ["stop"] and objs[-1]["kern"]["finish_reason"] == "repetition"
+            j = json.loads(req(e.port_long, "POST", "/v1/chat/completions",
+                               dict(body, max_tokens=300, loop_guard=False))[2])
+            assert j["usage"]["completion_tokens"] == 300 and j["choices"][0]["finish_reason"] == "length", j
+            st, _, p = req(e.port_long, "POST", "/v1/chat/completions", dict(body, loop_guard="nein"))
+            assert st == 400 and "loop_guard" in json.loads(p)["error"]["message"]
+    finally:
+        e.long.stop_ids = old
+    assert not e.long.busy
+
+
+def test_default_length_and_room_for_history():
+    from kern.__main__ import _parser
+    d = GenParams()
+    assert (d.max_tokens, d.repetition_penalty, d.loop_guard) == (1024, 1.0, True)
+    p = parse_params({})
+    assert (p.max_tokens, p.repetition_penalty, p.loop_guard) == (1024, 1.0, True)
+    a = _parser().parse_args(["chat", "x"])
+    assert (a.max_tokens, a.repetition_penalty) == (1024, 1.0)
+    e = env()
+    assert json.loads(req(e.port_long, "GET", "/health")[2])["default_max_tokens"] == 1024
+    hello = [{"role": "user", "content": "Hallo"}]
+    assert e.long.build_prompt(hello, d.max_tokens).max_new == 1024
+    plan = e.small.build_prompt(hello, d.max_tokens)  # Kontext 128: auf den freien Platz begrenzt
+    assert 80 < plan.max_new and len(plan.ids) + plan.max_new <= e.small.max_seq_len
+    # Eine große Antwortgrenze verdrängt den Verlauf nicht (höchstens ein Viertel des Kontexts freihalten)
+    hist = []
+    for i in range(250):
+        hist += [{"role": "user", "content": f"Frage {i}: Was ist ein Baum und wie wächst er?"},
+                 {"role": "assistant", "content": f"Antwort {i}: Eine Pflanze mit Holz, die Jahresringe bildet."}]
+    hist.append({"role": "user", "content": "Und jetzt?"})
+    short, long = e.long.build_prompt(hist, 512), e.long.build_prompt(hist, 2048)
+    assert short.max_new == 512 and 4096 - 512 - 200 < len(short.ids) <= 4096 - 512
+    assert 4096 - 1024 - 200 < len(long.ids) <= 4096 - 1024 and 1024 <= long.max_new <= 4096 - len(long.ids)
 
 
 # ============================================================================ Kürzen des Verlaufs
@@ -794,7 +959,10 @@ def test_web_ui_in_browser():
 
         # 1) Nachricht senden, gestreamte Antwort erscheint
         pg.fill("#eingabe", "Hallo Kern, wer bist du?")
-        pg.keyboard.press("Enter")
+        with pg.expect_request("**/v1/chat/completions") as sent:
+            pg.keyboard.press("Enter")
+        body = sent.value.post_data_json
+        assert body["max_tokens"] == 1024 and body["repetition_penalty"] == 1.0, body
         pg.wait_for_selector(".msg-user .text")
         pg.wait_for_selector(".msg-kern:not(.streaming) .stats", timeout=30000)
         assert pg.inner_text(".msg-user .text") == "Hallo Kern, wer bist du?"
@@ -1070,6 +1238,91 @@ def test_web_ui_robustness():
             c2.close()
         browser.close()
     assert not errors, errors
+
+
+def test_html_preview_opens_no_connections():
+    """HTML-Vorschau: Die Richtlinie sperrt das Laden, aber nicht das Vorab-Verbinden. Weder <link>, Links (auch
+    in SVG), Rahmen, deklarativer Shadow DOM noch Text, der erst beim zweiten Einlesen zum Element wird, darf den
+    Browser irgendwohin verbinden."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("  übersprungen: Playwright fehlt (pip install playwright)")
+        return
+    e = env()
+    url = f"http://127.0.0.1:{e.port_small}/"
+    hits = []
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(64)
+
+    def accept():
+        while True:
+            try:
+                conn, _ = sock.accept()
+            except OSError:
+                return
+            hits.append(1)
+            conn.close()
+
+    threading.Thread(target=accept, daemon=True).start()
+    host = f"http://127.0.0.1:{sock.getsockname()[1]}"
+    page = "\n".join([
+        f'<link rel="preconnect" href="{host}">',
+        f'<iframe srcdoc=\'<link rel="preconnect" href="{host}">\'></iframe>',
+        f'<iframe src="{host}/rahmen" width="50" height="20"></iframe>',
+        f'<div><template shadowrootmode="open"><link rel="preconnect" href="{host}"></template></div>',
+        f'<p><a id="ext" href="{host}/link">Link</a> <a id="sprung" href="#ende">Sprung</a></p>',
+        f'<svg width="200" height="40"><a xlink:href="{host}/svg"><rect id="xl" width="200" height="40"/></a></svg>',
+        '<p id="ende">Ende</p>',
+        f'<form><math><mtext></form><form><mglyph><style></math><link rel=preconnect href={host}>',
+    ])
+
+    def wait_hit(seconds):
+        t0 = time.time()
+        while not hits and time.time() - t0 < seconds:
+            time.sleep(0.05)
+        return bool(hits)
+
+    try:
+        with sync_playwright() as p:
+            try:  # nur das volle Chromium mit eigenem Profil verbindet vorab wie ein normaler Browser
+                ctx = p.chromium.launch_persistent_context(tempfile.mkdtemp(dir=e.tmp), channel="chromium")
+            except Exception as ex:  # pragma: no cover
+                print(f"  übersprungen: Chromium startet nicht ({ex})")
+                return
+            pg = ctx.new_page()
+            pg.set_content(f'<link rel="preconnect" href="{host}">')
+            if not wait_hit(5):
+                print("  übersprungen: dieser Browser verbindet nicht vorab (Gegenprobe ohne Treffer)")
+                ctx.close()
+                return
+            hits.clear()
+            pg.close()
+            pg = ctx.new_page()
+            pg.goto(url)
+            pg.evaluate("""a => { localStorage.clear(); localStorage.setItem('kern.unterhaltungen.v1', JSON.stringify(
+                {activeId: 'n', chats: [{id: 'n', title: 'Netz', auto: false, created: Date.now(), updated: Date.now(),
+                messages: [{role: 'user', content: 'x'}, {role: 'assistant', content: a}]}]})); }""",
+                        "```html\n" + page + "\n```")
+            pg.reload()
+            pg.click(".msg-kern [data-act=code-preview]")
+            frame = pg.wait_for_selector(".msg-kern .preview iframe").content_frame()
+            frame.wait_for_selector("#ext")
+            for sel in ("#ext", "#xl"):  # Überfahren und Klicken verbinden sonst vorab
+                frame.hover(sel)
+                pg.wait_for_timeout(200)
+                frame.click(sel)
+                pg.wait_for_timeout(200)
+            assert not wait_hit(2), "Die Vorschau hat eine Verbindung aufgebaut"
+            assert frame.evaluate("location.href") == "about:srcdoc"  # nichts öffnet sich, die Vorschau bleibt stehen
+            assert frame.evaluate("document.compatMode") == "CSS1Compat"
+            frame.click("#sprung")  # Sprungmarken gehen weiter
+            pg.wait_for_timeout(300)
+            assert frame.evaluate("location.hash") == "#ende", frame.url
+            ctx.close()
+    finally:
+        sock.close()
 
 
 # ============================================================================ Direkt ausführen
