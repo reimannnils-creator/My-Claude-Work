@@ -340,3 +340,10 @@ Neue Tests: `tests/open-race.cjs`, `tests/undo.cjs`, `tests/typing.cjs`, `tests/
 - **OpenHarness auf iPhone und iPad** fror beim Start ein, wenn der Schlüsselbund langsam antwortete (Abfrage auf dem Hauptthread, viermal nacheinander). Jetzt läuft sie im Hintergrund, die Oberfläche steht sofort und zieht den Stand nach. Test: `harness/tests/ui/local-ui.cjs`.
 
 **Endstand 1.1.0, geprüft am 26.12.2026 (GitHub Actions, Lauf 51876227062):** Windows 12 von 12, macOS 12 von 12 (je zwei Starts), iPhone 13 von 13 (je zwei Starts) und iPad 13 von 13 im Simulator, OpenHarness Desktop unter Windows und macOS. Pakete: `release/`, gemeinsame Downloadseite aus `tools/download-page.py`.
+
+## Runde 9 · Dive und OpenDive sind eins (27.12.2026)
+- **Ein Programm:** OpenDive heißt und benimmt sich jetzt wie Dive. Auf dem Mac startet und zeigt OpenHarness die native App (`open-suite/dive`, Swift, macOS 26). Unter Windows und Linux bleibt die bisherige Funktion (zusehen, zuhören, antworten) unter Dives Namen, dort bewegt Dive noch keine Maus.
+- **Von OpenDive übernommen:** Fenster mitverfolgen und zurückblicken, Ton der App mithören, Antworten vorlesen.
+- **Leitung:** Dive gibt Aufgaben an OpenHarness ab (Browser, Projektordner, Befehle). Freigaben gibt nur der Nutzer. Test: `harness/tests/dive-link.test.mjs`.
+- **Suite:** Dive kennt die eindeutigen Knöpfe aller zwölf Apps (`dive/Training/reiter.cjs`, `wege.py`).
+- **Bau und Selbsttests** auf einem Mac bei GitHub: `.github/workflows/dive.yml`.

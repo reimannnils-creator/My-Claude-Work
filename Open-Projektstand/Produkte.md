@@ -33,7 +33,9 @@ OpenSkills ist eine große Bibliothek wiederverwendbarer KI-Skills. Ein Skill b�
 
 Vorgesehen sind Suche und Filter nach App, Aufgabe und benötigten Werkzeugen, eine Vorschau auf Quelle, Version und Lizenz sowie Import in OpenHarness. Eigene Skills sollen sich lokal anlegen und exportieren lassen. Ein öffentlicher Katalog für Einreichungen ist eine Ausbaustufe. Vor der Aktivierung sollen benötigte Datei-, Tool- und Netzwerkzugriffe sichtbar sein.
 
-## OpenDive
+## Dive (früher OpenDive)
+
+Seit dem 27.12.2026 ist OpenDive in der Mac-App Dive aufgegangen (`open-suite/dive`). Auf dem Mac ist sie Teil von OpenHarness, Aussehen und Verhalten kommen von Dive. Der folgende Text ist die ursprüngliche Planung.
 
 OpenDive ist ein interaktiver Computerassistent mit eigenem Layout. Nutzer geben per Sprache oder Text eine Aufgabe. OpenDive sieht den freigegebenen Bildschirm, kann Hinweise markieren und in einer sichtbaren Sitzung klicken, tippen und scrollen. Der Nutzer kann die Aufgabe live ändern, pausieren oder Maus und Tastatur übernehmen. Die funktionale Referenz ist ChatGPT Skydive. [Skydive-Funktionsübersicht](https://developers.openai.com/codex/features/skydive)
 

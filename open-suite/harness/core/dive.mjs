@@ -1,4 +1,4 @@
-// OpenDive (Desktop) und Browserwerkzeuge. Läuft im Electron-Hauptprozess.
+// Dive (Desktop) und Browserwerkzeuge. Läuft im Electron-Hauptprozess.
 // Browser: eigenes Fenster in einer flüchtigen Partition (keine Cookies/Passwörter der Person), Steuerung über
 // eine isolierte Welt (worldId 777). Elementreferenzen (e1, e2 …) bleiben am Element haften, solange es existiert.
 import fs from 'node:fs/promises';
@@ -191,7 +191,7 @@ export async function createDive({ getWin, keys, core, electron, getLocal }) {
   ];
   for (const t of tools) t.available = () => true;
 
-  // ---------- OpenDive: Quellen, Freigaben, Sprache ----------
+  // ---------- Dive: Quellen, Freigaben, Sprache ----------
   let pendingSource = null, pendingAudio = false;
   const ds = electron.session.defaultSession;
   ds.setDisplayMediaRequestHandler((req, cb) => {

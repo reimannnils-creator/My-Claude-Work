@@ -521,7 +521,7 @@ export function createApp(cfg) {
   res.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); runCmd(hits[+b.dataset.i]); } });
   q.addEventListener('blur', () => setTimeout(() => { res.classList.remove('open'); $('#cmdbox').classList.remove('open'); }, 160));
   q.addEventListener('focus', find);
-  addEventListener('keydown', e => { if (e.altKey && e.key.toLowerCase() === 'q') { e.preventDefault(); q.focus(); q.select(); } });
+  addEventListener('keydown', e => { if (e.altKey && (e.code === 'KeyQ' || e.key.toLowerCase() === 'q')) { e.preventDefault(); q.focus(); q.select(); } });
   // Menüband für das geöffnete Dokument
   const common = () => ({
     Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 176 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', doPrint)]],

@@ -2,7 +2,7 @@
   "name": "openharness",
   "productName": "OpenHarness",
   "version": "1.1.0",
-  "description": "OpenHarness – lokale Agentenumgebung mit BYOK, lokalen Modellen und OpenDive",
+  "description": "OpenHarness – lokale Agentenumgebung mit BYOK, lokalen Modellen und Dive",
   "main": "desktop/main.cjs",
   "type": "module",
   "license": "UNLICENSED",
@@ -57,9 +57,15 @@
       "category": "public.app-category.developer-tools",
       "icon": "web/shared/brand/openharness-icon.png",
       "identity": null,
+      "extraResources": [
+        {
+          "from": "../dive/build/Dive.app",
+          "to": "Dive.app"
+        }
+      ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "OpenDive hört nur während einer aktiven Sitzung zu.",
-        "NSAudioCaptureUsageDescription": "OpenDive kann den Systemton einer freigegebenen Quelle mithören, wenn Sie das erlauben.",
+        "NSMicrophoneUsageDescription": "Dive hört nur während einer aktiven Sitzung zu.",
+        "NSAudioCaptureUsageDescription": "Dive kann den Systemton einer freigegebenen Quelle mithören, wenn Sie das erlauben.",
         "NSCameraUsageDescription": "Nicht verwendet."
       },
       "artifactName": "OpenHarness-${version}-macos-${arch}.${ext}"

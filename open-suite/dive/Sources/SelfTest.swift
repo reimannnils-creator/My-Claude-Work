@@ -649,6 +649,10 @@ enum SelfTest {
         check("neuer blauer Kreis ist nicht „den Kreis blau“", !same("Erstelle einen blauen Kreis", "Mach den Kreis blau") && kinds("Erstelle einen blauen Kreis") != kinds("Mach den Kreis blau") && !kinds("Erstelle einen blauen Kreis").isEmpty)
         check("Gedicht mit Thema", book.way("Schreib ein Gedicht über den Winter", in: "com.apple.Pages")?.steps.last?.text == Poems.theme("Winter") && Poems.theme("Winter") != nil && Poems.theme("Steuererklärung") == nil && Poems.pick("") != nil)
         check("Klickwege für Pixelmator Pro dabei", kinds("Erstelle einen Kreis", "com.apple.pixelmator").contains(.pull) && kinds("Füge einen Würfel hinzu", "blockbench") == [.cube] && kinds("Erstelle einen Würfel", "blockbench") == [.cube] && kinds("Erstelle ein neues Modell", "blockbench") == [.model])
+        let docs = "com.nilsreimann.opendocs"
+        check("Klickwege für die Open Suite dabei", kinds("Füge eine Fußzeile ein", docs) == [.near, .click] && kinds("Mach den Text fett", docs) == [.click, .click] && kinds("Übertrage das Format", docs) == [.click, .click]
+            && ["openboards", "openforms", "opengraphs", "openicons", "opennotes", "openpics", "opensheets", "opensites", "openslides", "opensounds", "openvids"].allSatisfy { kinds("Versionsverlauf", "com.nilsreimann.\($0)").count == 2 }, "\(kinds("Füge eine Fußzeile ein", docs))")
+        check("nichts Heikles unter den Klickwegen der Suite", ["Lösche die Seite", "Blatt löschen", "Veröffentlichen", "Alles zurücksetzen"].allSatisfy { t in ["opendocs", "opensheets", "opensites", "openpics"].allSatisfy { kinds(t, "com.nilsreimann.\($0)").isEmpty } })
         // Vor dem Ziehen immer erst abwählen, sonst wird die alte Form verändert.
         check("neue Form lässt die alte in Ruhe", ["Erstelle einen Kreis", "Erstelle ein rotes Herz", "Erstelle einen gelben Stern"].allSatisfy { t in
             guard let s = book.way(t, in: "com.apple.pixelmator")?.steps, let p = s.firstIndex(where: { $0.kind == .pull }) else { return false }

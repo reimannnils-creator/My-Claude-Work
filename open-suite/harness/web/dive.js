@@ -1,45 +1,103 @@
-// OpenDive (Desktop): Live-Verständnis eines freigegebenen Fensters über die Zeit, deutsche Spracheingabe,
+// Dive in OpenHarness. Auf dem Mac ist Dive ein eigenes Programm mit dem Ring um den Zeiger: Hier wird es geöffnet, und hier kommen
+// die Aufgaben an, die es abgibt. Wo es die Mac-App nicht gibt, läuft die Fassung unten: Live-Verständnis eines freigegebenen Fensters über die Zeit, deutsche Spracheingabe,
 // gesprochene, unterbrechbare Antworten. Jede Quelle wird einzeln freigegeben; Stopp beendet alles.
+import { swirl } from './swirl.js';
 const COLORS = [['rot', [210, 40, 40]], ['orange', [235, 140, 30]], ['gelb', [235, 215, 40]], ['grün', [40, 170, 70]], ['türkis', [30, 180, 180]], ['blau', [40, 90, 220]], ['violett', [140, 60, 200]], ['rosa', [235, 120, 180]], ['braun', [130, 80, 40]], ['schwarz', [20, 20, 20]], ['grau', [128, 128, 128]], ['weiß', [245, 245, 245]]];
 const colorName = ([r, g, b]) => COLORS.reduce((best, [n, [R, G, B]]) => { const d = (r - R) ** 2 + (g - G) ** 2 + (b - B) ** 2; return d < best[1] ? [n, d] : best; }, ['?', 1e9])[0];
 const GW = 32, GH = 20; // Raster für die Änderungserkennung
 
 function init() {
   const { S, h, esc, toast, modal, confirmDialog } = window.OH;
-  if (!S.info?.features?.opendive || !window.oh) return;
+  if (!S.info?.features?.dive || !window.oh) return;
   window.OH.registerPane('dive', async p => {
-    p.append(h(`<div><h3>OpenDive</h3><p class="lead">OpenDive verfolgt ein freigegebenes Fenster live, hört auf deutsche Fragen und antwortet gesprochen. Es merkt sich nur die letzten 5 Minuten als Bildfolge auf diesem Gerät; Stopp löscht sie.</p></div>`),
-      h(`<div class="group"><div class="r"><div class="l"><b>Quellen</b><small>Fenster (Pflicht), Mikrofon (optional), Systemton (eigene Freigabe; unter Linux nicht verfügbar).</small></div></div>
+    if (S.info.features.diveApp?.installed) return appPane(p);
+    const mac = window.oh.platform === 'darwin';
+    p.append(h(`<div><h3>Dive</h3><p class="lead">Dive verfolgt ein freigegebenes Fenster live, hört auf deutsche Fragen und antwortet gesprochen. Es merkt sich nur die letzten 5 Minuten als Bildfolge auf diesem Gerät; Stopp löscht sie.</p></div>`),
+      h(`<div class="group">${mac ? '<div class="r"><div class="l"><b>Dive für den Mac</b><small>Bedient deinen Mac mit Maus und Tastatur. Auf diesem Mac nicht gefunden, gesucht wird im Ordner „Programme“.</small></div></div>' : '<div class="r"><div class="l"><b>Auf diesem System</b><small>Dive sieht zu, hört zu und antwortet. Maus und Tastatur bedient es bisher nur auf dem Mac.</small></div></div>'}
+      <div class="r"><div class="l"><b>Quellen</b><small>Fenster (Pflicht), Mikrofon (optional), Systemton (eigene Freigabe; unter Linux nicht verfügbar).</small></div></div>
       <div class="r"><div class="l"><b>Spracherkennung</b><small>Lokal mit Whisper (Lokale Modelle › Audio), sonst ElevenLabs Scribe mit eigenem Schlüssel.</small></div></div>
       <div class="r"><div class="l"><b>Sprachausgabe</b><small>Lokal mit der Piper-Stimme „Thorsten“, sonst ElevenLabs. Reinreden unterbricht sofort.</small></div></div>
       <div class="r"><div class="l"><b>Modell</b><small>Für Bildfragen ein Modell mit Bildeingabe wählen (z. B. Ministral 3, Gemma 3 4B, Claude, GPT, Gemini).</small></div></div>
       <div class="r"><div class="l"><b>Aktionen</b><small>Alles, was etwas verändert (Klicks, Eingaben, Skripte, Dateien), braucht deine Freigabe.</small></div></div></div>`));
   });
+  function appPane(p) {
+    p.append(h('<div><h3>Dive</h3><p class="lead">Dive hört dir zu und bedient deinen Mac: echter Zeiger, echte Klicks. 3× Esc öffnet und schließt den Ring, eine Berührung am Touchpad oder „Stopp“ hält sofort an.</p></div>'));
+    const g = h(`<div class="group"><div class="r"><div class="l"><b>Ring</b><small data-s></small></div><button class="btn pri" data-a="ring"></button></div>
+      <div class="r"><div class="l"><b>Antworten vorlesen</b><small>Mit einer Stimme von macOS. Reinreden unterbricht sofort.</small></div><div class="seg" data-a="speaks"><button data-v="0">Aus</button><button data-v="1">An</button></div></div>
+      <div class="r"><div class="l"><b>Freigaben, Schlüssel und Modell</b><small>Bedienungshilfen, Bildschirmaufnahme, Mikrofon und der eigene Anthropic-Schlüssel stehen in Dive selbst.</small></div><button class="btn" data-a="settings">Dive-Einstellungen …</button></div>
+      <div class="r"><div class="l"><b>Fenster mitverfolgen</b><small data-w></small></div></div>
+      <div class="r"><div class="l"><b>Aufgaben an OpenHarness</b><small>Braucht Dive den eigenen Browser, deinen Projektordner oder einen Befehl, gibt es die Aufgabe hierher ab. Sie läuft als eigener Chat mit deinem Modell und deinen Freigaben.</small></div></div></div>`);
+    const draw = () => {
+      if (!g.isConnected && g.dataset.on) return document.removeEventListener('oh:dive', draw);
+      g.dataset.on = 1; const a = S.info.features.diveApp || {}, open = a.phase && a.phase !== 'zu';
+      g.querySelector('[data-s]').textContent = !a.connected ? 'Dive läuft gerade nicht.' : !a.ready ? 'Es fehlt noch eine Freigabe oder der Schlüssel.' : { zu: 'Bereit.', hört: 'Hört zu.', denkt: 'Denkt nach.', arbeitet: 'Arbeitet gerade.', angehalten: 'Angehalten. Ein Klick auf den Ring macht weiter.' }[a.phase] || '';
+      g.querySelector('[data-a=ring]').textContent = open ? 'Schließen' : 'Öffnen';
+      g.querySelector('[data-w]').textContent = a.watching ? `Verfolgt gerade „${a.watching}“.` : 'Sag „Verfolge das Fenster“ und später zum Beispiel „Was war vor zwei Minuten zu sehen?“. Die Bilder bleiben im Arbeitsspeicher und sind gelöscht, sobald du den Ring schließt.';
+      g.querySelectorAll('[data-a=speaks] button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === !!a.speaks));
+    };
+    g.onclick = e => { const b = e.target.closest('button'), a = e.target.closest('[data-a]')?.dataset.a; if (!b) return; if (a === 'ring') D.app(); if (a === 'settings') D.app('settings'); if (a === 'speaks') D.app('speaks', b.dataset.v === '1'); };
+    p.append(g); draw(); document.addEventListener('oh:dive', draw);
+  }
   const D = window.OH.dive = { active: false, paused: false, t0: 0, frames: [], events: [], transcript: [], status: 'aus', sources: [] };
   let vstream = null, mstream = null, actx = null, video = null, timer = null, prevGrid = null, audioEl = null, speaking = false, busy = false;
   const now = () => (performance.now() - D.t0) / 1000;
 
   // ---------- Bedienleiste ----------
-  const btn = h(`<button class="chip" id="dive-chip" title="OpenDive: Fenster live mitverfolgen und per Sprache fragen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/></svg><span>OpenDive</span></button>`);
+  const btn = h(`<button class="chip" id="dive-chip" title="Dive: Fenster live mitverfolgen und per Sprache fragen">${swirl()}<span>Dive</span></button>`);
   document.querySelector('#project-chip').before(btn);
-  btn.onclick = () => D.active ? null : start();
-  const bar = h(`<div class="dive glass" id="dive" hidden role="region" aria-label="OpenDive">
-    <span class="dv-live"><i></i>OpenDive</span><span class="dv-src"></span><span class="dv-st" aria-live="polite"></span>
+  const own = () => !!S.info.features.diveApp?.installed; // die Mac-App
+  btn.onclick = () => own() ? toggleApp() : D.active ? null : start();
+  const bar = h(`<div class="dive glass" id="dive" hidden role="region" aria-label="Dive">
+    <span class="dv-live">${swirl()}Dive</span><span class="dv-src"></span><span class="dv-st" aria-live="polite"></span>
     <button class="btn" data-a="pause">Pause</button><button class="btn danger" data-a="stop">Stopp</button>
     <div class="dv-tr" aria-live="polite"></div></div>`);
   document.querySelector('main').append(bar);
   bar.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'stop') stop('Von dir beendet.'); if (b.dataset.a === 'pause') pause(!D.paused); });
-  window.oh.on('dive:event', ev => { if (ev.t === 'stop-all' && D.active) stop('Alles angehalten.'); });
+  window.oh.on('dive:event', ev => {
+    if (ev.t === 'app') { S.info.features.diveApp = ev.state; showApp(); }
+    if (ev.t === 'task') task(ev);
+    if (ev.t === 'task-stop' && ev.id === current) window.OH.stopRun(false);
+    if (ev.t === 'stop-all' && D.active) stop('Alles angehalten.'); });
   const setStatus = (s) => { D.status = s; (D.hist ||= []).push([Math.round(performance.now()), s]); bar.querySelector('.dv-st').textContent = { hört: 'Hört zu', erkennt: 'Erkennt Sprache …', denkt: 'Denkt nach …', spricht: 'Spricht (einfach reinreden unterbricht)', pause: 'Pausiert', aus: '' }[s] || s; bar.dataset.st = s; };
   const drawSources = () => { bar.querySelector('.dv-src').innerHTML = D.sources.map(s => `<span class="dv-s" title="${esc(s.detail || '')}">${esc(s.label)}</span>`).join(''); };
-  const addLine = (who, text) => { D.transcript.push({ t: now(), who, text }); const tr = bar.querySelector('.dv-tr'); tr.append(h(`<div class="${who}"><b>${who === 'du' ? 'Du' : 'OpenDive'}</b> <small>${now().toFixed(1)} s</small> ${esc(text)}</div>`)); while (tr.children.length > 4) tr.firstChild.remove(); };
+  const addLine = (who, text) => { D.transcript.push({ t: now(), who, text }); const tr = bar.querySelector('.dv-tr'); tr.append(h(`<div class="${who}"><b>${who === 'du' ? 'Du' : 'Dive'}</b> <small>${now().toFixed(1)} s</small> ${esc(text)}</div>`)); while (tr.children.length > 4) tr.firstChild.remove(); };
+
+  // ---------- Die Mac-App ----------
+  async function toggleApp(what = S.info.features.diveApp.phase === 'zu' ? 'open' : 'close', on = true) {
+    btn.disabled = true;
+    try { S.info.features.diveApp = await window.oh.invoke('dive:order', what, on); showApp(); } catch (e) { toast(String(e.message).replace(/^.*Error: /, ''), 6000); }
+    btn.disabled = false;
+  }
+  D.app = toggleApp;
+  let last = '';
+  function showApp() {
+    const a = S.info.features.diveApp || {}, open = own() && a.phase && a.phase !== 'zu';
+    if (own()) { btn.classList.toggle('on', !!open); btn.dataset.st = a.phase || ''; btn.title = open ? 'Dive schließen (3× Esc)' : 'Dive öffnen (3× Esc)'; btn.setAttribute('aria-label', btn.title); }
+    if (a.phase === 'arbeitet' && last !== 'arbeitet') { btn.classList.remove('flash'); void btn.offsetWidth; btn.classList.add('flash'); }
+    last = a.phase; document.dispatchEvent(new CustomEvent('oh:dive', { detail: a }));
+  }
+  let current = null, mine = null;
+  async function task({ id, text }) { // Dive gibt eine Aufgabe ab
+    const back = r => window.oh.invoke('dive:answer', id, r);
+    if (S.running) return back({ error: 'In OpenHarness läuft gerade noch eine andere Antwort.' });
+    if (!window.OH.prefs.model) return back({ error: 'In OpenHarness ist noch kein Modell gewählt.' });
+    if (!mine || S.cur?.id !== mine) window.OH.newChat(); // eigene Chats von dir bleiben unberührt
+    current = id;
+    const wait = e => { back({ text: `OpenHarness wartet auf eine Freigabe („${e.detail.name}“). Die gibt nur die Person selbst, im Fenster von OpenHarness. Danach steht das Ergebnis dort im Chat. Mach hier nicht weiter.` }); window.oh.invoke('dive:front'); };
+    document.addEventListener('oh:approval', wait, { once: true });
+    let failed = null; const root = S.info.settings.root, n = S.cur?.messages?.length || 0;
+    try { const out = await window.OH.ask(text, [], { mode: 'Dive', dive: { task: true }, ...(root ? { workMode: 'code', project: root } : {}) }); mine = S.cur?.id; if (!out || (S.cur?.messages?.length || 0) <= n + 1) failed = document.querySelector('.notice.error:last-of-type span')?.textContent || 'OpenHarness hat keine Antwort bekommen.'; back(failed ? { error: failed } : { text: out }); }
+    catch (e) { back({ error: e.message }); }
+    document.removeEventListener('oh:approval', wait); current = null;
+  }
+  showApp(); window.oh.invoke('dive:ready');
 
   // ---------- Start: Quelle wählen, einzeln freigeben ----------
   async function start() {
     if (!S.cur && !window.OH.prefs.model) return toast('Bitte zuerst ein Modell mit Bildeingabe wählen.');
     const list = await window.oh.invoke('dive:sources');
     const box = h(`<div class="pop" style="position:static;width:min(760px,94vw);max-height:86vh;padding:18px;display:flex;flex-direction:column;gap:12px">
-      <h3 style="margin:0">OpenDive starten</h3><p style="margin:0;color:var(--mute)">Wähle genau ein Fenster. OpenDive sieht nur dieses Fenster, solange die Freigabe läuft, und merkt sich die letzten 5 Minuten als Bildfolge auf diesem Gerät.</p>
+      <h3 style="margin:0">Dive starten</h3><p style="margin:0;color:var(--mute)">Wähle genau ein Fenster. Dive sieht nur dieses Fenster, solange die Freigabe läuft, und merkt sich die letzten 5 Minuten als Bildfolge auf diesem Gerät.</p>
       <div class="dv-grid">${list.map(s => `<button class="dv-pick" data-id="${esc(s.id)}"><img alt="" src="${s.thumb}"><span>${esc(s.name)}</span></button>`).join('') || '<p>Keine Fenster gefunden.</p>'}</div>
       <label class="dv-opt"><input type="checkbox" id="dv-mic" checked> Mikrofon für Fragen (Deutsch)</label>
       <label class="dv-opt"><input type="checkbox" id="dv-sys"> Systemton der Quelle mithören (eigene Freigabe)</label>
@@ -50,8 +108,8 @@ function init() {
     box.querySelector('[data-go]').onclick = async () => {
       const mic = box.querySelector('#dv-mic').checked; let sys = box.querySelector('#dv-sys').checked;
       m.close();
-      if (sys) sys = await confirmDialog('Systemton freigeben?', `OpenDive hört dann den Ton von „${pick.name}“ bzw. des Systems mit. Diese Freigabe gilt nur für diese Sitzung und endet mit Stopp.`, 'Systemton freigeben');
-      try { await begin(pick, { mic, sys }); } catch (err) { stop(); toast('OpenDive: ' + err.message, 6000); }
+      if (sys) sys = await confirmDialog('Systemton freigeben?', `Dive hört dann den Ton von „${pick.name}“ bzw. des Systems mit. Diese Freigabe gilt nur für diese Sitzung und endet mit Stopp.`, 'Systemton freigeben');
+      try { await begin(pick, { mic, sys }); } catch (err) { stop(); toast('Dive: ' + err.message, 6000); }
     };
   }
   D.begin = begin;
@@ -73,7 +131,7 @@ function init() {
     timer = setInterval(sample, 1000);
     startVAD();
     window.oh.invoke('dive:state', { active: true, sources: D.sources.map(s => s.label) });
-    toast('OpenDive läuft. Frag einfach.');
+    toast('Dive läuft. Frag einfach.');
   }
 
   // ---------- Bildfolge & Änderungserkennung ----------
@@ -188,7 +246,7 @@ function init() {
     const msg = `Gesprochene Frage bei t=${tq.toFixed(1)} s: „${text}“\n\nBeobachteter Ausschnitt: ${D.sources[0]?.detail || 'Fenster'}, Zeitraum 0–${now().toFixed(1)} s${D.paused ? ' (mit Pausen)' : ''}.\nÄnderungsereignisse in Reihenfolge:\n${log}\n\nAngehängt: ${frames.length} Schlüsselbilder in zeitlicher Reihenfolge (${frames.map((f, i) => `Bild ${i + 1}: t=${f.t.toFixed(1)} s`).join(', ')}).`;
     const atts = frames.map((f, i) => ({ name: `bild-${i + 1}-t${f.t.toFixed(1)}s.jpg`, mime: 'image/jpeg', data: f.data }));
     let out;
-    try { out = await window.OH.ask(msg, atts, { mode: 'OpenDive', opendive: { active: true, sources: D.sources.map(s => s.label) } }); }
+    try { out = await window.OH.ask(msg, atts, { mode: 'Dive', dive: { active: true, sources: D.sources.map(s => s.label) } }); }
     catch (e) { toast(e.message); busy = false; setStatus('hört'); return; }
     busy = false;
     if (!D.active) return;
@@ -228,7 +286,7 @@ function init() {
     D.frames = []; D.events = []; D.sources = []; prevGrid = null;
     bar.hidden = true; btn.classList.remove('on'); setStatus('aus');
     window.oh.invoke('dive:state', { active: false, sources: [] });
-    if (was) toast('OpenDive beendet. ' + (reason || '') + ' Bildfolge gelöscht.');
+    if (was) toast('Dive beendet. ' + (reason || '') + ' Bildfolge gelöscht.');
   }
   D.stop = stop; D.pause = pause; D.say = speak;
   D.tracksLive = () => [vstream, mstream].filter(Boolean).flatMap(s => s.getTracks()).filter(t => t.readyState === 'live').length;

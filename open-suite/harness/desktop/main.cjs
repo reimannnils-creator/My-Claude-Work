@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, dialog, safeStorage, protocol, net, shell, 
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const { execFile } = require('node:child_process');
 
 const WEB = path.join(__dirname, '..', 'web');
 protocol.registerSchemesAsPrivileged([{ scheme: 'oh', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
@@ -12,7 +13,8 @@ if (process.env.OH_USER_DATA) app.setPath('userData', process.env.OH_USER_DATA);
 if (process.env.OH_FAKE_MIC) { app.commandLine.appendSwitch('use-fake-device-for-media-stream'); app.commandLine.appendSwitch('use-file-for-fake-audio-capture', process.env.OH_FAKE_MIC); app.commandLine.appendSwitch('use-fake-ui-for-media-stream'); }
 nativeTheme.themeSource = 'dark';
 
-let core, harness, win, local, dive;
+let core, harness, win, local, dive, link;
+const answers = new Map(); let uiReady = false;
 const keyFile = () => path.join(app.getPath('userData'), 'keys.json');
 
 // ---------- Schlüsselablage ----------
@@ -40,7 +42,7 @@ async function info() {
   for (const [id, p] of Object.entries(P)) providers[id] = { label: p.label, keyUrl: p.keyUrl, chat: p.chat, nokey: !!p.nokey, hasKey: !!p.nokey || keys.has(id), mask: await keys.mask(id) };
   return {
     host: 'desktop', platform: `${process.platform} ${process.arch}`, promptVersion: core.sp.PROMPT_VERSION, settings: harness.settings, providers,
-    features: { fs: true, shell: true, git: true, localModels: true, modelManager: true, opendive: !!dive, folderPicker: true, tts: keys.has('elevenlabs'), keyStorage: storageLabel() },
+    features: { fs: true, shell: true, git: true, localModels: true, modelManager: true, dive: !!dive, diveApp: link ? link.state() : null, folderPicker: true, tts: keys.has('elevenlabs'), keyStorage: storageLabel() },
   };
 }
 
@@ -51,8 +53,21 @@ async function boot() {
   core = { engine: await imp('engine.mjs'), providers: await imp('providers.mjs'), sp: await imp('systemprompt.mjs') };
   try { local = await (await imp('local.mjs')).createLocal({ dir: path.join(app.getPath('userData'), 'models'), catalogFile: path.join(__dirname, '..', 'catalog', 'models.json') }); } catch (e) { console.error('Lokale Modelle nicht verfügbar:', e.message); }
   const extraTools = [];
-  try { dive = await (await imp('opendive.mjs')).createDive({ getWin: () => win, keys, core, electron: require('electron'), getLocal: () => local }); extraTools.push(...dive.tools); } catch (e) { console.error('OpenDive nicht verfügbar:', e.message); }
+  try { dive = await (await imp('dive.mjs')).createDive({ getWin: () => win, keys, core, electron: require('electron'), getLocal: () => local }); extraTools.push(...dive.tools); } catch (e) { console.error('Dive nicht verfügbar:', e.message); }
   harness = new core.engine.Harness({ dataDir: app.getPath('userData'), hostKind: 'desktop', extraTools, localCaps: id => local?.caps(id), localBase: () => local?.base() || harness.settings.localBase || core.providers.PROVIDERS.local.base });
+
+  // Auf dem Mac ist Dive ein eigenes Programm. Diese Leitung verbindet beide.
+  if (process.platform === 'darwin' || process.env.DIVE_APP) try {
+    const L = await imp('divelink.mjs');
+    link = L.createLink({
+      socket: path.join(app.getPath('userData'), 'dive.sock'),
+      app: () => L.findDive({ home: app.getPath('home'), resources: process.resourcesPath }),
+      launch: p => new Promise((res, rej) => { const f = err => err ? rej(new Error('Dive ließ sich nicht starten.')) : res(); process.platform === 'darwin' ? execFile('/usr/bin/open', ['-g', p], f) : execFile(path.join(p, 'Contents', 'MacOS', 'Dive'), () => {}) && res(); }),
+      onState: s => win && !win.isDestroyed() && win.webContents.send('dive:event', { t: 'app', state: s }),
+      onTask: diveTask,
+    });
+    await link.start();
+  } catch (e) { link = null; console.error('Leitung zu Dive nicht verfügbar:', e.message); }
 
   handle('info', () => info());
   handle('settings', (e, p) => harness.saveSettings(p));
@@ -79,10 +94,30 @@ async function boot() {
   handle('voices', async () => { const k = await keys.get('elevenlabs'); if (!k) return { voices: [], error: 'Kein ElevenLabs-Schlüssel' }; return { voices: await core.providers.voices({ key: k }) }; });
   handle('tts', async (e, text, voice) => { const k = await keys.get('elevenlabs'); if (!k) throw new Error('Kein ElevenLabs-Schlüssel'); return core.providers.tts({ key: k, text, voice }); });
   if (local) for (const [n, fn] of Object.entries(local.api)) handle('local:' + n, (e, ...a) => fn(...a, ev => { if (!e.sender.isDestroyed()) e.sender.send('local:event', ev); }));
+  handle('dive:ready', () => { uiReady = true; return true; });
+  handle('dive:answer', (e, id, r) => { answers.get(id)?.(r || {}); return true; });
+  handle('dive:order', (e, what, on) => { if (!link) throw new Error('Dive gibt es nur auf dem Mac.'); return link.order(what, on); });
+  handle('dive:front', () => { win?.show(); win?.focus(); return true; });
   if (dive) for (const [n, fn] of Object.entries(dive.api)) handle('dive:' + n, (e, ...a) => fn(e, ...a));
 }
 
+// Eine Aufgabe von Dive läuft als normaler Chat in der Oberfläche: mit deinem Modell, deinen Freigaben und sichtbar im Verlauf.
+async function diveTask({ text, signal }) {
+  if (!win || win.isDestroyed()) createWindow();
+  for (let i = 0; i < 100 && !uiReady; i++) await new Promise(r => setTimeout(r, 100));
+  if (!uiReady) throw new Error('OpenHarness ist noch nicht bereit.');
+  const id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), send = t => { if (win && !win.isDestroyed()) win.webContents.send('dive:event', { t, id, text }); };
+  try {
+    return await new Promise((res, rej) => {
+      answers.set(id, r => r.error ? rej(new Error(r.error)) : res(r.text || ''));
+      signal.addEventListener('abort', () => { send('task-stop'); rej(new Error('Angehalten.')); }, { once: true });
+      send('task');
+    });
+  } finally { answers.delete(id); }
+}
+
 function createWindow() {
+  uiReady = false;
   const mac = process.platform === 'darwin';
   win = new BrowserWindow({
     width: 1360, height: 880, minWidth: 720, minHeight: 520, backgroundColor: '#050506', show: false, title: 'OpenHarness',
@@ -91,6 +126,8 @@ function createWindow() {
     ...(process.platform === 'win32' ? { backgroundMaterial: 'acrylic' } : {}),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true, backgroundThrottling: false },
   });
+  win.webContents.on('did-start-loading', () => { uiReady = false; });
+  win.on('closed', () => { win = null; uiReady = false; for (const f of answers.values()) f({ error: 'Das Fenster von OpenHarness wurde geschlossen.' }); });
   win.once('ready-to-show', () => win.show());
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('oh://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -123,4 +160,4 @@ app.whenReady().then(async () => {
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('window-all-closed', () => { harness?.stop(); local?.shutdown?.(); dive?.stopAll?.('quit'); if (process.platform !== 'darwin') app.quit(); });
-app.on('before-quit', () => { local?.shutdown?.(); });
+app.on('before-quit', () => { local?.shutdown?.(); link?.close(); });

@@ -552,7 +552,7 @@ function startRun(extra, onStarted, onFinish) {
       }
       case 'assistant': if (S.cur.messages.at(-1)?.id !== ev.message.id) S.cur.messages.push(ev.message); finalizeAssistant(ev.message); S.usage.in += ev.message.usage?.in || 0; S.usage.out += ev.message.usage?.out || 0; meter(); markLast(); break;
       case 'tool_call': setCard(ev.id, { input: ev.input, status: ev.decision === 'ask' ? 'wait' : 'run', label: ev.decision === 'ask' ? 'wartet auf Freigabe' : ev.decision === 'deny' ? 'gesperrt' : 'läuft' }); break;
-      case 'approval': approvalCard(ev); break;
+      case 'approval': approvalCard(ev); document.dispatchEvent(new CustomEvent('oh:approval', { detail: ev })); break;
       case 'approval_done': { const c = $(`.approval[data-id="${ev.id}"]`); if (c) { c.classList.add('done'); c.querySelectorAll('button').forEach(b => b.disabled = true); c.querySelector('h4 span').textContent = ev.answer === 'deny' ? 'Abgelehnt' : ev.answer === 'always' ? 'Für diesen Chat erlaubt' : 'Erlaubt'; } break; }
       case 'tool_result': setCard(ev.id, { status: ev.is_error ? 'err' : 'ok', label: ev.is_error ? 'Fehler' : (ev.ms != null ? `fertig · ${ev.ms < 1000 ? ev.ms + ' ms' : (ev.ms / 1000).toFixed(1) + ' s'}` : 'fertig'), text: ev.text, diff: ev.diff }); scrollEnd(); break;
       case 'tool_results': S.cur.messages.push(ev.message); break;
@@ -622,12 +622,12 @@ $('#new-chat').addEventListener('click', newChat);
 // ---------- Einstellungen ----------
 $('#open-settings').addEventListener('click', () => openSettings());
 const TABS = [
-  ['keys', 'Modelle & Schlüssel'], ['project', 'Projekt & Freigaben'], ['memory', 'Gedächtnis'], ['look', 'Darstellung'], ['local', 'Lokale Modelle'], ['dive', 'OpenDive'], ['prompt', 'Systemprompt'], ['about', 'Über & Tastatur'],
+  ['keys', 'Modelle & Schlüssel'], ['project', 'Projekt & Freigaben'], ['memory', 'Gedächtnis'], ['look', 'Darstellung'], ['local', 'Lokale Modelle'], ['dive', 'Dive'], ['prompt', 'Systemprompt'], ['about', 'Über & Tastatur'],
 ];
 let settingsTab = 'keys';
 export function openSettings(tab) {
   if (tab) settingsTab = tab;
-  const sh = h(`<div class="sheet" role="dialog" aria-modal="true" aria-label="Einstellungen"><nav><h3>Einstellungen</h3>${TABS.filter(([k]) => (k !== 'local' || S.info.features.modelManager) && (k !== 'dive' || S.info.features.opendive) && (k !== 'project' || S.info.features.fs)).map(([k, l]) => `<button data-tab="${k}">${esc(l)}</button>`).join('')}</nav><div class="pane"></div></div>`);
+  const sh = h(`<div class="sheet" role="dialog" aria-modal="true" aria-label="Einstellungen"><nav><h3>Einstellungen</h3>${TABS.filter(([k]) => (k !== 'local' || S.info.features.modelManager) && (k !== 'dive' || S.info.features.dive) && (k !== 'project' || S.info.features.fs)).map(([k, l]) => `<button data-tab="${k}">${esc(l)}</button>`).join('')}</nav><div class="pane"></div></div>`);
   const m = modal(sh);
   const pane = sh.querySelector('.pane');
   const show = async k => { settingsTab = k; sh.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === k)); pane.innerHTML = ''; pane.append(h(`<button class="ib x" aria-label="Schließen">${I.x}</button>`)); pane.querySelector('.x').onclick = () => m.close(); await PANES[k](pane); };
@@ -783,7 +783,7 @@ addEventListener('pointermove', e => { const c = $('#composer'); const r = c.get
   if (new URLSearchParams(location.search).get('mac')) document.documentElement.classList.add('mac');
   window.oh?.on?.('menu', a => a === 'new' ? newChat() : a === 'settings' ? openSettings() : 0);
   try { S.info = await S.host.info(); } catch (e) { toast('Verbindung fehlgeschlagen: ' + e.message, 8000); return; }
-  window.OH = { S, Art, prefs, savePrefs, openSettings, registerPane, toast, h, esc, I, modal, popover, confirmDialog, stopRun,
+  window.OH = { S, Art, prefs, savePrefs, openSettings, registerPane, toast, h, esc, I, modal, popover, confirmDialog, stopRun, newChat,
     ask: (text, attachments = [], extra = {}) => new Promise((res, rej) => { if (S.running) return rej(new Error('Es läuft bereits eine Antwort.')); if (!prefs.model) return rej(new Error('Kein Modell gewählt.')); startRun({ text, attachments, ...extra }, null, (t, ev) => res(t)); }) };
   $('#host-badge').textContent = { desktop: 'Desktop · ' + S.info.platform, server: 'Web · lokaler Server', artifact: 'Web · Artefakt', mobile: 'iOS', page: 'Eine Datei · Browser' }[S.info.host] || '';
   if (S.info.host === 'artifact' && !prefs.model) savePrefs({ provider: 'claude', model: 'claude' });

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Schreibt wege.json: Klickwege, die Dive von Anfang an kennt. Alles andere lernt es selbst.
 Stellen ohne Namen (Farbfelder) stehen als Abstand zu einem Knopf mit Namen, gemessen in Pages 27 am 26.12.2026."""
-import json, pathlib
+import json, pathlib, re
 def s(kind, text='', **x): return dict(kind=kind, text=text, **x)
 # Farbfelder unter „Textfarbe“, Abstand zum Klick auf das Farbfeld
 X, Y = [-86, -48, -10, 27, 65, 104], [45, 66, 86, 107, 129]
@@ -56,5 +56,47 @@ block = {
     'füge einen Würfel hinzu': [s('cube')],
 }
 alle = {'com.apple.Pages': pages, 'com.apple.pixelmator': pixel, 'blockbench': block}
+
+# Open Suite: Reiter, dann Knopf. suite.json kommt aus reiter.cjs.
+quelle = pathlib.Path(__file__).parent.parent / 'Sources'
+memory, plan = (quelle / 'Memory.swift').read_text(), (quelle / 'Plan.swift').read_text()
+def worte(name, text): return set(re.findall(r'"([^"]*)"', re.search(name + r'[^\n=]*= (?:weighty \+ )?\[(.*?)\]', text, re.S)[1]))
+fuell, zeigt = worte('let filler', memory), worte('let pointing', memory)
+heikel = worte('let weighty', plan) | worte('let delicate', plan) | {'freigeb', 'zurücksetz', 'leeren', 'speicher', 'export', 'druck', 'import', 'neu laden'}
+verben = {w: k for k, v in re.findall(r'"(neu|text|weg|auf|zu)": "([^"]*)"', memory) for w in v.split()}
+gleich = dict(re.findall(r'"(\w+)": "(\w+)"', re.search(r'let same.*', memory)[0]))
+# Diese Knöpfe wählen nur ein Werkzeug. „Erstelle ein Rechteck“ wäre damit nicht erledigt.
+werkzeug = {'text', 'textfeld', 'linie', 'rechteck', 'ellipse', 'kreis', 'dreieck', 'quadrat', 'raute', 'stern', 'pfeil', 'haftnotiz', 'rahmen', 'polygon'}
+# Allein gesagt meinen diese Wörter meist etwas anderes.
+vage = {'zurück', 'vor', 'alles', 'leer', 'umkehren', 'linien', 'punkte', 'projekt', 'svg', 'png', 'json', 'vorherige', 'seiten', 'ring', 'fläche', 'balken', 'text ändern'}
+def einfach(t): return ' '.join(''.join(c if c.isalnum() else ' ' if c.isspace() or c == '-' else '' for c in t.lower()).split())
+def stamm(w):
+    for e in ['en', 'er', 'es', 'em', 'e', 'n']:
+        if len(w) - len(e) >= 3 and w.endswith(e): w = w[:-len(e)]; break
+    return gleich.get(w, w)
+def schluessel(t): # wie Memory.key
+    art, kern = 'neu', set()
+    for w in einfach(t).split():
+        if w in verben: art = verben[w] if verben[w] != 'neu' else art
+        elif w not in fuell: kern.add(stamm(w))
+    return (art, frozenset(kern)) if 0 < len(kern) <= 5 else None
+def suite(app):
+    knoepfe = [(r, n, m) for r, l in app['panes'] for n, m in l]
+    namen = [einfach(n) for _, n, _ in knoepfe]
+    start = next(x for t, x, _ in app['tabs'] if t == 'Start')
+    reiter = {}
+    for t, x, _ in app['tabs']: # Heißt ein Knopf wie der Reiter, zählt der Abstand zu „Start“.
+        reiter[t] = s('near', 'Start', spot=[x - start, 0]) if einfach(t) in namen else s('click', t)
+    wege = {}
+    for r, n, menue in knoepfe:
+        satz = re.sub(r'\s*\(.*?\)', '', n).strip(); w = einfach(satz).split(); k = schluessel(satz)
+        if menue or not k or r not in reiter or not 2 < len(n) <= 60 or namen.count(einfach(n)) > 1 or einfach(n) in [einfach(t) for t in reiter]: continue
+        if any(h in einfach(n) for h in heikel) or set(w) & zeigt or (len(w) == 1 and w[0] in werkzeug) or einfach(n) in vage or not satz[0].isalpha(): continue
+        wege.setdefault(k, []).append((satz, [{**reiter[r], 'unless': n}, s('click', n)]))
+    out = {v[0][0]: v[0][1] for v in wege.values() if len(v) == 1}
+    for n in ['Fett', 'Kursiv', 'Unterstrichen', 'Durchgestrichen']: # „Mach den Text fett“
+        if n in out: out[f'mache den Text {n.lower()}'] = out[n]
+    return out
+for name, app in json.loads(pathlib.Path(__file__).with_name('suite.json').read_text()).items(): alle['com.nilsreimann.' + name.lower()] = suite(app)
 pathlib.Path(__file__).with_name('wege.json').write_text(json.dumps(alle, ensure_ascii=False, separators=(',', ':')))
 for k, v in alle.items(): print(len(v), 'Wege für', k)

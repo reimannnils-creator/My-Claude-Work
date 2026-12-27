@@ -17,7 +17,7 @@ async function start() {
 const step = async (n, f) => { try { const v = await f(); rep.schritte[n] = v === undefined ? 'ok' : v; console.log('ok    ', n, v ?? ''); } catch (e) { rep.schritte[n] = 'FEHLER: ' + e.message; rep.fehler = (rep.fehler || 0) + 1; console.log('FEHLER', n, e.message); } };
 const must = (c, m) => { if (!c) throw new Error(m); };
 try {
-  let a = await start(); const i = await a.js('return {host:OH.S.info.host,platform:OH.S.info.platform,ablage:OH.S.info.features.keyStorage,dive:OH.S.info.features.opendive}'); rep.info = i; await a.shot(`oh-${process.platform}-start.jpg`);
+  let a = await start(); const i = await a.js('return {host:OH.S.info.host,platform:OH.S.info.platform,ablage:OH.S.info.features.keyStorage,dive:OH.S.info.features.dive}'); rep.info = i; await a.shot(`oh-${process.platform}-start.jpg`);
   await step('Oberfläche geladen', () => { must(i.host === 'desktop', JSON.stringify(i)); return i.platform; });
   await step('Schlüssel verschlüsselt ablegen', async () => { await a.js(`await OH.S.host.setKey('openai','sk-test-GEHEIM-987654');return 1`); must(await a.js(`return (await OH.S.host.info()).providers.openai.hasKey`), 'nicht gespeichert'); const f = fs.readFileSync(path.join(data, 'keys.json'), 'utf8'); must(!f.includes('GEHEIM'), 'Klartext in keys.json'); return i.ablage; });
   await a.js(`await OH.S.host.saveSettings({root:${JSON.stringify(proj)},permMode:'full',localBase:'http://127.0.0.1:${fake.port}/v1'});return 1`); await a.close(); a = await start(); // Einstellungen und Schlüssel überstehen den Neustart

@@ -117,7 +117,7 @@ export class Harness {
     defs = [...defs, ...this.extraTools.filter(t => !t.available || t.available(this)), ...(this.mcp && code ? this.mcp.defs() : [])];
     return { defs, skills };
   }
-  async promptFor({ provider, model, root, mode = 'Chat', opendive, workMode }) {
+  async promptFor({ provider, model, root, mode = 'Chat', dive, workMode }) {
     workMode = workMode || (root ? 'code' : 'chat');
     const { defs, skills } = await this.toolset(root, workMode);
     const caps = (provider === 'local' && this.localCaps?.(model)) || capsFor(provider, model);
@@ -130,7 +130,7 @@ export class Harness {
       host: { server: 'OpenHarness Web (lokaler Server)', desktop: 'OpenHarness Desktop', artifact: 'OpenHarness Web (Artefakt)' }[this.hostKind] || this.hostKind,
       platform: `${os.platform()} ${os.arch()}`, model: { id: model, provider: PROVIDERS[provider]?.label || provider, route: provider === 'local' ? 'lokal auf diesem Gerät' : 'BYOK, Daten gehen an den Anbieter', caps },
       mode, project, tools: tools.map(t => ({ name: t.name, description: t.description, permission: decide(t.kind, pm) })),
-      permissions: { mode: pm, network: this.settings.network }, context, opendive, workMode,
+      permissions: { mode: pm, network: this.settings.network }, context, dive, workMode,
       artifactTypes: TYPE_IDS.join(', '), memory: this.settings.memory !== false ? await this.memory.index().catch(() => '') : '',
     });
     return { system, tools, skills, caps, project, context };
@@ -138,7 +138,7 @@ export class Harness {
 
   // ---------- Lauf ----------
   /**
-   * req: {sessionId, text, attachments:[{name,mime,data(base64)|text}], provider, model, retry, mode, opendive}
+   * req: {sessionId, text, attachments:[{name,mime,data(base64)|text}], provider, model, retry, mode, dive}
    * emit(ev) wird für jedes Ereignis aufgerufen. keys: {get(provider)}
    */
   async run(req, emit, keys) {
@@ -180,7 +180,7 @@ export class Harness {
       const total = { in: 0, out: 0 };
       for (let turn = 0; turn < 200; turn++) {
         if (ac.signal.aborted) break;
-        const { system, tools, skills, caps } = await this.promptFor({ provider: req.provider, model: req.model, root, mode: req.mode, opendive: req.opendive, workMode });
+        const { system, tools, skills, caps } = await this.promptFor({ provider: req.provider, model: req.model, root, mode: req.mode, dive: req.dive, workMode });
         out({ t: 'turn', n: turn, promptVersion: PROMPT_VERSION });
         const msgId = rid();
         const res = await chatStream({

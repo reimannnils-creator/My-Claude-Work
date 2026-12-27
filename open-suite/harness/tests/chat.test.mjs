@@ -23,7 +23,7 @@ test('Chat-Modus: nur Chat-Werkzeuge, keine Datei-/Shell-Werkzeuge, Prompt nennt
   for (const n of ['web_search', 'web_fetch', 'python_run', 'view_upload', 'artifact', 'memory']) assert.ok(names.includes(n), n);
   for (const n of ['shell', 'write_file', 'edit_file', 'read_file']) assert.ok(!names.includes(n), n);
   const sys = r.messages[0].content;
-  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.3\.0">/);
+  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.4\.0">/);
   for (const t of TYPE_IDS) assert.ok(sys.includes(t), t);
 });
 

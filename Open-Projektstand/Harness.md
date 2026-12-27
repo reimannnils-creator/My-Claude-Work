@@ -22,9 +22,9 @@ Bei externen Modellen verlassen die übermittelten Daten das Gerät. Vor dem Auf
 
 Die Modellauswahl folgt der Vorgabe zur Herkunft. xAI und Modelle von Anbietern aus China sind ausgeschlossen. Scaleway wird über eine Auswahlliste eingebunden.
 
-## OpenSkills und OpenDive
+## OpenSkills und Dive
 
-OpenSkills ist als Skill-Katalog mit Import in OpenHarness vorgesehen. OpenDive ist der Live-Assistent für eine vom Nutzer freigegebene Desktop-Sitzung. Eine Verbindung zu den Modellen und den freigegebenen Werkzeugen von OpenHarness ist Teil der Planung. Beide Produkte sind in [Produkte.md](Produkte.md) beschrieben.
+OpenSkills ist als Skill-Katalog mit Import in OpenHarness vorgesehen. Dive (früher OpenDive) ist der Live-Assistent für eine vom Nutzer freigegebene Desktop-Sitzung. Eine Verbindung zu den Modellen und den freigegebenen Werkzeugen von OpenHarness ist Teil der Planung. Beide Produkte sind in [Produkte.md](Produkte.md) beschrieben.
 
 ## Wunschliste für den späteren Vergleich
 

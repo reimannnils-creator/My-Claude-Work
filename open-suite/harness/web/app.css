@@ -311,25 +311,38 @@ html.narrow .credits{display:none}@media (prefers-reduced-motion:reduce){*,*::be
 .bar{height:6px;border-radius:9px;background:var(--panel3);overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--lime);border-radius:9px;transition:width .2s}
 .lm-sys code{font:11px var(--mono)}
 :root.mac .brand{padding-top:30px}
-/* OpenDive */
-#dive-chip.on{color:var(--lime);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lime) 50%,transparent)}
+/* Dive */
+#dive-chip.on{color:var(--dive);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dive) 55%,transparent)}
+:root{--dive:#26dbfe}:root[data-theme=light]{--dive:#0b6ba6}
 .dive{position:absolute;z-index:6;top:62px;left:50%;transform:translateX(-50%);width:min(var(--thread-w),calc(100% - 48px));border-radius:var(--r-island);padding:8px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px}
 .dv-live{display:inline-flex;align-items:center;gap:7px;font-weight:650;color:var(--ink)}
-.dv-live i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 10px #ff4d4d;animation:pulse 1.6s infinite}
-.dive[data-st=pause] .dv-live i{background:var(--warn);box-shadow:none;animation:none}
+/* Der Wirbel dreht langsam beim Zuhören und schnell beim Arbeiten, wie in der Mac-App. Angehalten ist er grau. */
+.swirl{width:22px;height:22px;flex:none;overflow:visible;stroke:none!important;fill:none}
+.swirl .arms{transform-origin:0 0}
+.swirl .ptr{fill:#fff;stroke:#0b6ba6;stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+.swirl .beam path{fill:none;stroke:#fff;stroke-dasharray:66 200;stroke-dashoffset:67;opacity:0}
+#dive-chip .swirl{width:20px;height:20px;margin:-2px 0}
+#dive-chip.on .arms,.dive .arms{animation:dv-spin 7s linear infinite}
+#dive-chip[data-st=denkt] .arms,.dive[data-st=denkt] .arms,.dive[data-st=erkennt] .arms{animation-duration:2s}
+#dive-chip[data-st=arbeitet] .arms,.dive[data-st=spricht] .arms{animation-duration:1.4s}
+#dive-chip[data-st=angehalten] .arms,.dive[data-st=pause] .arms{animation:none;filter:grayscale(1)}
+#dive-chip.flash .beam path{animation:dv-beam .52s cubic-bezier(.3,.1,.6,1)}
+@keyframes dv-spin{to{transform:rotate(360deg)}}
+@keyframes dv-beam{0%{stroke-dashoffset:67;opacity:1}100%{stroke-dashoffset:-101;opacity:1}}
+@media (prefers-reduced-motion:reduce){.swirl .arms,.swirl .beam path{animation:none!important}}
 .dv-src{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 .dv-s{padding:2px 8px;border-radius:99px;background:var(--panel3);font-size:11.5px;color:var(--ink2);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dv-st{color:var(--lime);font-size:12px;min-width:90px}
+.dv-st{color:var(--dive);font-size:12px;min-width:90px}
 .dive .btn{height:28px}
 .dv-tr{flex-basis:100%;display:flex;flex-direction:column;gap:2px;max-height:110px;overflow:auto;font-size:12.5px;color:var(--ink2)}
 .dv-tr:empty{display:none}
 .dv-tr small{color:var(--faint)}
-.dv-tr .od b{color:var(--lime)}
+.dv-tr .od b{color:var(--dive)}
 .dv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;overflow:auto;max-height:calc(50 * var(--vh))}
 .dv-pick{display:flex;flex-direction:column;gap:6px;padding:8px;border:0;border-radius:12px;background:var(--panel2);text-align:left;font-size:12px}
 .dv-pick img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;background:#000}
 .dv-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dv-pick.on{box-shadow:inset 0 0 0 2px var(--lime)}
+.dv-pick.on{box-shadow:inset 0 0 0 2px var(--dive)}
 .dv-opt{display:flex;gap:8px;align-items:center;color:var(--ink2)}
 body:has(.dive:not([hidden])) .scroller{padding-top:150px}
 

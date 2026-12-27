@@ -2,7 +2,7 @@
 
 Open Suite, OpenView und OpenHarness sind für **iOS, Windows, Linux, macOS und Web** vorgesehen. Das bereits besprochene iPadOS ist als eigenes Layout für iPad Teil der Apple-Mobilfamilie. Die Auswahl beschreibt die Zielplattformen. Funktionsumfang und Veröffentlichungsreihenfolge werden je App geplant.
 
-OpenSkills soll sich im Web und in OpenHarness nutzen lassen. OpenDive ist für systemweite Bedienung zuerst auf Windows, Linux und macOS ausgerichtet. Für iOS, iPadOS und Web wird eine eingeschränkte oder gekoppelte Nutzung geprüft.
+OpenSkills soll sich im Web und in OpenHarness nutzen lassen. Dive (früher OpenDive) ist für systemweite Bedienung zuerst auf Windows, Linux und macOS ausgerichtet. Für iOS, iPadOS und Web wird eine eingeschränkte oder gekoppelte Nutzung geprüft.
 
 | Plattform | Open Suite und OpenView | OpenHarness |
 | --- | --- | --- |

@@ -49,7 +49,7 @@ async function info(keys) {
   return {
     host: 'server', platform: `${os.platform()} ${os.arch()}`, promptVersion: PROMPT_VERSION, settings: harness.settings,
     providers: Object.fromEntries(Object.entries(PROVIDERS).map(([id, p]) => [id, { label: p.label, keyUrl: p.keyUrl, chat: p.chat, nokey: !!p.nokey, hasKey: !!p.nokey || keys.has(id), mask: keys.mask(id) }])),
-    features: { fs: true, shell: true, git: true, localModels: true, modelManager: false, opendive: false, folderPicker: false, tts: keys.has('elevenlabs'), keyStorage: 'Arbeitsspeicher dieser Browser-Sitzung (nie auf Platte)' },
+    features: { fs: true, shell: true, git: true, localModels: true, modelManager: false, dive: false, folderPicker: false, tts: keys.has('elevenlabs'), keyStorage: 'Arbeitsspeicher dieser Browser-Sitzung (nie auf Platte)' },
   };
 }
 

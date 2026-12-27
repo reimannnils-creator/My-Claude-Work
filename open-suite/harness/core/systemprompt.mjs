@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const PROMPT_VERSION = '1.3.0';
+export const PROMPT_VERSION = '1.4.0';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let TEMPLATE = null;
 export function template() {
@@ -26,7 +26,7 @@ const LEVEL = { auto: 'ohne Rückfrage', ask: 'nur nach Freigabe im Dialog', den
 /**
  * ctx: { host, platform, model:{id,provider,route,caps:{vision,tools,thinking,audio}}, mode,
  *        project:{root,name,git,writable,limits}, tools:[{name,description,permission}],
- *        permissions:{mode, write, shell, network, git}, context:[{file,text,truncated}], opendive:{active,sources}}
+ *        permissions:{mode, write, shell, network, git}, context:[{file,text,truncated}], dive:{active,sources}}
  */
 export function buildSystemPrompt(ctx, tpl = template()) {
   const m = ctx.model || {};
@@ -57,17 +57,18 @@ export function buildSystemPrompt(ctx, tpl = template()) {
   const context = (ctx.context || []).length
     ? '\n<projektanweisungen>\n' + ctx.context.map(c => `<datei pfad="${c.file}"${c.truncated ? ' gekuerzt="ja"' : ''}>\n${c.text}\n</datei>`).join('\n') + '\n</projektanweisungen>\n'
     : '';
-  const od = ctx.opendive;
-  const opendive = od && od.active
-    ? `\n<opendive>\nOpenDive ist aktiv. Freigegebene Quellen: ${(od.sources || []).join(', ') || 'keine'}. Zeitangaben beziehen sich auf den Beginn der Freigabe (t=0 s). Bildschirmbeobachtungen kommen als zeitgestempelte Änderungsereignisse und Schlüsselbilder (Bild n gehört zu t=… s). Antworten werden vorgelesen: ein bis drei kurze Sätze, ohne Markdown, Tabellen oder Codeblöcke, außer die Person verlangt sie.\n</opendive>\n`
+  const od = ctx.dive;
+  const dive = od && od.active
+    ? `\n<dive>\nDive ist aktiv. Freigegebene Quellen: ${(od.sources || []).join(', ') || 'keine'}. Zeitangaben beziehen sich auf den Beginn der Freigabe (t=0 s). Bildschirmbeobachtungen kommen als zeitgestempelte Änderungsereignisse und Schlüsselbilder (Bild n gehört zu t=… s). Antworten werden vorgelesen: ein bis drei kurze Sätze, ohne Markdown, Tabellen oder Codeblöcke, außer die Person verlangt sie.\n</dive>\n`
     : '';
+  const asked = od && od.task ? '\n<dive>\nDiesen Auftrag gibt die Mac-App Dive ab, die der Person gerade zuhört und ihren Mac bedient. Deine Antwort geht an Dive zurück: das Ergebnis in wenigen klaren Sätzen, ohne Rückfragen. Was auf dem Bildschirm zu klicken ist, macht Dive selbst.\n</dive>\n' : '';
   const vals = {
     version: PROMPT_VERSION,
     host: ctx.host || 'unbekannt', platform: ctx.platform || 'unbekannt',
     date: ctx.date || new Date().toISOString().slice(0, 10),
     model: m.id || 'unbekannt', provider: m.provider || 'unbekannt', route: m.route || 'BYOK',
     capabilities: capList, mode: ctx.mode || 'Chat',
-    project, tools, permissions, context, opendive,
+    project, tools, permissions, context, dive: dive + asked,
     workmode: (MODE_TEXT[ctx.workMode] || MODE_TEXT.chat)(ctx),
     memory: ctx.memory ? `\n<gedaechtnis>\nGespeicherte Einträge (Name, Art, Beschreibung; Volltext mit memory read):\n${ctx.memory}\n</gedaechtnis>\n` : '',
   };

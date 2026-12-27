@@ -51,7 +51,7 @@ class LocalHost extends ArtifactHost {
     let slow = false; const got = await Promise.race([all, new Promise(f => setTimeout(() => { slow = true; f(USED.map(id => known.includes(id))); }, 1500))]); this.late = slow ? all : null;
     const providers = {}; for (const [i, id] of USED.entries()) { const hasKey = got[i]; providers[id] = { label: PROVIDERS[id].label, keyUrl: PROVIDERS[id].keyUrl, chat: true, hasKey, mask: hasKey ? 'hinterlegt' : null }; }
     return { host: this.kind, platform: N ? 'iOS' : navigator.platform || 'Browser', promptVersion: PROMPT_VERSION, settings: this._st, providers,
-      features: { fs: false, shell: false, git: false, localModels: false, modelManager: false, opendive: false, tts: false,
+      features: { fs: false, shell: false, git: false, localModels: false, modelManager: false, dive: false, tts: false,
         keyStorage: N ? 'Schlüsselbund dieses Geräts' : 'Arbeitsspeicher dieses Tabs (nach dem Schließen gelöscht, nie auf der Festplatte)',
         byokHint: N ? '' : 'Diese Datei spricht direkt mit dem Anbieter. Dauerhaft gespeicherte Schlüssel, Code-Modus, Websuche und Python gibt es in der Desktop-App.' } };
   }

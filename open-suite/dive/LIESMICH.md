@@ -22,6 +22,22 @@ Dive hieß bis Version 4.1 „Wirbel“. Alle Freigaben, der Schlüssel und die 
 - Der Zeiger gleitet immer sichtbar zum Ziel, je nach Weg in 0,1 bis 0,3 Sekunden, und danach ruhig an seinen Platz zurück. Er springt nie (seit 5.3). Nur in Spielen gelten eigene, direkte Bewegungen.
 - Unter dem Zeiger steht nichts mehr (seit 5.3). Nur Antworten, Rückfragen und Störungen erscheinen kurz als kleine Karte oben rechts und verschwinden von selbst. Was Dive verstanden und getan hat, steht unter „Letzte Befehle“ im Menüleisten-Symbol.
 
+## Teil von OpenHarness (seit 6.0)
+
+- OpenDive ist in Dive aufgegangen. In OpenHarness öffnet und schließt der Knopf „Dive“ den Ring und zeigt, ob Dive zuhört, denkt oder arbeitet. Dive läuft auch ohne OpenHarness.
+- Braucht eine Aufgabe den Browser von OpenHarness, den Projektordner oder einen Befehl, gibt Dive sie dorthin ab. Sie läuft als Chat mit deinem Modell und deinen Freigaben. Freigaben gibst nur du: Dive klickt dort nie auf „Erlauben“.
+- Beide reden über eine Leitung auf dem Mac miteinander (`~/Library/Application Support/OpenHarness/dive.sock`, nur für deinen Benutzer lesbar). Der API-Schlüssel geht nie darüber.
+
+## Mitverfolgen (seit 6.0)
+
+- „Verfolge das Fenster“, später „Was war vor zwei Minuten zu sehen?“. Auf Wunsch hört Dive auch den Ton der App mit. Beides geht auch über das Menüleisten-Symbol.
+- Bilder und Mitschrift der letzten fünf Minuten liegen nur im Arbeitsspeicher und sind weg, sobald der Ring zugeht. An Claude geht davon nur, was eine Frage braucht.
+- „Antworten vorlesen“ in den Einstellungen: Dive spricht Antworten mit einer Stimme von macOS. Reinreden unterbricht sofort.
+
+## Open Suite (seit 6.0)
+
+Dive kennt in allen zwölf Apps von Anfang an, unter welchem Reiter die eindeutigen Knöpfe stecken, und klickt sie ohne Internet. Die Liste entsteht aus den Apps selbst: `node Training/reiter.cjs`, dann `python3 Training/wege.py`.
+
 ## Wer macht was
 
 1. **Zwei Ohren** (beide auf dem Mac): Apples Diktat schreibt mit, während du sprichst. Parakeet Ultra (600 MB, läuft auf dem Neural Engine) hört laufend mit, etwa zehnmal in der Sekunde, und in jeder Sprechpause den ganzen Satz noch einmal. Namen wie Minecraft oder Blockbench kommen von dem Ohr, das sie erkannt hat. Bei 36 schweren Testsätzen sind so 30 Wort für Wort richtig, mit dem Diktat allein waren es 11. Summen und Lüfter bleiben draußen.

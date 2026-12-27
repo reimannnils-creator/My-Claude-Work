@@ -3,7 +3,7 @@ name: OpenHarness Desktop
 on:
   push:
     branches: [ claude/stoic-keller-n67iyl ]
-    paths: [ 'open-suite/harness/core/**', 'open-suite/harness/web/**', 'open-suite/harness/desktop/**', 'open-suite/harness/package*.json', 'open-suite/harness/installer/**', 'open-suite/harness/tests/desktop-e2e.mjs', '.github/workflows/openharness-desktop.yml' ]
+    paths: [ 'open-suite/dive/**', 'open-suite/harness/core/**', 'open-suite/harness/web/**', 'open-suite/harness/desktop/**', 'open-suite/harness/package*.json', 'open-suite/harness/installer/**', 'open-suite/harness/tests/desktop-e2e.mjs', '.github/workflows/openharness-desktop.yml' ]
 permissions:
   contents: write
 concurrency:
@@ -34,19 +34,24 @@ jobs:
         if: always()
         with: { name: p-windows, path: '${{ runner.temp }}/out' }
   macos:
-    runs-on: macos-15
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 45
     defaults: { run: { working-directory: open-suite/harness } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
+      - name: Dive bauen, damit es im Paket liegt
+        working-directory: open-suite/dive
+        run: |
+          git clone -q https://github.com/FluidInference/FluidAudio Ohr/FluidAudio && git -C Ohr/FluidAudio checkout -q 7e73ea3
+          ./build.sh
       - run: node tools/prepare-web.mjs && npx electron-builder --mac dmg --arm64 --publish never -c.mac.identity=-
       - name: Aus dem DMG installieren und bedienen
         run: |
           ls -la dist/*.dmg; M=$(hdiutil attach -nobrowse dist/*.dmg | grep -o '/Volumes/.*' | tail -1); cp -R "$M/OpenHarness.app" /Applications/; hdiutil detach "$M" -quiet
-          codesign -dv /Applications/OpenHarness.app 2>&1 | head -6; node tests/desktop-e2e.mjs /Applications/OpenHarness.app/Contents/MacOS/OpenHarness "$RUNNER_TEMP/out"
+          codesign -dv /Applications/OpenHarness.app 2>&1 | head -6; codesign --verify --strict /Applications/OpenHarness.app/Contents/Resources/Dive.app; node tests/desktop-e2e.mjs /Applications/OpenHarness.app/Contents/MacOS/OpenHarness "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: p-macos, path: '${{ runner.temp }}/out' }

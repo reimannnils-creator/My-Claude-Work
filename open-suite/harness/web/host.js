@@ -112,9 +112,9 @@ export class ArtifactHost {
   constructor(claude) { this.claude = claude; this.runs = new Map(); }
   async info() {
     return {
-      host: 'artifact', platform: navigator.platform, promptVersion: '1.3.0', settings: { permMode: 'plan', network: false },
+      host: 'artifact', platform: navigator.platform, promptVersion: '1.4.0', settings: { permMode: 'plan', network: false },
       providers: { claude: { label: 'Claude (in diesem Artefakt)', chat: true, nokey: true, hasKey: true } },
-      features: { fs: false, shell: false, git: false, localModels: false, opendive: false, keyStorage: 'Nicht nötig: das Artefakt nutzt das Claude-Konto der angemeldeten Person.', byokHint: 'Eigene Schlüssel (OpenAI, Anthropic, Google, Scaleway, ElevenLabs) gehen in der Desktop-App und mit dem lokalen Server (npm run web).' },
+      features: { fs: false, shell: false, git: false, localModels: false, dive: false, keyStorage: 'Nicht nötig: das Artefakt nutzt das Claude-Konto der angemeldeten Person.', byokHint: 'Eigene Schlüssel (OpenAI, Anthropic, Google, Scaleway, ElevenLabs) gehen in der Desktop-App und mit dem lokalen Server (npm run web).' },
     };
   }
   async saveSettings(p) { Object.assign(this._st ||= { permMode: 'plan', network: false, memory: true }, p); return this._st; }
@@ -127,7 +127,7 @@ export class ArtifactHost {
   async setKey() { throw new Error('Im Artefakt werden keine Schlüssel gespeichert.'); }
   async testKey() { return { ok: true, count: 1, sample: ['claude'] }; }
   async models() { return { models: [{ id: 'claude', name: 'Claude (eingebaut)', caps: { text: true, vision: true, tools: false } }] }; }
-  async prompt() { return { system: this.system(), version: '1.3.0', tools: [] }; }
+  async prompt() { return { system: this.system(), version: '1.4.0', tools: [] }; }
   system() {
     return this.base() + this.extras();
   }
@@ -204,7 +204,7 @@ export class ArtifactHost {
         const lastImgs = [...s.messages].reverse().find(m => m.role === 'user')?.content.filter(b => b.type === 'image') || [];
         const images = lastImgs.map(b => new Blob([Uint8Array.from(atob(b.data), c => c.charCodeAt(0))], { type: b.mime }));
         const msgId = rid(); let text = '';
-        ev({ t: 'turn', n: 0, promptVersion: '1.3.0' });
+        ev({ t: 'turn', n: 0, promptVersion: '1.4.0' });
         const opts = { signal: ac.signal, cache: false, onText: ({ text: whole }) => { if (whole && whole.startsWith(text) && whole !== 'Thinking...') { const d = whole.slice(text.length); text = whole; if (d) ev({ t: 'text', d, msg: msgId }); } } };
         if (images.length) opts.images = images;
         const r = await this.claude(msgs, opts);
