@@ -261,12 +261,13 @@ final class Mini: @unchecked Sendable {
         var key = l.key ?? ""
         if let way = ["zoom_in": Glide.Way.bigger, "zoom_out": .smaller][id] {
             // Mit Ziel („das Gesicht“) muss jemand hinsehen.
-            guard !words.contains(where: ["auf", "gesicht", "stelle", "ecke", "prozent", "schrift", "text", "fenster"].contains) else { return nil }
+            guard sure > 0.75 || words.contains(where: { $0.contains("zoom") }), !words.contains(where: ["auf", "bis", "zu", "zum", "zur", "gesicht", "stelle", "ecke", "prozent", "schrift", "text", "fenster"].contains) else { return nil }
             let little = words.contains(where: ["bisschen", "etwas", "stück", "leicht"].contains), lots = words.contains(where: ["viel", "weit", "ganz", "stark"].contains)
             return .glide(Glide(way: way, much: little ? 1.25 : lots ? 2.8 : 1.6))
         }
         if words.contains("ganz"), let far = ["scroll_up": ("cmd+Up", "Ganz oben"), "scroll_down": ("cmd+Down", "Ganz unten")][id] { return .press(far.0, far.1) }
         if let way = ["scroll_up": Glide.Way.up, "scroll_down": .down][id] {
+            guard !words.contains("bis") else { return nil } // „… bis zum Impressum“
             let little = words.contains(where: ["bisschen", "etwas", "stück", "stückchen"].contains), lots = words.contains(where: ["viel", "weit"].contains)
             return .glide(Glide(way: way, much: little ? 0.35 : lots ? 2.2 : 0.8))
         }

@@ -110,7 +110,8 @@ extension Slots {
         guard known else { return nil }
         if scroll {
             // „Auf 50 Prozent“ und „ganz nach unten“ sind Ziele. Die gehen über andere Wege.
-            guard share == nil, let way = way ?? (w.contains("weiter") ? lastScroll.withLock { $0 } ?? .down : .down) else { return nil }
+            guard share == nil else { return nil }
+            let way: Glide.Way = way ?? (w.contains("weiter") ? lastScroll.withLock { $0 } ?? .down : .down)
             if far, way == .up || way == .down { return nil }
             lastScroll.withLock { $0 = way }
             return Glide(way: way, much: times.map { min($0, 12) * 0.9 } ?? (far ? 6 : much == 1 ? 0.8 : much < 1 ? 0.35 : 2.2))
