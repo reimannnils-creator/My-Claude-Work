@@ -3,7 +3,7 @@ import json, os, struct, sys
 import numpy as np, torch
 
 def lade(pfad):
-    z = torch.load(pfad, map_location='cpu', weights_only=False)
+    z = torch.load(pfad, map_location='cpu', weights_only=True)
     return z['konfig'], {n: v.float().numpy() for n, v in z['ema'].items()}, z['text']
 
 def q8(m):

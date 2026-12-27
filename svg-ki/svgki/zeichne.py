@@ -4,7 +4,7 @@ import numpy as np, torch
 from .modell import *; from .text import Text; from . import svg as G; from .grammatik import Zustand
 
 def lade(pfad, dev='cpu'):
-    z = torch.load(pfad, map_location='cpu', weights_only=False); k = z['konfig']; K = AlphartKonfig if k['art'] == 'alphart' else VisotKonfig
+    z = torch.load(pfad, map_location='cpu', weights_only=True); k = z['konfig']; K = AlphartKonfig if k['art'] == 'alphart' else VisotKonfig
     m = (Alphart if k['art'] == 'alphart' else Visot)(K(**k)); m.load_state_dict({n: v.float() for n, v in z['ema'].items()}); return m.to(dev).eval(), Text(z['text'])
 
 WORT_STIL = [('logo', r'\blogos?\b|monogramm?\b'), ('skizze', r'skizze|sketch|gezeichnet|hand-?drawn|doodle'), ('linie', r'outline|linien|umriss|line icon'), ('clipart', r'clip ?art')]
