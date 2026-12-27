@@ -1,0 +1,39 @@
+name: Dive
+# Baut Dive (Swift, macOS 26) auf einem echten Mac und lässt die Selbsttests laufen, die ohne Freigaben und ohne Mikrofon gehen.
+# Das Ergebnis ist nur ad hoc signiert. Damit die macOS-Freigaben erhalten bleiben, wird die eigene Fassung auf dem eigenen Mac gebaut (build.sh).
+on:
+  push:
+    branches: [ claude/stoic-keller-n67iyl ]
+    paths: [ 'open-suite/dive/**', '.github/workflows/dive.yml' ]
+permissions:
+  contents: read
+concurrency:
+  group: dive-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: { run: { working-directory: open-suite/dive } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Spracherkennung holen (FluidAudio, Apache 2.0, fester Stand)
+        run: |
+          git clone -q https://github.com/FluidInference/FluidAudio Ohr/FluidAudio
+          git -C Ohr/FluidAudio checkout -q 7e73ea3
+      - name: Bauen
+        run: sw_vers; swift --version; ./build.sh
+      - name: Selbsttests
+        run: |
+          D="$PWD/build/Dive.app/Contents/MacOS/Dive"; O="$RUNNER_TEMP/out"; mkdir -p "$O"; F=0
+          lauf() { n=$1; shift; echo "== $n"; "$D" --selftest "$@" > "$O/$n.txt" 2>&1 || { F=1; echo "FEHLER in $n"; }; tail -n 400 "$O/$n.txt"; }
+          node Training/mock.js "$O/mock-verlauf.txt" > "$O/mock.txt" 2>&1 &
+          sleep 1
+          lauf logic logic; lauf pictures pictures "$O"; lauf files files "$O"; lauf settings settings "$O"; lauf hearing hearing; lauf brain brain http://127.0.0.1:47811
+          exit $F
+      - run: ditto -c -k --keepParent build/Dive.app "$RUNNER_TEMP/out/Dive.zip"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dive, path: '${{ runner.temp }}/out', retention-days: 7 }

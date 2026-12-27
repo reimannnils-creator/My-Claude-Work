@@ -1,0 +1,201 @@
+{
+ "model": "embeddinggemma-2-Q8_0.gguf",
+ "prefix": "task: classification | query: ",
+ "dim": 768,
+ "labels": [
+  {
+   "id": "app"
+  },
+  {
+   "id": "ask"
+  },
+  {
+   "id": "ignore"
+  },
+  {
+   "id": "search"
+  },
+  {
+   "id": "site"
+  },
+  {
+   "id": "click"
+  },
+  {
+   "id": "write"
+  },
+  {
+   "id": "quit"
+  },
+  {
+   "id": "draw"
+  },
+  {
+   "id": "wipe"
+  },
+  {
+   "id": "mark"
+  },
+  {
+   "id": "hold"
+  },
+  {
+   "id": "release"
+  },
+  {
+   "id": "new_tab",
+   "key": "cmd+t",
+   "done": "Neuer Tab"
+  },
+  {
+   "id": "close_tab",
+   "key": "cmd+w",
+   "done": "Tab zu"
+  },
+  {
+   "id": "reopen_tab",
+   "key": "cmd+shift+t",
+   "done": "Tab wieder da"
+  },
+  {
+   "id": "new_window",
+   "key": "cmd+n",
+   "done": "Neues Fenster"
+  },
+  {
+   "id": "close_window",
+   "key": "cmd+shift+w",
+   "done": "Fenster zu"
+  },
+  {
+   "id": "back",
+   "key": "cmd+[",
+   "done": "Zurück"
+  },
+  {
+   "id": "forward",
+   "key": "cmd+]",
+   "done": "Vorwärts"
+  },
+  {
+   "id": "reload",
+   "key": "cmd+r",
+   "done": "Neu geladen"
+  },
+  {
+   "id": "copy",
+   "key": "cmd+c",
+   "done": "Kopiert"
+  },
+  {
+   "id": "paste",
+   "key": "cmd+v",
+   "done": "Eingefügt"
+  },
+  {
+   "id": "cut",
+   "key": "cmd+x",
+   "done": "Ausgeschnitten"
+  },
+  {
+   "id": "undo",
+   "key": "cmd+z",
+   "done": "Rückgängig"
+  },
+  {
+   "id": "redo",
+   "key": "cmd+shift+z",
+   "done": "Wiederholt"
+  },
+  {
+   "id": "select_all",
+   "key": "cmd+a",
+   "done": "Alles markiert"
+  },
+  {
+   "id": "save",
+   "key": "cmd+s",
+   "done": "Gesichert"
+  },
+  {
+   "id": "fullscreen",
+   "key": "ctrl+cmd+f",
+   "done": "Vollbild"
+  },
+  {
+   "id": "minimize",
+   "key": "cmd+m",
+   "done": "Im Dock"
+  },
+  {
+   "id": "volume_up",
+   "key": "volume_up",
+   "done": "Lauter"
+  },
+  {
+   "id": "volume_down",
+   "key": "volume_down",
+   "done": "Leiser"
+  },
+  {
+   "id": "mute",
+   "key": "mute",
+   "done": "Ton aus oder an"
+  },
+  {
+   "id": "play_pause",
+   "key": "play_pause",
+   "done": "Wiedergabe"
+  },
+  {
+   "id": "next_track",
+   "key": "next_track",
+   "done": "Nächstes Lied"
+  },
+  {
+   "id": "previous_track",
+   "key": "previous_track",
+   "done": "Voriges Lied"
+  },
+  {
+   "id": "brightness_up",
+   "key": "brightness_up",
+   "done": "Heller"
+  },
+  {
+   "id": "brightness_down",
+   "key": "brightness_down",
+   "done": "Dunkler"
+  },
+  {
+   "id": "scroll_down",
+   "key": "page_down",
+   "done": "Runter"
+  },
+  {
+   "id": "scroll_up",
+   "key": "page_up",
+   "done": "Hoch"
+  },
+  {
+   "id": "to_end",
+   "key": "cmd+Down",
+   "done": "Ganz unten"
+  },
+  {
+   "id": "to_top",
+   "key": "cmd+Up",
+   "done": "Ganz oben"
+  },
+  {
+   "id": "enter",
+   "key": "Return",
+   "done": "Enter"
+  },
+  {
+   "id": "escape",
+   "key": "Escape",
+   "done": "Escape"
+  }
+ ]
+}

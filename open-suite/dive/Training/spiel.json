@@ -1,0 +1,76 @@
+{
+ "model": "embeddinggemma-2-Q8_0.gguf",
+ "prefix": "task: classification | query: ",
+ "dim": 768,
+ "labels": [
+  {
+   "id": "task"
+  },
+  {
+   "id": "system"
+  },
+  {
+   "id": "ignore"
+  },
+  {
+   "id": "walk"
+  },
+  {
+   "id": "sprint"
+  },
+  {
+   "id": "back"
+  },
+  {
+   "id": "left"
+  },
+  {
+   "id": "right"
+  },
+  {
+   "id": "jump"
+  },
+  {
+   "id": "sneak"
+  },
+  {
+   "id": "halt"
+  },
+  {
+   "id": "dig"
+  },
+  {
+   "id": "hit"
+  },
+  {
+   "id": "use"
+  },
+  {
+   "id": "eat"
+  },
+  {
+   "id": "inventory"
+  },
+  {
+   "id": "menu"
+  },
+  {
+   "id": "turn_left"
+  },
+  {
+   "id": "turn_right"
+  },
+  {
+   "id": "turn_around"
+  },
+  {
+   "id": "look_up"
+  },
+  {
+   "id": "look_down"
+  },
+  {
+   "id": "slot"
+  }
+ ]
+}
