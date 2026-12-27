@@ -13,7 +13,8 @@ Gewichte, von Grund auf trainiert. Keine fremden Modellgewichte werden verwendet
 | `kern/generate.py` | `generate_stream(model, prompt_ids, max_new_tokens, temperature, top_k, top_p, min_p, repetition_penalty, stop_ids, device, amp_dtype, seed, should_stop)` → Generator neuer Token-IDs; `generate(...) -> list[int]`. |
 | `kern/safetensors_io.py` | `save_safetensors(dict[str, np.ndarray], path, metadata=None, bf16=False)`, `load_safetensors(path)`. |
 | `kern/data.py` | HF-Streaming (`iter_parquet_texts(repo, file, column)` mit HTTP-Range, `iter_jsonl_gz_texts`, `hf_tree`, `http_get`), Shards (`ShardWriter`, `write_manifest`), Loader (`MixtureLoader`, `RowLoader`), `pack_conversations(examples, row_len, pad_id, out_dir)` → `rows.bin`/`mask.bin`/`rows.json`. |
-| `kern/model_jax.py`, `kern/train.py`, `kern/optim.py` | JAX-Training (TPU). |
+| `kern/model_jax.py`, `kern/train.py`, `kern/optim.py` | JAX-Training (TPU). Konfiguration aus Checkpoint > `<init_from>/config.json` > `--preset` (+ `--model-json`); AdamW-Gruppen `block`/`norm`/`embed` mit eigenen WSD-Plänen; `extra`: `embed_lr_adamw`, `norm_lr_adamw`, `freeze_backbone_steps`, `freeze_train_norms`, `ckpt_params_only`, `rewarm_steps`, `ckpt_tmp_dir`, `reset_optimizer`. |
+| `kern/tpu_plan.py` | `estimate(cfg, micro_batch_seqs, ...)`, `recommend(cfg, global_batch_seqs)`, CLI `python -m kern.tpu_plan --layers 24,27,30`: Speicher je Chip und Tok/s auf TPU v5e-8 (Schätzung). |
 | `kern/train_torch.py` | PyTorch-Training (GPU, DDP). |
 
 ### Modell-Mathematik (identisch zu Qwen3)
