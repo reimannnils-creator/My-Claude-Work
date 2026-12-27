@@ -70,19 +70,28 @@ def newton_schulz(G: jax.Array, steps: int = 5, eps: float = 1e-7) -> jax.Array:
 
 class MuonState(NamedTuple):
     mu: Any
+    count: Any
 
 
-def scale_by_muon(beta: float = 0.95, nesterov: bool = True, ns_steps: int = 5) -> optax.GradientTransformation:
+def scale_by_muon(beta: float = 0.95, nesterov: bool = True, ns_steps: int = 5, warmup_steps: int = 0,
+                  beta0: float = 0.85) -> optax.GradientTransformation:
     """Momentum + Orthogonalisierung. Unsere Matrizen sind [.., fan_in, fan_out]
-    (x @ W); skaliert wird mit sqrt(max(1, fan_out / fan_in)) wie bei Keller Jordan."""
+    (x @ W); skaliert wird mit sqrt(max(1, fan_out / fan_in)) wie bei Keller Jordan.
+    Mit warmup_steps > 0 steigt das Momentum linear von beta0 auf beta (wie im PyTorch-Trainer)."""
 
     def init(params):
-        return MuonState(mu=jax.tree.map(lambda p: jnp.zeros_like(p, dtype=jnp.float32), params))
+        return MuonState(mu=jax.tree.map(lambda p: jnp.zeros_like(p, dtype=jnp.float32), params),
+                         count=jnp.zeros([], jnp.int32))
 
     def update(updates, state, params=None):
-        mu = jax.tree.map(lambda m, g: beta * m + (1 - beta) * g.astype(jnp.float32), state.mu, updates)
+        if warmup_steps > 0:
+            frac = jnp.minimum(1.0, state.count.astype(jnp.float32) / float(warmup_steps))
+            b = beta0 + (beta - beta0) * frac
+        else:
+            b = beta
+        mu = jax.tree.map(lambda m, g: b * m + (1 - b) * g.astype(jnp.float32), state.mu, updates)
         if nesterov:
-            u = jax.tree.map(lambda m, g: beta * m + (1 - beta) * g.astype(jnp.float32), mu, updates)
+            u = jax.tree.map(lambda m, g: b * m + (1 - b) * g.astype(jnp.float32), mu, updates)
         else:
             u = mu
 
@@ -91,7 +100,7 @@ def scale_by_muon(beta: float = 0.95, nesterov: bool = True, ns_steps: int = 5) 
             fan_in, fan_out = x.shape[-2], x.shape[-1]
             return o * max(1.0, fan_out / fan_in) ** 0.5
 
-        return jax.tree.map(orth, u), MuonState(mu=mu)
+        return jax.tree.map(orth, u), MuonState(mu=mu, count=state.count + 1)
 
     return optax.GradientTransformation(init, update)
 
@@ -108,15 +117,31 @@ def build_optimizer(tc: TrainConfig, total_steps: int, params) -> optax.Gradient
         )
     if tc.optimizer == "muon":
         muon_sched = wsd_schedule(tc.muon_lr, tc.warmup_steps, total_steps, tc.decay_frac, tc.min_lr_frac)
-        embed_sched = wsd_schedule(tc.embed_lr, tc.warmup_steps, total_steps, tc.decay_frac, tc.min_lr_frac)
-        labels = jax.tree_util.tree_map_with_path(lambda p, x: "muon" if _is_hidden_matrix(p) else "adam", params)
+        extra = getattr(tc, "extra", None) or {}
+        lrs = {"embed": tc.embed_lr, "head": float(extra.get("head_lr", tc.embed_lr)),
+               "norm": float(extra.get("norm_lr", tc.embed_lr))}
+
+        def label(p, x):
+            if _is_hidden_matrix(p):
+                return "muon"
+            name = "/".join(str(getattr(k, "key", k)) for k in p)
+            if _is_norm(p):
+                return "norm"
+            return "head" if name.startswith("lm_head") else "embed"
+
+        labels = jax.tree_util.tree_map_with_path(label, params)
         muon_tx = optax.chain(
-            scale_by_muon(tc.muon_momentum),
+            scale_by_muon(tc.muon_momentum, warmup_steps=int(extra.get("muon_momentum_warmup", 0))),
             optax.add_decayed_weights(tc.weight_decay),
             optax.scale_by_learning_rate(muon_sched),
         )
-        adam_tx = optax.adamw(embed_sched, b1=tc.beta1, b2=tc.beta2, eps=1e-8, weight_decay=0.0)
-        return optax.chain(clip, optax.multi_transform({"muon": muon_tx, "adam": adam_tx}, labels))
+        txs = {"muon": muon_tx}
+        for g, lr in lrs.items():
+            sched = wsd_schedule(lr, tc.warmup_steps, total_steps, tc.decay_frac, tc.min_lr_frac)
+            txs[g] = optax.adamw(sched, b1=tc.beta1, b2=tc.beta2, eps=1e-8, weight_decay=0.0)
+        used = set(jax.tree.leaves(labels))
+        txs = {k: v for k, v in txs.items() if k in used}
+        return optax.chain(clip, optax.multi_transform(txs, labels))
     raise ValueError(f"Unbekannter Optimierer: {tc.optimizer}")
 
 

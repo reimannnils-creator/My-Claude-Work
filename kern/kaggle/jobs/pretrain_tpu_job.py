@@ -60,6 +60,17 @@ if prev:
 
 TJ = json.loads('''{{TRAIN_JSON}}''')
 TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
+TOTAL = "{{TOTAL_TOKENS}}"
+# Auto-Länge: "auto" = so viele Token, dass das Training (inkl. Abfall) in diesem Zeitbudget endet.
+if TOTAL.startswith("auto"):
+    if not resume:
+        raise SystemExit("TOTAL_TOKENS=auto braucht einen Checkpoint (Fortsetzung)")
+    m = json.load(open(os.path.join(resume, "meta.json")))
+    seen = float(m["tokens_seen"])
+    tps = float(m.get("session_tokens", seen)) / max(1.0, float(m.get("elapsed_s", 1.0)))  # konservativ (inkl. Kompilieren)
+    margin = 0.93
+    TOTAL = str(int(seen + tps * (TJ["time_budget_s"] - 900) * margin))  # ~15 min für Start, Kompilieren, Speichern
+    print(f"Auto-Länge: bisher {seen / 1e9:.3f} Mrd. Token mit {tps / 1e3:.1f}k Tok/s -> Ziel {float(TOTAL) / 1e9:.3f} Mrd.", flush=True)
 env = dict(os.environ, PYTHONPATH=SRC, LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536")
 micro0 = int(TJ.get("micro_batch_seqs", 32))
 rc = 1
@@ -67,7 +78,7 @@ for micro in [m for m in (micro0, micro0 // 2, micro0 // 4) if m >= jax.device_c
     TJ["micro_batch_seqs"] = micro
     TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
     cmd = [sys.executable, "-m", "kern.train", "--preset", "{{PRESET}}", "--data", DATA, "--out", OUT, "--tokenizer", tok,
-           "--mixture", '''{{MIXTURE}}''', "--anneal-mixture", '''{{ANNEAL}}''', "--total-tokens", "{{TOTAL_TOKENS}}",
+           "--mixture", '''{{MIXTURE}}''', "--anneal-mixture", '''{{ANNEAL}}''', "--total-tokens", TOTAL,
            "--train-json", json.dumps(TJ), "--prompts", '''{{PROMPTS}}''']
     if resume:
         cmd += ["--resume", resume]

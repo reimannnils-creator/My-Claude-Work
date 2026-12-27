@@ -291,6 +291,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             outs.append(tok.decode(buf[0, L:L + n_new].tolist()))
         return outs
 
+    tokens0 = tokens_seen  # Stand zu Beginn dieser Sitzung (für Durchsatzschätzung bei Fortsetzung)
     meta_base = {"model": mcfg.to_dict(), "train": tc.to_dict(), "mixture": mixture, "total_steps": total_steps}
     save_json(meta_base, os.path.join(tc.out_dir, "run_config.json"))
     metrics_f = open(os.path.join(tc.out_dir, "metrics.jsonl"), "a")
@@ -298,7 +299,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     def checkpoint(reason: str):
         t0 = time.time()
         meta = dict(meta_base, step=step, tokens_seen=tokens_seen, loader=loader.state_dict(),
-                    elapsed_s=time.time() - t_start, reason=reason)
+                    elapsed_s=time.time() - t_start, session_tokens=tokens_seen - tokens0, reason=reason)
         save_checkpoint(ckpt_dir, params, opt_state, meta)
         log(f"Checkpoint gespeichert (Schritt {step}, {reason}) in {time.time() - t0:.0f}s")
 

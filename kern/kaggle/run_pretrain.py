@@ -43,6 +43,32 @@ def build(train_json: dict, preset: str, total_tokens: float, time_budget_s: flo
     return out
 
 
+# TPU v5e-8 (JAX): d20 über zwei Sitzungen à max. 9 h. Sitzung 1 mit großem Ziel (bleibt in der
+# stabilen Phase), Sitzung 2 mit TOTAL_TOKENS=auto (Abfall + Abkühlmischung enden im Zeitbudget).
+TPU_TRAIN = {"global_batch_seqs": 256, "micro_batch_seqs": 64, "optimizer": "muon", "muon_lr": 0.02, "muon_momentum": 0.95,
+             "embed_lr": 0.006, "weight_decay": 0.0, "warmup_steps": 200, "decay_frac": 0.4, "z_loss": 1e-4, "grad_clip": 1.0,
+             "eval_every": 250, "log_every": 10, "ckpt_every_s": 2700, "remat": "block", "fsdp": True,
+             "extra": {"head_lr": 0.004, "norm_lr": 0.006, "anneal_frac": 0.15, "muon_momentum_warmup": 300}}
+
+
+def build_tpu(preset: str, total_tokens: str, time_budget_s: float, out: str, train_json: dict = None) -> str:
+    sets = {"PRESET": preset, "TOTAL_TOKENS": str(total_tokens), "TRAIN_JSON": json.dumps(train_json or TPU_TRAIN),
+            "MIXTURE": json.dumps(MIX), "ANNEAL": json.dumps(ANNEAL), "PROMPTS": json.dumps(PROMPTS, ensure_ascii=False),
+            "TIME_BUDGET_S": str(time_budget_s), "REQUIRED_DOMAINS": json.dumps(REQUIRED)}
+    cmd = [sys.executable, os.path.join(HERE, "build_kernel.py"), os.path.join(HERE, "jobs", "pretrain_tpu_job.py"),
+           "-o", out] + sum([["--set", f"{k}={v}"] for k, v in sets.items()], [])
+    subprocess.run(cmd, check=True, capture_output=True)
+    return out
+
+
+def push_tpu(slug: str, script: str, sources):
+    return kapi._req("/kernels/push", {
+        "slug": f"{kapi.USER}/{slug}", "newTitle": slug, "text": open(script).read(), "language": "python",
+        "kernelType": "script", "isPrivate": True, "enableInternet": True, "enableGpu": False, "enableTpu": True,
+        "machineShape": "TpuV5E8", "dockerImage": kapi.TPU_IMAGE, "datasetDataSources": [], "competitionDataSources": [],
+        "modelDataSources": [], "categoryIds": [], "kernelDataSources": [f"{kapi.USER}/{k}" for k in sources]}, max_wait=60)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="d16")
