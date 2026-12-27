@@ -119,3 +119,9 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * Die Figur ist der **Ersteller der Videos**: Sie **liest die Kommentare laut vor**, sagt etwas Sinnvolles dazu und **reagiert sichtbar** (Gesten, Gesicht, Blick zur Kamera).
 * **Schnellere Stimme:** `gpt_4o_mini_tts` `coral`, Pausen abschneiden, `atempo=1.36`.
 * Mehr kommentieren; jeder Satz muss Sinn ergeben und zum Bild passen. Vorbild: `episodes/264_minecraft_addon-3`.
+
+## Longform täglich (Inhaber 27.12.2026)
+* **Jeden Tag ein Longform zusätzlich zu den Shorts**, auch wenn sie wenig Aufrufe haben; Ziel sind Wiedergabestunden (am 27.12. zwei). Ersetzt „alle ~3 Tage“ vom 21.12.
+* **Longform = Zusammenschnitt fertiger, veröffentlichter Shorts.** Ungekürzt aneinanderhängen, Seiten unscharf (`pipeline/compile_long.py`), nichts neu bauen, keine Seitenleisten, keine herausgeschnittenen Intros. Neueste/beste Folge zuerst, jeden Tag ein anderes Thema.
+* Texte: `episodes/<folge>/meta.json` anlegen, dann `python3 pipeline/long_meta.py <folge>` (schreibt `UPLOAD.md` mit Kapitelzeiten und `plan.csv`), danach `youtube/check_longform.py`. Vorbild: 303, 304.
+* Termin: 20:00 Uhr (15:00–19:30 gehört den Shorts). MP4 unter 100 MB halten (GitHub). Themen: `LONGFORM_PLAN.md`.
