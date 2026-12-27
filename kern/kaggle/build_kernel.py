@@ -4,6 +4,8 @@
     python kaggle/build_kernel.py kaggle/jobs/tokenizer_job.py -o /tmp/k/tokenizer.py [--set KEY=VALUE ...]
 
 `--set` ersetzt Platzhalter der Form {{KEY}} im Job-Code (z. B. Datenbudget).
+`--env KEY=VALUE` setzt Umgebungsvariablen vor dem Job (z. B. AQUA_ALLOW_PARTIAL=1; ein Kaggle-Kernel
+bekommt sonst keine von außen).
 
 Eingebettet wird nur, was der Job braucht: alle Module aus kern/, die er direkt oder
 indirekt importiert (auch Importe in Funktionen) oder als "kern.X" nennt (z. B. für
@@ -96,7 +98,7 @@ def package_zip(modules=None, scripts=None) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def build(job_path: str, out_path: str, sets: dict, modules=None) -> None:
+def build(job_path: str, out_path: str, sets: dict, modules=None, env: dict = None) -> None:
     """Skript nach `out_path` schreiben. `modules` nennt zusätzliche Module (Pflichtbestand)."""
     job = _read(job_path)
     for k, v in sets.items():
@@ -107,7 +109,11 @@ def build(job_path: str, out_path: str, sets: dict, modules=None) -> None:
             raise SystemExit(f"Unersetzte Platzhalter: {left}")
     auto, scripts = needed_files(job)  # auch bei fester Liste: ein neuer Import im Job darf nie fehlen
     modules = auto if modules is None else sorted(set(modules) | set(auto))
-    text = HEADER.format(zip=package_zip(modules, scripts)) + job
+    bad = [k for k in (env or {}) if not re.fullmatch(r"[A-Za-z_]\w*", k)]
+    if bad:
+        raise SystemExit(f"Ungültige Namen für --env: {bad}")
+    env_lines = "".join(f"os.environ[{k!r}] = {v!r}\n" for k, v in (env or {}).items())
+    text = HEADER.format(zip=package_zip(modules, scripts)) + env_lines + job
     size = len(text.encode("utf-8"))
     if size >= MAX_BYTES:
         raise SystemExit(f"Skript zu groß für Kaggle: {size} Bytes (erlaubt < {MAX_BYTES}).")
@@ -121,6 +127,7 @@ if __name__ == "__main__":
     ap.add_argument("job")
     ap.add_argument("-o", "--out", required=True)
     ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--env", action="append", default=[])
     a = ap.parse_args()
-    build(a.job, a.out, dict(s.split("=", 1) for s in a.set))
+    build(a.job, a.out, dict(s.split("=", 1) for s in a.set), env=dict(s.split("=", 1) for s in a.env))
     print(a.out)

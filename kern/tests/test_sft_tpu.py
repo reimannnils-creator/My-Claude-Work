@@ -1,8 +1,10 @@
 """TPU-SFT (kaggle/jobs/sft_tpu_job.py, kaggle/run_sft_tpu.py): Speicher-/Plattenplan, Suche der Eingaben,
-Proben im Chat-Format, Bauen/Hochladen (nur mit --push) und ein Ende-zu-Ende-Lauf des
-gebauten Skripts auf der CPU mit 8 virtuellen Geräten: Sitzung 1 bricht am Zeitbudget ab (bf16-Checkpoint),
-Sitzung 2 setzt fort und speichert das fertige Modell, Sitzung 3 erkennt "schon fertig", Sitzung 4 schreibt
-ein fehlendes Modell aus dem fertigen Checkpoint nach.
+Proben im Chat-Format, Bauen/Hochladen (nur mit --push), Wächter (hängender/überfälliger Trainer) und ein
+Ende-zu-Ende-Lauf des gebauten Skripts auf der CPU mit 8 virtuellen Geräten: Sitzung 1 bricht am Zeitbudget ab
+(bf16-Checkpoint), Sitzung 2 setzt fort und speichert das fertige Modell, Sitzung 3 erkennt "schon fertig",
+Sitzung 4 schreibt ein fehlendes Modell aus dem fertigen Checkpoint nach. Zweiter Lauf zum Wächter: Sitzung 2
+ohne Checkpoint bricht ab (5), ein Hänger vor dem ersten Speichern endet mit 7, ein Hänger mitten im Speichern
+mit 0 - und die nächste Sitzung setzt am geretteten Stand fort.
 
     cd kern && python3 tests/test_sft_tpu.py          # alles
     KERN_SFT_UNIT_ONLY=1 python3 tests/test_sft_tpu.py  # ohne Ende-zu-Ende-Lauf
@@ -10,6 +12,7 @@ ein fehlendes Modell aus dem fertigen Checkpoint nach.
 """
 import base64
 import contextlib
+import errno
 import importlib.util
 import io
 import json
@@ -17,6 +20,7 @@ import os
 import py_compile
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -218,6 +222,162 @@ def test_show_samples_tolerates_cut_off_line():
     assert "nach Schritt 3" in buf.getvalue() and "'Gut.'" in buf.getvalue(), buf.getvalue()
 
 
+# ---------------------------------------------------------------------------- Wächter
+def _alive(pid: int) -> bool:
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"  # Zombie zählt als beendet
+    except OSError:
+        return False
+
+
+def test_watchdog_block_same_in_both_jobs():
+    """Die Jobs sind eigenständige Skripte: Der Wächter steht in beiden - er muss gleich bleiben."""
+    def block(name):
+        with open(os.path.join(ROOT, "kaggle", "jobs", name), encoding="utf-8") as f:
+            src = f.read()
+        return src[src.index("Wächter (in beiden TPU-Jobs gleich)"):src.index("Ende Wächter")]
+
+    assert block("sft_tpu_job.py") == block("pretrain_tpu_job.py")
+
+
+def test_watchdog_times():
+    J = _load_job()
+    # SFT: Budget 8,5 h + 15 min Reserve; bei größerem Budget gilt die harte Grenze, und der Trainer hört vorher auf
+    assert J.watchdog_times(1000.0, 30600, 900, 31800) == (30600, 1000.0 + 31500)
+    assert J.watchdog_times(0.0, 31200, 900, 31800) == (31200, 31800.0)
+    assert J.watchdog_times(0.0, 36000, 900, 31800) == (31800 - J.FINAL_SAVE_S, 31800.0)
+    assert R.IDLE_LIMIT_S >= 45 * 60 and R.HARD_LIMIT_S <= 9 * 3600 - 600
+    assert R.TIME_BUDGET_H * 3600 <= R.HARD_LIMIT_S - J.FINAL_SAVE_S  # Standardbudget wird nicht gekürzt
+
+
+def test_watchdog_kills_stalled_trainer():
+    """run_watched mit Ersatz-Trainern: normal, still, endlos gesprächig, taub für SIGTERM, Kind hält die Ausgabe."""
+    J = _load_job()
+    env, got = dict(os.environ), []
+    py = lambda code: [sys.executable, "-u", "-c", code]  # noqa: E731
+
+    def run(code, seconds, idle, **kw):
+        got.clear()
+        t0 = time.time()
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            rc, why = J.run_watched(py(code), env, got.append, t0 + seconds, idle, **kw)
+        return rc, why, time.time() - t0, buf.getvalue()
+
+    rc, why, _, _ = run("print('a'); print('b'); raise SystemExit(3)", 60, 30)
+    assert (rc, why) == (3, "") and [x.strip() for x in got] == ["a", "b"], (rc, why, got)
+    rc, why, secs, out = run("import time; print('start'); time.sleep(600)", 300, 2)
+    assert rc == -signal.SIGTERM and "keine Ausgabe" in why and secs < 30 and "WÄCHTER" in out, (rc, why, secs, out)
+    assert got and got[0].strip() == "start"
+    rc, why, secs, _ = run("import time\nwhile True:\n    print('x'); time.sleep(0.1)", 3, 30)
+    assert "Frist" in why and rc == -signal.SIGTERM and 3 <= secs < 30, (rc, why, secs)
+    rc, why, secs, _ = run("import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('start'); "
+                           "time.sleep(600)", 300, 2, grace_s=1)
+    assert rc == -signal.SIGKILL and why and secs < 30, (rc, why, secs)
+    # Trainer fertig, ein Kindprozess hält die Ausgabe offen: nicht darauf warten, Kind beenden
+    rc, why, secs, _ = run("import subprocess, sys; c = subprocess.Popen([sys.executable, '-c', "
+                           "'import time; time.sleep(600)']); print(c.pid)", 300, 300)
+    assert (rc, why) == (0, "") and secs < 60, (rc, why, secs)
+    child = int(got[-1])
+    for _ in range(100):
+        if not _alive(child):
+            break
+        time.sleep(0.1)
+    assert not _alive(child), "Kindprozess läuft noch"
+
+
+def test_secure_checkpoint_after_abort():
+    """Nach dem Abbruch liegt der neueste vollständige Stand (auch aus der Zwischenablage) in out/checkpoint;
+    halbe Stände und *.part verschwinden."""
+    J = _load_job()
+
+    def ck(d, step, complete=True, **extra):
+        os.makedirs(d, exist_ok=True)
+        if "params_file" not in extra:
+            np.savez(os.path.join(d, "params.npz"), x=np.full(2, step, np.float32))
+        if complete:
+            save_json(dict(extra, step=step, model=CFG.to_dict()), os.path.join(d, "meta.json"))
+
+    def value(out):
+        with np.load(os.path.join(out, "checkpoint", "params.npz")) as z:
+            return int(z["x"][0])
+
+    def interrupted(name):
+        """Stand 5 in der Ausgabe, Stand 9 fertig in /kaggle/tmp, halbe Kopie in checkpoint.new, *.part."""
+        root = os.path.join(_TMP, "secure", name)
+        out, tmp = os.path.join(root, "out"), os.path.join(root, "tmp")
+        ck(os.path.join(out, "checkpoint"), 5)
+        ck(os.path.join(tmp, "checkpoint.tmp"), 9)
+        ck(os.path.join(out, "checkpoint.new"), 9, complete=False)
+        os.makedirs(os.path.join(out, "model"))
+        open(os.path.join(out, "model", "params.npz.part"), "w").close()
+        return out, tmp
+
+    out, tmp = interrupted("umbenennen")
+    assert J.secure_checkpoint(out, tmp) == 9 and value(out) == 9
+    assert sorted(os.listdir(out)) == ["checkpoint", "model"] and os.listdir(os.path.join(out, "model")) == []
+    # anderes Dateisystem (rename scheitert): kopieren
+    out, tmp = interrupted("kopieren")
+    orig_replace, orig_copy = os.replace, shutil.copyfile
+
+    def cross_device(a, b):
+        if a.startswith(tmp):
+            # vor dem Kopieren sind halbe Kopie und *.part schon weg (20 GB)
+            assert not os.path.exists(os.path.join(out, "checkpoint.new"))
+            assert not os.listdir(os.path.join(out, "model"))
+            raise OSError(errno.EXDEV, "anderes Dateisystem")
+        return orig_replace(a, b)
+
+    try:
+        J.os.replace = cross_device  # J.os ist das Modul os
+        assert J.secure_checkpoint(out, tmp) == 9 and value(out) == 9
+    finally:
+        J.os.replace = orig_replace
+    assert sorted(os.listdir(out)) == ["checkpoint", "model"]
+    # Kopieren scheitert (Platz): der ältere Stand in der Ausgabe bleibt
+    out, tmp = interrupted("kein_platz")
+
+    def no_space(a, b):
+        raise OSError(errno.ENOSPC, "kein Platz")
+
+    try:
+        J.os.replace, J.shutil.copyfile = cross_device, no_space
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            assert J.secure_checkpoint(out, tmp) == 5 and value(out) == 5
+    finally:
+        J.os.replace, J.shutil.copyfile = orig_replace, orig_copy
+    assert "nicht übernommen" in buf.getvalue() and sorted(os.listdir(out)) == ["checkpoint", "model"]
+    # unterbrochener Tausch: nur checkpoint.old und checkpoint.new
+    out = os.path.join(_TMP, "secure", "tausch", "out")
+    ck(os.path.join(out, "checkpoint.old"), 3)
+    ck(os.path.join(out, "checkpoint.new"), 4)
+    assert J.secure_checkpoint(out) == 4 and value(out) == 4 and os.listdir(out) == ["checkpoint"]
+    # nichts Vollständiges: nichts übrig
+    out = os.path.join(_TMP, "secure", "leer", "out")
+    ck(os.path.join(out, "checkpoint.new"), 4, complete=False)
+    ck(os.path.join(out, "checkpoint"), 2, complete=False)
+    assert J.secure_checkpoint(out, os.path.join(_TMP, "secure", "leer", "tmp")) is None and os.listdir(out) == []
+    # Gewichte schon nach out/model gewandert (params_file), Speichern von config.json/tokenizer.json abgebrochen
+    out = os.path.join(_TMP, "secure", "verweis", "out")
+    ck(os.path.join(out, "checkpoint"), 7, params_file="../model/params.npz")
+    assert J.checkpoint_step(os.path.join(out, "checkpoint")) is None  # Gewichte fehlen noch
+    os.makedirs(os.path.join(out, "model"))
+    np.savez(os.path.join(out, "model", "params.npz"), x=np.zeros(2, np.float32))
+    assert J.secure_checkpoint(out) == 7
+    J.complete_model(out, ASSET_TOK)
+    assert json.load(open(os.path.join(out, "model", "config.json"))) == CFG.to_dict()
+    assert os.path.getsize(os.path.join(out, "model", "tokenizer.json")) == os.path.getsize(ASSET_TOK)
+    # nur Gewichte + model_every_session: wie am Sitzungsende nach out/model, der Checkpoint verweist darauf
+    out = os.path.join(_TMP, "secure", "modell", "out")
+    ck(os.path.join(out, "checkpoint"), 8, train={"extra": {"ckpt_params_only": True, "model_every_session": True}})
+    J.complete_model(out, ASSET_TOK)
+    assert os.listdir(os.path.join(out, "checkpoint")) == ["meta.json"]
+    assert J.checkpoint_step(os.path.join(out, "checkpoint")) == 8
+    with np.load(os.path.join(out, "model", "params.npz")) as z:
+        assert int(z["x"][0]) == 8
+    assert sorted(os.listdir(os.path.join(out, "model"))) == ["config.json", "params.npz", "tokenizer.json"]
+
+
 # ---------------------------------------------------------------------------- Bauen / Hochladen
 def test_build_and_push_only_on_request():
     path = os.path.join(_TMP, "build", "job.py")
@@ -271,6 +431,7 @@ def test_build_and_push_only_on_request():
         _raises(SystemExit, R.main, ["--push", "--base-kernel", "heil", "--data-kernel", "daten", "--out", path])
     finally:
         R.build, R.push, R.remaining_tpu_h = seen, orig[0], rest_orig
+    _check_push_per_session(path)
     q = {"tpuQuota": {"totalTimeAllowed": "72000s", "timeUsed": "31200s", "timeReserved": "0s"}}
     R.kapi._req = lambda *a, **k: q
     try:
@@ -284,6 +445,50 @@ def test_build_and_push_only_on_request():
     finally:
         R.kapi.push = orig[1]
     assert seen == {"slug": "x-1", "script": path, "acc": "tpu", "kernel_sources": ["a", "b"]}
+
+
+def _value(script: str, name: str) -> float:
+    """Eingebauter Wert aus watchdog_times(t_start, float("..."), ...) bzw. idle_s = float("...")."""
+    args = re.search(r'watchdog_times\(t_start, float\("([\d.]+)"\), float\("([\d.]+)"\),\s*float\("([\d.]+)"\)\)',
+                     script)
+    if name == "idle":
+        return float(re.search(r'idle_s = float\("([\d.]+)"\)', script).group(1))
+    return float(args.group({"budget": 1, "margin": 2, "hard": 3}[name]))
+
+
+def _check_push_per_session(path: str):
+    """Mit --push vor jeder Sitzung: Kontingent neu abfragen, Skript neu bauen (Vorsitzung verlangt)."""
+    orig = (R.push, R.kapi.wait_done, R.kapi.log_text, R.remaining_tpu_h)
+    pushed, quota = [], []
+
+    def run(hours, *args, rc=0):
+        pushed.clear()
+        quota[:] = hours
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            assert R.main(["--push", "--base-kernel", "heil", "--data-kernel", "daten", "--out", path, *args]) == rc
+        assert quota == [], quota  # je Sitzung genau eine Abfrage
+        return buf.getvalue()
+
+    try:
+        R.push = lambda slug, script, sources: pushed.append((slug, open(script, encoding="utf-8").read()))
+        R.kapi.wait_done = lambda slug, **k: "complete"
+        R.kapi.log_text = lambda slug: "SFT-STATUS: offen (Schritt 5/9)"
+        R.remaining_tpu_h = lambda: quota.pop(0)
+        out = run([20.0, 5.0], "--sessions", "2", "--idle-limit-min", "90")
+        (k1, s1), (k2, s2) = pushed
+        assert (k1, k2) == ("aqua-sft-tpu-1", "aqua-sft-tpu-2")
+        assert 'require = r"".strip()' in s1 and 'require = r"aqua-sft-tpu-1".strip()' in s2
+        assert _value(s1, "budget") == 8.5 * 3600 and abs(_value(s2, "budget") - 4.7 * 3600) < 1
+        assert _value(s1, "hard") == R.HARD_LIMIT_S and abs(_value(s2, "hard") - (5 * 3600 - 600)) < 1
+        assert _value(s1, "margin") == R.WATCHDOG_MARGIN_S and _value(s2, "idle") == 5400
+        assert "Zeitbudget 4.7 h für aqua-sft-tpu-2" in out and "--epochs senken" not in out, out
+        assert "--epochs senken" in run([5.0])  # erste Sitzung beim geheilten Modell
+        out = run([5.0], "--start", "2")  # Fortsetzen: Token-Ziel steht fest
+        assert "Zeitbudget 4.7 h" in out and "--epochs senken" not in out, out
+        out = run([20.0, 1.0], "--sessions", "3", rc=1)  # Kontingent nach Sitzung 1 aufgebraucht
+        assert [k for k, _ in pushed] == ["aqua-sft-tpu-1"] and "aqua-sft-tpu-2 wird nicht gestartet" in out, out
+    finally:
+        R.push, R.kapi.wait_done, R.kapi.log_text, R.remaining_tpu_h = orig
 
 
 # ---------------------------------------------------------------------------- Ende zu Ende
@@ -345,11 +550,34 @@ def _heal_dir(dst: str) -> dict:
     return flat
 
 
-def _run_job(name: str, script: str, inp: str):
+def _private_copy(script: str, cwd: str, trainer: str = "") -> str:
+    """Kopie des gebauten Skripts, die ihr Paket nach cwd/_kern_src entpackt (nicht nach /kaggle/working, falls es
+    den Ordner auf diesem Rechner gibt). trainer: ersetzt kern/train.py; das echte bleibt als kern.train_real."""
+    with open(script, encoding="utf-8") as f:
+        src, n = re.subn(r"(?m)^_SRC = .*$", '_SRC = os.path.abspath("_kern_src")', f.read(), count=1)
+    assert n == 1
+    if trainer:
+        marker = "# ---------------------------------------------------------------- Job\n"
+        assert src.count(marker) == 1
+        fake = os.path.join(cwd, "fake_train.py")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(trainer)
+        src = src.replace(marker, marker + "import shutil as _sh\n"
+                          "_sh.copyfile(os.path.join(_SRC, 'kern', 'train.py'), os.path.join(_SRC, 'kern', "
+                          "'train_real.py'))\n"
+                          f"_sh.copyfile({fake!r}, os.path.join(_SRC, 'kern', 'train.py'))\n")
+    path = os.path.join(cwd, "job.py")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(src)
+    return path
+
+
+def _run_job(name: str, script: str, inp: str, rc: int = 0, trainer: str = ""):
     """Gebautes Skript wie auf Kaggle ausführen (eigenes Arbeitsverzeichnis)."""
     cwd = os.path.join(_TMP, "e2e", name)
     work, tmp = os.path.join(cwd, "working"), os.path.join(cwd, "tmp")
     os.makedirs(cwd)
+    script = _private_copy(script, cwd, trainer)
     env = dict(os.environ, KERN_INPUT=inp, KERN_WORK=work, KERN_TMP=tmp, KERN_ALLOW_CPU="1",
                JAX_PLATFORMS="cpu")
     env.pop("KERN_JOB_NOMAIN", None)
@@ -358,8 +586,9 @@ def _run_job(name: str, script: str, inp: str):
     p = subprocess.run([sys.executable, script], cwd=cwd, env=env, capture_output=True, text=True, timeout=1500)
     log = p.stdout + p.stderr
     print(f"   {name}: {time.time() - t0:.0f}s, Rückgabe {p.returncode}", flush=True)
-    assert p.returncode == 0, log[-6000:]
-    status = json.load(open(os.path.join(work, "sft_status.json")))
+    assert p.returncode == rc, (p.returncode, log[-6000:])
+    path = os.path.join(work, "sft_status.json")
+    status = json.load(open(path)) if os.path.exists(path) else None
     return log, work, status
 
 
@@ -455,6 +684,83 @@ def test_e2e_two_sessions():
     with np.load(os.path.join(w4, "out", "model", "params.npz")) as z:
         assert all(z[k].dtype.itemsize == 2 and np.array_equal(_to_float32(z[k]), pz[k]) for k in pz), \
             "Gewichte verändert"
+
+
+# Ersatz-Trainer für den Wächter: hängt sofort (vor jedem Speichern)
+HANG_AT_START = """import time
+print("TEST: der Trainer haengt", flush=True)
+time.sleep(3600)
+"""
+# Echter Trainer, der beim zweiten Speichern hängt: der Stand liegt fertig in /kaggle/tmp, noch nicht in der Ausgabe
+HANG_IN_SAVE = """import time
+import kern.train_real as T
+
+calls = []
+same_fs = T._same_fs
+
+
+def hang_in_second_save(a, b):
+    calls.append(a)
+    if len(calls) == 2:
+        print("TEST: Speichern haengt", flush=True)
+        time.sleep(3600)
+    return same_fs(a, b)
+
+
+T._same_fs = hang_in_second_save
+T.main()
+"""
+
+
+def test_e2e_watchdog():
+    e2e = os.path.join(_TMP, "e2e")
+    in1, in2 = os.path.join(e2e, "wd_in1"), os.path.join(e2e, "wd_in2")
+    row_len = _sft_dir(os.path.join(in1, "daten", "sft"))
+    _heal_dir(os.path.join(in1, "heil"))
+    gbs = 8
+    tj = R.merged_train({"global_batch_seqs": gbs, "micro_batch_seqs": 8, "lr": 1e-3, "warmup_steps": 1,
+                         "log_every": 1, "eval_every": 1000, "ckpt_every_s": 0,
+                         "extra": {"embed_lr_adamw": 1e-2, "norm_lr_adamw": 1e-3, "rewarm_steps": 1}})
+    kw = dict(train_json=tj, epochs=2.0, max_tokens=4 * gbs * (row_len - 1), ckpt_dtype="bfloat16",
+              params_only="1", prompts=["Wer bist du?"], time_budget_s=3000)
+
+    # ---- Sitzung 2 ohne Checkpoint der Vorsitzung: Abbruch statt Neubeginn beim geheilten Modell
+    s2 = R.build(os.path.join(e2e, "wd_s2.py"), require_resume="aqua-sft-tpu-1", **kw)
+    log, work, status = _run_job("wd_ohne_vorsitzung", s2, in1, rc=5)
+    assert "gefunden wurde keiner" in log and "Start mit" not in log and status is None, log[-3000:]
+    assert not os.path.exists(os.path.join(work, "out"))
+
+    # ---- Hänger vor dem ersten Speichern: nichts zum Fortsetzen -> Code 7
+    s0 = R.build(os.path.join(e2e, "wd_s0.py"), idle_limit_s=10, **kw)
+    log, work, status = _run_job("wd_haengt_am_start", s0, in1, rc=7, trainer=HANG_AT_START)
+    assert "TEST: der Trainer haengt" in log and "WÄCHTER: seit" in log, log[-3000:]
+    assert "kein fortsetzbarer Checkpoint" in log and "SFT-STATUS: Fehler (Rückgabecode 7)" in log, log[-3000:]
+    assert status["rc"] == 7 and status["fertig"] is False and "keine Ausgabe" in status["waechter"], status
+
+    # ---- Hänger beim zweiten Speichern (echter Trainer): der Stand aus /kaggle/tmp wird mitgenommen -> Code 0
+    s1 = R.build(os.path.join(e2e, "wd_s1.py"), idle_limit_s=60, **kw)  # Kompilieren ist still
+    log, work, status = _run_job("wd_haengt_beim_speichern", s1, in1, trainer=HANG_IN_SAVE)
+    out1 = os.path.join(work, "out")
+    assert "TEST: Speichern haengt" in log and "Checkpoint bei Schritt 2" in log, log[-4000:]
+    assert "SFT-STATUS: offen (Schritt 2/4)" in log, log[-4000:]
+    assert status["schritt"] == 2 and status["rc"] == 0 and status["waechter"], status
+    ck = os.path.join(out1, "checkpoint")
+    # wie am Sitzungsende: Gewichte in out/model, der Checkpoint verweist darauf
+    meta = json.load(open(os.path.join(ck, "meta.json")))
+    assert meta["step"] == 2 and os.listdir(ck) == ["meta.json"], (meta, os.listdir(ck))
+    assert meta["params_file"] == os.path.join("..", "model", "params.npz")
+    assert not [d for d in os.listdir(out1) if d.startswith("checkpoint.")], os.listdir(out1)
+    with np.load(os.path.join(out1, "model", "params.npz")) as z:
+        assert all(z[k].dtype.itemsize == 2 for k in z.files)
+    for f in ("config.json", "tokenizer.json", "DONOR_LICENSE"):
+        assert os.path.exists(os.path.join(out1, "model", f)), f
+
+    # ---- die nächste Sitzung setzt am geretteten Stand fort und wird fertig
+    shutil.copytree(in1, in2)
+    shutil.copytree(out1, os.path.join(in2, "aqua-sft-tpu-1", "out"))
+    log, work, status = _run_job("wd_fortsetzen", s2, in2)
+    assert "Fortsetzen ab Schritt 2" in log and "WARNUNG: der Checkpoint" not in log, log[-4000:]
+    assert "SFT-STATUS: fertig (Schritt 4/4)" in log and status["fertig"] and "waechter" not in status, log[-4000:]
 
 
 if __name__ == "__main__":

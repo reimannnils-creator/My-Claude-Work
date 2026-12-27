@@ -5,6 +5,7 @@ Ausführen:  python tests/test_model_select.py   (oder mit pytest)
 Die Eingaben werden wie bei Kaggle nachgebaut: <Kernel>/out/{checkpoint/meta.json, run_config.json, model/…}.
 """
 import atexit
+import importlib.util
 import json
 import os
 import shutil
@@ -162,19 +163,20 @@ def test_truncated_params_are_skipped():
 
 
 # ============================================================================ Jobs
-def _build(job, sets):
-    built = os.path.join(_TMP, job + ".py")
+def _build(job, sets, envs=(), name=None):
+    built = os.path.join(_TMP, (name or job) + ".py")
     r = subprocess.run([sys.executable, os.path.join(ROOT, "kaggle", "build_kernel.py"),
                         os.path.join(ROOT, "kaggle", "jobs", job + ".py"), "-o", built]
-                       + [a for s in sets for a in ("--set", s)], capture_output=True, text=True)
+                       + [a for s in sets for a in ("--set", s)] + [a for e in envs for a in ("--env", e)],
+                       capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return built
 
 
-def _run_built(built, root):
+def _run_built(built, root, **extra):
     work = tempfile.mkdtemp(dir=_TMP)
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-    env.update(AQUA_INPUT=root, AQUA_WORK=work, AQUA_TMP=os.path.join(work, "tmp"), HF_HUB_OFFLINE="1")
+    env.update(AQUA_INPUT=root, AQUA_WORK=work, AQUA_TMP=os.path.join(work, "tmp"), HF_HUB_OFFLINE="1", **extra)
     r = subprocess.run([sys.executable, built], cwd=work, env=env, capture_output=True, text=True, timeout=600)
     return r, work
 
@@ -221,7 +223,7 @@ def test_export_job_refuses_base_model_and_missing_license():
     try:
         r, work = _run_built(built, root)
         assert r.returncode != 0 and "Kein SFT-Modell" in r.stderr and "Schritt 50" in r.stderr, r.stderr[-3000:]
-        _add(root, "m-sft", "sft", 3)
+        _add(root, "m-sft", "sft", 1000)  # fertig: Schritt 1000 von 1000
         r, work = _run_built(built, root)
         assert r.returncode != 0 and "DONOR_LICENSE fehlt" in r.stderr, r.stderr[-3000:]
     finally:
@@ -229,6 +231,97 @@ def test_export_job_refuses_base_model_and_missing_license():
     with open(os.path.join(work, "job.log"), encoding="utf-8") as f:
         log = f.read()
     assert "DONOR_LICENSE fehlt" in log and "llama" not in log, log
+
+
+def _sft_status(root, name, step, total):
+    """sft_status.json neben out/, geschrieben von write_status des TPU-Jobs selbst (gleiches Format)."""
+    os.environ["KERN_JOB_NOMAIN"] = "1"
+    try:
+        spec = importlib.util.spec_from_file_location("sft_tpu_job_status",
+                                                      os.path.join(ROOT, "kaggle", "jobs", "sft_tpu_job.py"))
+        job = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(job)
+    finally:
+        del os.environ["KERN_JOB_NOMAIN"]
+    job.WORK = os.path.join(root, name)
+    job.write_status(step >= total, step, total, 0)
+
+
+EXPORT_SETS = ["FORMATS=gguf", "QUANTS=q8_0", "EVAL_TASKS=", "EVAL_LIMIT=0", "GEN_TASKS=", "GEN_LIMIT=0"]
+
+
+def test_export_job_refuses_unfinished_sft():
+    """Am Zeitbudget beendetes Chat-Training: Ein großes Modell (hier erzwungen) bricht vor jedem Bau ab
+    (außer AQUA_ALLOW_PARTIAL=1), ein fertiges läuft wie bisher bis zur Lizenzprüfung."""
+    built = _build("export_job", EXPORT_SETS)
+    root = _root("job_offen")
+    _add(root, "aqua-sft-tpu-1", "sft", 3)  # Schritt 3 von 1000
+    _sft_status(root, "aqua-sft-tpu-1", 3, 1000)
+    r, work = _run_built(built, root, AQUA_LARGE="1")
+    assert r.returncode != 0 and "Chat-Training unvollständig (Schritt 3 von 1000)" in r.stderr, r.stderr[-3000:]
+    assert "run_sft_tpu.py --push --start 2 " in r.stderr and "AQUA_ALLOW_PARTIAL=1" in r.stderr, r.stderr[-3000:]
+    with open(os.path.join(work, "job.log"), encoding="utf-8") as f:
+        log = f.read()
+    assert "Chat-Training unvollständig" in log and "llama" not in log and "DONOR_LICENSE" not in log, log
+    r, _ = _run_built(built, root, AQUA_LARGE="1", AQUA_ALLOW_PARTIAL="1")
+    assert "WARNUNG: Chat-Training unvollständig (Schritt 3 von 1000)" in r.stdout, r.stdout[-3000:]
+    assert r.returncode != 0 and "DONOR_LICENSE fehlt" in r.stderr, r.stderr[-3000:]
+    # auf Kaggle gibt es keine Variablen von außen: --env beim Bauen schreibt sie ins Skript
+    forced = _build("export_job", EXPORT_SETS, envs=["AQUA_ALLOW_PARTIAL=1"], name="export_job_forced")
+    r, _ = _run_built(forced, root, AQUA_LARGE="1")
+    assert "WARNUNG: Chat-Training unvollständig (Schritt 3 von 1000)" in r.stdout, r.stdout[-3000:]
+    # zweite Sitzung, noch immer offen: weiter geht es mit Sitzung 3
+    _add(root, "aqua-sft-tpu-2", "sft", 500)
+    r, _ = _run_built(built, root, AQUA_LARGE="1")
+    assert "Schritt 500 von 1000" in r.stderr and "--start 3 " in r.stderr, r.stderr[-3000:]
+    # fertig (alle Schritte): keine Warnung, der Export läuft wie bisher
+    _add(root, "aqua-sft-tpu-3", "sft", 1000)
+    r, _ = _run_built(built, root, AQUA_LARGE="1")
+    assert "DONOR_LICENSE fehlt" in r.stderr and "unvollständig" not in r.stdout + r.stderr, r.stderr[-3000:]
+
+
+def test_export_job_reads_status_without_checkpoint():
+    """Ohne checkpoint/ kommt der erreichte Schritt aus sft_status.json, die Schrittzahl aus run_config.json."""
+    built = _build("export_job", EXPORT_SETS)
+    root = _root("job_status")
+    _add(root, "aqua-sft-tpu-1", "sft", checkpoint=False)
+    r, _ = _run_built(built, root, AQUA_LARGE="1")
+    assert "Chat-Training unvollständig (Schritt 0 von 1000)" in r.stderr, r.stderr[-3000:]
+    _sft_status(root, "aqua-sft-tpu-1", 1000, 1000)
+    r, _ = _run_built(built, root, AQUA_LARGE="1")
+    assert "DONOR_LICENSE fehlt" in r.stderr and "unvollständig" not in r.stdout + r.stderr, r.stderr[-3000:]
+
+
+def test_export_job_labels_unfinished_sft():
+    """Gebauter Export-Job bis zur Vorführung (ohne llama.cpp): ERGEBNISSE.md nennt ein unfertiges Chat-Training
+    (kleines Modell, großes mit AQUA_ALLOW_PARTIAL=1), ein fertiges nicht; gefragt wird mit Systemanweisung."""
+    built = _build("export_job", EXPORT_SETS)
+    no_llama = tempfile.mkdtemp(dir=_TMP)  # leer: weder llama.cpp-Bau noch llama-server
+    note = "\n**Chat-Training unvollständig (Schritt 3 von 1000)**\n"
+
+    def results(root, **env):
+        r, work = _run_built(built, root, KERN_LLAMA_CPP_BIN=no_llama, **env)
+        assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+        assert os.path.exists(os.path.join(work, "export", "gguf", "aqua-2.0-q8_0.gguf"))
+        with open(os.path.join(work, "ERGEBNISSE.md"), encoding="utf-8") as f:
+            text = f.read()
+        assert "**Unvollständig:**" not in text, text[-2000:]  # die Vorführung lief vollständig
+        assert "mit Standard-Systemanweisung" in text and "**Frage:** Wer bist du?" in text, text[:2000]
+        return text, r.stdout
+
+    root = _root("job_label")
+    _add(root, "aqua-sft-tpu-1", "sft", 3, weights=True)
+    text, out = results(root)
+    assert note in text and "SFT, Schritt 3" in text and "WARNUNG: Chat-Training unvollständig" in out, text[:2000]
+    mdir = _add(root, "aqua-sft-tpu-1", "sft", 3, weights=True)
+    with open(os.path.join(mdir, "DONOR_LICENSE"), "w", encoding="utf-8") as f:
+        f.write("Apache License\n")
+    text, _ = results(root, AQUA_LARGE="1", AQUA_ALLOW_PARTIAL="1")
+    assert note in text, text[:2000]
+    root = _root("job_label_fertig")
+    _add(root, "aqua-sft-tpu-1", "sft", 1000, weights=True)
+    text, out = results(root)
+    assert "Chat-Training" not in text and "unvollständig" not in out, text[:2000]
 
 
 if __name__ == "__main__":

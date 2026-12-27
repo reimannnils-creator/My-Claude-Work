@@ -1,5 +1,7 @@
 # Kaggle-TPU-Job (v5e-8): Kern mit JAX vortrainieren (oder fortsetzen). Max. 9 h pro Sitzung.
-import glob, json, os, shutil, subprocess, sys, time
+# Der Wächter (unten) beendet einen hängenden oder überfälligen Trainer. Liegt dann ein fortsetzbarer Checkpoint
+# in der Ausgabe, endet der Job mit Code 0 (die nächste Sitzung setzt dort fort), sonst mit Code 7.
+import glob, json, os, queue, shutil, signal, subprocess, sys, threading, time
 import builtins as _bi
 os.makedirs("/kaggle/working", exist_ok=True)
 _LOGF = open("/kaggle/working/job.log", "a", buffering=1)
@@ -12,9 +14,206 @@ def print(*a, **k):  # noqa: A001 - Ausgabe zusätzlich in job.log
     except Exception:
         pass
 
+
+def log(*a) -> None:
+    print(*a, flush=True)
+
+
+# ---------------------------------------------------------------------------- Wächter (in beiden TPU-Jobs gleich)
+# Kaggle bricht eine TPU-Sitzung nach 9 h hart ab, dann ist die ganze Ausgabe verloren. Deshalb beendet der Job den
+# Trainer selbst, wenn von ihm zu lange nichts mehr kommt (hängt) oder die Frist erreicht ist (Zeitbudget + Reserve,
+# höchstens die harte Grenze nach Jobbeginn). Die periodischen Checkpoints liegen während des Trainings in der
+# Ausgabe (out/checkpoint); ein neuer entsteht aber zuerst in /kaggle/tmp (gehört nicht zur Ausgabe) und kommt erst
+# fertig dorthin. Beim Abbruch wird deshalb der neueste vollständige Stand nach out/checkpoint geholt.
+CKPT_NAMES = ("checkpoint", "checkpoint.new", "checkpoint.tmp", "checkpoint.old")
+FINAL_SAVE_S = 480.0  # so lange vor der harten Grenze endet spätestens das Zeitbudget (Zeit fürs Endspeichern)
+WATCHDOG_RC = 7       # vom Wächter beendet, und in der Ausgabe liegt kein fortsetzbarer Checkpoint
+
+
+def watchdog_times(t_start: float, budget_s: float, margin_s: float, hard_s: float):
+    """(Zeitbudget ab Jobbeginn in Sekunden, Frist des Wächters als time.time()-Wert)."""
+    budget = min(budget_s, hard_s - FINAL_SAVE_S)
+    return budget, t_start + min(budget + margin_s, hard_s)
+
+
+def _kill_group(p, grace_s: float) -> None:
+    """Trainer samt Kindprozessen beenden (eigene Prozessgruppe): SIGTERM, nach grace_s Sekunden SIGKILL."""
+    for sig, wait_s in ((signal.SIGTERM, grace_s), (signal.SIGKILL, 60.0)):
+        try:
+            os.killpg(p.pid, sig)
+        except OSError:  # Gruppe schon leer
+            pass
+        try:
+            p.wait(timeout=wait_s)
+        except subprocess.TimeoutExpired:  # z. B. Hänger im TPU-Treiber: nicht ewig darauf warten
+            pass
+
+
+def run_watched(cmd, env, on_line, deadline: float, idle_s: float, grace_s: float = 30.0):
+    """Trainer starten und seine Ausgabe (stdout und stderr) zeilenweise an on_line geben. Beendet ihn, wenn idle_s
+    Sekunden lang keine Zeile kommt oder die Frist deadline erreicht ist.
+    Rückgabe (Rückgabecode, Grund des Abbruchs oder "")."""
+    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8",
+                         errors="replace", bufsize=1, start_new_session=True)
+    lines = queue.Queue()
+
+    def read():
+        try:
+            for line in p.stdout:
+                lines.put(line)
+        finally:
+            lines.put(None)  # Ende der Ausgabe
+
+    threading.Thread(target=read, daemon=True).start()
+    why, eof, last = "", False, time.time()
+    try:
+        while True:
+            try:
+                line = lines.get(timeout=1.0)
+            except queue.Empty:
+                line = ""
+            now = time.time()
+            if line is None:
+                eof = True
+            elif line:
+                last = now
+                on_line(line)
+            if p.poll() is not None:  # beendet: Ausgabe zu Ende lesen (auf offene Kindprozesse nicht warten)
+                if eof or now >= deadline or (not line and now - last > 10):
+                    break
+            elif now >= deadline:
+                why = "Frist erreicht (Zeitbudget samt Reserve überschritten)"
+                break
+            elif now - last >= idle_s:
+                why = f"seit {(now - last) / 60:.1f} min keine Ausgabe (Grenze {idle_s / 60:.1f} min)"
+                break
+        if why:
+            log(f"WÄCHTER: {why} - der Trainer wird beendet")
+            _kill_group(p, grace_s)
+            end = time.time() + 10
+            while not eof and time.time() < end:  # letzte Zeilen noch ins Log
+                try:
+                    line = lines.get(timeout=1.0)
+                except queue.Empty:
+                    continue
+                if line is None:
+                    eof = True
+                else:
+                    on_line(line)
+        elif not eof:
+            _kill_group(p, 1.0)  # übrig gebliebene Kindprozesse
+    finally:
+        if p.poll() is None:  # Ausnahme im Job: den Trainer nicht weiterlaufen lassen
+            _kill_group(p, 1.0)
+    return (p.returncode if p.returncode is not None else -9), why
+
+
+def _wd_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def checkpoint_step(d: str):
+    """Schritt eines vollständigen Checkpoints (meta.json wird zuletzt geschrieben; Gewichte im Ordner oder über
+    params_file) oder None."""
+    m = _wd_json(os.path.join(d, "meta.json"))
+    if not isinstance(m, dict) or not isinstance(m.get("step"), int):
+        return None
+    ref = m.get("params_file")
+    if os.path.isfile(os.path.join(d, "params.npz")) or (
+            ref and os.path.isfile(os.path.normpath(os.path.join(d, ref)))):
+        return m["step"]
+    return None
+
+
+def _move_checkpoint(src: str, dst: str) -> None:
+    """Checkpoint-Ordner src an die Stelle dst setzen, auch von einem anderen Dateisystem (dann kopieren, meta.json
+    zuletzt). Was in dst liegt, bleibt, bis der neue Stand vollständig daneben liegt."""
+    if src == dst:
+        return
+    new = dst + ".wd"
+    shutil.rmtree(new, ignore_errors=True)
+    try:
+        os.replace(src, new)
+    except OSError:
+        try:
+            os.makedirs(new)
+            for n in sorted(os.listdir(src), key=lambda n: n == "meta.json"):
+                shutil.copyfile(os.path.join(src, n), os.path.join(new, n))
+        except OSError:
+            shutil.rmtree(new, ignore_errors=True)
+            raise
+    shutil.rmtree(dst, ignore_errors=True)
+    os.replace(new, dst)
+
+
+def secure_checkpoint(out: str, tmp_dir: str = ""):
+    """Nach einem Abbruch: den neuesten vollständigen Stand (auch aus der Zwischenablage tmp_dir) nach
+    out/checkpoint bringen und Reste eines unterbrochenen Speicherns (unvollständige oder ältere Stände, *.part)
+    entfernen - sie belegen nur die 20 GB der Ausgabe. Rückgabe: Schritt des Checkpoints dort oder None."""
+    main_dir = os.path.join(out, "checkpoint")
+    places = [os.path.join(out, n) for n in CKPT_NAMES]
+    # Erst Unvollständiges weg: es belegt sonst den Platz, den das Kopieren aus der Zwischenablage braucht
+    for d in places:
+        if checkpoint_step(d) is None:
+            shutil.rmtree(d, ignore_errors=True)
+    for part in glob.glob(os.path.join(out, "**", "*.part"), recursive=True):
+        os.remove(part)
+    if tmp_dir:
+        places.append(os.path.join(tmp_dir, "checkpoint.tmp"))
+    found = [(checkpoint_step(d), d == main_dir, d) for d in places]
+    step = None
+    for s, _, d in sorted((f for f in found if f[0] is not None), reverse=True):  # bei Gleichstand checkpoint/
+        try:
+            _move_checkpoint(d, main_dir)
+            step = s
+            break
+        except OSError as e:
+            log(f"WARNUNG: Stand aus {d} (Schritt {s}) nicht übernommen: {e}")
+    for n in CKPT_NAMES[1:] + ("checkpoint.wd",):
+        shutil.rmtree(os.path.join(out, n), ignore_errors=True)
+    return step
+
+
+def complete_model(out: str, tok_path: str) -> None:
+    """out/model nach einem Abbruch so herstellen wie am normalen Sitzungsende: Bei Checkpoints nur mit Gewichten
+    (ckpt_params_only, model_every_session) wandern diese wie im Trainer nach out/model (meta.json verweist darauf,
+    nichts liegt doppelt), dazu config.json und tokenizer.json. SFT braucht vom Heilen out/model, der Export vom SFT."""
+    ck, md = os.path.join(out, "checkpoint"), os.path.join(out, "model")
+    meta = _wd_json(os.path.join(ck, "meta.json")) or {}
+    if not isinstance(meta.get("model"), dict):
+        return
+    extra = (meta.get("train") or {}).get("extra") or {}
+    params, mp = os.path.join(ck, "params.npz"), os.path.join(ck, "meta.json")
+    try:
+        if extra.get("ckpt_params_only") and extra.get("model_every_session") and os.path.isfile(params):
+            os.makedirs(md, exist_ok=True)
+            with open(mp + ".part", "w", encoding="utf-8") as f:  # erst der Verweis, dann die Datei
+                json.dump(dict(meta, params_file=os.path.join("..", "model", "params.npz")), f, indent=1)
+            os.replace(mp + ".part", mp)
+            os.replace(params, os.path.join(md, "params.npz"))
+        if not os.path.isfile(os.path.join(md, "params.npz")):
+            return
+        if _wd_json(os.path.join(md, "config.json")) is None:
+            with open(os.path.join(md, "config.json"), "w", encoding="utf-8") as f:
+                json.dump(meta["model"], f, indent=1)
+        shutil.copyfile(tok_path, os.path.join(md, "tokenizer.json"))
+    except OSError as e:  # der Checkpoint bleibt nutzbar, die nächste Sitzung schreibt das Modell
+        log(f"WARNUNG: out/model nicht vervollständigt: {e}")
+# ---------------------------------------------------------------------------- Ende Wächter
+
+
 SRC = _SRC
 T_START = time.time()
 ALLOW_CPU = bool(os.environ.get("KERN_ALLOW_CPU"))  # lokale Probeläufe auf der CPU
+IDLE_LIMIT_S = float("{{IDLE_LIMIT_S}}")
+BUDGET_S, DEADLINE = watchdog_times(T_START, float("{{TIME_BUDGET_S}}"), float("{{WATCHDOG_MARGIN_S}}"),
+                                    float("{{HARD_LIMIT_S}}"))
+print(f"Zeitbudget {BUDGET_S / 3600:.2f} h; Wächter: der Trainer wird nach {IDLE_LIMIT_S / 60:.3g} min ohne Ausgabe "
+      f"beendet, spätestens {(DEADLINE - T_START) / 3600:.2f} h nach Jobbeginn", flush=True)
 if not ALLOW_CPU:
     # Passendes libtpu für JAX 0.11 (das Image bringt ein zu altes mit; dann fiele JAX still auf die CPU zurück)
     r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "libtpu==0.0.44.1"], capture_output=True,
@@ -189,7 +388,7 @@ if prev:
               flush=True)
 
 TJ = json.loads('''{{TRAIN_JSON}}''')
-TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
+TJ["time_budget_s"] = BUDGET_S - (time.time() - T_START)
 TOTAL = "{{TOTAL_TOKENS}}"
 # Auto-Länge: "auto" = so viele Token, dass das Training (inkl. Abfall) in diesem Zeitbudget endet.
 if TOTAL.startswith("auto"):
@@ -287,7 +486,7 @@ if ex.get("ckpt_params_only"):
 # KERN_EXPECT_* lässt den Trainer abbrechen, wenn er andere Geräte sieht als die Abfrage oben.
 env = dict(os.environ, PYTHONPATH=SRC, LIBTPU_INIT_ARGS="--xla_tpu_scoped_vmem_limit_kib=65536",
            KERN_MEMLOG=os.environ.get("KERN_MEMLOG", "1"), KERN_EXPECT_PLATFORM=str(PLATFORM),
-           KERN_EXPECT_DEVICES=str(NDEV))
+           KERN_EXPECT_DEVICES=str(NDEV), PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")  # unbuffered: Wächter
 if not ALLOW_CPU:
     # JAX 0.11 fällt nach einem gescheiterten TPU-Start sonst ohne Fehler auf die CPU zurück (z. B. Sperrdatei noch
     # belegt) und "trainiert" dann stundenlang auf dem Host; so bricht der Trainer sofort laut ab
@@ -328,12 +527,12 @@ if str(ex.get("adam_moments_dtype", "")).lower() == "auto":
               f"Mikro-Batch {micros[0]} -> {first}", flush=True)
     stages = [(m, first) for m in micros] + ([(micros[-1], "bfloat16")] if first == "float32" else [])
 resume0 = resume  # Eingabe (vorige Sitzung) - für die Lizenzangaben unten
-rc = 1
+rc, watchdog = 1, ""
 for i, (micro, moments) in enumerate(stages):
     TJ["micro_batch_seqs"] = micro
     if moments:
         ex["adam_moments_dtype"] = moments
-    TJ["time_budget_s"] = float("{{TIME_BUDGET_S}}") - (time.time() - T_START)
+    TJ["time_budget_s"] = BUDGET_S - (time.time() - T_START)
     lm = os.path.join(OUT, "checkpoint", "meta.json")
     if i and os.path.exists(lm):  # nach einem Fehlversuch am eigenen, neueren Checkpoint weitermachen
         st_in = json.load(open(os.path.join(resume, "meta.json")))["step"] if resume else -1
@@ -347,22 +546,33 @@ for i, (micro, moments) in enumerate(stages):
         cmd += ["--resume", resume]
     print(f"Start mit micro_batch_seqs={micro}" + (f", AdamW-Momente {moments}" if moments else "") + ":",
           " ".join(cmd), flush=True)
-    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    oom = False
-    for line in p.stdout:
+    oom = []
+
+    def on_line(line):
         # Speichermangel des Trainers (Proben sind Modelltext und zählen nicht)
         if "Probe:" not in line and ("RESOURCE_EXHAUSTED" in line or "Out of memory" in line
                                      or "out of memory" in line):
-            oom = True
+            oom.append(line)
         print(line.rstrip(), flush=True)
-    rc = p.wait()
+
+    rc, watchdog = run_watched(cmd, env, on_line, DEADLINE, IDLE_LIMIT_S)
     print("Rückgabecode", rc, flush=True)
-    if rc == 0 or not oom:
+    if watchdog or rc == 0 or not oom:
         break
     if i + 1 < len(stages):
         nm, nmom = stages[i + 1]
         print("Speicher zu knapp - nächster Versuch mit " + (f"Mikro-Batch {nm}" if nm != micro else
                                                              f"AdamW-Momenten {nmom}"), flush=True)
+if watchdog:
+    saved = secure_checkpoint(OUT, ex.get("ckpt_tmp_dir", ""))
+    complete_model(OUT, tok)
+    rc = WATCHDOG_RC if saved is None else 0
+    if saved is None:
+        print(f"WÄCHTER: {watchdog}. In der Ausgabe liegt kein fortsetzbarer Checkpoint - Abbruch mit Code "
+              f"{WATCHDOG_RC}; Ursache im Log prüfen und diese Sitzung mit denselben Quellen neu starten.", flush=True)
+    else:
+        print(f"WÄCHTER: {watchdog}. Der Checkpoint bei Schritt {saved} liegt in {os.path.join(OUT, 'checkpoint')} "
+              "- die nächste Sitzung setzt dort fort.", flush=True)
 if os.path.isdir(OUT):
     shutil.copy(tok, os.path.join(OUT, "tokenizer.json"))
 # Lizenzangaben der Spendergewichte (Apache-2.0) müssen mit dem Modell weitergehen: aus dem Startmodell, der

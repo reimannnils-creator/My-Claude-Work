@@ -13,7 +13,7 @@ import re
 import sys
 import tempfile
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -727,6 +727,146 @@ def test_parallel_encode_matches_sequential():
         assert (a is None) == (b is None)
         if a is not None:
             assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1])
+
+
+# ============================================================================ Standard-Systemanweisung
+def _build_rows(tok, plan, row_len, **kw):
+    """build_sft in einen Wegwerfordner: (stats, rows, mask, Bytes von rows.bin und mask.bin, Log-Zeilen)."""
+    log = []
+    with tempfile.TemporaryDirectory() as d:
+        st = build_sft(tok, d, plan, row_len=row_len, log=log.append, **kw)
+        raw = []
+        for name in ("rows.bin", "mask.bin"):
+            with open(os.path.join(d, name), "rb") as f:
+                raw.append(f.read())
+    rows = np.frombuffer(raw[0], dtype=np.int32).reshape(-1, row_len)
+    mask = np.frombuffer(raw[1], dtype=np.uint8).reshape(-1, row_len)
+    return st, rows, mask, raw, log
+
+
+def _chat_segments(tok, rows, mask):
+    """Je Zeile die ChatML-Abschnitte als (Rolle, Inhalt, Maske von <|im_start|> bis zum Zeilenumbruch)."""
+    nl = len(tok.encode("\n"))
+    out = []
+    for r, m in zip(rows.tolist(), mask.tolist()):
+        segs, i = [], 0
+        while i < len(r) and r[i] == tok.im_start_id:
+            j = r.index(tok.im_end_id, i)
+            role, _, content = tok.decode(r[i + 1:j]).partition("\n")
+            segs.append((role, content, tuple(m[i:j + 1 + nl])))
+            i = j + 1 + nl
+        assert all(t == tok.pad_id for t in r[i:]), "nach dem letzten Abschnitt nur Polsterung"
+        out.append(segs)
+    return out
+
+
+def _system_before(segments, prefix):
+    """Nutzerfrage mit diesem Anfang -> Systemanweisung davor, je Vorkommen (None = keine)."""
+    found = defaultdict(list)
+    for segs in segments:
+        for k, (role, content, _) in enumerate(segs):
+            if role == "user" and content.startswith(prefix):
+                found[content].append(segs[k - 1][1] if k and segs[k - 1][0] == "system" else None)
+    return dict(found)
+
+
+def _qa(q, a, system=None):
+    head = [{"role": "system", "content": system}] if system else []
+    return {"messages": head + [{"role": "user", "content": q}, {"role": "assistant", "content": a}]}
+
+
+def test_build_sft_default_system_prompt():
+    """Gespräche ohne Systemanweisung bekommen genau die von Chat/Server (auch in "identity"): nicht
+    zusätzlich zu einer eigenen, nicht wenn sie damit zu lang würden; ihre Token werden nie gelernt."""
+    from kern.chat import DEFAULT_SYSTEM
+    tok = _tokenizer()
+    extra = len(tok.render_chat([{"role": "system", "content": DEFAULT_SYSTEM}], add_generation_prompt=False))
+    row_len = max(1024, 3 * extra)
+
+    def length(c):
+        return len(tok.render_chat(c["messages"], add_generation_prompt=False))
+
+    plain = [_qa(f"Zählfrage {i}: Wie viel ist {i} plus eins?", f"Das sind {i + 1}.") for i in range(30)]
+    own = [_qa(f"Eigenfrage {i}?", f"Ja, {i}.", system=f"Anweisung {i}.") for i in range(10)]
+    long = []  # ohne die Anweisung gerade noch passend, mit ihr zu lang
+    for i in range(10):
+        words = 1
+        while length(_qa(f"Langfrage {i}?", "und so " * words)) <= row_len - extra // 2:
+            words += 5
+        long.append(_qa(f"Langfrage {i}?", "und so " * words))
+        assert row_len - extra < length(long[-1]) <= row_len
+    huge = _qa("Riesig?", "und so " * row_len)  # auch ohne die Anweisung zu lang
+    plan = {"custom": {"conversations": plain + own + long + [huge], "repeat": 2}, "identity": 60}
+    st, rows, mask, _, log = _build_rows(tok, plan, row_len, system_frac=1.0)
+    st0, rows0, mask0, _, _ = _build_rows(tok, plan, row_len, system_frac=0.0)
+
+    s, s0 = st["sources"]["custom"], st0["sources"]["custom"]
+    assert (s["default_system"], s0["default_system"]) == (30, 0), (s, s0)
+    assert s["too_long"] == s0["too_long"] == 1 and s["unique_examples"] == s0["unique_examples"] == 50, (s, s0)
+    assert s["tokens"] - s0["tokens"] == 2 * 30 * extra and s["masked_tokens"] == s0["masked_tokens"], (s, s0)
+    si, si0 = st["sources"]["identity"], st0["sources"]["identity"]
+    # Identität: Gespräche ohne eigene Anweisung bekommen sie auch, die mit eigener behalten ihre
+    assert si0["default_system"] == 0 and 0 < si["default_system"] < si["unique_examples"], (si, si0)
+    assert si["unique_examples"] == si0["unique_examples"] and si["masked_tokens"] == si0["masked_tokens"], (si, si0)
+    assert st["total"]["default_system"] == 30 + si["default_system"], st["total"]
+    assert st["system_prompt"] == DEFAULT_SYSTEM
+    assert any(line.startswith("[custom]") and "mit Systemanweisung 30," in line for line in log), log
+
+    segs = _chat_segments(tok, rows, mask)
+    got = _system_before(segs, "Zählfrage ")
+    assert len(got) == 30 and all(sy == [DEFAULT_SYSTEM] * 2 for sy in got.values()), got  # beide Kopien
+    assert _system_before(segs, "Eigenfrage ") == {f"Eigenfrage {i}?": [f"Anweisung {i}."] * 2 for i in range(10)}
+    assert _system_before(segs, "Langfrage ") == {f"Langfrage {i}?": [None] * 2 for i in range(10)}
+    # Maske: nie auf System- oder Nutzer-Abschnitten, auf den Antworten genau wie ohne die Anweisung
+    assert not any(any(m) for row in segs for role, _, m in row if role != "assistant")
+
+    def learned(segments):
+        return Counter((c, m) for row in segments for role, c, m in row if role == "assistant")
+
+    assert learned(segs) == learned(_chat_segments(tok, rows0, mask0))
+
+
+def test_build_sft_default_system_fraction():
+    """Standard system_frac=0.25: etwa jedes vierte Gespräch, Neubau (auch parallel) bitgleich, ein
+    anderer Startwert wählt andere Gespräche."""
+    tok = _tokenizer()
+    n = 1200  # ab 512 tokenisiert workers > 1 wirklich parallel
+    plan = {"custom": {"conversations": [_qa(f"Zählfrage {i}: Wie viel ist {i} plus eins?", f"Das sind {i + 1}.")
+                                         for i in range(n)]}}
+
+    def picked(rows, mask):
+        return {q for q, sy in _system_before(_chat_segments(tok, rows, mask), "Zählfrage ").items() if sy[0]}
+
+    st, rows, mask, raw, _ = _build_rows(tok, plan, 1024, seed=1)
+    k = st["sources"]["custom"]["default_system"]
+    assert st["system_frac"] == 0.25 and 0.2 <= k / n <= 0.3, (k, n)
+    assert len(picked(rows, mask)) == k
+    again = _build_rows(tok, plan, 1024, seed=1, workers=3)
+    assert again[3] == raw and again[0]["sources"] == st["sources"], "Neubau muss bitgleich sein"
+    other = _build_rows(tok, plan, 1024, seed=2)
+    assert picked(other[1], other[2]) != picked(rows, mask)
+
+
+def test_build_sft_default_system_facts():
+    """Name und Entwickler wie in den Identitätsdaten (Argument facts, kwargs im Plan gehen vor);
+    Anteile außerhalb von 0..1 werden abgelehnt."""
+    from kern.chat import default_system_prompt
+    tok = _tokenizer()
+    facts = {"name": "Nova", "creator": "Erika Muster"}
+    want = default_system_prompt("Erika Muster", name="Nova")
+    custom = {"conversations": [_qa("Testfrage?", "Testantwort.")]}
+    for plan, arg in (({"custom": custom}, facts),
+                      ({"custom": custom, "identity": {"limit": 10, "kwargs": {"facts": facts}}},
+                       {"creator": "jemand anderem"})):
+        st, rows, mask, _, _ = _build_rows(tok, plan, 2049, system_frac=1.0, facts=arg)
+        assert st["system_prompt"] == want, st["system_prompt"]
+        assert _system_before(_chat_segments(tok, rows, mask), "Testfrage") == {"Testfrage?": [want]}
+    for bad in (-0.1, 1.5, float("nan")):
+        try:
+            _build_rows(tok, {"custom": custom}, 2049, system_frac=bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"system_frac={bad} angenommen")
 
 
 def test_plan_policy():

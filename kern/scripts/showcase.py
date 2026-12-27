@@ -8,6 +8,9 @@ ungeschönten Antworten in eine Markdown-Datei.
 Ollama (``--endpoint http://127.0.0.1:11434 --endpoint-model aqua-2.0``) oder
 ``python -m kern serve``. Für große Modelle der richtige Weg. ``--model`` lädt mit PyTorch
 (große Modelle speichersparend, aber langsam). Standard: keine Wiederholungsstrafe.
+Gefragt wird wie im Einsatz: mit der Standard-Systemanweisung (kern.chat.default_system_prompt, dieselbe
+wie im Ollama-Modelfile und bei ``python -m kern chat``); ``--no-system`` lässt sie weg. Die Kopfzeile der
+Datei nennt, welcher Weg genutzt wurde.
 Die Datei wird nach jeder Antwort neu geschrieben (auch ein Abbruch hinterlässt Ergebnisse).
 """
 from __future__ import annotations
@@ -26,6 +29,8 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from kern.chat import default_system_prompt, with_system  # noqa: E402
 
 # (Bereich, Art, Fragen). Art "code" bekommt eine höhere Höchstlänge.
 AREAS = [
@@ -127,9 +132,10 @@ def wait_ready(health_url: str, seconds: float) -> None:
 
 
 def ask_endpoint(chat_url: str, question: str, max_tokens: int, temperature: float, repetition_penalty: float,
-                 model: str = "", timeout: float = 1800.0):
-    """Eine Frage an eine OpenAI-kompatible API. Gibt (Antwort, Info-Text) zurück."""
-    body = {"messages": [{"role": "user", "content": question}], "max_tokens": max_tokens,
+                 model: str = "", timeout: float = 1800.0, system: str = ""):
+    """Eine Frage an eine OpenAI-kompatible API (system: Systemanweisung, "" = keine mitschicken).
+    Gibt (Antwort, Info-Text) zurück."""
+    body = {"messages": with_system([{"role": "user", "content": question}], system), "max_tokens": max_tokens,
             "temperature": temperature, "top_p": 0.9, "top_k": 0, "min_p": 0.0, "seed": 0, "stream": False,
             # llama-server bzw. python -m kern serve (andere Server ignorieren Unbekanntes meist)
             "repeat_penalty": repetition_penalty, "repetition_penalty": repetition_penalty}
@@ -165,8 +171,8 @@ def ask_endpoint(chat_url: str, question: str, max_tokens: int, temperature: flo
     return answer, info
 
 
-def local_model(model_dir: str, device: str, temperature: float, repetition_penalty: float):
-    """Fragefunktion für ein Modellverzeichnis (PyTorch) plus Kopfzeile."""
+def local_model(model_dir: str, device: str, temperature: float, repetition_penalty: float, system: str = ""):
+    """Fragefunktion für ein Modellverzeichnis (PyTorch, system: Systemanweisung, "" = keine) plus Kopfzeile."""
     from kern.config import ModelConfig
     from kern.generate import generate, generate_stream
     from kern.tokenizer import Tokenizer
@@ -183,7 +189,8 @@ def local_model(model_dir: str, device: str, temperature: float, repetition_pena
     has_on_loop = "on_loop" in inspect.signature(generate_stream).parameters
 
     def ask(question: str, max_tokens: int):
-        ids = tok.render_chat([{"role": "user", "content": question}], add_generation_prompt=True)
+        ids = tok.render_chat(with_system([{"role": "user", "content": question}], system),
+                              add_generation_prompt=True)
         loops, kw = [], {}
         if has_on_loop:
             kw["on_loop"] = loops.append
@@ -258,6 +265,9 @@ def main(argv=None):
     ap.add_argument("--wait", type=float, default=600.0, help="Sekunden auf den Server warten (--endpoint)")
     ap.add_argument("--timeout", type=float, default=1800.0, help="Sekunden je Antwort (--endpoint)")
     ap.add_argument("--label", default="", help="Zusatz in der Kopfzeile (z. B. die GGUF-Datei)")
+    ap.add_argument("--note", default="", help="Warnhinweis oben in der Datei (z. B. unfertiges Chat-Training)")
+    ap.add_argument("--no-system", action="store_true",
+                    help="ohne Systemanweisung fragen (Standard: die von Ollama-Modelfile und python -m kern chat)")
     ap.add_argument("--device", default="cpu")
     a = ap.parse_args(argv)
 
@@ -268,22 +278,31 @@ def main(argv=None):
         if not areas:
             ap.error(f"Keine Bereiche passen zu --areas {a.areas} (vorhanden: {', '.join(x[0] for x in AREAS)})")
 
+    system = "" if a.no_system else default_system_prompt()
     if a.endpoint:
         chat_url, health_url = endpoint_urls(a.endpoint)
         wait_ready(health_url, a.wait)
 
         def ask(q, n):
-            return ask_endpoint(chat_url, q, n, a.temp, a.repetition_penalty, a.endpoint_model, a.timeout)
+            return ask_endpoint(chat_url, q, n, a.temp, a.repetition_penalty, a.endpoint_model, a.timeout, system)
 
         head = f"API: `{a.endpoint}`" + (f" · Modell `{a.endpoint_model}`" if a.endpoint_model else "")
     else:
-        ask, head = local_model(a.model, a.device, a.temp, a.repetition_penalty)
+        ask, head = local_model(a.model, a.device, a.temp, a.repetition_penalty, system)
     if a.label:
         head += f" · {a.label}"
+    if system:
+        head += " · mit Standard-Systemanweisung (wie im Ollama-Modelfile und bei python -m kern chat)"
+    elif a.endpoint:  # Ollama und kern serve setzen ohne eigene Angabe ihre eingestellte Anweisung davor
+        head += " · ohne Systemanweisung in der Anfrage (der Server kann selbst eine ergänzen)"
+    else:
+        head += " · ohne Systemanweisung"
 
-    lines = [f"# Aqua 2.0 – echte Antworten ({time.strftime('%Y-%m-%d %H:%M')})", "",
-             f"{head} · Temperatur {a.temp:g} · Wiederholungsstrafe {a.repetition_penalty:g} · "
-             "ungeschönt, nichts ausgewählt oder nachbearbeitet.", ""]
+    lines = [f"# Aqua 2.0 – echte Antworten ({time.strftime('%Y-%m-%d %H:%M')})", ""]
+    if a.note:
+        lines += [f"**{a.note}**", ""]
+    lines += [f"{head} · Temperatur {a.temp:g} · Wiederholungsstrafe {a.repetition_penalty:g} · "
+              "ungeschönt, nichts ausgewählt oder nachbearbeitet.", ""]
 
     def save():
         with open(a.out, "w", encoding="utf-8") as f:

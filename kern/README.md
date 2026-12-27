@@ -96,10 +96,12 @@ es ab (`--acc gpu|tpu|cpu`), `kaggle/watch.py` zeigt das Live-Log. Die Modellgr�
 
 ## Daten und Lizenzen
 
-Vortraining (nur von Menschen geschriebene Texte):
+Vortraining (überwiegend von Menschen geschriebene Texte, dazu ein kleiner Anteil synthetischer englischer
+Lehrtexte aus Cosmopedia; beim Heilen 5 %, in der Abkühlmischung 8 %):
 FineWeb-Edu (ODC-By), FineWeb2-HQ Deutsch (ODC-By), FinePDFs-Edu Deutsch (ODC-By), deutsche Wikipedia
 über FineWiki (CC-BY-SA 4.0), Python-Edu (ODC-By), Stack-Edu aus Common Pile (nur Repos mit freien
-Lizenzen), OpenCoder-Code-Webseiten, FineMath (ODC-By).
+Lizenzen), OpenCoder-Code-Webseiten, FineMath (ODC-By), Cosmopedia v2 aus HuggingFaceTB/smollm-corpus
+(Lehrbücher, Blogbeiträge und Geschichten, erzeugt mit Mixtral-8x7B-Instruct-v0.1; ODC-By laut Datensatzkarte).
 
 Heil- und Zusatzdaten für Shell, Python, Technikfragen und SVG (Datenkernel `aqua-data-code2`, gebaut mit
 `kaggle/build_data_code2.py`, Job `kaggle/jobs/data_code2_job.py`, Plan und Filter in `kern/datajob.py`):
@@ -218,7 +220,8 @@ Daten weitertrainiert und mit eigenen Chat-Daten feinjustiert (Werkzeug: `kern/d
 Spenders als `DONOR_LICENSE` und den Bericht `donor_report.json` in seinen Ausgabeordner legt).
 `kern.train_torch` reicht `DONOR_LICENSE`, `donor_report.json` und eine selbst angelegte `NOTICE` aus dem
 Startmodell (`init_from`) bzw. beim Fortsetzen aus dem bisherigen `out/model` ins fertige Modellverzeichnis
-weiter; nach Vortraining und Chat-Training liegen sie also wieder neben `params.npz`.
+weiter; nach Vortraining und Chat-Training liegen sie also wieder neben `params.npz`. In der TPU-Kette erledigen
+das die Job-Skripte (`pretrain_tpu_job.py`, `sft_tpu_job.py`), nicht `kern.train` selbst.
 
 ### Ablauf auf Kaggle: Startmodell und Heilen
 
@@ -246,14 +249,24 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
    (`heal --session k --push`) setzt am Checkpoint der vorigen fort – findet sie keinen, bricht sie mit Code 5
    ab, statt still beim Startmodell neu zu beginnen. Das Token-Ziel ist nominal groß, die
    Lernrate bleibt also in der stabilen Phase; die letzte Sitzung bekommt `--total auto`: Ihr Ziel ist so
-   gewählt, dass sie im Zeitbudget endet, und Abfall und Abkühlmischung liegen in ihr. Nach jeder Sitzung liegt
+   gewählt, dass sie im Zeitbudget endet, und Abfall und Abkühlmischung liegen in ihr. Wird die einzige (oder
+   letzte) Sitzung ohne `--total auto` gestartet, endet das Heilen ohne Lernraten-Abfall; das Chat-Training hat
+   aber seinen eigenen Abfall. Nach jeder Sitzung liegt
    `out/model` vor (bei 3,5 Mrd. Parametern in bfloat16, damit zwei Stände in die 20 GB der Ausgabe passen;
    gerechnet wird mit float32). Grobe Schätzung bei angenommener MFU von 35 %: 0,7 Mrd. Token je Sitzung.
 3. **Chat-Training** – `python3 kaggle/run_sft_tpu.py --push --base-kernel aqua-heal-<n> --data-kernel
    <sft-daten> --extra-kernel aqua-donor-init` (Zeitbudget höchstens so groß wie das TPU-Restkontingent).
+   Weitere Sitzungen (`--start 2`) setzen am Checkpoint der vorigen fort; fehlt er, bricht der Job mit Code 5
+   ab. In den SFT-Daten steht bei etwa jedem vierten Gespräch ohne eigene Systemanweisung genau die, die Chat,
+   Server und Ollama-Modelfile im Einsatz voranstellen.
+
+   **Wächter** (beide TPU-Jobs): Gibt der Trainer 45 Minuten nichts aus (`--idle-limit-min`) oder läuft er über
+   das Zeitbudget, wird er vor Kaggles 9-h-Grenze beendet. Liegt ein fortsetzbarer Checkpoint in der Ausgabe,
+   endet der Kernel normal (Zeile `WÄCHTER` im Log), sonst mit Code 7.
 4. **Export und Vorführung** – `kaggle/jobs/export_job.py` mit `--set FORMATS=auto` (CPU-Kernel, Quelle: die
-   SFT-Sitzung). Große Modelle werden nur aus einem Chat-Stand und nur mit `DONOR_LICENSE` exportiert; die
-   Antworten auf die Beispielfragen stehen in `ERGEBNISSE.md`. Schneller geht es, die Benchmarks
+   SFT-Sitzung). Große Modelle werden nur aus einem fertig trainierten Chat-Stand und nur mit `DONOR_LICENSE`
+   exportiert (Zwischenstand trotzdem: beim Bauen `--env AQUA_ALLOW_PARTIAL=1`). Die Antworten auf die
+   Beispielfragen stehen in `ERGEBNISSE.md`, gefragt wird wie später im Chat mit der Standard-Systemanweisung. Schneller geht es, die Benchmarks
    (`EVAL_TASKS`, `GEN_TASKS`) in einem zweiten Lauf zu rechnen.
 
 `tests/test_heal_chain.py` prüft die ganze Kette lokal auf der CPU mit einem winzigen Zufalls-Qwen3

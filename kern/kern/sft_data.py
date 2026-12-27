@@ -523,6 +523,13 @@ def dedup_key(messages: Sequence[Dict[str, str]]) -> bytes:
     return h.digest()
 
 
+def _system_pick(key: bytes, seed: int, frac: float) -> bool:
+    """Deterministische Zufallsauswahl (Wahrscheinlichkeit `frac`) für die Standard-Systemanweisung. Sie hängt
+    nur von Startwert und Gespräch (dedup_key) ab, nicht von Reihenfolge, Prozesszahl oder den übrigen Quellen."""
+    h = hashlib.blake2b(f"system:{seed}:".encode() + key, digest_size=8).digest()
+    return int.from_bytes(h, "big") < int(frac * 2 ** 64)
+
+
 # ============================================================================ Lader
 def _conv(msgs: List[Dict[str, str]], source: str, lang: str) -> Dict:
     return {"messages": msgs, "source": source, "lang": lang}
@@ -1253,12 +1260,14 @@ def pack_order(lengths: Sequence[int], row_len: int, seed: int = 0,
 def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None, row_len: int = 2049,
               seed: int = 0, facts: Optional[Dict[str, str]] = None, workers: int = 1, val_frac: float = 0.01,
               strict: bool = False, samples_per_source: int = 3, log: Callable[[str], None] = print,
-              check_network: bool = True, pack: str = "bfd", decontaminate: bool = True) -> Dict:
+              check_network: bool = True, pack: str = "bfd", decontaminate: bool = True,
+              system_frac: float = 0.25) -> Dict:
     """Baut den SFT-Datensatz.
 
     Ablauf je Quelle: laden -> clean_messages (NFC usw.) -> fremde Identitäten
     verwerfen -> Aufgaben aus HumanEval/MBPP-test verwerfen -> doppelte Gespräche
-    (quellenübergreifend) verwerfen -> rendern (render_chat, with_mask=True) -> zu lange
+    (quellenübergreifend) verwerfen -> Standard-Systemanweisung voranstellen (Anteil
+    `system_frac`, siehe unten) -> rendern (render_chat, with_mask=True) -> zu lange
     (> row_len) verwerfen.
     Danach werden Quellen mit "repeat" vervielfacht, alles gemischt und mit
     kern.data.pack_conversations nach rows.bin/mask.bin/rows.json gepackt.
@@ -1278,13 +1287,28 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     MBPP-Testteil geladen (kern.sft_extra.BenchmarkFilter); Gespräche mit diesen Aufgaben werden ab da
     in allen Quellen verworfen (stats "benchmark", Stand in stats["decontam"]). Sind die
     Bewertungsdaten nicht erreichbar, nur eine Warnung (bei strict=True ein Fehler).
+    `system_frac`: Chat, Server und Ollama-Modelfile stellen jeder Unterhaltung die Standard-
+    Systemanweisung voran (kern.chat.default_system_prompt). Damit auch dieser Fall gelernt wird,
+    bekommt dieser Anteil der Gespräche ohne eigene Systemanweisung genau diesen Text (Name und
+    Entwickler wie in den Identitätsdaten), in allen Quellen, auch "identity" (dort hat sonst nur ein
+    kleiner Teil die Anweisung; im Einsatz steht sie vor jeder "Wer bist du?"-Frage).
+    Die Auswahl hängt nur von `seed` und dem Gespräch ab. Wird ein Gespräch damit länger als
+    row_len, bleibt es ohne die Anweisung erhalten. Ihre Token werden nie gelernt.
+    stats "default_system": so viele verschiedene Gespräche je Quelle haben sie bekommen.
     """
+    from .identity import kern_system_prompt, resolve_facts
     from .tokenizer import Tokenizer
     tok = Tokenizer.load(tokenizer) if isinstance(tokenizer, str) else tokenizer
     if row_len < 16:
         raise ValueError("row_len ist zu klein")
+    if not 0.0 <= system_frac <= 1.0:
+        raise ValueError(f"system_frac muss zwischen 0 und 1 liegen (angegeben: {system_frac})")
     os.makedirs(out_dir, exist_ok=True)
     plan_n = normalize_plan(PLAN if plan is None else plan)
+    # dieselben Fakten wie beim Laden der Identitätsdaten (kwargs im Plan gehen vor)
+    id_facts = plan_n.get("identity", {}).get("kwargs", {}).get("facts", facts)
+    system_msg = {"role": "system",
+                  "content": unicodedata.normalize("NFC", kern_system_prompt(resolve_facts(id_facts)))}
     t0 = time.time()
     online = [n for n, sp in plan_n.items()
               if "conversations" not in sp and sp["limit"] > 0 and n not in OFFLINE_SOURCES]
@@ -1351,6 +1375,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
             load_bench()
         kept: List[List[Dict[str, str]]] = []
         meta_k: List[Tuple[str, Optional[Dict]]] = []  # (Sprache, Namensnennung) je behaltenem Gespräch
+        add_sys: List[bool] = []  # je behaltenem Gespräch: Standard-Systemanweisung voranstellen?
         for c in convs:
             msgs = clean_messages(c["messages"] if isinstance(c, dict) else c)
             if msgs is None:
@@ -1370,11 +1395,18 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
             kept.append(msgs)
             meta_k.append((str(c.get("lang", "?")) if isinstance(c, dict) else "?",
                            c.get("credit") if isinstance(c, dict) else None))
+            add_sys.append(msgs[0]["role"] != "system" and _system_pick(k, seed, system_frac))
         del convs
-        enc = encode_conversations(tok, kept, row_len, workers)
+        # erst hier voranstellen: Filter und Doppelungsprüfung sehen die Gespräche ohne die Anweisung
+        final = [[system_msg] + m if a else m for m, a in zip(kept, add_sys)]
+        enc = encode_conversations(tok, final, row_len, workers)
+        retry = [i for i, (a, e) in enumerate(zip(add_sys, enc)) if a and e is None]  # damit zu lang -> ohne
+        for i, e in zip(retry, encode_conversations(tok, [kept[i] for i in retry], row_len, workers)):
+            final[i], enc[i], add_sys[i] = kept[i], e, False
         good = []
         rep = int(spec["repeat"])
-        for msgs, e, (lang, credit) in zip(kept, enc, meta_k):
+        st["default_system"] = 0  # steht auch mit 0 in stats
+        for msgs, e, (lang, credit), added in zip(final, enc, meta_k, add_sys):
             if e is None:
                 st["too_long"] += 1
                 continue
@@ -1382,6 +1414,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
                 st["invalid"] += 1
                 continue
             good.append(e)
+            st["default_system"] += added
             by_lang[lang] += rep
             if credit:
                 credits.append({"source": name, **credit})
@@ -1397,7 +1430,8 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
         store.append((name, good, rep))
         log(f"[{name}] geladen {st['loaded']}, behalten {len(good)} (x{rep}), doppelt {st['duplicates']}, "
             f"zu lang {st['too_long']}, ungültig {st['invalid']}, fremde Identität {st['foreign_identity']}, "
-            f"Bewertungsaufgabe {st['benchmark']}, {st['tokens'] / 1e6:.2f}M Token, {time.time() - t0:.0f}s")
+            f"Bewertungsaufgabe {st['benchmark']}, mit Systemanweisung {st['default_system']}, "
+            f"{st['tokens'] / 1e6:.2f}M Token, {time.time() - t0:.0f}s")
     order = [(si, ei) for si, (_, good, rep) in enumerate(store) for ei in range(len(good)) for _ in range(rep)]
     if not order:
         raise RuntimeError("Keine SFT-Beispiele übrig – alle Quellen leer oder nicht erreichbar: " + json.dumps(errors))
@@ -1418,7 +1452,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     meta = pack_conversations(examples(), row_len, tok.pad_id, out_dir, val_frac=val_frac, seed=seed)
     total = {k: sum(s.get(k, 0) for s in stats.values()) for k in
              ("loaded", "unique_examples", "examples", "tokens", "masked_tokens", "duplicates", "too_long",
-              "invalid", "foreign_identity", "benchmark")}
+              "invalid", "foreign_identity", "benchmark", "default_system")}
     by_area: Dict[str, Dict[str, int]] = defaultdict(lambda: {"examples": 0, "tokens": 0})
     for name, s in stats.items():
         area = SOURCES[name][2] if name in SOURCES else "custom"
@@ -1428,6 +1462,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     result = {"sources": stats, "total": total, "by_area": dict(by_area), "by_lang": dict(by_lang),
               "credits": len(credits), "decontam": decontam, "rows": meta, "row_len": row_len,
               "pad_id": tok.pad_id, "vocab_size": tok.vocab_size, "errors": errors, "seed": seed,
+              "system_frac": system_frac, "system_prompt": system_msg["content"],
               "plan": {k: {kk: vv for kk, vv in v.items() if kk != "conversations"} for k, v in plan_n.items()},
               "seconds": round(time.time() - t0, 1)}
     with open(os.path.join(out_dir, "stats.json"), "w", encoding="utf-8") as f:
@@ -1444,7 +1479,8 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
                 f.write("\t".join(" ".join(str(c.get(k, "")).split()) for k in cols) + "\n")
     elif os.path.exists(credits_path):  # alte Liste eines früheren Laufs im selben Ordner wäre falsch
         os.remove(credits_path)
-    log(f"Fertig: {total['examples']} Beispiele, {total['tokens'] / 1e6:.1f}M Token "
+    log(f"Fertig: {total['examples']} Beispiele ({total['default_system']} verschiedene mit Standard-"
+        f"Systemanweisung), {total['tokens'] / 1e6:.1f}M Token "
         f"({total['masked_tokens'] / 1e6:.1f}M gelernt), {meta['rows']} Zeilen à {row_len} "
         f"({meta['fill']:.0%} gefüllt), "
         f"{time.time() - t0:.0f}s")

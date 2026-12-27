@@ -13,6 +13,8 @@ Umgebungsvariablen: KERN_TEST_TOKENIZER (Pfad zu einer Kern-tokenizer.json),
 KERN_TEST_TMP (Basis für temporäre Dateien), KERN_TEST_KEEP=1 (Dateien behalten).
 """
 import atexit
+import base64
+import io
 import json
 import os
 import random
@@ -22,6 +24,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1609,8 +1612,16 @@ def test_showcase_questions():
     assert sc.endpoint_urls("http://h:1/v1/") == ("http://h:1/v1/chat/completions", "http://h:1/health")
 
 
+def _modelfile_system():
+    """Systemanweisung, die Ollama aus dem exportierten Modelfile voranstellt."""
+    p = ex.write_modelfile("k.gguf", os.path.join(_tmp_root(), "mf_system", "Modelfile"))
+    with open(p, encoding="utf-8") as f:
+        return f.read().split('SYSTEM """', 1)[1].split('"""\n', 1)[0]
+
+
 def test_showcase_endpoint():
-    """--endpoint gegen eine nachgebaute OpenAI-API: Warten auf /health, Anfrage ohne Wiederholungsstrafe."""
+    """--endpoint gegen eine nachgebaute OpenAI-API: Warten auf /health, Anfrage mit der Systemanweisung des
+    Modelfiles und ohne Wiederholungsstrafe; --no-system und --note."""
     import threading
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     seen, health = [], []
@@ -1655,22 +1666,66 @@ def test_showcase_endpoint():
                             "--out", out, "--areas", "SVG,Identität", "--max-tokens", "50", "--wait", "30"],
                            capture_output=True, text=True, timeout=300, env=dict(os.environ, no_proxy="127.0.0.1"))
         assert r.returncode == 0, r.stderr[-3000:]
+        n_default = len(seen)
+        out2 = os.path.join(_tmp_root(), "showcase_api_ohne.md")
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "showcase.py"), "--endpoint", url,
+                            "--out", out2, "--areas", "Mathe", "--no-system", "--note", "Nur ein Zwischenstand"],
+                           capture_output=True, text=True, timeout=300, env=dict(os.environ, no_proxy="127.0.0.1"))
+        assert r.returncode == 0, r.stderr[-3000:]
     finally:
         srv.shutdown()
         srv.server_close()
     sc = _showcase()
     n = sum(len(qs) for a, _, qs in sc.AREAS if a in ("SVG", "Identität"))
-    assert len(seen) == n and len(health) >= 2, (len(seen), health)
+    assert n_default == n and len(health) >= 2, (n_default, health)
     path, body = seen[0]
     assert path == "/v1/chat/completions"
     assert body["repeat_penalty"] == 1.0 and body["repetition_penalty"] == 1.0 and body["max_tokens"] == 50
-    assert body["temperature"] == 0.0 and body["messages"] == [{"role": "user", "content": body["messages"][0]["content"]}]
+    assert body["temperature"] == 0.0
+    # Standard: jede Frage mit genau der Systemanweisung, die auch Ollama aus dem Modelfile voranstellt
+    system = {"role": "system", "content": _modelfile_system()}
+    for _, b in seen[:n]:
+        assert [m["role"] for m in b["messages"]] == ["system", "user"] and b["messages"][0] == system, b
+    for _, b in seen[n:]:  # --no-system
+        assert [m["role"] for m in b["messages"]] == ["user"], b
+    assert len(seen) == n + 2
     md = open(out, encoding="utf-8").read()
     assert md.count("**Frage:**") == n and "Wiederholungsstrafe 1" in md
+    assert "mit Standard-Systemanweisung" in md and "ohne Systemanweisung" not in md and "Zwischenstand" not in md
+    other = open(out2, encoding="utf-8").read()
+    assert other.splitlines()[2] == "**Nur ein Zwischenstand**", other[:500]
+    assert "ohne Systemanweisung in der Anfrage" in other and "mit Standard-Systemanweisung" not in other
     assert "```svg\n<svg" in md and "Ich bin Aqua 2.0." in md
     assert "7 Token in" in md and "12.5 Token/s" in md and "an der Höchstlänge abgeschnitten" in md
     # abgebrochene bzw. unlesbare Antworten werden vermerkt, die übrigen Fragen trotzdem gestellt
     assert md.count("Antwort nicht lesbar") == 2 and "IncompleteRead" in md and "JSONDecodeError" in md, md[-2000:]
+
+
+def test_showcase_model_system_prompt():
+    """--model: dieselben Token wie in Ollama (Modelfile) und python -m kern chat; --no-system ohne sie."""
+    import argparse
+    import kern.generate as kg
+    from kern.__main__ import _system
+    sc = _showcase()
+    md = make_model_dir("m_untied")
+    tok = Tokenizer.load(os.path.join(md, "tokenizer.json"))
+    system = _modelfile_system()
+    assert system == _system(argparse.Namespace(system=None, creator=None))  # python -m kern chat ohne --system
+    seen, texts, orig = [], [], kg.generate
+    kg.generate = lambda model, ids, **kw: seen.append(list(ids)) or []
+    try:
+        for extra in ([], ["--no-system"]):
+            out = os.path.join(_tmp_root(), "showcase_system.md")
+            sc.main(["--model", md, "--out", out, "--areas", "Mathe"] + extra)
+            texts.append(open(out, encoding="utf-8").read())
+    finally:
+        kg.generate = orig
+    user = {"role": "user", "content": dict((a, qs) for a, _, qs in sc.AREAS)["Mathe"][0]}
+    assert len(seen) == 4
+    assert seen[0] == tok.render_chat([{"role": "system", "content": system}, user])
+    assert seen[2] == tok.render_chat([user])
+    assert "mit Standard-Systemanweisung" in texts[0]
+    assert "ohne Systemanweisung" in texts[1] and "mit Standard-Systemanweisung" not in texts[1]
 
 
 def test_showcase_model_and_job_builds():
@@ -1681,7 +1736,7 @@ def test_showcase_model_and_job_builds():
                         "--areas", "Mathe,SVG", "--max-tokens", "3"], capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr[-3000:]
     text = open(out, encoding="utf-8").read()
-    assert text.count("**Frage:**") == 5 and "Mio. Parameter" in text
+    assert text.count("**Frage:**") == 5 and "Mio. Parameter" in text and "mit Standard-Systemanweisung" in text
     built = os.path.join(_tmp_root(), "export_kernel.py")
     sets = ["FORMATS=auto", "QUANTS=f16,q8_0,q4_k_m", "EVAL_TASKS=hellaswag", "EVAL_LIMIT=10", "GEN_TASKS=",
             "GEN_LIMIT=0"]
@@ -1689,7 +1744,12 @@ def test_showcase_model_and_job_builds():
                         os.path.join(ROOT, "kaggle", "jobs", "export_job.py"), "-o", built]
                        + [a for s in sets for a in ("--set", s)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    compile(open(built, encoding="utf-8").read(), built, "exec")
+    code = open(built, encoding="utf-8").read()
+    compile(code, built, "exec")
+    # die Vorführung im Kernel braucht showcase.py und kern.chat (Systemanweisung)
+    blob = base64.b64decode(code.split('_KERN_ZIP = "', 1)[1].split('"', 1)[0])
+    names = set(zipfile.ZipFile(io.BytesIO(blob)).namelist())
+    assert {"kern/chat.py", "kern/export.py", "scripts/showcase.py"} <= names, sorted(names)
 
 
 if __name__ == "__main__":

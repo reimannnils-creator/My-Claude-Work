@@ -7,13 +7,17 @@
 #
 # Liegen mehrere Modelle in den Eingaben, gewinnt das SFT-Modell mit dem höchsten Schritt, sonst der weiteste
 # Vortrainings-/Heil-Stand (kern/model_select.py); verschiedene Architekturen sind ein Fehler.
+# Ist das Chat-Training nicht zu Ende gelaufen (Schritt k von N, z. B. "SFT-STATUS: offen"), bricht der Export
+# großer Modelle ab (--env AQUA_ALLOW_PARTIAL=1 beim Bauen exportiert trotzdem);
+# ERGEBNISSE.md nennt den Stand in jedem Fall.
+# Die Vorführung fragt mit der Standard-Systemanweisung (wie Ollama-Modelfile und python -m kern chat).
 # FORMATS: auto (kleine Modelle hf,gguf; große nur gguf), gguf oder hf,gguf.
 # Große Modelle (> 1 Mrd. Parameter): Export Tensor für Tensor, f16-GGUF auf /kaggle/tmp (nur so lange in der Ausgabe,
 # wie der Platz reicht), keine Kopie des Modellordners in die Ausgabe, Vorführung mit llama-server, Benchmarks mit
 # speichersparendem Laden und Limits nach gemessenem Tempo.
 # Lokal probieren: AQUA_INPUT, AQUA_WORK, AQUA_TMP statt /kaggle/..., AQUA_LARGE=1 erzwingt den Weg für große
 # Modelle, KERN_LLAMA_CPP_BIN nutzt vorhandene llama.cpp-Programme, AQUA_LLAMA_REPO eine andere Quelle.
-import glob, json, os, shutil, signal, subprocess, sys, time, urllib.error, urllib.request
+import glob, json, os, re, shutil, signal, subprocess, sys, time, urllib.error, urllib.request
 import builtins as _bi
 
 T0 = time.time()
@@ -100,6 +104,50 @@ if LARGE and KIND != "sft" and os.environ.get("AQUA_ALLOW_BASE") != "1":
     msg = f"Kein SFT-Modell in den Eingaben (gewählt: {MODEL} [{STAGE}]) - den SFT-Kernel als Quelle anhängen"
     print(msg)
     raise SystemExit(msg)
+
+
+# ---------------------------------------------------------------- Chat-Training zu Ende gelaufen?
+def _read_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def sft_progress(out_dir, step):
+    """(Schritt, Schritte gesamt) des Chat-Stands in ``out_dir`` (.../out); Schritte gesamt 0 = nirgends
+    angegeben. Beide Trainer schreiben total_steps in checkpoint/meta.json und run_config.json, der TPU-Job
+    (sft_tpu_job.py) zusätzlich schritt/schritte in sft_status.json neben out/."""
+    meta = _read_json(os.path.join(out_dir, "checkpoint", "meta.json"))
+    status = _read_json(os.path.join(os.path.dirname(out_dir), "sft_status.json"))
+    total = (meta.get("total_steps") or _read_json(os.path.join(out_dir, "run_config.json")).get("total_steps")
+             or status.get("schritte"))
+    if not meta:  # ohne Checkpoint steht der erreichte Schritt nur in sft_status.json
+        step = status.get("schritt") or step
+    return int(step), int(total or 0)
+
+
+# Ein am Zeitbudget beendetes Chat-Training hinterlässt trotzdem out/model - ohne diese Prüfung würde der
+# Zwischenstand still exportiert.
+PARTIAL = ""  # Warnhinweis für ERGEBNISSE.md
+if KIND == "sft":
+    done_steps, total_steps = sft_progress(os.path.dirname(MODEL), STEP)
+    if done_steps < total_steps:
+        PARTIAL = f"Chat-Training unvollständig (Schritt {done_steps} von {total_steps})"
+        if LARGE and os.environ.get("AQUA_ALLOW_PARTIAL") != "1":
+            # nächste Sitzungsnummer aus dem Kernelnamen (aqua-sft-tpu-1 -> --start 2)
+            k = re.search(r"-(\d+)$", os.path.basename(os.path.dirname(os.path.dirname(MODEL))))
+            msg = (f"{PARTIAL}, gewählt: {MODEL} - erst zu Ende trainieren: python3 kaggle/run_sft_tpu.py --push "
+                   f"--start {int(k.group(1)) + 1 if k else 2} (sonst dieselben Angaben wie bisher), dann diese "
+                   "neue Sitzung als Quelle anhängen. Trotzdem exportieren: beim Bauen "
+                   "--env AQUA_ALLOW_PARTIAL=1 angeben")
+            print(msg)
+            raise SystemExit(msg)
+        print(f"WARNUNG: {PARTIAL} - exportiert wird ein Zwischenstand")
+    elif not total_steps:
+        print("WARNUNG: Schrittzahl des Chat-Trainings unbekannt - ob es zu Ende lief, ist nicht prüfbar")
 
 
 # ---------------------------------------------------------------- Lizenz- und Herkunftsdateien (vor allem anderen)
@@ -240,6 +288,8 @@ if copy_model:
 # ---------------------------------------------------------------- Vorführung: echte Antworten zu allen Schwerpunkten
 SHOW = os.path.join(SRC, "scripts", "showcase.py")
 RESULTS = os.path.join(WORK, "ERGEBNISSE.md")
+NOTE = ["--note", PARTIAL] if PARTIAL else []
+# Ohne --no-system: showcase.py fragt mit der Standard-Systemanweisung, also wie später in Ollama bzw. der App
 ggufs = [os.path.join(OUT, "gguf", f"aqua-2.0-{q}.gguf") for q in ("q4_k_m", "q8_0", "f16")]
 gguf = next((p for p in ggufs if os.path.exists(p)), "")
 server_exe = os.path.join(BIN, "llama-server") if BIN else ""
@@ -279,7 +329,8 @@ def showcase_server(exe, model_file):
                 t = time.time()
                 rc, out = run([sys.executable, SHOW, "--endpoint", f"http://127.0.0.1:{port}", "--out", RESULTS,
                                "--label", f"`{os.path.basename(model_file)}` mit llama-server auf der CPU, {STAGE}",
-                               "--budget-min", f"{budget:.1f}"], min(remaining(), budget * 60 + 1800), env, tail=8000)
+                               "--budget-min", f"{budget:.1f}"] + NOTE,
+                              min(remaining(), budget * 60 + 1800), env, tail=8000)
                 print(out)
                 print(f"Vorführung: Rückgabecode {rc} ({time.time() - t:.0f} s)")
                 mark_incomplete(rc)
@@ -307,11 +358,19 @@ if not done:
     t = time.time()
     budget = showcase_minutes()
     rc, out = run([sys.executable, SHOW, "--model", MODEL, "--out", RESULTS, "--budget-min", f"{budget:.1f}",
-                   "--label", f"PyTorch auf der CPU, {STAGE}"],
+                   "--label", f"PyTorch auf der CPU, {STAGE}"] + NOTE,
                   min(remaining(), budget * 60 + 1800), env, tail=8000)
     print(out)
     print(f"Vorführung: Rückgabecode {rc} ({time.time() - t:.0f} s)")
     mark_incomplete(rc)
+if PARTIAL:  # auch wenn die Vorführung nichts schreiben konnte, muss der Hinweis in ERGEBNISSE.md stehen
+    text = ""
+    if os.path.exists(RESULTS):
+        with open(RESULTS, encoding="utf-8") as fh:
+            text = fh.read()
+    if PARTIAL not in text:
+        with open(RESULTS, "w", encoding="utf-8") as fh:
+            fh.write(f"**{PARTIAL}**\n\n{text}")
 
 # ---------------------------------------------------------------- Benchmarks auf der CPU (kein GPU-Kontingent nötig)
 # Auswahlaufgaben und Generierungsaufgaben getrennt begrenzt: (Aufgaben, Limit, Datei, Token je Beispiel)

@@ -88,6 +88,13 @@ mit `init_from` werden nur Checkpoints desselben Modells fortgesetzt; ab Sitzung
 Sitzung) legt Abfall und Abkühlmischung in die Sitzung; beim Start eine Probe, ob der Checkpoint aus `/kaggle/tmp` per
 rename oder per Kopie in die Ausgabe kommt. Lokal: `KERN_ALLOW_CPU=1` (ohne libtpu-Installation).
 
+Wächter (beide TPU-Jobs, gleicher Block, ein Test hält die Kopien gleich): beendet den Trainer nach `IDLE_LIMIT_S`
+ohne Ausgabe (Standard 45 min: Kompilieren eines 3,5-Mrd.-Modells ist lange still) oder beim Zeitbudget plus
+`WATCHDOG_MARGIN_S`, spätestens kurz vor Kaggles 9-h-Grenze (ein dort abgeschossener Kernel verliert die Ausgabe).
+Der neueste vollständige Checkpoint (auch aus `/kaggle/tmp`) kommt nach `out/checkpoint`, angefangene Dateien
+werden gelöscht; `out/model` entsteht wie am Sitzungsende. Ausgang 0 bei fortsetzbarem Stand, sonst 7. SFT-Sitzung
+k >= 2 ohne Checkpoint der Vorsitzung: Code 5.
+
 ### Identität
 Umgesetzt in `kern/identity.py` (Trainingsgespräche) und `kern.chat.default_system_prompt` (Systemanweisung in Chat,
 Server und Modelfile, beginnt mit „Du bist Aqua 2.0, ein KI-Assistent.“). Regeln:

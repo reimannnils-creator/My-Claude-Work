@@ -41,6 +41,12 @@ ANNEAL = {"en": 0.20, "syn_en": 0.12, "de_web": 0.12, "de_hq": 0.20, "code": 0.1
 REQUIRED = ["en", "syn_en", "de_web", "de_hq", "code", "code_x", "math"]
 PROMPTS = ["Die Hauptstadt von Frankreich ist", "Photosynthesis is the process", "def fibonacci(n):",
            "Ein Computer ist eine Maschine, die"]
+# Wächter des TPU-Jobs (kaggle/jobs/pretrain_tpu_job.py): Der Trainer wird beendet, wenn IDLE_LIMIT_S lang keine
+# Ausgabe kommt (Kompilieren und Laden sind oft viele Minuten still) oder WATCHDOG_MARGIN_S nach dem Zeitbudget,
+# spätestens HARD_LIMIT_S nach Jobbeginn (Kaggle bricht TPU-Sitzungen nach 9 h hart ab)
+IDLE_LIMIT_S = 45 * 60
+WATCHDOG_MARGIN_S = 15 * 60
+HARD_LIMIT_S = 9 * 3600 - 10 * 60
 
 
 def build(train_json: dict, preset: str, total_tokens: float, time_budget_s: float, model_json: str = "") -> str:
@@ -67,7 +73,9 @@ TPU_TRAIN = {"global_batch_seqs": 256, "micro_batch_seqs": 64, "optimizer": "muo
 def build_tpu(preset: str, total_tokens: str, time_budget_s: float, out: str, train_json: dict = None) -> str:
     sets = {"PRESET": preset, "TOTAL_TOKENS": str(total_tokens), "TRAIN_JSON": json.dumps(train_json or TPU_TRAIN),
             "MIXTURE": json.dumps(MIX), "ANNEAL": json.dumps(ANNEAL), "PROMPTS": json.dumps(PROMPTS, ensure_ascii=False),
-            "TIME_BUDGET_S": str(time_budget_s), "REQUIRED_DOMAINS": json.dumps(REQUIRED), "REQUIRE_RESUME": ""}
+            "TIME_BUDGET_S": str(time_budget_s), "REQUIRED_DOMAINS": json.dumps(REQUIRED), "REQUIRE_RESUME": "",
+            "IDLE_LIMIT_S": str(IDLE_LIMIT_S), "WATCHDOG_MARGIN_S": str(WATCHDOG_MARGIN_S),
+            "HARD_LIMIT_S": str(HARD_LIMIT_S)}
     cmd = [sys.executable, os.path.join(HERE, "build_kernel.py"), os.path.join(HERE, "jobs", "pretrain_tpu_job.py"),
            "-o", out] + sum([["--set", f"{k}={v}"] for k, v in sets.items()], [])
     subprocess.run(cmd, check=True, capture_output=True)
@@ -245,12 +253,14 @@ def merged_heal(override: dict = None) -> dict:
 
 
 def build_heal(out_path: str, total="nominal", train_json: dict = None, time_budget_s: float = HEAL_TIME_BUDGET_S,
-               prompts=None, mixture=None, anneal=None, required=None, session: int = 1, slug: str = HEAL_SLUG) -> str:
+               prompts=None, mixture=None, anneal=None, required=None, session: int = 1, slug: str = HEAL_SLUG,
+               idle_limit_s: float = IDLE_LIMIT_S, margin_s: float = WATCHDOG_MARGIN_S,
+               hard_limit_s: float = HARD_LIMIT_S) -> str:
     """Heil-Sitzung (pretrain_tpu_job.py; Modell aus der config.json des Startmodells) nach out_path.
     total: "nominal" (HEAL_TOTAL, stabile Phase), "auto" (letzte Sitzung) oder eine Token-Zahl.
     train_json überschreibt einzelne Felder von HEAL_TRAIN (extra schlüsselweise). Ab session 2 verlangt der Job
     einen Checkpoint der Vorsitzung (<slug>-<session-1>) und bricht ohne ihn ab, statt still beim Startmodell
-    neu zu beginnen."""
+    neu zu beginnen. idle_limit_s, margin_s, hard_limit_s: Wächter (siehe IDLE_LIMIT_S)."""
     if isinstance(total, str) and total not in ("nominal", "auto"):
         total = float(total)
     tot = "auto" if total == "auto" else str(int(HEAL_TOTAL if total == "nominal" else total))
@@ -259,13 +269,17 @@ def build_heal(out_path: str, total="nominal", train_json: dict = None, time_bud
         raise ValueError("Heilen braucht init_from (Startmodell)")
     if int(session) < 1:
         raise ValueError("session muss >= 1 sein")
+    if not (idle_limit_s > 0 and margin_s >= 0 and hard_limit_s > 0):
+        raise ValueError("Wächter: idle_limit_s und hard_limit_s > 0, margin_s >= 0")
     sets = {"PRESET": "auto", "TOTAL_TOKENS": tot, "TRAIN_JSON": json.dumps(tj),
             "MIXTURE": json.dumps(HEAL_MIX if mixture is None else mixture),
             "ANNEAL": json.dumps(HEAL_ANNEAL if anneal is None else anneal),
             "PROMPTS": json.dumps(PROMPTS if prompts is None else prompts, ensure_ascii=False),
             "TIME_BUDGET_S": str(float(time_budget_s)),
             "REQUIRED_DOMAINS": json.dumps(HEAL_REQUIRED if required is None else required),
-            "REQUIRE_RESUME": f"{slug}-{int(session) - 1}" if int(session) > 1 else ""}
+            "REQUIRE_RESUME": f"{slug}-{int(session) - 1}" if int(session) > 1 else "",
+            "IDLE_LIMIT_S": str(float(idle_limit_s)), "WATCHDOG_MARGIN_S": str(float(margin_s)),
+            "HARD_LIMIT_S": str(float(hard_limit_s))}
     for k, v in sets.items():  # der Job setzt die Werte in '''...''' bzw. "..." ein (ohne r-Präfix)
         if "'''" in v or "\\" in v:
             raise ValueError(f"{k}: drei Anführungszeichen oder Backslash würden das Skript zerbrechen")
@@ -310,6 +324,8 @@ def cli(argv=None) -> int:
     ph.add_argument("--mixture", default="", help="Mischung als JSON statt HEAL_MIX (Domäne -> Anteil)")
     ph.add_argument("--anneal", default="", help="Abkühlmischung als JSON statt HEAL_ANNEAL")
     ph.add_argument("--time-budget-s", type=float, default=HEAL_TIME_BUDGET_S)
+    ph.add_argument("--idle-limit-min", type=float, default=IDLE_LIMIT_S / 60,
+                    help="Wächter: Trainer beenden, wenn so lange keine Ausgabe kommt (Standard %(default)g min)")
     ph.add_argument("--out", default="", help="Pfad des gebauten Skripts (Standard /tmp/aqua_heal_<k>.py)")
     a = ap.parse_args(argv)
     if a.cmd == "init":
@@ -336,7 +352,8 @@ def cli(argv=None) -> int:
                 tj["init_from"] = f"/kaggle/input/**/{a.init_kernel}/out/model"
             script = build_heal(a.out or f"/tmp/aqua_heal_{a.session}.py", total=a.total, train_json=tj,
                                 time_budget_s=a.time_budget_s, mixture=json.loads(a.mixture) if a.mixture else None,
-                                anneal=json.loads(a.anneal) if a.anneal else None, session=a.session, slug=a.slug)
+                                anneal=json.loads(a.anneal) if a.anneal else None, session=a.session, slug=a.slug,
+                                idle_limit_s=a.idle_limit_min * 60)
         except ValueError as e:
             ap.error(str(e))
         slug, acc = f"{a.slug}-{a.session}", "tpu"

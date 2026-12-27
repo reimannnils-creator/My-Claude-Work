@@ -6,7 +6,8 @@ Einheiten: Bauen und Hochladen (nur mit --push), Heil-Konfiguration und Speicher
 umgebogenen /kaggle-Pfaden und 8 virtuellen Geräten: Init-Job mit einem winzigen Zufalls-Qwen3 (transformers) ->
 Heil-Sitzung 1 (Einfrierphase, Abbruch am Zeitbudget, doppelt angehängte Daten) -> Heil-Sitzung 2
 (TOTAL_TOKENS=auto, Abfall bis zum Ende, bf16-Momente der Vorsitzung); Abbrüche des Heil-Jobs vor dem Training
-(Sitzung 2 ohne Checkpoint, anderer Tokenizer).
+(Sitzung 2 ohne Checkpoint, anderer Tokenizer); Wächter des Heil-Jobs mit Ersatz-Trainer (Hänger, Hänger beim
+Speichern, Frist) und Fortsetzen am geretteten Stand.
 
     cd kern && python3 tests/test_heal_chain.py              # alles außer 0.6B
     KERN_HEAL_UNIT_ONLY=1 python3 tests/test_heal_chain.py   # ohne Ende-zu-Ende-Läufe
@@ -350,6 +351,17 @@ def test_build_scripts():
     for mix in (R.HEAL_MIX, R.HEAL_ANNEAL):  # Anteile summieren zu 1, alle Pflicht-Domänen kommen vor
         assert abs(sum(mix.values()) - 1) < 1e-9 and set(R.HEAL_REQUIRED) <= set(mix), mix
     assert R.init_sources() == ["kern-pretrain-2"] + R.DATA_KERNELS
+    # Wächter: Standardwerte, beide Bauwege desselben Jobs
+    assert R.IDLE_LIMIT_S >= 45 * 60 and R.HEAL_TIME_BUDGET_S < R.HARD_LIMIT_S <= 9 * 3600 - 600
+    times = lambda src: re.search(r'watchdog_times\(T_START, float\("([\d.]+)"\), float\("([\d.]+)"\),\s*'  # noqa: E731
+                                  r'float\("([\d.]+)"\)\)', src).groups()
+    assert 'IDLE_LIMIT_S = float("2700.0")' in src1 and times(src1) == ("31200.0", "900.0", "31800.0")
+    t = os.path.join(d, "tpu.py")
+    R.build_tpu("base", "1000000000", 30000, t)
+    py_compile.compile(t, doraise=True)
+    src_t = open(t, encoding="utf-8").read()
+    assert not re.search(r"\{\{\w+\}\}", src_t) and times(src_t) == ("30000", "900", "31800")
+    assert "idle_limit_s" in _raises(ValueError, R.build_heal, os.path.join(d, "x.py"), idle_limit_s=0)
 
 
 def test_cli_push_only_on_request():
@@ -364,13 +376,14 @@ def test_cli_push_only_on_request():
         R.kapi.push = R.kapi._req = forbidden
         with contextlib.redirect_stdout(io.StringIO()) as buf:
             assert R.cli(["init", "--out", os.path.join(d, "i.py")]) == 0
-            assert R.cli(["heal", "--session", "2", "--out", os.path.join(d, "h.py")]) == 0
+            assert R.cli(["heal", "--session", "2", "--idle-limit-min", "90", "--out", os.path.join(d, "h.py")]) == 0
         assert buf.getvalue().count("nichts hochgeladen") == 2, buf.getvalue()
         with contextlib.redirect_stderr(io.StringIO()) as err:
             _raises(SystemExit, R.cli, ["heal", "--session", "1", "--total", "auto", "--out", os.path.join(d, "x.py")])
             _raises(SystemExit, R.cli, ["init", "--set", "NIX", "--out", os.path.join(d, "x.py")])
             _raises(SystemExit, R.cli, ["init", "--set", "GIBTS=1", "--out", os.path.join(d, "x.py")])
         assert "Vorsitzung" in err.getvalue() and "Unbekannte" in err.getvalue(), err.getvalue()
+        assert 'IDLE_LIMIT_S = float("5400.0")' in open(os.path.join(d, "h.py"), encoding="utf-8").read()
         R.kapi.push = lambda slug, script, **k: calls.append((slug, os.path.basename(script), k))
         with contextlib.redirect_stdout(io.StringIO()):
             assert R.cli(["init", "--push", "--keep", "30", "--set", "OMP_K=32", "--out", os.path.join(d, "i.py")]) == 0
@@ -689,6 +702,112 @@ def test_heal_job_input_checks():
     rc, log, _ = _run(s, r, timeout=600)
     assert rc == 2 and "weicht von dem der Datenkernel" in log, (rc, log[-3000:])
     assert "Kompiliere" not in log
+
+
+# ---------------------------------------------------------------------------- Wächter des Heil-Jobs
+# Ersatz für kern/train.py (FAKE_MODE): "hang" bleibt sofort hängen, "save" beim Speichern (neuer Stand fertig in
+# der Zwischenablage, halbe Kopie in checkpoint.new), "chatty" redet endlos, "report" endet gleich
+FAKE_TRAINER = '''import json, os, sys, time
+
+import numpy as np
+
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+mode, out, tj = os.environ["FAKE_MODE"], args["--out"], json.loads(args["--train-json"])
+print("FAKE Argumente", json.dumps(args), flush=True)
+if mode == "report":
+    sys.exit(0)
+if mode != "hang":
+    with open(os.path.join(tj["init_from"], "config.json")) as f:
+        model = json.load(f)
+
+
+def ckpt(d, step, complete=True):
+    os.makedirs(d, exist_ok=True)
+    np.savez(os.path.join(d, "params.npz"), embed=np.full(4, step, np.float32))
+    if complete:  # meta.json zuletzt: erst damit gilt der Stand als vollständig
+        with open(os.path.join(d, "meta.json"), "w") as f:
+            json.dump({"step": step, "model": model, "train": tj}, f)
+
+
+if mode != "hang":
+    ckpt(os.path.join(out, "checkpoint"), 1)
+if mode == "save":
+    ckpt(os.path.join(tj["extra"]["ckpt_tmp_dir"], "checkpoint.tmp"), 2)
+    ckpt(os.path.join(out, "checkpoint.new"), 2, complete=False)
+    print("FAKE speichert", flush=True)
+while True:
+    if mode == "chatty":
+        print("FAKE Schritt", flush=True)
+    time.sleep(0.5 if mode == "chatty" else 3600)
+'''
+
+
+def _with_trainer(script, root, code):
+    """Im lokalisierten Skript kern/train.py (im entpackten Paket unter root) durch code ersetzen."""
+    fake = os.path.join(root, "fake_train.py")
+    with open(fake, "w", encoding="utf-8") as f:
+        f.write(code)
+    with open(script, encoding="utf-8") as f:
+        src = f.read()
+    marker = "# ---------------------------------------------------------------- Job\n"
+    assert src.count(marker) == 1 and f'_SRC = "{root}' in src  # Paket wird unter root entpackt, nie im Repo
+    src = src.replace(marker, marker + "import shutil as _sh\n"
+                      f"_sh.copyfile({fake!r}, os.path.join(_SRC, 'kern', 'train.py'))\n")
+    with open(script, "w", encoding="utf-8") as f:
+        f.write(src)
+    return script
+
+
+def test_e2e_heal_watchdog():
+    if os.environ.get("KERN_HEAL_UNIT_ONLY") == "1":
+        print("  übersprungen (KERN_HEAL_UNIT_ONLY=1)")
+        return
+    tok = _tok()
+    base = os.path.join(_TMP, "watchdog")
+    cfg = ModelConfig(vocab_size=tok.vocab_size, d_model=64, n_layers=3, n_heads=4, n_kv_heads=2, head_dim=16,
+                      ffn_dim=128, max_seq_len=256)
+
+    def session(name, mode, prev_out="", **build):
+        r = os.path.join(base, name)
+        inp = os.path.join(r, "input")
+        _fake_inputs(inp, tok, n_tokens=3000)
+        md = os.path.join(inp, "aqua-donor-init", "out", "model")
+        os.makedirs(md)
+        save_json(cfg.to_dict(), os.path.join(md, "config.json"))
+        shutil.copy(ASSET_TOK, os.path.join(md, "tokenizer.json"))
+        with open(os.path.join(md, "DONOR_LICENSE"), "w") as f:
+            f.write("Test-Lizenztext\n")
+        if prev_out:
+            shutil.copytree(prev_out, os.path.join(inp, "aqua-heal-1", "out"))
+        script = R.build_heal(os.path.join(base, name + ".py"), train_json=TINY_HEAL, required=REQUIRED, **build)
+        rc, log, _ = _run(_with_trainer(_localize(script, r), r, FAKE_TRAINER), r, timeout=600,
+                          extra_env={"FAKE_MODE": mode})
+        return rc, log, os.path.join(r, "working", "out")
+
+    # Hänger vor dem ersten Speichern: nichts zum Fortsetzen -> Code 7
+    rc, log, out = session("haengt", "hang", idle_limit_s=10)
+    assert rc == 7 and "WÄCHTER: seit" in log and "kein fortsetzbarer Checkpoint" in log, (rc, log[-3000:])
+    assert not os.path.exists(os.path.join(out, "checkpoint"))
+    # Hänger beim Speichern: der neueste vollständige Stand (aus /kaggle/tmp) liegt danach in out/checkpoint,
+    # die Gewichte wie am Sitzungsende in out/model (mit Lizenz) -> Code 0
+    rc, log, out = session("speichern", "save", idle_limit_s=10)
+    assert rc == 0 and "FAKE speichert" in log and "Checkpoint bei Schritt 2" in log, (rc, log[-3000:])
+    assert sorted(os.listdir(out)) == ["checkpoint", "model", "tokenizer.json"], os.listdir(out)
+    meta = json.load(open(os.path.join(out, "checkpoint", "meta.json")))
+    assert meta["step"] == 2 and meta["params_file"] == os.path.join("..", "model", "params.npz"), meta
+    with np.load(os.path.join(out, "model", "params.npz")) as z:
+        assert z["embed"][0] == 2
+    assert sorted(os.listdir(os.path.join(out, "model"))) == ["DONOR_LICENSE", "config.json", "params.npz",
+                                                              "tokenizer.json"]
+    # Sitzung 2 setzt am geretteten Stand fort
+    rc, log, _ = session("fortsetzen", "report", prev_out=out, session=2)
+    resume = os.path.join(base, "fortsetzen", "input", "aqua-heal-1", "out", "checkpoint")
+    assert rc == 0 and f"Fortsetzen von {resume} 2" in log and "WARNUNG: der Checkpoint" not in log, log[-3000:]
+    assert f'"--resume": "{resume}"' in log, log[-3000:]
+    # endlose Ausgabe: die Frist (Zeitbudget + Reserve) beendet den Trainer
+    rc, log, out = session("frist", "chatty", time_budget_s=1, margin_s=40)
+    assert rc == 0 and "WÄCHTER: Frist erreicht" in log and "FAKE Schritt" in log, (rc, log[-3000:])
+    assert "Checkpoint bei Schritt 1" in log, log[-3000:]
 
 
 # ---------------------------------------------------------------------------- Optional: Init-Job mit Qwen3-0.6B-Base

@@ -5,7 +5,8 @@
 
 Sitzung k heißt `<slug>-k` und bekommt den Heil-Kernel, den Datenkernel (sft/rows.json), optional weitere
 Kernel (--extra-kernel, z. B. das Startmodell mit DONOR_LICENSE) und ab k = 2 die Sitzung k-1 als Quellen;
-der Job (kaggle/jobs/sft_tpu_job.py) setzt dort fort. Ohne --push wird nie etwas hochgeladen.
+der Job (kaggle/jobs/sft_tpu_job.py) setzt dort fort, ohne deren Checkpoint bricht er mit Code 5 ab. Vor jedem
+Hochladen wird das Restkontingent neu abgefragt und das Skript neu gebaut. Ohne --push wird nie etwas hochgeladen.
 """
 from __future__ import annotations
 
@@ -58,6 +59,13 @@ PROMPTS = [
 EPOCHS = 2.0          # bei ~180M Token Chat-Daten ~360M Token: etwa 4-7 TPU-Stunden (Wochenkontingent 20 h)
 MAX_TOKENS = 6e8      # Deckel, falls die Daten wachsen (~7 h bei MFU 35 %, ~12 h bei 20 %)
 TIME_BUDGET_H = 8.5   # danach sauber speichern (Kaggle: höchstens 9 h je TPU-Sitzung)
+# Wächter im Job: Der Trainer wird beendet, wenn IDLE_LIMIT_S lang keine Ausgabe kommt (Kompilieren und Laden sind
+# oft viele Minuten still) oder WATCHDOG_MARGIN_S nach dem Zeitbudget, spätestens HARD_LIMIT_S nach Jobbeginn
+# (Kaggle bricht TPU-Sitzungen nach 9 h hart ab; bei knappem Kontingent QUOTA_RESERVE_S vor dessen Ende)
+IDLE_LIMIT_S = 45 * 60
+WATCHDOG_MARGIN_S = 15 * 60
+HARD_LIMIT_S = 9 * 3600 - 10 * 60
+QUOTA_RESERVE_S = 10 * 60
 BASE_PATTERN = "/kaggle/input/**/out/model/params.npz"
 SFT_PATTERN = "/kaggle/input/**/sft/rows.json"
 
@@ -94,19 +102,26 @@ def needed_modules(roots=ROOTS) -> list:
 
 def build(out_path: str, train_json: dict = None, epochs: float = EPOCHS, max_tokens: float = MAX_TOKENS,
           time_budget_s: float = TIME_BUDGET_H * 3600, prompts=None, base_pattern: str = BASE_PATTERN,
-          sft_pattern: str = SFT_PATTERN, ckpt_dtype: str = "auto", params_only: str = "auto") -> str:
-    """Eigenständiges Kaggle-Skript (Paket eingebettet) nach `out_path` schreiben."""
+          sft_pattern: str = SFT_PATTERN, ckpt_dtype: str = "auto", params_only: str = "auto",
+          require_resume: str = "", idle_limit_s: float = IDLE_LIMIT_S, margin_s: float = WATCHDOG_MARGIN_S,
+          hard_limit_s: float = HARD_LIMIT_S) -> str:
+    """Eigenständiges Kaggle-Skript (Paket eingebettet) nach `out_path` schreiben. require_resume: Kernel der
+    vorigen SFT-Sitzung (ab Sitzung 2; ohne ihren Checkpoint bricht der Job ab)."""
     if ckpt_dtype not in ("auto", "float32", "bfloat16") or params_only not in ("auto", "0", "1"):
         raise ValueError("ckpt_dtype: auto|float32|bfloat16, params_only: auto|0|1")
+    if not (idle_limit_s > 0 and margin_s >= 0 and hard_limit_s > 0):
+        raise ValueError("Wächter: idle_limit_s und hard_limit_s > 0, margin_s >= 0")
     sets = {
         "TRAIN_JSON": json.dumps(train_json or SFT_TRAIN),
         "PROMPTS": json.dumps(prompts if prompts is not None else PROMPTS, ensure_ascii=False),
         "EPOCHS": str(float(epochs)), "MAX_TOKENS": str(float(max_tokens)), "TIME_BUDGET_S": str(float(time_budget_s)),
         "BASE_PATTERN": base_pattern, "SFT_PATTERN": sft_pattern,
-        "CKPT_DTYPE": ckpt_dtype, "PARAMS_ONLY": params_only,
+        "CKPT_DTYPE": ckpt_dtype, "PARAMS_ONLY": params_only, "REQUIRE_RESUME": require_resume,
+        "IDLE_LIMIT_S": str(float(idle_limit_s)), "WATCHDOG_MARGIN_S": str(float(margin_s)),
+        "HARD_LIMIT_S": str(float(hard_limit_s)),
     }
-    for k, v in sets.items():  # der Job setzt die Werte in r'''...''' bzw. (Muster) r"..." ein
-        if "'''" in v or (k.endswith("PATTERN") and '"' in v):
+    for k, v in sets.items():  # der Job setzt die Werte in r'''...''' bzw. (Muster, Kernel) r"..." ein
+        if "'''" in v or ((k.endswith("PATTERN") or k == "REQUIRE_RESUME") and '"' in v):
             raise ValueError(f"{k}: Anführungszeichen würden das Skript zerbrechen")
     build_kernel.build(JOB, out_path, sets, modules=needed_modules())
     return out_path
@@ -147,33 +162,53 @@ def main(argv=None) -> int:
     ap.add_argument("--epochs", type=float, default=EPOCHS)
     ap.add_argument("--max-tokens", type=float, default=MAX_TOKENS)
     ap.add_argument("--time-budget-h", type=float, default=TIME_BUDGET_H)
+    ap.add_argument("--idle-limit-min", type=float, default=IDLE_LIMIT_S / 60,
+                    help="Wächter: Trainer beenden, wenn so lange keine Ausgabe kommt (Standard %(default)g min)")
     ap.add_argument("--train-json", default="{}", help="einzelne TrainConfig-Felder überschreiben (JSON)")
     ap.add_argument("--out", default="/tmp/kern_sft_tpu.py", help="Pfad des gebauten Skripts")
     a = ap.parse_args(argv)
     if a.push and not (a.base_kernel and a.data_kernel):
         ap.error("--push braucht --base-kernel und --data-kernel")
+    if a.idle_limit_min <= 0:
+        ap.error("--idle-limit-min muss > 0 sein")
     tj = merged_train(json.loads(a.train_json))
-    if a.push:  # Zeitbudget an das Restkontingent anpassen, damit der Job nicht abgeschnitten wird
-        rest = remaining_tpu_h()
-        if rest is not None and a.time_budget_h > rest - 0.3:
-            if rest < 1.3:
-                ap.error(f"Nur noch {rest:.1f} h TPU-Kontingent - zu wenig für eine SFT-Sitzung")
-            a.time_budget_h = rest - 0.3
-            print(f"TPU-Kontingent: noch {rest:.1f} h -> Zeitbudget {a.time_budget_h:.1f} h (ggf. --epochs senken, "
-                  f"damit der Lernratenabfall fertig wird)", flush=True)
-    script = build(a.out, tj, epochs=a.epochs, max_tokens=a.max_tokens, time_budget_s=a.time_budget_h * 3600)
-    print(f"gebaut: {script} ({os.path.getsize(script) / 1024:.0f} kB)", flush=True)
     last = a.start + a.sessions - 1
-    plan = {f"{a.slug}-{k}": session_sources(k, a.slug, a.base_kernel or "<heil-kernel>",
-                                             a.data_kernel or "<sft-daten-kernel>", a.extra_kernel)
-            for k in range(a.start, last + 1)}
-    for slug, src in plan.items():
-        print(f"  {slug}: Quellen {src}", flush=True)
+    plan = {k: session_sources(k, a.slug, a.base_kernel or "<heil-kernel>", a.data_kernel or "<sft-daten-kernel>",
+                               a.extra_kernel) for k in range(a.start, last + 1)}
+
+    def build_session(k: int, budget_h: float, hard_s: float) -> str:
+        """Skript der Sitzung k (ab k = 2 mit dem Kernel der Vorsitzung, deren Checkpoint es verlangt)."""
+        script = build(a.out, tj, epochs=a.epochs, max_tokens=a.max_tokens, time_budget_s=budget_h * 3600,
+                       require_resume=f"{a.slug}-{k - 1}" if k > 1 else "", idle_limit_s=a.idle_limit_min * 60,
+                       hard_limit_s=hard_s)
+        print(f"gebaut für {a.slug}-{k}: {script} ({os.path.getsize(script) / 1024:.0f} kB)", flush=True)
+        return script
+
+    for k, src in plan.items():
+        print(f"  {a.slug}-{k}: Quellen {src}", flush=True)
     if not a.push:
+        build_session(a.start, a.time_budget_h, HARD_LIMIT_S)
         print("Nur gebaut, nichts hochgeladen (dafür --push).", flush=True)
         return 0
-    for k, (slug, src) in enumerate(plan.items(), start=a.start):
-        push(slug, script, src)
+    for k, src in plan.items():
+        slug = f"{a.slug}-{k}"
+        # Vor jeder Sitzung neu: Zeitbudget ans Restkontingent anpassen (frühere Sitzungen haben davon verbraucht),
+        # damit der Job nicht abgeschnitten wird
+        budget_h, hard_s, rest = a.time_budget_h, HARD_LIMIT_S, remaining_tpu_h()
+        if rest is not None:
+            hard_s = min(HARD_LIMIT_S, rest * 3600 - QUOTA_RESERVE_S)
+            if budget_h > rest - 0.3:
+                if rest < 1.3:
+                    msg = f"Nur noch {rest:.1f} h TPU-Kontingent - zu wenig für eine SFT-Sitzung"
+                    if k == a.start:
+                        ap.error(msg)
+                    print(f"{msg}; {slug} wird nicht gestartet", flush=True)
+                    return 1
+                budget_h = rest - 0.3
+                # nur der Start beim geheilten Modell legt das Token-Ziel fest, beim Fortsetzen gilt das alte
+                hint = " (ggf. --epochs senken, damit der Lernratenabfall fertig wird)" if k == 1 else ""
+                print(f"TPU-Kontingent: noch {rest:.1f} h -> Zeitbudget {budget_h:.1f} h für {slug}{hint}", flush=True)
+        push(slug, build_session(k, budget_h, hard_s), src)
         if k == last and not a.wait:
             break
         st = kapi.wait_done(slug, poll=a.poll, timeout_h=24)  # inkl. Warteschlange für die TPU
