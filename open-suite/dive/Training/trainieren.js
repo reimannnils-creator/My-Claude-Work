@@ -22,7 +22,9 @@ process.on('exit', () => p.kill());
 (async () => {
   const t0 = Date.now(); for (;;) { try { if ((await fetch(`http://127.0.0.1:${port}/health`)).ok) break; } catch {} await new Promise(r => setTimeout(r, 40)); if (Date.now() - t0 > 40000) { console.log('startet nicht'); process.exit(1); } }
   const load = Date.now() - t0;
-  const embed = async s => { const r = await (await fetch(`http://127.0.0.1:${port}/v1/embeddings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ input: prefix + plain(s) }) })).json(); if (!r.data) throw new Error(JSON.stringify(r)); const v = r.data[0].embedding, n = Math.hypot(...v); return v.map(x => x / n); };
+  // Nach dem Rechnen hat der Server die alte Verbindung geschlossen: dann noch einmal.
+  const ask = (u, o) => fetch(u, o).catch(() => new Promise(r => setTimeout(r, 200)).then(() => fetch(u, o)));
+  const embed = async s => { const r = await (await ask(`http://127.0.0.1:${port}/v1/embeddings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ input: prefix + plain(s) }) })).json(); if (!r.data) throw new Error(JSON.stringify(r)); const v = r.data[0].embedding, n = Math.hypot(...v); return v.map(x => x / n); };
   const X = [], t1 = Date.now(); for (const [s] of set) X.push(await embed(s)); const each = (Date.now() - t1) / set.length;
   const dim = X[0].length, K = labels.length, Y = set.map(x => labels.indexOf(x[1]));
   const count = Array(K).fill(0); Y.forEach(y => count[y]++);
