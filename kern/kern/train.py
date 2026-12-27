@@ -297,6 +297,8 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     metrics_f = open(os.path.join(tc.out_dir, "metrics.jsonl"), "a")
 
     def checkpoint(reason: str):
+        if os.environ.get("KERN_NO_CKPT"):  # Messläufe: nichts speichern
+            return
         t0 = time.time()
         meta = dict(meta_base, step=step, tokens_seen=tokens_seen, loader=loader.state_dict(),
                     elapsed_s=time.time() - t_start, session_tokens=tokens_seen - tokens0, reason=reason)
@@ -354,6 +356,13 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             log(f"Schritt {step}/{total_steps}  Verlust {loss:.4f}  |g| {gn:.3f}  lr {lr:.2e}  "
                 f"{tps / 1e3:.1f}k Tok/s  MFU {mfu * 100:.1f}%  {tokens_seen / 1e9:.3f} Mrd. Token  "
                 f"Rest {eta:.2f} h")
+            if os.environ.get("KERN_MEMLOG"):
+                try:
+                    ms = jax.local_devices()[0].memory_stats() or {}
+                    log(f"Speicher Gerät 0: Spitze {ms.get('peak_bytes_in_use', 0) / 2**30:.2f} GiB, "
+                        f"jetzt {ms.get('bytes_in_use', 0) / 2**30:.2f} GiB, Grenze {ms.get('bytes_limit', 0) / 2**30:.2f} GiB")
+                except Exception as e:  # nicht jedes Backend liefert Werte
+                    log(f"Speicher: keine Angabe ({e})")
             metrics_f.write(json.dumps({"step": step, "loss": loss, "gnorm": gn, "lr": lr, "tps": tps,
                                         "mfu": mfu, "tokens": tokens_seen, "t": time.time() - t_start}) + "\n")
             metrics_f.flush()
