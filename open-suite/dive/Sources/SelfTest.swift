@@ -129,6 +129,8 @@ enum SelfTest {
         let apps = AppIndex(); apps.refresh()
         for (say, id) in [("Safari", "com.apple.Safari"), ("Systemeinstellungen", "com.apple.systempreferences"), ("Notizen", "com.apple.Notes"),
                           ("Rechner", "com.apple.calculator"), ("VS Code", "com.microsoft.VSCode"), ("Claude", "com.anthropic.claudefordesktop"), ("Finder", "com.apple.finder")] {
+            // Auf dem Mac bei GitHub fehlen manche Apps.
+            guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil else { print("        App „\(say)“ ist hier nicht installiert"); continue }
             check("App „\(say)“", apps.exact(say)?.bundleID == id, "\(apps.exact(say)?.bundleID ?? "nichts"), ähnlich \(apps.similar(say))")
         }
         check("App Store gesperrt (Link)", Hands.allowedURL("https://apps.apple.com/de/app/x") == nil && Hands.allowedURL("macappstore://x") == nil)
@@ -188,9 +190,10 @@ enum SelfTest {
         func take() -> [String] { lock.withLock { defer { log = [] }; return log } }
         func k(_ n: String...) -> [Chord] { try! Grip.keys(n) }
         let h = Halt()
+        let virtual = Machine.facts.contains("(Virtual)") // der Mac bei GitHub ist langsamer
         try? await g.play([.init(keys: k("w"), seconds: 0.7)], halt: h)
         var l = take()
-        check("Taste halten wiederholt sich wie auf einer echten Tastatur", l.first == "+13" && l.last == "-13" && l.filter { $0 == "=13" }.count > 6 && l.filter { $0 == "+13" }.count == 1, "\(l)")
+        check("Taste halten wiederholt sich wie auf einer echten Tastatur", l.first == "+13" && l.last == "-13" && l.filter { $0 == "=13" }.count > (virtual ? 4 : 6) && l.filter { $0 == "+13" }.count == 1, "\(l)")
         try? await g.play([.init(keys: k("W", "shift"), seconds: 0.05), .init(keys: k("w", "space"), button: .left, seconds: 0.05)], halt: h)
         l = take()
         check("mehrere zugleich, W läuft durch", l == ["f⇧56", "+⇧13", "f56", "+49", "+L", "-13", "-49", "-L"], "\(l)")
@@ -231,7 +234,7 @@ enum SelfTest {
         check("Spielzüge", move("walk", "Geh vorwärts")?.seconds == nil && abs((move("walk", "Geh zehn Blöcke vor")?.seconds ?? 0) - 2.33) < 0.01 && move("sprint", "Renn drei Sekunden")?.seconds == 3 && move("turn_left", "Dreh dich ein bisschen nach links")?.right == -25
             && move("turn_right", "Dreh dich 45 Grad nach rechts")?.right == 45 && move("slot", "Nimm das dritte Item")?.keys == ["3"] && move("jump", "Spring dreimal")?.times == 3 && move("jump", "Spring mal")?.times == 1 && move("hit", "Schlag zwei mal zu")?.times == 2 && move("slot", "Nimm das Schwert") == nil)
         check("Browser und Claude bleiben offen", Hands.stays("com.apple.Safari") && Hands.stays("net.imput.helium") && Hands.stays("com.anthropic.claudefordesktop") && !Hands.stays("com.apple.iWork.Pages") && !Hands.stays("com.apple.Photos"))
-        check("Dive kennt den Mac: \(Machine.facts)", Machine.facts.hasPrefix("MacBook") && Machine.facts.contains("macOS 2"))
+        check("Dive kennt den Mac: \(Machine.facts)", (Machine.facts.hasPrefix("MacBook") || virtual) && Machine.facts.contains("macOS 2"))
         let blank = Eyes.gray(Paint.canvas(CGSize(width: 1637, height: 1024), scale: 1) { c in c.setFillColor(Paint.rgb(0xFFFFFF)); c.fill(CGRect(x: 0, y: 0, width: 1637, height: 1024)); c.setFillColor(Paint.rgb(0x888888)); c.fill(CGRect(x: 0, y: 960, width: 1637, height: 64)) })
         let page = Eyes.gray(Paint.canvas(CGSize(width: 1637, height: 1024), scale: 1) { c in c.setFillColor(Paint.rgb(0xFFFFFF)); c.fill(CGRect(x: 0, y: 0, width: 1637, height: 1024)); c.setFillColor(Paint.rgb(0x3366CC)); c.fill(CGRect(x: 680, y: 600, width: 272, height: 92)) })
         check("leere Seite von einer sparsamen unterscheiden", Eyes.isEmpty(blank) && !Eyes.isEmpty(page))
