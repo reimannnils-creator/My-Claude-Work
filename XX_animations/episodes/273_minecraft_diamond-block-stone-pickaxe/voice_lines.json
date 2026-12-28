@@ -1,0 +1,64 @@
+{
+ "k0": {
+  "text": "Diamond block! You all wanted this one!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dc0c70e78ee35593f896366e40c03e0e_speech-2026-12-28T17-29-33-656Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "1cc59859feaddabff917cd6750b50b12ba75ebb7812968cb4c02a835df78dbdf"
+ },
+ "k2": {
+  "text": "Where are my diamonds?!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/de026802493d9df03cda99942051f29b_speech-2026-12-28T17-29-41-397Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "bac811b9fcbdf52319c4a8d670ff5a8c8a3a0c9d1191947c5a0bfe34cdd61d46"
+ },
+ "k3": {
+  "text": "A diamond block needs an iron pickaxe. Stone drops nothing.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/386e3f064a3828ad641ec6fd6ad62d9e_speech-2026-12-28T17-29-44-106Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "5872c8697378f44e91ad7a0eb39b953feb8a2b1700d6cd00ba7b495546637e4f"
+ },
+ "k6": {
+  "text": "What next: deepslate diamond ore or bedrock? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d8fd886f59c49bd4f1d9967736ebcf17_speech-2026-12-28T17-29-46-877Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "975909010dda1361bc61be07950418ff1989d37e31ed15ab1381db4a6375745b"
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f393dd60c9a66e66f89438f80a4e8be_speech-2026-12-27T12-55-33-168Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "d71fca928d6ed1f3045f9c78ddbea0979d89b58e6d77227c0b975ce27f5ed41c",
+  "seconds": 3.504,
+  "copy_from": "episodes/267_minecraft_emerald-block-stone-pickaxe/audio/voice/k1.mp3"
+ },
+ "k4": {
+  "text": "Hit like, and I get an iron pickaxe.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7f53f5dad9b7c27838b326070a384537_speech-2026-12-27T12-55-45-726Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "0a37eec35620c61c968d156182494cbe7da5a66b5f58fc6f7b41c7456127ec07",
+  "seconds": 3.648,
+  "copy_from": "episodes/267_minecraft_emerald-block-stone-pickaxe/audio/voice/k4.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ae10e130cfc3e2a8b6a8c3b0aabfb0_speech-2026-12-27T12-55-35-633Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8dd9a0350b45337e0c9c58728f9165773e9e1c841719941a46c396e8fd14ac3f",
+  "seconds": 2.448,
+  "copy_from": "episodes/267_minecraft_emerald-block-stone-pickaxe/audio/voice/k5.mp3"
+ }
+}
