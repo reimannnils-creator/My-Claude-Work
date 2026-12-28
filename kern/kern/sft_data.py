@@ -1182,9 +1182,9 @@ def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: floa
             try:
                 for text in iter_parquet_texts(repo, f, "text"):
                     n_texts += 1
-                    # immer das ganze Dokument, nie nur ein Satz; Zeilenumbrüche und geschützte Leerzeichen
-                    # trennen sonst Wortpaare, die die Wortlisten als ein Wort suchen
-                    if unsafe_reason(" ".join(text.split())) is not None:
+                    # immer das ganze Dokument, nie nur ein Satz; unverändert übergeben, der Filter gleicht
+                    # Leerraum und Silbentrennung selbst aus
+                    if unsafe_reason(text) is not None:
                         n_unsafe += 1
                         continue
                     if lang != "de":
@@ -1995,8 +1995,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
             if msgs is None:
                 st["invalid"] += 1
                 continue
-            joined = " ".join(" ".join(m["content"] for m in msgs).split())  # wie in load_spelling
-            if unsafe_reason(joined, curated=curated) is not None:
+            if unsafe_reason("\n".join(m["content"] for m in msgs), curated=curated) is not None:
                 st["unsafe"] += 1  # nur zählen, nie ausgeben
                 continue
             if name != "identity" and foreign_identity(msgs):

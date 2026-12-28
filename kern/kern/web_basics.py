@@ -3178,8 +3178,7 @@ _add("js_localstorage", "js",
         const name = localStorage.getItem("username");
         console.log(name); // Anna
 
-        localStorage.removeItem("username");
-        console.log(localStorage.getItem("username")); // null
+        // ⟦Wieder löschen|Delete it again⟧: localStorage.removeItem("username");
         """)],
      "`localStorage` speichert Schlüssel-Wert-Paare als Text, die auch nach dem Schließen des Browsers erhalten "
      "bleiben. `getItem` liefert `null`, wenn es den Schlüssel nicht gibt; speichere dort keine Passwörter, weil "

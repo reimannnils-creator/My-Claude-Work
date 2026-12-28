@@ -3728,7 +3728,7 @@ _t("pathlib_read_write",
    r'''
 from pathlib import Path
 
-path = Path("«notizen.txt§notes.txt»")
+path = Path("«beispiel.txt§example.txt»")
 path.write_text("«Erste Zeile§First line»\n«Zweite Zeile§Second line»\n", encoding="utf-8")
 
 content = path.read_text(encoding="utf-8")
@@ -3749,11 +3749,11 @@ _t("with_open",
     "Why do people use with when opening files?",
     "write a file with open"],
    r'''
-with open("«einkauf.txt§shopping.txt»", "w", encoding="utf-8") as file:
+with open("«beispiel_einkauf.txt§example_shopping.txt»", "w", encoding="utf-8") as file:
     file.write("«Milch§milk»\n")
     file.write("«Brot§bread»\n")
 
-with open("«einkauf.txt§shopping.txt»", encoding="utf-8") as file:
+with open("«beispiel_einkauf.txt§example_shopping.txt»", encoding="utf-8") as file:
     for line in file:
         print(line.strip())
 # «Ausgabe§Output»:
@@ -3842,82 +3842,157 @@ print(nested)  # ['notes.txt', 'readme.txt', 'src/todo.txt']
 
 _t("mkdir_exists",
    ["Wie erstelle ich einen Ordner in Python?",
-    "prüfen ob datei existiert python",
     "ordner mit unterordnern anlegen python",
-    "Wie prüfe ich, ob ein Pfad eine Datei oder ein Ordner ist?"],
+    "ordner anlegen falls nicht vorhanden python"],
    ["How do I create a folder in Python?",
-    "check if a file exists python",
     "create a folder with subfolders python",
+    "create a directory if it does not exist python"],
+   r'''
+from pathlib import Path
+
+target = Path("«beispiel_daten/2024/berichte§example_data/2024/reports»")
+target.mkdir(parents=True, exist_ok=True)
+print(target.is_dir())  # True
+''',
+   "`parents=True` legt fehlende Zwischenordner mit an und `exist_ok=True` verhindert einen Fehler, wenn der Ordner "
+   "schon existiert.",
+   "`parents=True` also creates missing intermediate folders and `exist_ok=True` avoids an error if the folder "
+   "already exists.")
+
+_t("file_exists",
+   ["Wie prüfe ich, ob eine Datei in Python existiert?",
+    "prüfen ob datei existiert python",
+    "Wie prüfe ich, ob ein Pfad eine Datei oder ein Ordner ist?"],
+   ["How do I check if a file exists in Python?",
+    "check if a file exists python",
     "How do I check if a path is a file or a folder?"],
    r'''
 from pathlib import Path
 
-target = Path("«daten/2024/berichte§data/2024/reports»")
-target.mkdir(parents=True, exist_ok=True)
-
-report = target / "«januar.txt§january.txt»"
-print(report.exists())  # False
-report.write_text("ok", encoding="utf-8")
-print(report.exists(), report.is_file(), target.is_dir())  # True True True
+path = Path("«notizen.txt§notes.txt»")
+if path.is_file():
+    print("«Datei vorhanden§File found»")
+elif path.is_dir():
+    print("«Das ist ein Ordner§That is a folder»")
+else:
+    print("«Nicht gefunden§Not found»")
+# «Ausgabe§Output»:
+# «Nicht gefunden§Not found»
 ''',
-   "`parents=True` legt fehlende Zwischenordner mit an und `exist_ok=True` verhindert einen Fehler, wenn der Ordner "
-   "schon existiert. `exists()`, `is_file()` und `is_dir()` prüfen, was unter einem Pfad liegt.",
-   "`parents=True` also creates missing intermediate folders and `exist_ok=True` avoids an error if the folder "
-   "already exists. `exists()`, `is_file()` and `is_dir()` check what is at a path.")
+   "`is_file()` und `is_dir()` prüfen, was unter dem Pfad liegt, `exists()` nur, ob es ihn überhaupt gibt. "
+   "Geprüft wird nur, angelegt oder verändert wird nichts.",
+   "`is_file()` and `is_dir()` check what is at the path, `exists()` only whether it exists at all. This only "
+   "checks, nothing is created or changed.")
 
 _t("delete_files",
    ["Wie lösche ich eine Datei in Python?",
-    "ordner mit inhalt löschen python",
     "datei entfernen wenn vorhanden",
-    "unlink und rmtree python"],
+    "python datei löschen"],
    ["How do I delete a file in Python?",
-    "delete a folder with its contents python",
     "remove a file if it exists",
+    "python delete file"],
+   r'''
+from pathlib import Path
+
+path = Path("«beispiel.txt§example.txt»")
+path.write_text("x", encoding="utf-8")  # «Beispieldatei§example file»
+
+path.unlink()
+path.unlink(missing_ok=True)  # «kein Fehler, wenn sie schon fehlt§no error if it's already gone»
+print(path.exists())  # False
+''',
+   "`unlink()` löscht eine Datei, mit `missing_ok=True` auch ohne Fehler, wenn sie fehlt. Gelöschtes landet nicht "
+   "im Papierkorb, also prüf den Pfad vorher genau.",
+   "`unlink()` deletes a file, and with `missing_ok=True` there's no error if it's missing. Deleted files don't go "
+   "to the recycle bin, so double-check the path first.")
+
+_t("delete_folder",
+   ["Wie lösche ich einen Ordner mit Inhalt in Python?",
+    "ordner mit inhalt löschen python",
+    "unlink und rmtree python"],
+   ["How do I delete a folder with its contents in Python?",
+    "delete a folder with its contents python",
     "unlink and rmtree python"],
    r'''
 import shutil
 from pathlib import Path
 
-Path("temp.txt").write_text("x", encoding="utf-8")
-Path("cache/sub").mkdir(parents=True, exist_ok=True)
+folder = Path("«beispiel_ordner§example_folder»")
+(folder / "sub").mkdir(parents=True, exist_ok=True)  # «Beispielordner§example folder»
+(folder / "sub" / "a.txt").write_text("x", encoding="utf-8")
 
-Path("temp.txt").unlink()
-Path("temp.txt").unlink(missing_ok=True)
-shutil.rmtree("cache")
-print(Path("temp.txt").exists(), Path("cache").exists())  # False False
+shutil.rmtree(folder)
+print(folder.exists())  # False
 ''',
-   "`unlink()` löscht eine Datei, mit `missing_ok=True` auch ohne Fehler, wenn sie fehlt. `shutil.rmtree()` löscht "
-   "einen Ordner samt Inhalt ohne Rückfrage und ohne Papierkorb, also prüf den Pfad vorher genau.",
-   "`unlink()` deletes a file, and with `missing_ok=True` there's no error if it's missing. `shutil.rmtree()` deletes "
-   "a folder with everything in it, without asking and without a recycle bin, so double-check the path first.")
+   "`shutil.rmtree()` löscht einen Ordner samt Inhalt ohne Rückfrage und ohne Papierkorb, also prüf den Pfad "
+   "vorher genau. Eine einzelne Datei löschst du mit `Path.unlink()`.",
+   "`shutil.rmtree()` deletes a folder with everything in it, without asking and without a recycle bin, so "
+   "double-check the path first. For a single file use `Path.unlink()`.")
 
 _t("copy_move",
    ["Wie kopiere oder verschiebe ich eine Datei mit Python?",
-    "datei kopieren python",
-    "datei umbenennen python",
+    "dateien kopieren und verschieben python",
     "shutil copy move beispiel"],
    ["How do I copy or move a file with Python?",
-    "copy a file python",
-    "rename a file python",
+    "copy and move files python",
     "shutil copy move example"],
    r'''
 import shutil
 from pathlib import Path
 
-Path("«bericht.txt§report.txt»").write_text("«Inhalt§content»", encoding="utf-8")
-Path("«archiv§archive»").mkdir(exist_ok=True)
+Path("«beispiel.txt§example.txt»").write_text("«Inhalt§content»", encoding="utf-8")
+Path("«beispiel_archiv§example_archive»").mkdir(exist_ok=True)
 
-shutil.copy2("«bericht.txt§report.txt»", "«bericht_kopie.txt§report_copy.txt»")
-shutil.move("«bericht_kopie.txt§report_copy.txt»", "«archiv§archive»/")
-Path("«bericht.txt§report.txt»").rename("«bericht_2024.txt§report_2024.txt»")
+shutil.copy2("«beispiel.txt§example.txt»", "«beispiel_kopie.txt§example_copy.txt»")
+shutil.move("«beispiel_kopie.txt§example_copy.txt»", "«beispiel_archiv§example_archive»/")
 
 names = sorted(p.name for p in Path(".").rglob("*.txt"))
-print(names)  # «['bericht_2024.txt', 'bericht_kopie.txt']§['report_2024.txt', 'report_copy.txt']»
+print(names)  # «['beispiel.txt', 'beispiel_kopie.txt']§['example.txt', 'example_copy.txt']»
 ''',
    "`shutil.copy2()` kopiert die Datei samt Zeitstempeln, `shutil.move()` verschiebt sie, auch auf ein anderes "
-   "Laufwerk. Zum Umbenennen im selben Ordner reicht `Path.rename()`.",
+   "Laufwerk. Vorhandene Zieldateien werden dabei ersetzt.",
    "`shutil.copy2()` copies the file including its timestamps, and `shutil.move()` moves it, even to another drive. "
-   "To rename within the same folder, `Path.rename()` is enough.")
+   "Existing target files get replaced.")
+
+_t("file_copy",
+   ["Wie kopiere ich eine Datei in Python?",
+    "datei kopieren python",
+    "shutil copy2 beispiel"],
+   ["How do I copy a file in Python?",
+    "copy a file python",
+    "shutil copy2 example"],
+   r'''
+import shutil
+from pathlib import Path
+
+Path("«beispiel.txt§example.txt»").write_text("«Inhalt§content»", encoding="utf-8")
+
+shutil.copy2("«beispiel.txt§example.txt»", "«beispiel_kopie.txt§example_copy.txt»")
+print(Path("«beispiel_kopie.txt§example_copy.txt»").read_text(encoding="utf-8"))  # «Inhalt§content»
+''',
+   "`shutil.copy2()` kopiert Inhalt und Zeitstempel. Gibt es das Ziel schon, wird es ohne Rückfrage ersetzt.",
+   "`shutil.copy2()` copies the content and timestamps. If the target exists, it is replaced without asking.")
+
+_t("file_rename",
+   ["Wie benenne ich eine Datei in Python um?",
+    "datei umbenennen python",
+    "path rename python"],
+   ["How do I rename a file in Python?",
+    "rename a file python",
+    "path rename python example"],
+   r'''
+from pathlib import Path
+
+path = Path("«beispiel.txt§example.txt»")
+path.write_text("«Inhalt§content»", encoding="utf-8")  # «Beispieldatei§example file»
+
+renamed = path.rename("«beispiel_2024.txt§example_2024.txt»")
+print(renamed.name, path.exists())  # «beispiel_2024.txt§example_2024.txt» False
+''',
+   "`Path.rename()` benennt um und gibt den neuen Pfad zurück. Unter Windows gibt es einen Fehler, wenn das Ziel "
+   "schon existiert, unter Linux und macOS wird es ersetzt.",
+   "`Path.rename()` renames the file and returns the new path. On Windows it fails if the target exists, on Linux "
+   "and macOS it replaces it.")
 
 _t("file_size",
    ["Wie finde ich heraus, wie groß eine Datei ist?",
@@ -3941,7 +4016,7 @@ def human_size(size: float) -> str:
     return f"{size:.1f} TB"
 
 
-path = Path("data.bin")
+path = Path("«beispiel.bin§example.bin»")
 path.write_bytes(b"\0" * 2_500_000)
 
 info = path.stat()
@@ -4043,13 +4118,13 @@ _t("binary_copy",
    r'''
 from pathlib import Path
 
-Path("«bild.png§image.png»").write_bytes(bytes(range(256)) * 1000)
+Path("«beispiel_bild.png§example_image.png»").write_bytes(bytes(range(256)) * 1000)
 
-with open("«bild.png§image.png»", "rb") as source, open("«kopie.png§copy.png»", "wb") as target:
+with open("«beispiel_bild.png§example_image.png»", "rb") as source, open("«beispiel_kopie.png§example_copy.png»", "wb") as target:
     while chunk := source.read(64 * 1024):
         target.write(chunk)
 
-print(Path("«kopie.png§copy.png»").read_bytes() == Path("«bild.png§image.png»").read_bytes())  # True
+print(Path("«beispiel_kopie.png§example_copy.png»").read_bytes() == Path("«beispiel_bild.png§example_image.png»").read_bytes())  # True
 ''',
    "Im Modus `\"rb\"` und `\"wb\"` liest und schreibst du Bytes, ohne Kodierung und ohne Umwandlung der "
    "Zeilenumbrüche. Die Schleife mit dem Walross-Operator `:=` kopiert in Blöcken von 64 KB, so bleibt auch bei "
@@ -4069,7 +4144,7 @@ _t("largest_files",
    r'''
 from pathlib import Path
 
-folder = Path("«daten§data»")
+folder = Path("«beispiel_daten§example_data»")
 folder.mkdir(exist_ok=True)
 for name, size in [("a.txt", 300), ("b.txt", 1200), ("c.txt", 50)]:
     (folder / name).write_bytes(b"x" * size)
@@ -5345,7 +5420,7 @@ def only_errors(lines: Iterable[str]) -> Iterator[str]:
     return (line for line in lines if "ERROR" in line)
 
 
-log = Path("server.log")
+log = Path("«beispiel.log§example.log»")
 log.write_text("INFO start\nERROR disk full\nINFO retry\nERROR timeout\n", encoding="utf-8")
 
 for line in only_errors(read_lines(log)):
