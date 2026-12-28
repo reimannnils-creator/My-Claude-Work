@@ -158,7 +158,8 @@ Llama-3.1-Modellen, von Menschen geschriebene Daten werden bevorzugt. Namensnenn
 | `gsm8k_en` | openai/gsm8k | MIT | Menschen |
 | `arc_en` | allenai/ai2_arc | CC BY-SA 4.0 | Menschen |
 | `wiki_qa_de`, `wiki_qa_en` | HuggingFaceFW/finewiki (Wikipedia) | CC BY-SA 4.0 | Menschen |
-| `spelling_de`, `spelling_en` | Sätze aus FineWeb2-HQ bzw. FineWeb-Edu, Fehler per Regel | ODC-By | Menschen + Regeln |
+| `spelling_de` | Sätze aus der deutschen Wikipedia (HuggingFaceFW/finewiki), Fehler per Regel | CC BY-SA 4.0 | Menschen + Regeln |
+| `spelling_en` | Sätze aus FineWeb-Edu, Fehler per Regel | ODC-By | Menschen + Regeln |
 | `smoltalk_rewrite_en`, `smoltalk_constraints_en` | HuggingFaceTB/smoltalk | Apache-2.0 | Qwen2.5-72B-Instruct |
 | `self_oss_instruct` | bigcode/self-oss-instruct-sc2-exec-filter-50k | ODC-By | StarCoder2-15B, ausführungsgeprüft |
 | `opencodeinstruct` | nvidia/OpenCodeInstruct (nur alle Tests bestanden) | CC BY 4.0 | Qwen2.5-Coder-32B-Instruct (Lösungen, Tests); Aufgaben aus Qwen2.5-32B-Instruct-Vorlagen (OSS-Instruct auf GitHub-Funktionen) und TACO |

@@ -123,6 +123,70 @@ def test_ls_la_task():
     assert "Wie liste ich alle Dateien in einem Ordner mit Bash auf?" in t.q_de
 
 
+# Nennt eine Frage eine Aktion, führt der erste Befehl der Antwort genau diese aus. Je Regel: (Muster in der Frage,
+# Anfang des ersten Befehls); für jede Frage gilt die erste passende Regel.
+_ACTIONS = (
+    (r"starte ich den rechner|server neu ?starten|linux neu starten|reboot|restart the computer", r"sudo reboot$"),
+    (r"in 10 minuten|in 10 minutes|verzögerung|später automatisch ausschalten|schedule a shutdown|delayed shutdown",
+     r"sudo shutdown -h \+\d"),
+    (r"herunterfahren|fahre ich .*herunter|ausschalten|shut ?down|power off", r"sudo shutdown -h now$"),
+    (r"staging|vormerkung|unstage|git add rückgängig|undo git add", r"git restore --staged "),
+    (r"änderungen an einer datei|changes to a file", r"git restore (?!--staged)"),
+    (r"letzten commit (rückgängig|zurück)|falschen commit|undo the last commit", r"git reset --soft "),
+    (r"nachricht des letzten commits|commit nachricht|message of the last commit|fix a commit message",
+     r"git commit --amend -m "),
+    (r"vergessene datei|forgotten file|nachträglich in den letzten|to the previous commit|missing file", r"git add "),
+    (r"nicht mehr benötigte|no longer needed|autoremove|verwaiste|unused dependencies", r"sudo apt autoremove$"),
+    (r"deinstalliere|uninstall|programm entfernen|remove a program|apt remove", r"sudo apt remove "),
+    (r"ohne das original|without deleting the original", r"gzip -k "),
+    (r"(?<!tar)\.gz(-datei| datei entpacken)|(extract|decompress) a \.gz|gunzip (befehl|usage)", r"gunzip "),
+)
+# Befehle, die man leicht verwechselt und die Verschiedenes tun: nie beide unkommentiert in einem Block, denn wer
+# den Block einfügt, führt beide aus.
+_EITHER_OR = (
+    (r"sudo reboot", r"sudo shutdown"),
+    (r"git restore (?!--staged)", r"git restore --staged"),
+    (r"git reset", r"git revert"),
+    (r"git commit --amend -m", r"git commit --amend --no-edit"),
+    (r"sudo apt remove", r"sudo apt purge"),
+    (r"gzip ", r"gunzip "),
+)
+
+
+def _commands(answer):
+    """Unkommentierte Befehlszeilen des ersten ```bash-Blocks."""
+    code = _BLOCK.findall(answer)[0][1]
+    return [ln.strip() for ln in code.split("\n") if ln.strip() and not ln.strip().startswith("#")]
+
+
+def test_first_command_matches_question():
+    hits = Counter()
+    wrong = []
+    for t in all_tasks():
+        for lang in ("de", "en"):
+            for q in t.questions(lang):
+                for pattern, command in _ACTIONS:
+                    if re.search(pattern, q.lower()):
+                        hits[pattern] += 1
+                        first = _commands(t.answer(lang))[0]
+                        if not re.match(command, first):
+                            wrong.append((t.id, q, first))
+                        break
+    assert not wrong, wrong[:10]
+    assert all(hits[p] for p, _ in _ACTIONS), [p for p, _ in _ACTIONS if not hits[p]]   # keine Regel läuft leer
+    print(f"  {sum(hits.values())} Fragen mit erkannter Aktion, erster Befehl passt")
+
+
+def test_no_alternatives_that_both_run():
+    bad = []
+    for tid, lang, part, a in _answers():
+        lines = _commands(a)
+        for x, y in _EITHER_OR:
+            if any(re.match(x, ln) for ln in lines) and any(re.match(y, ln) for ln in lines):
+                bad.append((tid, lang, part, x, y))
+    assert not bad, bad[:10]
+
+
 def test_conversations():
     convs = shell_conversations(500)
     assert len(convs) == 500

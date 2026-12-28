@@ -192,6 +192,14 @@ def sh(code: str, label: Tuple[str, str] = ("", "")) -> _Spec:
     return _Spec("bash", _code(code), "", label, Run(mode="bash"))
 
 
+def mit_dateien(code: str, files: Dict[str, str], de: str, en: str, zeige: str = "", **run) -> List[_Spec]:
+    """Python-Block, der Dateien liest: davor als ```text-Block, was sie enthalten (Beschriftung de/en), damit die
+    Ausgaben im Code nicht aus dem Nichts kommen. Gezeigt wird genau, was der Test als Datei anlegt (ohne BOM);
+    zeige ersetzt das, z. B. durch die Dateiliste eines Ordners."""
+    content = zeige or "\n".join(c.lstrip("\ufeff") for c in files.values())
+    return [_Spec("text", _code(content), "", (de, en), Run(mode="text")), py(code, files=files, **run)]
+
+
 def _specs(code: CodeArg, run: Dict) -> List[_Spec]:
     if isinstance(code, str):
         return [py(code, **run)]
@@ -3767,7 +3775,7 @@ _t("read_lines",
     "count the lines of a file python",
     "read a file into a list without newlines",
     "skip empty lines when reading a file"],
-   r'''
+   mit_dateien(r'''
 from pathlib import Path
 
 lines = Path("«namen.txt§names.txt»").read_text(encoding="utf-8").splitlines()
@@ -3775,12 +3783,12 @@ names = [line.strip() for line in lines if line.strip()]
 
 print(len(lines), len(names))  # 4 3
 print(names)  # ['Anna', 'Ben', 'Lena']
-''',
+''', {"«namen.txt§names.txt»": "Anna\nBen\n\nLena"},
+       "Angenommen, `namen.txt` enthält:", "Suppose `names.txt` contains:"),
    "`splitlines()` trennt an den Zeilenumbrüchen und entfernt sie dabei, und die Comprehension wirft leere Zeilen "
    "weg. Für sehr große Dateien liest du besser mit `with open(...)` und einer for-Schleife Zeile für Zeile.",
    "`splitlines()` splits at the line breaks and removes them, and the comprehension drops empty lines. For very "
-   "large files, read line by line with `with open(...)` and a for loop instead.",
-   files={"«namen.txt§names.txt»": "Anna\nBen\n\nLena"})
+   "large files, read line by line with `with open(...)` and a for loop instead.")
 
 _t("append_file",
    ["Wie hänge ich Text an eine bestehende Datei an?",
@@ -4093,7 +4101,7 @@ _t("csv_read",
     "read a csv file python",
     "read a csv with column names",
     "csv.DictReader example"],
-   r'''
+   mit_dateien(r'''
 import csv
 
 with open("«noten.csv§grades.csv»", newline="", encoding="utf-8") as file:
@@ -4103,14 +4111,14 @@ with open("«noten.csv§grades.csv»", newline="", encoding="utf-8") as file:
 # Anna: 87.5
 # Ben: 92.0
 # Lena: 78.0
-''',
+''', {"«noten.csv§grades.csv»": "name,points\nAnna,87.5\nBen,92\nLena,78"},
+       "Angenommen, `noten.csv` enthält:", "Suppose `grades.csv` contains:"),
    "`csv.DictReader` nimmt die erste Zeile als Spaltennamen und liefert jede weitere Zeile als Dictionary. Alle Werte "
    "sind Strings, Zahlen wandelst du selbst mit `int()` oder `float()` um.",
    "`csv.DictReader` uses the first line as column names and yields every following row as a dictionary. All values "
    "are strings, so you convert numbers yourself with `int()` or `float()`.",
-   files={"«noten.csv§grades.csv»": "name,points\nAnna,87.5\nBen,92\nLena,78"},
    follow=[fu("Und wenn die Datei Semikolons statt Kommas hat?", "And if the file uses semicolons instead of commas?",
-              r'''
+              mit_dateien(r'''
 import csv
 
 with open("«export.csv§export.csv»", newline="", encoding="utf-8-sig") as file:
@@ -4118,14 +4126,15 @@ with open("«export.csv§export.csv»", newline="", encoding="utf-8-sig") as fil
 
 print(rows[0])  # «{'Name': 'Anna', 'Betrag': '12,50'}§{'Name': 'Anna', 'Amount': '12,50'}»
 print(float(rows[0]["«Betrag§Amount»"].replace(",", ".")))  # 12.5
-''',
+''', {"«export.csv§export.csv»": "\ufeff«Name;Betrag§Name;Amount»\nAnna;12,50\nBen;7,25"},
+                          "Angenommen, `export.csv` (aus Excel, mit BOM am Anfang) enthält:",
+                          "Suppose `export.csv` (saved by Excel, starting with a BOM) contains:"),
               "`delimiter=\";\"` stellt das Trennzeichen um, wie es Excel mit deutschen Einstellungen schreibt. "
               "`utf-8-sig` entfernt die unsichtbare BOM am Dateianfang, und Dezimalkommas ersetzt du vor `float()` "
               "durch Punkte.",
               "`delimiter=\";\"` switches the separator, as Excel writes it with many European locale settings. "
               "`utf-8-sig` removes the invisible BOM at the start of the file, and decimal commas must be replaced "
-              "with dots before `float()`.",
-              files={"«export.csv§export.csv»": "\ufeff«Name;Betrag§Name;Amount»\nAnna;12,50\nBen;7,25"})])
+              "with dots before `float()`.")])
 
 _t("csv_write",
    ["Wie schreibe ich Daten in eine CSV-Datei?",
@@ -4277,7 +4286,7 @@ _t("csv_to_json",
     "csv to json python",
     "turn a csv into a list of dictionaries",
     "convert csv to json"],
-   r'''
+   mit_dateien(r'''
 import csv
 import json
 from pathlib import Path
@@ -4287,12 +4296,12 @@ with open("«produkte.csv§products.csv»", newline="", encoding="utf-8") as fil
 
 Path("«produkte.json§products.json»").write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
 print(rows[1])  # «{'name': 'Lampe', 'price': 24.9}§{'name': 'lamp', 'price': 24.9}»
-''',
+''', {"«produkte.csv§products.csv»": "name,price\n«Stuhl§chair»,49.0\n«Lampe§lamp»,24.90"},
+       "Angenommen, `produkte.csv` enthält:", "Suppose `products.csv` contains:"),
    "`DictReader` liefert jede Zeile als Dictionary, `{**row, \"price\": ...}` übernimmt sie und ersetzt den Preis "
    "durch eine Zahl. `json.dumps()` mit `indent=2` schreibt die Liste dann lesbar formatiert.",
    "`DictReader` yields every row as a dictionary, and `{**row, \"price\": ...}` copies it and replaces the price "
-   "with a number. `json.dumps()` with `indent=2` then writes the list in a readable format.",
-   files={"«produkte.csv§products.csv»": "name,price\n«Stuhl§chair»,49.0\n«Lampe§lamp»,24.90"})
+   "with a number. `json.dumps()` with `indent=2` then writes the list in a readable format.")
 
 
 # ============================================================================ Reguläre Ausdrücke
@@ -9980,7 +9989,7 @@ _p("log_analysis",
     "count errors in a log file python",
     "analyze a logfile and find the most common errors",
     "How do I count INFO, WARNING and ERROR in a log?"],
-   r'''
+   mit_dateien(r'''
 import re
 from collections import Counter
 from pathlib import Path
@@ -10005,14 +10014,7 @@ for message, count in errors.most_common(3):
 # {'INFO': 2, 'WARNING': 1, 'ERROR': 3}
 # «2x Datenbank nicht erreichbar§2x database unreachable»
 # «1x Zeitüberschreitung bei Anfrage§1x request timed out»
-''',
-   "Der reguläre Ausdruck zerlegt jede Zeile in Datum, Uhrzeit, Level und Meldung, Zeilen in anderem Format werden "
-   "übersprungen. Zwei `Counter` zählen die Level und die Fehlermeldungen, `most_common(3)` liefert die häufigsten "
-   "Fehler.",
-   "The regular expression splits each line into date, time, level and message, and lines in a different format are "
-   "skipped. Two `Counter` objects count the levels and the error messages, and `most_common(3)` returns the most "
-   "common errors.",
-   files={"server.log": """
+''', {"server.log": """
 2024-05-01 10:00:01 INFO «Server gestartet§server started»
 2024-05-01 10:05:12 WARNING «Speicher fast voll§memory almost full»
 2024-05-01 10:07:45 ERROR «Datenbank nicht erreichbar§database unreachable»
@@ -10020,7 +10022,13 @@ for message, count in errors.most_common(3):
 2024-05-01 10:08:02 INFO «Neuer Benutzer angemeldet§new user logged in»
 2024-05-01 10:09:13 ERROR «Datenbank nicht erreichbar§database unreachable»
 2024-05-01 10:15:00 ERROR «Zeitüberschreitung bei Anfrage§request timed out»
-"""})
+"""}, "Angenommen, `server.log` enthält:", "Suppose `server.log` contains:"),
+   "Der reguläre Ausdruck zerlegt jede Zeile in Datum, Uhrzeit, Level und Meldung, Zeilen in anderem Format werden "
+   "übersprungen. Zwei `Counter` zählen die Level und die Fehlermeldungen, `most_common(3)` liefert die häufigsten "
+   "Fehler.",
+   "The regular expression splits each line into date, time, level and message, and lines in a different format are "
+   "skipped. Two `Counter` objects count the levels and the error messages, and `most_common(3)` returns the most "
+   "common errors.")
 
 _p("csv_stats",
    ["Wie berechne ich Statistiken aus einer CSV-Datei?",
@@ -10031,7 +10039,7 @@ _p("csv_stats",
     "sum and average of a csv column python",
     "analyze a csv without pandas",
     "compute revenue per product from a csv"],
-   r'''
+   mit_dateien(r'''
 import csv
 import statistics
 from collections import defaultdict
@@ -10058,19 +10066,18 @@ for product, total in sorted(by_product.items(), key=lambda item: item[1], rever
 # «Kaffee: 22.30§coffee: 22.30»
 # «Kuchen: 15.00§cake: 15.00»
 # «Tee: 8.10§tea: 8.10»
-''',
-   "`csv.DictReader` liefert jede Zeile als Dictionary, und `statistics` berechnet Mittelwert und Median aus der "
-   "Spalte `amount`. Das `defaultdict(float)` summiert die Beträge pro Produkt, sortiert wird absteigend nach Umsatz.",
-   "`csv.DictReader` yields every row as a dictionary, and `statistics` computes the mean and median of the `amount` "
-   "column. The `defaultdict(float)` sums the amounts per product, sorted by revenue in descending order.",
-   files={"«umsatz.csv§sales.csv»": """
+''', {"«umsatz.csv§sales.csv»": """
 date,product,amount
 2024-01-03,«Kaffee§coffee»,12.50
 2024-01-03,«Tee§tea»,4.20
 2024-01-04,«Kaffee§coffee»,9.80
 2024-01-05,«Kuchen§cake»,15.00
 2024-01-05,«Tee§tea»,3.90
-"""})
+"""}, "Angenommen, `umsatz.csv` enthält:", "Suppose `sales.csv` contains:"),
+   "`csv.DictReader` liefert jede Zeile als Dictionary, und `statistics` berechnet Mittelwert und Median aus der "
+   "Spalte `amount`. Das `defaultdict(float)` summiert die Beträge pro Produkt, sortiert wird absteigend nach Umsatz.",
+   "`csv.DictReader` yields every row as a dictionary, and `statistics` computes the mean and median of the `amount` "
+   "column. The `defaultdict(float)` sums the amounts per product, sorted by revenue in descending order.")
 
 _p("file_renamer",
    ["Wie benenne ich viele Dateien auf einmal mit Python um?",
@@ -10081,7 +10088,7 @@ _p("file_renamer",
     "number files sequentially python",
     "rename photos with a running number",
     "script for bulk renaming files"],
-   r'''
+   mit_dateien(r'''
 from pathlib import Path
 
 PHOTO_SUFFIXES = {".jpg", ".jpeg"}
@@ -10113,14 +10120,15 @@ print(sorted(p.name for p in folder.iterdir()))
 # IMG_0042.JPG -> «urlaub_002.jpg§holiday_002.jpg»
 # IMG_0100.jpg -> «urlaub_003.jpg§holiday_003.jpg»
 # «['notizen.txt', 'urlaub_001.jpg', 'urlaub_002.jpg', 'urlaub_003.jpg']§['holiday_001.jpg', 'holiday_002.jpg', 'holiday_003.jpg', 'notes.txt']»
-''',
+''', {"«fotos§photos»/IMG_0042.JPG": "a", "«fotos§photos»/IMG_0007.jpg": "b", "«fotos§photos»/IMG_0100.jpg": "c",
+        "«fotos§photos»/«notizen.txt§notes.txt»": "d"},
+       "Angenommen, der Ordner `fotos` enthält:", "Suppose the folder `photos` contains:",
+       zeige="IMG_0007.jpg\nIMG_0042.JPG\nIMG_0100.jpg\n«notizen.txt§notes.txt»"),
    "Der erste Aufruf mit `dry_run=True` zeigt nur, was passieren würde, erst der zweite benennt wirklich um. Andere "
    "Dateien bleiben unberührt, und existiert ein Zielname schon, bricht die Funktion ab, statt etwas zu überschreiben.",
    "The first call with `dry_run=True` only shows what would happen, and only the second one actually renames. "
    "Other files stay untouched, and if a target name already exists, the function stops instead of overwriting "
-   "anything.",
-   files={"«fotos§photos»/IMG_0042.JPG": "a", "«fotos§photos»/IMG_0007.jpg": "b", "«fotos§photos»/IMG_0100.jpg": "c",
-          "«fotos§photos»/«notizen.txt§notes.txt»": "d"})
+   "anything.")
 
 _p("countdown_timer",
    ["Wie programmiere ich einen Countdown-Timer in Python?",
@@ -10620,13 +10628,13 @@ with open("«personen.csv§people.csv»", "a", newline="", encoding="utf-8") as 
     csv.writer(file).writerow(["Lena", "«Ulm§Austin»"])
 
 with open("«personen.csv§people.csv»", encoding="utf-8") as file:
-    print(file.read().splitlines())  # «['name,city', 'Anna,Köln', 'Lena,Ulm']§['name,city', 'Anna,Boston', 'Lena,Austin']»
+    print(file.read().splitlines())  # «['name,city', 'Anna,Köln', 'Ben,Bonn', 'Lena,Ulm']§['name,city', 'Anna,Boston', 'Ben,Denver', 'Lena,Austin']»
 ''',
     "Modus `\"a\"` hängt am Dateiende an, und `writerow()` schreibt eine einzelne Zeile. Die Kopfzeile schreibst du "
     "dabei nicht noch einmal.",
     "Mode `\"a\"` appends to the end of the file, and `writerow()` writes a single row. You don't write the header "
     "line again.",
-    files={"«personen.csv§people.csv»": "name,city\nAnna,«Köln§Boston»"}))
+    files={"«personen.csv§people.csv»": "name,city\nAnna,«Köln§Boston»\nBen,«Bonn§Denver»"}))
 
 _nachfrage("regex_findall", fu(
     "Wie finde ich alle E-Mail-Adressen in einem Text?", "How do I find all email addresses in a text?",
@@ -10990,7 +10998,7 @@ print(distances(graph, "A"))  # {'A': 0, 'B': 1, 'C': 1, 'D': 2, 'E': 2, 'F': 3}
 
 _nachfrage("word_count", fu(
     "Und wie lese ich den Text aus einer Datei?", "And how do I read the text from a file?",
-    r'''
+    mit_dateien(r'''
 import re
 from collections import Counter
 from pathlib import Path
@@ -10998,12 +11006,12 @@ from pathlib import Path
 text = Path("«artikel.txt§article.txt»").read_text(encoding="utf-8")
 counts = Counter(re.findall(r"\w+", text.lower()))
 print(counts.most_common(2))  # «[('die', 3), ('katze', 2)]§[('the', 3), ('cat', 2)]»
-''',
+''', {"«artikel.txt§article.txt»": "«Die Katze schläft. Die Katze träumt. Die Sonne scheint.§The cat sleeps. The cat dreams. The sun shines.»"},
+                "Angenommen, `artikel.txt` enthält:", "Suppose `article.txt` contains:"),
     "`read_text()` liest die Datei als String, danach läuft die Zählung genauso wie vorher. Bei riesigen Dateien "
     "zählst du besser Zeile für Zeile mit `counts.update()`.",
     "`read_text()` reads the file as a string, and then the counting works exactly as before. For huge files, count "
-    "line by line with `counts.update()` instead.",
-    files={"«artikel.txt§article.txt»": "«Die Katze schläft. Die Katze träumt. Die Sonne scheint.§The cat sleeps. The cat dreams. The sun shines.»"}))
+    "line by line with `counts.update()` instead."))
 
 _nachfrage("password_generator", fu(
     "Wie erzeuge ich eine Passphrase aus Wörtern statt Zeichen?", "How do I generate a passphrase from words instead of characters?",

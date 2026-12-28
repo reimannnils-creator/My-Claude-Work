@@ -8,6 +8,9 @@ fachlich richtige Standardlösung, dazu mehrere natürliche Frage-Varianten.
 Aufbau einer Aufgabe:
 - 3-5 deutsche und 3-5 englische Fragen (auch locker oder klein geschrieben),
 - ein Befehl oder ein vollständiges kleines Skript im ```bash-Block,
+- der erste Befehl tut genau das, wonach jede Frage-Variante fragt; was etwas anderes tut und gefährlich ist
+  (neu starten statt herunterfahren, verwerfen statt Vormerkung aufheben ...), bekommt eine eigene Aufgabe oder
+  steht nur auskommentiert dahinter,
 - danach 1-3 Sätze Erklärung mit den wichtigsten Optionen,
 - optional Nachfragen mit eigener, ebenfalls korrekter Antwort.
 
@@ -1616,24 +1619,44 @@ lscpu
    "`nproc` prints the number of available processing units (threads). `lscpu` shows details such as the model, "
    "cores per socket and clock speed.")
 
-_c("shutdown",
+_c("reboot",
    ["Wie starte ich den Rechner über das Terminal neu?",
-    "linux herunterfahren befehl",
     "server neustarten",
-    "Wie fahre ich in 10 Minuten herunter?"],
+    "linux neu starten befehl"],
    ["How do I restart the computer from the terminal?",
-    "shutdown command linux",
-    "how to reboot a server"],
-   r"""
-sudo reboot
-sudo shutdown -h now
-sudo shutdown -h +10
-sudo shutdown -c
-""",
-   "`reboot` startet sofort neu, `shutdown -h now` fährt sofort herunter. `shutdown -h +10` plant das "
-   "Herunterfahren in zehn Minuten, und `shutdown -c` bricht einen geplanten Shutdown ab.",
-   "`reboot` restarts immediately and `shutdown -h now` powers off immediately. `shutdown -h +10` schedules a "
-   "shutdown in ten minutes, and `shutdown -c` cancels a scheduled one.")
+    "how to reboot a server",
+    "linux reboot command"],
+   "sudo reboot",
+   "`reboot` startet den Rechner sofort neu, speichere also vorher offene Arbeit. Auf einem Server bricht dabei "
+   "auch deine SSH-Verbindung ab.",
+   "`reboot` restarts the machine immediately, so save your work first. On a server this also ends your SSH "
+   "session.")
+
+_c("shutdown",
+   ["linux herunterfahren befehl",
+    "Wie fahre ich den Rechner über das Terminal herunter?",
+    "server über ssh ausschalten"],
+   ["shutdown command linux",
+    "How do I shut down the computer from the terminal?",
+    "power off linux now"],
+   "sudo shutdown -h now",
+   "`shutdown -h now` fährt den Rechner sofort herunter und schaltet ihn aus, speichere also vorher offene Arbeit. "
+   "Einen Server erreichst du erst wieder, wenn ihn jemand einschaltet.",
+   "`shutdown -h now` powers the machine off immediately, so save your work first. A server stays unreachable until "
+   "someone turns it on again.")
+
+_c("shutdown_timer",
+   ["Wie fahre ich in 10 Minuten herunter?",
+    "shutdown mit verzögerung",
+    "rechner später automatisch ausschalten"],
+   ["How do I shut down in 10 minutes?",
+    "schedule a shutdown on linux",
+    "delayed shutdown command"],
+   "sudo shutdown -h +10",
+   "`+10` plant das Herunterfahren in zehn Minuten, und `sudo shutdown -c` bricht es wieder ab. Statt `+10` kannst "
+   "du auch eine Uhrzeit wie `22:30` angeben.",
+   "`+10` schedules the shutdown in ten minutes, and `sudo shutdown -c` cancels it. Instead of `+10` you can also "
+   "give a time such as `22:30`.")
 
 # ============================================================================ Netzwerk
 _kat("netzwerk")
@@ -1949,21 +1972,34 @@ unzip -l «archiv.zip§archive.zip»
 _c("gzip",
    ["Wie komprimiere ich eine einzelne Datei mit gzip?",
     "gzip und gunzip",
-    ".gz datei entpacken",
     "gzip ohne das original zu löschen"],
    ["How do I compress a single file with gzip?",
     "gzip and gunzip",
-    "extract a .gz file",
     "gzip without deleting the original"],
    r"""
-gzip «daten.csv§data.csv»
-gunzip «daten.csv.gz§data.csv.gz»
 gzip -k «daten.csv§data.csv»
+# «Wieder entpacken:§Unpack again:» gunzip «daten.csv.gz§data.csv.gz»
 """,
-   "`gzip` ersetzt `daten.csv` durch die komprimierte `daten.csv.gz`, `gunzip` macht das rückgängig. Mit `-k` "
-   "bleibt das Original erhalten, und `zcat daten.csv.gz` zeigt den Inhalt, ohne zu entpacken.",
-   "`gzip` replaces `data.csv` with the compressed `data.csv.gz`, and `gunzip` reverses that. `-k` keeps the "
-   "original, and `zcat data.csv.gz` shows the contents without extracting.")
+   "`-k` erzeugt `daten.csv.gz` und behält das Original, ohne `-k` ersetzt `gzip` die Datei. `gunzip` entpackt "
+   "wieder, und `zcat daten.csv.gz` zeigt den Inhalt, ohne zu entpacken.",
+   "`-k` creates `data.csv.gz` and keeps the original; without `-k`, `gzip` replaces the file. `gunzip` unpacks it "
+   "again, and `zcat data.csv.gz` shows the contents without extracting.")
+
+_c("gunzip",
+   [".gz datei entpacken",
+    "Wie entpacke ich eine .gz-Datei?",
+    "gunzip befehl"],
+   ["extract a .gz file",
+    "How do I decompress a .gz file?",
+    "gunzip usage"],
+   r"""
+gunzip «daten.csv.gz§data.csv.gz»
+# «Die .gz-Datei behalten:§Keep the .gz file:» gunzip -k «daten.csv.gz§data.csv.gz»
+""",
+   "`gunzip` stellt `daten.csv` wieder her und entfernt dabei die `.gz`-Datei, mit `-k` bleibt sie erhalten. Für "
+   "`.tar.gz`-Archive nimmst du stattdessen `tar -xzf`.",
+   "`gunzip` restores `data.csv` and removes the `.gz` file; with `-k` it is kept. For `.tar.gz` archives use "
+   "`tar -xzf` instead.")
 
 # ============================================================================ Umleitungen und Pipes
 _kat("umleitungen")
@@ -2352,21 +2388,31 @@ sudo apt autoremove
 _c("apt_remove",
    ["Wie deinstalliere ich ein Paket?",
     "programm entfernen ubuntu",
-    "apt remove vs purge",
-    "nicht mehr benötigte pakete löschen"],
+    "apt remove vs purge"],
    ["How do I uninstall a package?",
     "remove a program on ubuntu",
-    "apt remove or purge",
-    "delete packages that are no longer needed"],
+    "apt remove or purge"],
    r"""
 sudo apt remove htop
-sudo apt purge htop
-sudo apt autoremove
+# «Samt Konfigurationsdateien:§Including its configuration files:» sudo apt purge htop
 """,
-   "`remove` deinstalliert das Programm, `purge` entfernt zusätzlich seine Konfigurationsdateien im System. "
-   "`autoremove` räumt Abhängigkeiten auf, die kein anderes Paket mehr braucht.",
-   "`remove` uninstalls the program, and `purge` also deletes its system configuration files. `autoremove` cleans "
-   "up dependencies that no other package needs anymore.")
+   "`remove` deinstalliert das Programm und lässt seine Konfigurationsdateien im System stehen, `purge` löscht sie "
+   "mit. Nicht mehr benötigte Abhängigkeiten räumt `sudo apt autoremove` auf.",
+   "`remove` uninstalls the program but keeps its system configuration files, while `purge` deletes them too. "
+   "`sudo apt autoremove` cleans up dependencies that are no longer needed.")
+
+_c("apt_autoremove",
+   ["nicht mehr benötigte pakete löschen",
+    "apt autoremove",
+    "Wie entferne ich verwaiste Abhängigkeiten unter Ubuntu?"],
+   ["delete packages that are no longer needed",
+    "how to clean up unused dependencies with apt",
+    "what does apt autoremove do"],
+   "sudo apt autoremove",
+   "`autoremove` entfernt Pakete, die nur als Abhängigkeit installiert wurden und die kein anderes Paket mehr "
+   "braucht. Sieh dir die Liste an, bevor du bestätigst.",
+   "`autoremove` removes packages that were only installed as dependencies and that nothing else needs anymore. "
+   "Check the list before you confirm.")
 
 _c("apt_search",
    ["Wie suche ich nach einem Paket?",
@@ -2661,22 +2707,29 @@ git remote -v
 _c("git_restore",
    ["Wie verwerfe ich Änderungen an einer Datei in Git?",
     "git änderungen an einer datei rückgängig machen",
-    "git restore erklärt",
-    "datei aus dem staging entfernen"],
+    "git restore erklärt"],
    ["How do I discard changes to a file in Git?",
     "undo changes to a file git",
-    "git restore explained",
-    "unstage a file"],
-   r"""
-git restore index.html
-git restore --staged index.html
-""",
-   "`git restore datei` verwirft die noch nicht vorgemerkten Änderungen und setzt die Datei auf den zuletzt mit "
-   "`git add` vorgemerkten Stand zurück (ohne Vormerkung ist das der letzte Commit). `--staged` nimmt die Datei nur "
-   "aus der Vormerkung; `git restore --staged --worktree datei` setzt sie direkt auf den letzten Commit zurück.",
-   "`git restore file` discards unstaged changes and resets the file to its staged version (the last commit if "
-   "nothing is staged). `--staged` only unstages the file; `git restore --staged --worktree file` goes straight "
-   "back to the last commit.")
+    "git restore explained"],
+   "git restore index.html",
+   "`git restore datei` verwirft die noch nicht vorgemerkten Änderungen unwiderruflich und holt den vorgemerkten "
+   "Stand zurück (ohne Vormerkung den letzten Commit). Prüfe sie vorher mit `git diff`; `git restore --staged datei` "
+   "hebt dagegen nur die Vormerkung auf.",
+   "`git restore file` discards unstaged changes for good and brings back the staged version (the last commit if "
+   "nothing is staged). Check them with `git diff` first; `git restore --staged file` only unstages instead.")
+
+_c("git_unstage",
+   ["datei aus dem staging entfernen",
+    "git add rückgängig machen",
+    "Wie nehme ich eine Datei wieder aus der Vormerkung?"],
+   ["unstage a file",
+    "undo git add",
+    "How do I remove a file from the staging area?"],
+   "git restore --staged index.html",
+   "`--staged` nimmt die Datei nur aus der Vormerkung, deine Änderungen in der Datei bleiben erhalten. Mit "
+   "`git status` siehst du, was noch vorgemerkt ist.",
+   "`--staged` only removes the file from the staging area; your edits in the file are kept. `git status` shows "
+   "what is still staged.")
 
 _c("git_merge",
    ["Wie führe ich einen Branch mit main zusammen?",
@@ -2743,7 +2796,7 @@ _c("git_undo_commit",
     "git reset --soft HEAD~1 meaning"],
    r"""
 git reset --soft HEAD~1
-git revert HEAD
+# «Schon gepusht? Dann stattdessen:§Already pushed? Then instead:» git revert HEAD
 """,
    "`git reset --soft HEAD~1` nimmt den letzten Commit zurück, die Änderungen bleiben vorgemerkt erhalten; das "
    "solltest du nur bei noch nicht gepushten Commits tun. Ist der Commit schon auf dem Server, erzeugt "
@@ -2755,22 +2808,31 @@ git revert HEAD
 _c("git_amend",
    ["Wie ändere ich die Nachricht des letzten Commits?",
     "commit nachricht korrigieren",
-    "git commit --amend",
-    "vergessene datei zum letzten commit hinzufügen"],
+    "git commit --amend"],
    ["How do I change the message of the last commit?",
     "fix a commit message",
-    "git commit --amend usage",
-    "add a forgotten file to the last commit"],
+    "git commit --amend usage"],
+   'git commit --amend -m "«Neue, korrekte Nachricht§New, correct message»"',
+   "`--amend` ersetzt den letzten Commit durch einen neuen mit geänderter Nachricht. Vermeide das bei schon "
+   "gepushten Commits, sonst musst du sie mit `git push --force-with-lease` überschreiben.",
+   "`--amend` replaces the last commit with a new one that has the updated message. Avoid this for commits you've "
+   "already pushed, or you'll need `git push --force-with-lease`.")
+
+_c("git_amend_file",
+   ["vergessene datei zum letzten commit hinzufügen",
+    "datei nachträglich in den letzten commit aufnehmen",
+    "Wie ergänze ich den letzten Commit um eine vergessene Datei?"],
+   ["add a forgotten file to the last commit",
+    "How do I add a file to the previous commit?",
+    "amend the last commit with a missing file"],
    r"""
-git commit --amend -m "«Neue, korrekte Nachricht§New, correct message»"
 git add «vergessen.txt§forgotten.txt»
 git commit --amend --no-edit
 """,
-   "`--amend` ersetzt den letzten Commit durch einen neuen mit geänderter Nachricht. Mit `git add` und `--no-edit` "
-   "nimmst du eine vergessene Datei auf, ohne die Nachricht zu ändern; bei schon gepushten Commits solltest du das "
-   "vermeiden.",
-   "`--amend` replaces the last commit with a new one that has the updated message. With `git add` and "
-   "`--no-edit` you include a forgotten file without changing the message; avoid this for commits you've already pushed.")
+   "`git add` merkt die Datei vor, und `git commit --amend --no-edit` nimmt sie in den letzten Commit auf, ohne die "
+   "Nachricht zu ändern. Bei schon gepushten Commits solltest du das vermeiden.",
+   "`git add` stages the file, and `git commit --amend --no-edit` adds it to the last commit without changing the "
+   "message. Avoid this for commits you've already pushed.")
 
 # ============================================================================ Bash-Skripte
 _kat("skripte")

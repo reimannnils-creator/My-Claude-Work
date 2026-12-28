@@ -186,6 +186,14 @@ def test_answer_format():
             assert all(with_code) or not any(with_code), t.id
 
 
+def test_cd_warnung_passt_zu_jeder_frage():
+    """Die Fragen zu fix_cd_without_check sind keine reinen Ja/Nein-Fragen ("kann da was schiefgehen?"), deshalb
+    beginnt die Antwort weder mit Nein/No noch mit Ja/Yes."""
+    t = TASKS["fix_cd_without_check"]
+    for lang in LANGS:
+        assert not re.match(r"(Nein|Ja|No|Yes)\b", t.answer(lang)), (lang, t.answer(lang)[:40])
+
+
 def test_languages_differ():
     for t in all_tasks():
         assert _expl(t.answer("de")) != _expl(t.answer("en")), t.id

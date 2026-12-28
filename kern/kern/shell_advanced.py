@@ -3585,9 +3585,9 @@ _fix("fix_cd_without_check",
 cd /var/www/«alte-seite§old-site»/cache
 rm -rf *
 """,
-     "Nein, Achtung: Schlägt `cd` fehl, etwa weil der Ordner nicht existiert, läuft `rm -rf *` im aktuellen Ordner "
+     "Achtung: Schlägt `cd` fehl, etwa weil der Ordner nicht existiert, läuft `rm -rf *` im aktuellen Ordner "
      "weiter und löscht dort alles.",
-     "No, warning: if `cd` fails, for example because the folder doesn't exist, `rm -rf *` still runs in the current "
+     "Warning: if `cd` fails, for example because the folder doesn't exist, `rm -rf *` still runs in the current "
      "folder and deletes everything there.",
      r"""
 #!/bin/bash

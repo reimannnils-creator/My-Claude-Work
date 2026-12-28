@@ -39,6 +39,7 @@ import shutil
 import subprocess
 import tarfile
 import time
+import tokenize
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -325,6 +326,12 @@ _TLDR_KEYS = re.compile(r"<(?:Ctrl|Alt|Shift|Enter|Esc|Tab|Space|Arrow\w*|Page\w
 _TLDR_SKIP_PAGE = re.compile(r"\b(DoS|DDoS)\b|(?i:\bflood(er|ing)?\b|denial[- ]of[- ]service)")  # Angriffswerkzeuge
 _TLDR_SKIP_DESC = re.compile(r"(?i)^(more information|weitere informationen|see also|siehe auch|note:|hinweis:|"
                              r"some subcommands|einige unterbefehle|the |\w+ is )")
+# Wörtliches "..." (tldr für "weitere Werte", z. B. "datei1 datei2 ..."); "./..." und "a...b" (git) sind echte Syntax.
+_TLDR_ELLIPSIS = re.compile(r"(?<!/)(?:(?<!\w)\.\.\.|\.\.\.(?!\w))")
+_TLDR_GLUED_VALUE = re.compile(r"\{\{[^=:\[\s}]")  # direkt folgender Wert, der nicht selbst mit "=" beginnt
+# Feste Werte, die der Hinweis nicht als "eigenen Wert" nennt ("Ersetze `true` ..." wäre falsch)
+_TLDR_LITERALS = {"true", "false", "True", "False", "on", "off", "yes", "no", "GET", "POST", "PUT", "DELETE", "PATCH",
+                  "HEAD", "http", "https"}
 
 
 def parse_tldr_page(text: str) -> Optional[Dict]:
@@ -352,10 +359,19 @@ def parse_tldr_page(text: str) -> Optional[Dict]:
     return {"tool": tool, "desc": desc, "examples": examples}
 
 
+def _glued_prefix(before: str) -> bool:
+    """Endet der Text vor einem Platzhalter mitten in einem Wort ("f{{version}}", "0x{{adresse}}")? Optionen
+    ("-p{{passwort}}") und Escapes ("\\n{{zeile}}") sind gewollt angeklebt."""
+    token = re.search(r"[^\s\"'=(]*$", before).group(0)
+    return bool(re.search(r"[A-Za-z]$", token)) and not token.startswith("-") and not re.search(r"\\[A-Za-z]$", token)
+
+
 def clean_tldr_command(cmd: str) -> Tuple[str, List[str]]:
     """Löst tldr-Platzhalter auf: {{[-C|--directory]}} -> --directory (lange Option, bei Unterbefehlen
     wie {{[ls|list]}} der volle Name), {{pfad/zu/datei}} -> pfad/zu/datei, {{an|aus}} -> an.
-    Maskierte Klammern \\{\\{ ... \\}\\} bleiben als {{ ... }} stehen. Zurück: (Befehl, Platzhalter)."""
+    Maskierte Klammern \\{\\{ ... \\}\\} bleiben als {{ ... }} stehen. Zurück: (Befehl, Platzhalter).
+    ValueError auch, wenn der Befehl so nicht eingegeben werden kann: ein wörtliches "..." oder ein
+    Platzhalter, der an Text klebt ({{hours}}h -> "hoursh", f{{version}}, --password{{password}})."""
     s = cmd.replace("\\{\\{", "\x01").replace("\\}\\}", "\x02")
     if "}}|{{" in s:  # "{{a}}|{{b}}": Alternativen eines Programms (Regex), in Bash wäre "|" eine Pipe
         raise ValueError(f"Alternative zwischen Platzhaltern: {cmd}")
@@ -364,6 +380,8 @@ def clean_tldr_command(cmd: str) -> Tuple[str, List[str]]:
         alts = [a.strip() for a in m.group(1).split("|")]
         longs = [a for a in alts if a.startswith("--")]
         if longs:
+            if not longs[0].endswith("=") and _TLDR_GLUED_VALUE.match(m.string, m.end()):
+                raise ValueError(f"Wert klebt an langer Option: {cmd}")  # "--passwordpassword"
             return longs[0]
         if any(a.startswith("-") for a in alts):
             return alts[0]
@@ -379,6 +397,10 @@ def clean_tldr_command(cmd: str) -> Tuple[str, List[str]]:
             if " " in inner:  # {{datei1|url1 datei2|url2 ...}}, {{3 weeks ago|2021-05-13}}: mehrdeutig, und
                 raise ValueError(f"mehrdeutige Alternativen: {cmd}")  # wörtlich wäre "|" eine Pipe
             inner = inner.split("|")[0]
+        if inner[:1].isalpha() and m.string[m.end():m.end() + 1].isalpha():
+            raise ValueError(f"Platzhalter klebt an folgendem Text: {cmd}")  # "widthxheight", "hoursh"
+        if re.fullmatch(r"[a-zäöüß_]{4,}", inner) and _glued_prefix(m.string[:m.start()]):
+            raise ValueError(f"Platzhalter klebt an vorangehendem Text: {cmd}")  # "fversion", "eventnumber"
         if inner and inner not in phs:
             phs.append(inner)
         return inner
@@ -386,6 +408,8 @@ def clean_tldr_command(cmd: str) -> Tuple[str, List[str]]:
     s = _PH.sub(ph, s)
     if "{{" in s or "}}" in s or s.count("\x01") != s.count("\x02"):
         raise ValueError(f"unvollständiger Platzhalter: {cmd}")
+    if _TLDR_ELLIPSIS.search(s):
+        raise ValueError(f"wörtliches '...': {cmd}")
     s = s.replace("\x01", "{{").replace("\x02", "}}")
     return s.strip(), phs
 
@@ -416,7 +440,7 @@ _TLDR_LEAD = {"en": ["With `{tool}`:", "Use `{tool}` like this:", "Here's the `{
 
 
 def _ph_note(phs: Sequence[str], lang: str) -> str:
-    phs = [p for p in phs if len(p) <= 40][:4]
+    phs = [p for p in phs if len(p) <= 40 and p not in _TLDR_LITERALS][:4]
     if not phs:
         return ""
     if len(phs) > 3:
@@ -714,8 +738,35 @@ _BI_SCRIPT_TAIL = ["Save it, for example as `script.sh`, make it executable with
                    "`./` followed by the file name.", ""]
 
 
+# Fehlerhafte Vorlagen in bash-instruct: TSV an "," getrennt, CSV ohne -t nach Spalte sortiert, Skript verschiebt in
+# ein nie angelegtes Verzeichnis (mv -- "$f" archive/), optipng auf Dateien, die es nicht lesen kann
+_BI_COMMA = re.compile(r"\s-[dFt]\s*(?:','|\",\"|,)(?=\s|$)|--(?:delimiter|field-separator)=['\"]?,|\bIFS=['\"]?,", re.M)
+_BI_SORT_CSV = re.compile(r"\bsort\b(?![^|\n]*\s(?:-[a-zA-Z]*t|--field-separator))[^|\n]*\s(?:-[a-zA-Z]*k|--key)"
+                          r"[^|\n]*\.csv\b")
+_BI_MOVE_DIR = re.compile(r"\b(?:mv|cp)\b[^\n;|&]*?\s[\"']?(?:\./)?(\w[\w.-]*(?:/[\w.-]+)*)/[\"']?[ \t]*(?=$|[;|&#])",
+                          re.M)
+_BI_OPTIPNG_EXT = {"png", "gif", "bmp", "pnm", "tif", "tiff"}  # Eingabeformate von optipng
+
+
+def _bash_broken(cmd: str) -> bool:
+    """Läuft der Befehl so nicht oder rechnet er offensichtlich falsch (siehe oben)?"""
+    if ".tsv" in cmd and ".csv" not in cmd and _BI_COMMA.search(cmd):
+        return True
+    if _BI_SORT_CSV.search(cmd):
+        return True
+    if "\n" in cmd:  # bei Einzelbefehlen ("mv a.png images/") nennt die Frage ein vorhandenes Verzeichnis
+        for d in _BI_MOVE_DIR.findall(cmd):
+            if not re.search(r"\bmkdir\b[^\n]*(?<![\w.-])" + re.escape(d) + r"(?![\w.-])", cmd):
+                return True
+    if re.search(r"\boptipng\b", cmd):
+        exts = re.findall(r"\*\.(\w+)", cmd) + re.findall(r"\boptipng\b[^\n|;&]*\.(\w+)\b", cmd)
+        return any(e.lower() not in _BI_OPTIPNG_EXT for e in exts)
+    return False
+
+
 def bash_instruct_conversations(rows: Iterable[Dict], seed: int = 0) -> List[Dict]:
-    """bash-instruct: eine Antwort je Anfrage (variant_group), System-Prompt weg, Befehl im bash-Block."""
+    """bash-instruct: eine Antwort je Anfrage (variant_group), System-Prompt weg, Befehl im bash-Block;
+    fehlerhafte Befehle (_bash_broken) fallen weg."""
     rnd = random.Random(f"bi:{seed}")
     out, groups, seen = [], set(), set()
     for r in rows:
@@ -726,11 +777,13 @@ def bash_instruct_conversations(rows: Iterable[Dict], seed: int = 0) -> List[Dic
         k = " ".join(user.lower().split())
         if not user.strip() or not ans.strip() or g in groups or k in seen or dangerous(ans):
             continue
-        groups.add(g)
-        seen.add(k)
         ans = ans.strip()
         if ans.startswith("```"):
             ans = re.sub(r"^```\w*\n|\n?```$", "", ans).strip()
+        if _bash_broken(ans):  # vor groups.add: eine brauchbare Variante derselben Anfrage darf noch kommen
+            continue
+        groups.add(g)
+        seen.add(k)
         script = r.get("category") == "script" or "\n" in ans
         parts = []
         lead = rnd.choice(_BI_SCRIPT_LEAD if script else _BI_LEAD)
@@ -828,10 +881,18 @@ _MBPP_DE_LEAD = ["Löse diese Python-Aufgabe:", "Schreib bitte eine Python-Funkt
                  "Kannst du mir bei dieser Programmieraufgabe in Python helfen?", "Aufgabe für Python:"]
 
 
+# Aufgaben mit falscher Musterlösung (z. B. 605: return in der ersten Schleifenrunde, 882: falsche Formel, 824/852:
+# Entfernen beim Durchlaufen) oder verstümmeltem Text (628, 689), einzeln am Quelltext geprüft
+_MBPP_BAD = frozenset((1, 516, 522, 523, 528, 532, 540, 584, 605, 628, 631, 648, 650, 665, 670, 689, 806, 824, 826,
+                       852, 860, 882, 889, 891, 899, 953, 954))
+
+
 def mbpp_conversation(row: Dict, de: bool = False) -> Optional[Dict]:
     """Eine MBPP-Aufgabe: Frage = Beschreibung + Tests, Antwort = Lösung (einheitlich formatiert).
     de=True: deutsche Rahmung (Einleitung, Testhinweis, Antwortsatz) um den englischen Aufgabentext,
-    so wie ein deutscher Nutzer eine englisch gestellte Aufgabe einfügt."""
+    so wie ein deutscher Nutzer eine englisch gestellte Aufgabe einfügt. None für Aufgaben aus _MBPP_BAD."""
+    if row.get("task_id") in _MBPP_BAD:
+        return None
     text, code, tests = (row.get("text") or "").strip(), row.get("code") or "", list(row.get("test_list") or [])
     try:
         code = ast.unparse(_parse_py(_norm_code(code)))
@@ -852,8 +913,8 @@ def mbpp_conversation(row: Dict, de: bool = False) -> Optional[Dict]:
 
 def load_mbpp(limit: int, seed: int = 0, de_percent: int = 35) -> Iterator[Dict]:
     """google-research-datasets/mbpp (CC BY 4.0, von Menschen): train, validation und prompt (zusammen 474
-    Aufgaben); der Testteil (500) bleibt für die Bewertung zurück. Ein fester Anteil (de_percent, per
-    task_id) bekommt die deutsche Rahmung "Die Funktion soll diese Tests bestehen"."""
+    Aufgaben, ohne die fehlerhaften in _MBPP_BAD); der Testteil (500) bleibt für die Bewertung zurück. Ein fester
+    Anteil (de_percent, per task_id) bekommt die deutsche Rahmung "Die Funktion soll diese Tests bestehen"."""
     repo = "google-research-datasets/mbpp"
     rows = []
     for f in MBPP_FILES:
@@ -883,42 +944,119 @@ _CC_LEAD = ["", "A Python 3 solution:", "Here's a solution that reads from stand
 
 
 _PY_STR = re.compile(r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"")
+_PY_COMPOUND = (ast.If, ast.For, ast.While, ast.With, ast.Try, ast.ExceptHandler, ast.FunctionDef, ast.ClassDef)
+_PY_JUNK_COMMENT = re.compile(r"(?i)coding[:=]|your code|cook your|code\s*(?:by|forces)|author|created|https?:|^#!")
+
+
+def _input_alias(node: ast.Assign) -> bool:
+    """i = input, I = lambda: map(int, input().split()), p = print, r = sys.stdin.readline ..."""
+    targets = [t for x in node.targets for t in (x.elts if isinstance(x, ast.Tuple) else [x])]
+    if not any(isinstance(t, ast.Name) and len(t.id) <= 2 for t in targets):
+        return False
+    for v in node.value.elts if isinstance(node.value, ast.Tuple) else [node.value]:
+        if isinstance(v, ast.Name) and v.id in ("input", "print"):
+            return True
+        if isinstance(v, (ast.Attribute, ast.Lambda)) and re.search(r"\binput\b|\bsys\.std", ast.unparse(v)):
+            return True
+    return False
+
+
+def _golfed(tree: ast.AST, code: str) -> bool:
+    """Code-Golf und Unlesbares: exec/eval, Kurznamen für input/print, 'YNEOS'[x::2], Rumpf in der Kopfzeile,
+    Listen-Abkürzung nur für Nebenwirkungen, Warteschleifen (Modul time), Fast-IO-Gerüste; dazu Python-2-Reste
+    und fractions.gcd (seit 3.9 entfernt)."""
+    if re.search(r"\b(?:IOBase|BUFSIZE)\b|\bos\.read\(|\bfractions\.gcd\b", code):
+        return True
+    if re.search(r"(?m)^\s*(?:else|try|finally)\s*:[ \t]*[^\s#]", code):
+        return True
+    for n in ast.walk(tree):
+        if isinstance(n, _PY_COMPOUND) and n.body[0].lineno == n.lineno:
+            return True
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
+            if n.func.id in ("exec", "eval", "__import__", "raw_input", "xrange"):
+                return True
+        elif isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Slice):
+            if isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+                return True
+        elif isinstance(n, ast.Expr) and isinstance(n.value, (ast.ListComp, ast.SetComp)):
+            return True
+        elif isinstance(n, ast.Assign) and _input_alias(n):
+            return True
+        elif isinstance(n, ast.Import) and any(a.name == "time" for a in n.names):
+            return True
+        elif isinstance(n, ast.ImportFrom):
+            if n.module == "time" or (n.module == "fractions" and any(a.name in ("gcd", "*") for a in n.names)):
+                return True
+    return False
 
 
 def readable_python(code: str) -> bool:
     """Lesbar statt Code-Golf: mindestens 3 Zeilen, Einrückung in Vierer-Schritten, keine mit ";"
-    verketteten Anweisungen, keine Zeile über 100 Zeichen."""
+    verketteten Anweisungen, keine Zeile über 100 Zeichen, gültiges Python (auch ohne Syntaxwarnung) ohne
+    Golf-Tricks (_golfed)."""
     lines = [ln for ln in code.split("\n") if ln.strip()]
     if len(lines) < 3 or max(len(ln) for ln in lines) > 100:
         return False
     for ln in lines:
         if (len(ln) - len(ln.lstrip(" "))) % 4 or re.search(r";\s*\S", _PY_STR.sub("''", ln.split("#")[0])):
             return False
-    return True
+    try:
+        tree = _parse_py(code)
+    except (SyntaxError, ValueError):
+        return False
+    return not _golfed(tree, code)
+
+
+def _has_comment(code: str) -> bool:
+    """Mindestens ein erklärender Kommentar (kein Kodierungs-/Vorlagen-Vermerk, kein auskommentierter Code)."""
+    if "#" not in code:
+        return False
+    for tok in tokenize.generate_tokens(io.StringIO(code).readline):
+        if tok.type != tokenize.COMMENT or _PY_JUNK_COMMENT.search(tok.string):
+            continue
+        text = tok.string.lstrip("#").strip()
+        if len(re.findall(r"[A-Za-z]{3,}", text)) >= 2:
+            try:
+                _parse_py(text)
+            except (SyntaxError, ValueError):
+                return True
+    return False
+
+
+def _readability(code: str) -> Tuple[bool, bool, bool]:
+    """Rang einer lesbaren Lösung: keine unbenutzten Hilfsfunktionen (Wettbewerbs-Vorlagen), mindestens die
+    Hälfte der Namen ab 3 Zeichen, ein erklärender Kommentar."""
+    nodes = list(ast.walk(_parse_py(code)))
+    funcs = {n.name for n in nodes if isinstance(n, ast.FunctionDef)}
+    used = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    used |= {n.attr for n in nodes if isinstance(n, ast.Attribute)}
+    names = funcs | {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+    names |= {n.arg for n in nodes if isinstance(n, ast.arg)}
+    return funcs <= used, 2 * sum(len(x) >= 3 for x in names) >= len(names), _has_comment(code)
 
 
 def pick_python_solution(langs: Sequence[int], sols: Sequence[str]) -> Optional[str]:
-    """Kurze, lesbare PYTHON3-Lösung (language == 3): parst mit ast (auch ohne Syntaxwarnung), 3..80
-    Zeilen, readable_python; unter den passenden die kürzeste. Keine passende -> None."""
-    best = None
+    """Lesbare PYTHON3-Lösung (language == 3) mittlerer Länge: 40..2500 Zeichen, höchstens 80 Zeilen,
+    readable_python. Unter den Kandidaten mit 0,5- bis 1,5-facher Median-Länge die mit dem besten
+    _readability-Rang, bei Gleichstand die nächste am Median. Keine passende -> None."""
+    cands = set()
     for lang, s in zip(langs or [], sols or []):
         if lang != 3 or not s:
             continue
         code = _norm_code(s)
-        if len(code) < 40 or len(code) > 2500 or code.count("\n") >= 80 or not readable_python(code):
-            continue
-        try:
-            _parse_py(code)
-        except (SyntaxError, ValueError):
-            continue
-        if best is None or len(code) < len(best):
-            best = code
-    return best
+        if 40 <= len(code) <= 2500 and code.count("\n") < 80 and readable_python(code):
+            cands.add(code)
+    if not cands:
+        return None
+    ranked = sorted(cands, key=lambda c: (len(c), c))
+    mid = len(ranked[(len(ranked) - 1) // 2])
+    band = [c for c in ranked if 0.5 * mid <= len(c) <= 1.5 * mid]
+    return max(band, key=lambda c: (_readability(c), -abs(len(c) - mid)))
 
 
 def load_code_contests_py(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """deepmind/code_contests (CC BY 4.0), nur train: Aufgabentext -> eine kurze PYTHON3-Lösung, die
-    Wettbewerbsteilnehmer geschrieben haben. Aufgaben mit Bildern (<image>) oder sehr langem Text fallen weg."""
+    """deepmind/code_contests (CC BY 4.0), nur train: Aufgabentext -> eine lesbare PYTHON3-Lösung mittlerer Länge,
+    die Wettbewerbsteilnehmer geschrieben haben. Aufgaben mit Bildern (<image>) oder sehr langem Text fallen weg."""
     try:  # alle 39 train-Dateien (~160 brauchbare Aufgaben je Datei); ohne API die 22 bekannten Namen
         files = [f for f in _list_files(CODE_CONTESTS_REPO, "data", "train") if "/train-" in f]
     except SourceUnavailable as e:
@@ -1345,7 +1483,9 @@ _ICON_Q = {
 }
 
 
-def _icon_sentence(f: Dict, lang: str, rnd: random.Random) -> str:
+def _icon_sentence(f: Dict, lang: str, rnd: random.Random, style: str) -> str:
+    """Ein Satz zu viewBox und Farbe. style = Stil des Icon-Sets: "gefüllt" nennt die Antwort nur bei "filled",
+    sonst widerspräche sie der Frage (Bootstrap und Material zeichnen auch ihre Linien-Icons mit Flächen)."""
     vb = f["viewBox"]
     if lang == "de":
         if f["outline"]:
@@ -1353,7 +1493,9 @@ def _icon_sentence(f: Dict, lang: str, rnd: random.Random) -> str:
                     f"Das Icon besteht nur aus Linien (`fill=\"none\"`, `stroke=\"currentColor\"`) und nutzt die viewBox `{vb}`."]
         elif f["current"]:
             opts = [f"Die Flächen nutzen `fill=\"currentColor\"`, deshalb übernimmt das Icon die Textfarbe; die viewBox ist `{vb}`.",
-                    f"Ein gefülltes Icon mit der viewBox `{vb}`; dank `currentColor` passt es sich der Textfarbe an."]
+                    f"Ein gefülltes Icon mit der viewBox `{vb}`; dank `currentColor` passt es sich der Textfarbe an."
+                    if style == "filled" else
+                    f"Dank `currentColor` passt sich das Icon der Textfarbe an; die viewBox ist `{vb}`."]
         else:
             opts = [f"Das Icon nutzt die viewBox `{vb}` und lässt sich über `width` und `height` beliebig skalieren."]
     else:
@@ -1362,7 +1504,9 @@ def _icon_sentence(f: Dict, lang: str, rnd: random.Random) -> str:
                     f"The icon is drawn with lines only (`fill=\"none\"`, `stroke=\"currentColor\"`) on the viewBox `{vb}`."]
         elif f["current"]:
             opts = [f"The shapes use `fill=\"currentColor\"`, so the icon takes on the text color; the viewBox is `{vb}`.",
-                    f"A filled icon with the viewBox `{vb}`; thanks to `currentColor` it follows the text color."]
+                    f"A filled icon with the viewBox `{vb}`; thanks to `currentColor` it follows the text color."
+                    if style == "filled" else
+                    f"Thanks to `currentColor` the icon follows the text color; the viewBox is `{vb}`."]
         else:
             opts = [f"The icon uses the viewBox `{vb}` and scales freely via `width` and `height`."]
     return rnd.choice(opts)
@@ -1392,7 +1536,9 @@ def icon_conversations(icons: Sequence[Dict], seed: int = 0) -> List[Dict]:
                                         tags=", ".join(extra_tags))
             if lang == "en" and "an filled" in q:
                 q = q.replace("an filled", "a filled")
-            a = f"```svg\n{ic['svg']}\n```\n\n{_icon_sentence(f, lang, rnd)}"
+            # "outline" kann auch aus Name oder Tags kommen ("check box outline blank"), dann nicht "gefüllt" antworten
+            style = "outline" if re.search(r"(?i)outline|Linienstil", q) else ic["style"]
+            a = f"```svg\n{ic['svg']}\n```\n\n{_icon_sentence(f, lang, rnd, style)}"
             by_set.setdefault(ic["set"], []).append(
                 _conv([{"role": "user", "content": q}, {"role": "assistant", "content": a}], "icon_svg", lang))
     for k, lst in by_set.items():  # deutsche Gespräche zuerst: sie sind seltener und kommen so immer mit
@@ -1443,9 +1589,44 @@ _AIX_LEAD = ["Here's the SVG (viewBox `{vb}`):", "Here is the SVG:", "This SVG d
 _AIX_LEAD_ANIM = ["Here's the animated SVG (SMIL, viewBox `{vb}`):", "An animated SVG for that:"]
 
 
+# Manche Vorlagen-Prompts verlangen, was das SVG nicht hat: "gradient-shaded" ohne Verlauf, "no fills" mit gefüllten
+# Flächen, "solid" nur aus Linien
+_AIX_GRADIENT = re.compile(r"(?i)(?<!no )(?<!without )(?<!without a )gradient")
+_AIX_NOFILL = re.compile(r"(?i)\bno fills?\b")
+_AIX_SOLID = re.compile(r"(?i)\b(?:solid|filled)\b")
+_SVG_SHAPES = {"path", "rect", "circle", "ellipse", "polygon", "polyline", "text", "use"}
+_SVG_HIDDEN = {"defs", "mask", "clipPath", "linearGradient", "radialGradient", "pattern", "marker", "symbol"}
+
+
+def _svg_filled(svg: str) -> bool:
+    """Ist eine sichtbare Form gefüllt? fill aus style="..." oder Attribut, sonst vom Elternelement (ohne Angabe
+    schwarz); Inhalte von defs, mask, clipPath usw. zählen nicht."""
+    def walk(el: ET.Element, fill: str) -> bool:
+        tag = _split(el.tag)[1]
+        if tag in _SVG_HIDDEN:
+            return False
+        m = re.search(r"(?:^|;)\s*fill\s*:\s*([^;!]+)", el.get("style", ""))
+        fill = m.group(1) if m else el.get("fill", fill)
+        if tag in _SVG_SHAPES and fill.strip().lower() not in ("none", "transparent"):
+            return True
+        return any(walk(c, fill) for c in el)
+
+    return walk(ET.fromstring(svg), "black")
+
+
+def _aixon_mismatch(q: str, svg: str, f: Dict) -> bool:
+    """True, wenn die Frage eine Eigenschaft verlangt, die das (formatierte) SVG nicht hat."""
+    if _AIX_GRADIENT.search(q) and not f["gradient"]:
+        return True
+    if _AIX_NOFILL.search(q):
+        return _svg_filled(svg)
+    return bool(_AIX_SOLID.search(q)) and not _svg_filled(svg)
+
+
 def svg_aixon_conversation(row: Dict, rnd: random.Random, max_chars: int = 3000,
                            sources: Sequence[str] = SVG_AIXON_SOURCES) -> Optional[Dict]:
-    """Eine Zeile aus svg-sft-v1 -> Gespräch, oder None (Quelle/Lizenz nicht erlaubt, SVG ungültig/zu lang)."""
+    """Eine Zeile aus svg-sft-v1 -> Gespräch, oder None (Quelle/Lizenz nicht erlaubt, SVG ungültig/zu lang oder
+    passt nicht zur Frage, _aixon_mismatch)."""
     src, lic = str(row.get("source") or ""), str(row.get("license") or "")
     if src in SVG_AIXON_EXCLUDE or src not in sources or lic not in SVG_AIXON_LICENSES or "NC" in lic.upper().split("-"):
         return None
@@ -1461,6 +1642,8 @@ def svg_aixon_conversation(row: Dict, rnd: random.Random, max_chars: int = 3000,
     except ValueError:
         return None
     f = svg_facts(svg)
+    if _aixon_mismatch(q, svg, f):
+        return None
     lead = rnd.choice(_AIX_LEAD_ANIM if f["animated"] else _AIX_LEAD).format(vb=f["viewBox"])
     if re.search(r"(?i)\bonly\b[^.]*\bsvg\b|\bsvg only\b|single svg|no (explanation|text|prose)", q):
         lead = ""  # die Frage verlangt nur das SVG

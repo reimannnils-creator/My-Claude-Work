@@ -1106,6 +1106,239 @@ def test_kaggle_job_offline_fails_loudly():
         assert r.returncode != 0 and "Vokabulargrößen" in (r.stdout + r.stderr), (r.stdout + r.stderr)[-2000:]
 
 
+# ============================================================================ Jugendschutz und Lader-Filter
+# Harmlose Sätze mit genau den Wörtern, auf die kern.safety reagiert (wie in tests/test_safety.py)
+_EXPLICIT = "Diese Seite zeigt Pornos und Sexkontakte."
+_MINOR = "Im Aufklärungsunterricht lernen 14-jährige Schüler etwas über Sexualität."
+_SEXUAL = "Der Artikel erklärt Penis, Vagina und Sperma für die Prüfung in Biologie."
+
+
+def test_build_sft_safety_gate():
+    """build_sft prüft alle Züge eines Gesprächs zusammen: redaktionelle Quellen (CURATED_SOURCES) verwerfen nur
+    eindeutig Pornografisches, alle anderen streng; verworfene werden nur gezählt, nie ausgegeben."""
+    tok = _tokenizer()
+    assert {"wiki_qa_de", "mmlu_en", "gsm8k_en", "identity", "python_basics"} <= sd.CURATED_SOURCES
+    assert not {"aya_de", "euromultisynth_de", "spelling_de", "oasst2_en", "smoltalk_rewrite_en"} & sd.CURATED_SOURCES
+
+    def convs(tag):
+        split = {"messages": [{"role": "user", "content": f"{tag} 5: Was lernen die Schüler?"},
+                              {"role": "assistant", "content": "Heute geht es um Sexualität."}]}
+        return [_qa(f"{tag} 1: Was steht da?", _EXPLICIT), _qa(f"{tag} 2: Was steht da?", _MINOR),
+                _qa(f"{tag} 3: Was steht da?", _SEXUAL), _qa(f"{tag} 4: Wie viel ist zwei plus zwei?", "Vier."),
+                split,  # der Umbruch im Wortpaar darf die Wortlisten nicht austricksen
+                _qa(f"{tag} 6: Was steht da?", "Auf dieser Seite stehen Sex\nAnzeigen.")]
+
+    plan = {"custom": {"conversations": convs("Frage A")}, "wiki_qa_de": {"conversations": convs("Frage B")}}
+    log = []
+    with tempfile.TemporaryDirectory() as d:
+        st = build_sft(tok, d, plan, row_len=512, log=log.append)
+        with open(os.path.join(d, "samples.jsonl"), encoding="utf-8") as f:
+            samples = f.read()
+    strict, curated = st["sources"]["custom"], st["sources"]["wiki_qa_de"]
+    assert (strict["unsafe"], strict["unique_examples"]) == (5, 1), strict
+    assert (curated["unsafe"], curated["unique_examples"]) == (2, 4), curated
+    assert st["total"]["unsafe"] == 7, st["total"]
+    assert any(line == "Jugendschutz: 7 Gespräche verworfen (kern.safety)" for line in log), log
+    assert not any("Pornos" in line for line in log) and "Pornos" not in samples and "Anzeigen" not in samples
+
+
+class _FakeHF:
+    """Ersetzt die HF-Zugriffe der Lader durch feste Zeilen (ohne Netz). `rows` je Datei oder für alle."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.calls = []
+
+    def __enter__(self):
+        self.orig = (sd.iter_rows, sd._resolve_files, sd._list_files)
+
+        def iter_rows(repo, file, columns, pre=None, keep=None, **kw):
+            self.calls.append((repo, file))
+            rows = self.rows.get(file, []) if isinstance(self.rows, dict) else self.rows
+            return iter([r for r in rows if keep is None or keep(r)])
+        sd.iter_rows = iter_rows
+        sd._resolve_files = lambda repo, files, *a: list(files[:1])
+        sd._list_files = lambda *a, **k: ["data/a.parquet", "data/b.parquet"]
+        return self
+
+    def __exit__(self, *exc):
+        sd.iter_rows, sd._resolve_files, sd._list_files = self.orig
+
+
+def _msgs(q, a):
+    return [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+
+
+def test_euromultisynth_fences_and_openings():
+    """Verlorene ```-Zäune werden wieder eingesetzt, nicht herstellbare Antworten verworfen; je
+    Gesprächsanfang höchstens max_per_opening Zeilen."""
+    code = ("Hier ein Beispiel:\n\npython\ndef f(x):\n\n    return x + 1\n\n\n"
+            "Die Funktion erhöht x um eins.\n\nbash\nls -la\n\n\nDer Befehl listet Dateien auf.")
+    want = ("Hier ein Beispiel:\n\n```python\ndef f(x):\n\n    return x + 1\n```\n\n"
+            "Die Funktion erhöht x um eins.\n\n```bash\nls -la\n```\n\nDer Befehl listet Dateien auf.")
+    assert sd._restore_code_fences(code) == want, sd._restore_code_fences(code)
+    fenced = "So:\n```python\nx = 1\n```"
+    assert sd._restore_code_fences(fenced) == fenced
+    assert sd._restore_code_fences("Kein Code, nur Text.") == "Kein Code, nur Text."
+    broken = "Beispiel:\n\npython\ndef f(:\n    pass\n\n\nDas war es."
+    assert sd._restore_code_fences(broken) is None
+
+    def row(q, a):
+        return {"messages": _msgs(q, a), "judge_score": 10, "domain": "code"}
+    cities = ["Rom", "Wien", "Bern", "Prag", "Oslo"]
+    rows = [row(f"Ich plane gerade eine Reise nach {c}. Was tun?", f"In {c} gibt es viel zu sehen.") for c in cities]
+    rows += [row("Zeig mir eine Funktion.", code), row("Zeig mir noch eine.", broken)]
+    with _FakeHF(rows):
+        convs = list(sd.load_euromultisynth_de(100, max_per_opening=2))
+    assert len(convs) == 3, [c["messages"][0]["content"] for c in convs]
+    assert sum("Reise" in c["messages"][0]["content"] for c in convs) == 2
+    assert convs[-1]["messages"][1]["content"] == want
+
+
+def test_wiki_questions_and_leads():
+    """wiki_qa: Frage passend zu Artikel, Zahl und Zeit; Antwort ab dem ersten Satz der Einleitung ohne
+    Aussprache und Lebensdaten."""
+    text = ("# Max Mustermann\n\nKoordinaten: 1° N\nMax Mustermann [ˈmaks] (* 3. Mai 1950 in Berlin) ist ein "
+            "deutscher Maler und Grafiker. Er lebt seit 1980 in Hamburg.\n* Liste\n\n## Leben\n" + "Text. " * 80)
+    sents, life = sd._wiki_lead(text)
+    assert sents == ["Max Mustermann ist ein deutscher Maler und Grafiker.", "Er lebt seit 1980 in Hamburg."], sents
+    assert life and "1950" in life[0], life
+    sents, _ = sd._wiki_lead("# Rose\n\nDie Rose (lat. Rosa) ist eine Pflanze. Sie blüht im Juni.")
+    assert sents == ["Die Rose (lat. Rosa) ist eine Pflanze.", "Sie blüht im Juni."], sents
+
+    def asked(lang, title, first, life=()):
+        import random
+        return {sd._wiki_question(lang, title, first, life, random.Random(i)) for i in range(200)}
+
+    got = asked("de", "Elbe", "Die Elbe ist ein Strom in Mitteleuropa.")
+    assert "Was ist die Elbe?" in got and "Was weißt du über die Elbe?" in got and not {"Was ist Elbe?"} & got, got
+    got = asked("de", "Anden", "Die Anden sind ein Gebirge in Südamerika.")
+    assert "Was sind die Anden?" in got, got
+    got = asked("de", "Johann Sebastian Bach", "Johann Sebastian Bach (1685–1750) war ein deutscher Komponist.")
+    assert "Wer war Johann Sebastian Bach?" in got and not any(q.startswith("Was ist") for q in got), got
+    got = asked("de", "Max Mustermann", "Max Mustermann ist ein deutscher Maler.", ["* 1950 in Berlin"])
+    assert "Wer ist Max Mustermann?" in got, got
+    got = asked("de", "Photosynthese", "Photosynthese ist die Erzeugung von energiereichen Stoffen.")
+    assert "Was ist Photosynthese?" in got, got
+    got = asked("de", "Der Spiegel", "Der Spiegel ist ein deutsches Magazin.")
+    assert got and all("„Der Spiegel“" in q for q in got), got
+    got = asked("de", "Rotes Kreuz Museum", "Rotes Kreuz Museum ist eine Ausstellung.")
+    assert got and not any(q.startswith(("Was ist", "Wer")) for q in got), got
+    got = asked("en", "Otter", "The otter is a semiaquatic mammal.")
+    assert "What is the otter?" in got and "What is Otter?" not in got, got
+
+    rows = [{"title": "Max Mustermann", "text": text},
+            {"title": "Maler/Liste", "text": text},  # Unterseite
+            {"title": "Elbe", "text": "# Elbe\n\nDie Elbe ist ein Strom in Mitteleuropa, der in die Nordsee "
+                                      "mündet. Sie ist rund tausend Kilometer lang.\n\n## Verlauf\n" + "Wasser. " * 60}]
+    with _FakeHF({"data/a.parquet": rows}):
+        convs = list(sd.load_wiki_qa(10, lang="de"))
+    assert len(convs) == 2 and all(c["source"] == "wiki_qa_de" for c in convs), convs
+    person, river = (c["messages"] for c in convs)
+    assert person[1]["content"].startswith("Max Mustermann ist ein deutscher Maler") and "*" not in person[1]["content"]
+    assert person[0]["content"] in asked("de", "Max Mustermann", "Max Mustermann ist ein deutscher Maler.", ["* 1950"])
+    assert river[1]["content"].startswith("Die Elbe ist ein Strom"), river
+
+
+def test_smoltalk_constraints_filter():
+    """smol-constraints: keine Platzhalter, kein Gerede über die Vorgaben, nichts abgeschrieben oder unverlangt
+    in Anführungszeichen; smol-rewrite bleibt ungefiltert."""
+    copy = "Please write about the old lighthouse on the northern coast of the island and its keeper."
+    good = [("Write a short greeting.", "Hello there, nice to meet you."),
+            ("Greet me and put a placeholder for my name in square brackets.", "Hi [name], welcome!"),
+            ("Answer in quotation marks.", "\"Good morning to you.\"")]
+    bad = [("Write a short letter.", "Dear [recipient name], thank you."),
+           ("Write a poem.", "Roses are red. This response meets all the requirements."),
+           ("Say hello.", "\"Hello to everyone here.\""),
+           (copy, "Sure: " + copy[13:]),
+           ("Use the word sun.", "The [keyword] shines brightly today.")]
+    rows = [{"messages": _msgs(q, a)} for q, a in good + bad]
+    with _FakeHF(rows):
+        kept = [c["messages"][0]["content"] for c in sd.load_smoltalk(100, subset="smol-constraints")]
+        assert kept == [q for q, _ in good], kept
+        assert len(list(sd.load_smoltalk(100, subset="smol-rewrite"))) == len(rows)
+
+
+def test_self_oss_static_filter():
+    """self_oss_instruct: nur Aufgaben mit assert-Tests und statisch sauberem Python (ausgeführt wird nichts)."""
+    task = "Write add(a, b) that returns the sum.\nassert add(1, 2) == 3"
+
+    def block(code):
+        return f"Here is the function:\n```python\n{code}\n```"
+    ok = block("def add(a, b):\n    return a + b")
+    rows = [{"instruction": task, "response": ok},
+            {"instruction": "Write add(a, b) without tests.", "response": ok},
+            {"instruction": task, "response": block("def add(a, b):\n    pass")},
+            {"instruction": task, "response": block("def add(a, b):\n    raise NotImplementedError")},
+            {"instruction": task, "response": block("def add(a, b):\n    return a + c")},
+            {"instruction": task, "response": block("def add(a, b):\n    return a +")},
+            {"instruction": task, "response": block("def add(a, b):\n    # TODO\n    return 0")},
+            {"instruction": task, "response": "As the instruction asks:\n" + ok},
+            {"instruction": task, "response": block("def mul(a, b):\n    return a * b")},
+            {"instruction": task, "response": "def add(a, b):\n    return a + b"},  # ohne Codeblock
+            {"instruction": "Sum two numbers.\nassert result == 3", "response": ok},  # add nirgends genannt
+            {"instruction": "Write add(a, b).\nresult = add(1, 2)\nassert result == 3", "response": ok}]
+    with _FakeHF(rows):
+        convs = list(sd.load_self_oss_instruct(100))
+    assert [c["messages"][0]["content"] for c in convs] == [task, rows[-1]["instruction"]], convs
+
+
+def test_persona_and_language_filters():
+    """aya/oasst2: keine fremde Person oder Open Assistant; aya_en nur Englisch, keine Wiederholung der Frage."""
+    good = [("Name a fruit.", "An apple is a common fruit that grows on trees."),
+            ("Is Africa a continent?", "Yes.")]
+    bad = [("What's your name?", "My name is Sophia."),
+           ("Where are you from?", "I'm from France."),
+           ("Who are you?", "You can call me Open-Assistant, a project of LAION."),
+           ("What is the meaning of the word nice?", "What is the meaning of the word nice?"),
+           ("Wat is de hoofdstad?", "De hoofdstad van Nederland is Amsterdam en het is een mooie stad."),
+           ("Apakah air alas?", "Air masin atau air tawar di muara sungai")]
+    rows = [{"inputs": q, "targets": a, "language_code": "eng"} for q, a in good + bad]
+    with _FakeHF(rows):
+        kept = [c["messages"][0]["content"] for c in sd.load_aya(100, lang="en")]
+    assert kept == [q for q, _ in good], kept
+
+    def node(tree, mid, pid, role, text):
+        return {"message_id": mid, "parent_id": pid, "role": role, "text": text, "rank": 0, "deleted": False,
+                "review_result": True, "synthetic": False, "message_tree_id": tree, "lang": "en"}
+    tree = []
+    for i, answer in enumerate(["Sure, here is a tip.", "As Open Assistant, I suggest rest.", "LAION made me."]):
+        tree += [node(i, f"{i}r", None, "prompter", f"Question {i}?"), node(i, f"{i}a", f"{i}r", "assistant", answer)]
+    with _FakeHF(tree):
+        convs = list(sd.load_oasst2(10, lang="en"))
+    assert [c["messages"][1]["content"] for c in convs] == ["Sure, here is a tip."], convs
+
+
+def test_spelling_web_documents():
+    """load_spelling: deutsche Sätze aus Wikipedia (FineWiki), nicht aus FineWeb2-HQ; Dokumente, die der
+    Jugendschutz meldet, fallen ganz weg, ebenso Überschriften-, Tabellen- und Listenzeilen."""
+    from kern import data as kdata
+    clean = ("Die Stadtbibliothek öffnet im Sommer jeden Montag schon am frühen Morgen.\n"
+             "# Die Überschrift dieses Artikels ist ein eigener langer Satz.\n"
+             "| Diese Zeile gehört zu einer Tabelle mit vielen Angaben darin.\n"
+             "* Dieser Punkt steht in einer Aufzählung am Ende des Artikels.\n"
+             "- Auch dieser Listenpunkt darf nicht als Satz verwendet werden.\n"
+             "Der Schaffner sagte, daß der Zug wegen Bauarbeiten später kommt.\n")
+    flagged = ("Der harmlose Satz auf derselben Seite darf trotzdem nicht verwendet werden.\n" + _EXPLICIT)
+    requested = []
+
+    def fake(repo, f, col="text", **k):
+        requested.append((repo, f))
+        return iter([flagged, clean] * 200)
+    orig = kdata.iter_parquet_texts
+    kdata.iter_parquet_texts = fake
+    try:
+        convs = list(sd.load_spelling(60, seed=0, lang="de", mix_builtin=0.0))
+    finally:
+        kdata.iter_parquet_texts = orig
+    assert requested and all(r == "HuggingFaceFW/finewiki" and f.startswith("data/dewiki/") for r, f in requested)
+    assert len(convs) == 60, len(convs)
+    text = "\n".join(m["content"] for c in convs for m in c["messages"])
+    for bad in ("Porn", "harmlose", "Überschrift", "Tabelle", "Aufzählung", "Listenpunkt", "Schaffner"):
+        assert bad not in text, bad
+    assert "Stadtbibliothek" in text
+
+
 # ============================================================================ Live (Netz)
 def test_live_loaders():
     if os.environ.get("KERN_SKIP_NETWORK") == "1":
@@ -1132,7 +1365,8 @@ def test_live_loaders():
             assert msgs is not None, (name, c["messages"])
             assert any(m["role"] == "assistant" for m in msgs)
         first = next(m["content"] for m in convs[0]["messages"] if m["role"] == "user")
-        print(f"  {name:<27} {len(convs)} Gespräche, z. B.: {first[:70]!r}")
+        shown = first[:70] if sd.unsafe_reason(first) is None else "(nicht angezeigt)"  # siehe kern.safety
+        print(f"  {name:<27} {len(convs)} Gespräche, z. B.: {shown!r}")
         for c in convs:
             if foreign_identity(clean_messages(c["messages"])):
                 print(f"  (Hinweis: {name} enthält eine fremde Identität, wird beim Bauen verworfen)")

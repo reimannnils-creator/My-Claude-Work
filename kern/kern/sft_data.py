@@ -33,8 +33,9 @@ Quellen (Generator laut Datensatzkarte bzw. Pipeline geprüft, Stand 12/2026):
 | web_basics                   | kern.web_basics (Vorlagen, kein LLM)                     | eigene Vorlagen, HTML/CSS/JS geprüft     | – |
 | python_basics                | kern.python_basics (Vorlagen, kein LLM)                  | eigene Vorlagen, Code ausgeführt         | – |
 | svg_basics                   | kern.svg_basics (Vorlagen, kein LLM)                     | eigene Vorlagen, SVG geprüft             | – |
-| spelling_de / spelling_en    | kern.spelling + FineWeb2-HQ bzw. FineWeb-Edu (Sätze)     | Fehler per Regel eingebaut, kein LLM     | ODC-By (Texte) |
-| wiki_qa_de / wiki_qa_en      | HuggingFaceFW/finewiki (erste Sätze der Artikel)         | Menschen (Wikipedia)                     | CC-BY-SA-4.0 |
+| spelling_de                  | kern.spelling + HuggingFaceFW/finewiki dewiki (Sätze)    | Fehler per Regel eingebaut, kein LLM     | CC-BY-SA-4.0 (Texte) |
+| spelling_en                  | kern.spelling + karpathy/fineweb-edu-100b-shuffle (Sätze) | Fehler per Regel eingebaut, kein LLM    | ODC-By (Texte) |
+| wiki_qa_de / wiki_qa_en      | HuggingFaceFW/finewiki (Einleitung der Artikel)          | Menschen (Wikipedia)                     | CC-BY-SA-4.0 |
 
 Die Lader der Zusatzquellen (Python, Shell/Bash, SVG aus fremden Datensätzen) stehen in kern/sft_extra.py.
 
@@ -63,6 +64,10 @@ Ausschluss "Daten von Llama-3.1" der Datenpolitik. Der Lader läuft deshalb nur
 mit ausdrücklicher Freigabe: {"kwargs": {"allow_llama_prompts": True}} im Plan.
 
 Hinweise:
+* Jugendschutz: build_sft prüft jedes Gespräch (alle Züge zusammen) mit kern.safety.unsafe_reason; Treffer werden
+  verworfen und nur gezählt (stats "unsafe"). Redaktionelle und eigene Quellen (CURATED_SOURCES) nur auf eindeutig
+  Pornografisches, alle anderen streng. Die Webtexte für die Rechtschreibung werden vorher dokumentweise geprüft;
+  FineWeb2-HQ wird nicht mehr verwendet (enthält Pornoseiten, auch mit Minderjährigen).
 * smol-rewrite: Die E-Mails schrieb Qwen2.5-72B-Instruct (pipeline.yaml von
   argilla-warehouse/FinePersonas-Email-Conversations), angeregt durch kurze
   Personenbeschreibungen aus FinePersonas (von Llama-3.1-70B erzeugt). Diese
@@ -86,13 +91,17 @@ Verwendung:
 """
 from __future__ import annotations
 
+import ast
+import builtins
 import hashlib
 import json
 import os
 import random
 import re
+import textwrap
 import time
 import unicodedata
+import warnings
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -103,6 +112,7 @@ from typing import Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 import numpy as np
 
 from .data import HF, HTTPRangeFile, pack_conversations
+from .safety import unsafe_reason
 
 
 class SourceUnavailable(RuntimeError):
@@ -539,14 +549,100 @@ def _msgs_from(lst) -> List[Dict[str, str]]:
     return [{"role": m["role"], "content": m["content"]} for m in (lst or [])]
 
 
+# EuroMultiSynth (de) hat in keiner Zeile ```: Von den Codeblöcken blieb nur die Sprachzeile ("python"), dann der
+# Code, und aus dem schließenden Zaun wurde eine Leerzeile. Ohne Zaun zeigt die Oberfläche keinen Codeblock.
+_FENCE_LANGS = ("python|py|javascript|js|typescript|ts|jsx|tsx|html|css|scss|bash|sh|shell|zsh|powershell|sql|json|"
+                "yaml|yml|toml|ini|xml|java|kotlin|csharp|c|cpp|go|rust|ruby|php|swift|vba|svg|liquid|dockerfile|"
+                "apache|nginx|env|csv|text|overpassql")
+_FENCE_OPEN = re.compile(r"(?m)^(" + _FENCE_LANGS + r")\n(?=[^\n])")
+# nach einer Leerzeile eindeutig Fließtext oder Markdown, also nicht mehr Code
+_FENCE_STRONG = re.compile(
+    r"#{2,4} \S|\*\*[^*\n]+\*\*|\d+\.\s+\*\*|[*-]\s+\*\*|\*\(|\*(?:Hinweis|Tipp|Note|Wichtig|Anmerkung)|"
+    r"[A-ZÄÖÜ][a-zäöüß]+:? [^=;{}<>\n]*[.:?!][ \t]*(?=\n|$)|[A-ZÄÖÜ][a-zäöüß]+(?: [A-Za-zÄÖÜäöüß]+){3,}[ ,.:?!(`)]")
+# nach zwei und mehr Leerzeilen (dem Rest des schließenden Zauns) genügt ein schwächeres Anzeichen
+_FENCE_PROSE = re.compile(
+    _FENCE_STRONG.pattern + r"|#{2,} |---|- |\* |\d+\. |> |\.\.\.[a-zäöü]|`[^`\n]+` [a-zäöü]|"
+    r"[A-ZÄÖÜ][a-zäöüß]+(?:[ -][\w\"'„“()`.,/-]+){3,}")
+_FENCE_BAD = re.compile(r"(?m)^(?:#{3,} |\d+\.\s+\*\*|\*\s+\*\*|\*\*[^*\n]+\*\*:?\s*$)")  # Grenze falsch erkannt
+_BLANK_RUN = re.compile(r"\n\n+")
+
+
+def _python_parses(code: str) -> bool:
+    """Ist der (eingerückte) Block gültiges Python? Nur ast.parse, ausgeführt wird nichts."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # z. B. ungültige Escape-Folgen in Zeichenketten
+            ast.parse(textwrap.dedent(code))
+        return True
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+
+
+def _block_ends(text: str, start: int) -> Iterator[Tuple[int, int]]:
+    """Mögliche Enden eines Codeblocks ab `start`: (Ende des Codes, Beginn des folgenden Texts)."""
+    for e in _BLANK_RUN.finditer(text, start):
+        prose = _FENCE_PROSE if len(e.group()) >= 3 else _FENCE_STRONG
+        if prose.match(text, e.end()) or _FENCE_OPEN.match(text, e.end()):
+            yield e.start(), e.end()
+    yield len(text.rstrip()), len(text)
+
+
+def _restore_code_fences(text: str) -> Optional[str]:
+    """Setzt die verlorenen ```-Zäune wieder ein; Text ohne Sprachzeile bleibt unverändert. None, wenn die
+    Grenzen eines Blocks nicht sicher sind (Python ohne gültiges Ende, Markdown in anderem Code)."""
+    if "```" in text:
+        return text
+    out: List[str] = []
+    pos = 0
+    while True:
+        m = _FENCE_OPEN.search(text, pos)
+        if m is None:
+            out.append(text[pos:])
+            return "".join(out)
+        lang, start = m.group(1), m.end()
+        python = lang in ("python", "py")
+        ends = _block_ends(text, start)
+        if python:  # Ende so wählen, dass der Block gültiges Python ist
+            end = next((x for x in ends if _python_parses(text[start:x[0]].rstrip())), None)
+            if end is None:
+                return None
+        else:
+            end = next(ends)
+        code = text[start:end[0]].rstrip()
+        if not python and _FENCE_BAD.search(code):
+            return None
+        out += [text[pos:m.start()], "```", lang, "\n", code, "\n```", "\n\n" if end[1] < len(text) else ""]
+        pos = end[1]
+
+
+def _ems_messages(lst) -> Optional[List[Dict[str, str]]]:
+    """Gespräch mit wiederhergestellten Codezäunen; None, wenn eine Antwort nicht sicher herzustellen ist
+    (eine Frage bleibt dann wie sie ist)."""
+    msgs = _msgs_from(lst)
+    for m in msgs:
+        if not isinstance(m["content"], str):
+            continue
+        fixed = _restore_code_fences(m["content"])
+        if fixed is not None:
+            m["content"] = fixed
+        elif m["role"] == "assistant":
+            return None
+    return msgs
+
+
 def load_euromultisynth_de(limit: int, seed: int = 0, min_score: int = 10, fallback_score: int = 9,
-                           domains: Optional[Sequence[str]] = None) -> Iterator[Dict]:
+                           domains: Optional[Sequence[str]] = None, max_per_opening: int = 300) -> Iterator[Dict]:
     """openeurollm/EuroMultiSynth-Instruct, Konfiguration "de" (Gemma-4, Apache-2.0).
     Zuerst Zeilen mit judge_score >= min_score, danach (falls nötig) die mit
-    fallback_score <= judge_score < min_score. Alle Domänen inkl. Code und Mathe."""
+    fallback_score <= judge_score < min_score. Alle Domänen inkl. Code und Mathe; die im Datensatz
+    verlorenen ```-Zäune werden wieder eingesetzt (_restore_code_fences).
+
+    Je Gesprächsanfang (die ersten 6 Wörter der ersten Frage) höchstens `max_per_opening` Gespräche über
+    beide Durchgänge: sonst stellen wenige Vorlagen ("Ich plane gerade ...") ein Viertel aller Zeilen."""
     repo = "openeurollm/EuroMultiSynth-Instruct"
     files = _resolve_files(repo, ["data/de/train-00000-of-00001.parquet"], "data/de", "train")
     dom = set(domains) if domains else None
+    openings: Counter = Counter()
     n = 0
     for lo, hi in ((min_score, 99), (fallback_score, min_score)):
         if lo >= hi:
@@ -556,7 +652,15 @@ def load_euromultisynth_de(limit: int, seed: int = 0, min_score: int = 10, fallb
         for f in files:
             for r in iter_rows(repo, f, ["messages"], pre=["judge_score", "domain"], keep=keep,
                                shuffle_groups=True, seed=seed):
-                yield _conv(_msgs_from(r["messages"]), "euromultisynth_de", "de")
+                msgs = _ems_messages(r["messages"])
+                if msgs is None:
+                    continue
+                first = next((str(m["content"]) for m in msgs if m["role"] == "user"), "")
+                opening = " ".join(re.findall(r"\w+", first.lower())[:6])
+                if openings[opening] >= max_per_opening:
+                    continue
+                openings[opening] += 1
+                yield _conv(msgs, "euromultisynth_de", "de")
                 n += 1
                 if n >= limit:
                     return
@@ -604,9 +708,52 @@ def load_smoltalk2_multilingual_de(limit: int, seed: int = 0, allow_llama_prompt
                 return
 
 
+# smol-constraints (Antworten nach Vorgaben): Teile der Antworten enthalten Platzhalter ("[name]", "[keyword]"),
+# reden über die Vorgaben, schreiben die Frage ab oder stehen unverlangt in Anführungszeichen.
+_TEMPLATE_VAR = re.compile(r"\[[a-z][a-z0-9_' ]{1,30}\](?!\()")  # klein: "[Your Name]" in Briefvorlagen bleibt
+_ASKS_PLACEHOLDER = re.compile(r"(?i)placeholder|square brackets?")
+_LEAKED_VAR = re.compile(r"(?i)\[(?:ender|postscript|keywords?|forbidden(?:_words)?|words?|placeholder|phrase|"
+                         r"end_phrase|another placeholder)\]|<<\[title\]>>")
+_CONSTRAINT_META = re.compile(
+    r"(?i)(?:(?:meet|meets|meeting|fulfil|fulfils|fulfill|fulfills|comply|complies|satisf(?:y|ies)|adheres?(?: to)?|"
+    r"follow(?:s|ing)?)[^.\n]{0,40}(?:requirement|criteri|constraint|instruction|guideline))|\bas requested\b|"
+    r"\bas (?:per|required by) (?:your|the) (?:request|instruction)|(?:this|my) response (?:contains|includes|has|meets)")
+_NO_QUOTES = re.compile(r"(?i)\b(?:no|without|avoid|never use|do not use|don't use)\b[^.\n]{0,30}quot")
+
+
+def _copied_from(user: str, answer: str) -> bool:
+    """Mindestens 60 % der 6-Wort-Folgen der Antwort stehen schon in der Frage (abgeschrieben)."""
+    aw, uw = re.findall(r"\w+", answer.lower()), re.findall(r"\w+", user.lower())
+    if len(aw) < 12:
+        return False
+    seen = {tuple(uw[i:i + 6]) for i in range(len(uw) - 5)}
+    grams = [tuple(aw[i:i + 6]) for i in range(len(aw) - 5)]
+    return sum(g in seen for g in grams) >= 0.6 * len(grams)
+
+
+def _constraint_answer_ok(msgs: Sequence[Dict[str, str]]) -> bool:
+    """Filter für smol-constraints (siehe oben); Platzhalter nur, wenn die Frage welche verlangt und
+    selbst (ohne den Satz mit dieser Bitte) keine unausgefüllten enthält."""
+    user = "\n".join(m["content"] for m in msgs if m["role"] == "user")
+    answer = "\n".join(m["content"] for m in msgs if m["role"] == "assistant").strip()
+    if _TEMPLATE_VAR.search(_CODE_BLOCK.sub(" ", answer)):
+        if not _ASKS_PLACEHOLDER.search(user):
+            return False
+        rest = " ".join(x for x in re.split(r"(?<=[.!?])\s+|\n+", user) if not _ASKS_PLACEHOLDER.search(x))
+        if _TEMPLATE_VAR.search(rest):
+            return False
+    if _LEAKED_VAR.search(answer) or _CONSTRAINT_META.search(answer):
+        return False
+    if len(answer) > 2 and answer[0] in '"“' and answer[-1] in '"”' \
+            and (not re.search(r"(?i)quot", user) or _NO_QUOTES.search(user)):
+        return False
+    return not _copied_from(user, answer)
+
+
 def load_smoltalk(limit: int, seed: int = 0, subset: str = "smol-constraints") -> Iterator[Dict]:
     """HuggingFaceTB/smoltalk (v1), Teilmengen smol-constraints / smol-rewrite
-    (beide Qwen2.5-72B-Instruct, siehe Modulbeschreibung). Englisch."""
+    (beide Qwen2.5-72B-Instruct, siehe Modulbeschreibung). Englisch. smol-constraints wird
+    gefiltert (_constraint_answer_ok)."""
     if subset not in ("smol-constraints", "smol-rewrite"):
         raise ValueError(f"Teilmenge {subset!r} ist nach der Datenpolitik nicht freigegeben")
     repo = "HuggingFaceTB/smoltalk"
@@ -615,19 +762,80 @@ def load_smoltalk(limit: int, seed: int = 0, subset: str = "smol-constraints") -
     n = 0
     for f in files:
         for r in iter_rows(repo, f, ["messages"], shuffle_groups=True, seed=seed):
-            yield _conv(_msgs_from(r["messages"]), name, "en")
+            msgs = _msgs_from(r["messages"])
+            if subset == "smol-constraints" and not _constraint_answer_ok(msgs):
+                continue
+            yield _conv(msgs, name, "en")
             n += 1
             if n >= limit:
                 return
 
 
+_ASSERT_LINE = re.compile(r"(?m)^\s*assert\s+.*$")
+_PY_BLOCK = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)```", re.S)
+_TODO_COMMENT = re.compile(r"(?i)#\s*(?:todo\b|your code here|implement(?:ation)? (?:here|goes here)|add your code)")
+_META_INSTRUCTION = re.compile(r"(?i)\b(?:the|this) instruction\b")
+_PY_NAMES = frozenset(dir(builtins)) | {"__name__", "__file__", "__doc__", "__builtins__", "__spec__",
+                                        "__package__", "__module__", "__qualname__", "__class__"}
+
+
+def _stub_body(body: Sequence[ast.stmt]) -> bool:
+    """Nur Docstring, pass, ... oder raise NotImplementedError: keine Lösung."""
+    rest = [x for x in body if not (isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant)
+                                    and isinstance(x.value.value, str))]
+    return all(isinstance(x, ast.Pass)
+               or (isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant) and x.value.value is Ellipsis)
+               or (isinstance(x, ast.Raise) and "NotImplementedError" in ast.dump(x)) for x in rest)
+
+
+def _code_answer_ok(instruction: str, response: str) -> bool:
+    """Statische Prüfung einer Python-Antwort (ausgeführt wird nichts): Die Aufgabe hat assert-Zeilen, der Code
+    ist gültig, definiert eine darin aufgerufene Funktion oder Klasse (ruft kein assert eine auf, z. B.
+    "assert result == 3", eine in der Aufgabe genannte), benutzt keine unbekannten Namen und hat keine leeren
+    Rümpfe; die Antwort redet nicht über "the instruction"."""
+    asserts = _ASSERT_LINE.findall(instruction)
+    code = "\n\n".join(_PY_BLOCK.findall(response))
+    if not asserts or not code.strip() or _TODO_COMMENT.search(code) or _META_INSTRUCTION.search(response):
+        return False
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tree = ast.parse(code)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    bound, used, defs = set(), set(), set()
+    for x in ast.walk(tree):
+        if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if _stub_body(x.body):
+                return False
+            defs.add(x.name)
+        elif isinstance(x, ast.Name):
+            (used if isinstance(x.ctx, ast.Load) else bound).add(x.id)
+        elif isinstance(x, ast.arg):
+            bound.add(x.arg)
+        elif isinstance(x, (ast.Import, ast.ImportFrom)):
+            bound.update((a.asname or a.name).split(".")[0] for a in x.names)
+        elif isinstance(x, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and x.name:
+            bound.add(x.name)
+        elif isinstance(x, ast.MatchMapping) and x.rest:
+            bound.add(x.rest)
+    if used - bound - defs - _PY_NAMES:  # auch "from x import *": Namen nicht prüfbar, also verworfen
+        return False
+    called = {c for a in asserts for c in re.findall(r"(?<![.\w])([A-Za-z_]\w*)\s*\(", a)} - _PY_NAMES
+    if called:
+        return bool(called & defs)
+    return any(re.search(r"\b" + re.escape(d) + r"\b", instruction) for d in defs)
+
+
 def load_self_oss_instruct(limit: int, seed: int = 0) -> Iterator[Dict]:
-    """bigcode/self-oss-instruct-sc2-exec-filter-50k (StarCoder2-15B, ausführungsgeprüft)."""
+    """bigcode/self-oss-instruct-sc2-exec-filter-50k (StarCoder2-15B, ausführungsgeprüft). Die Ausführungsprüfung
+    des Datensatzes lässt viele falsche Antworten durch; nur Zeilen mit assert-Tests in der Aufgabe und
+    statisch sauberem Code (_code_answer_ok; etwa 13.700 von 50.000)."""
     repo = "bigcode/self-oss-instruct-sc2-exec-filter-50k"
     n = 0
     for r in iter_rows(repo, "data/train-00000-of-00001.parquet", ["instruction", "response"],
                        shuffle_groups=True, seed=seed):
-        if not r["instruction"] or not r["response"]:
+        if not r["instruction"] or not r["response"] or not _code_answer_ok(r["instruction"], r["response"]):
             continue
         yield _conv([{"role": "user", "content": r["instruction"]},
                      {"role": "assistant", "content": r["response"]}], "self_oss_instruct", "code")
@@ -743,9 +951,19 @@ def _oasst_best_path(nodes: List[Dict]) -> Optional[List[Dict[str, str]]]:
     return [{"role": "user" if p["role"] == "prompter" else "assistant", "content": p["text"]} for p in path]
 
 
+# Antworten, in denen sich der Verfasser als "Open Assistant" (Projekt von LAION) ausgibt; foreign_identity
+# erkennt nur die Form "I am ..." und ließe "As Open Assistant ..." oder "called Open Assistant" durch
+_OPEN_ASSISTANT = re.compile(r"(?i)\bopen[\s-]?assistant|\bLAION\b")
+
+
+def _names_open_assistant(msgs: Sequence[Dict[str, str]]) -> bool:
+    return any(m["role"] == "assistant" and _OPEN_ASSISTANT.search(m["content"]) for m in msgs)
+
+
 def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
     """OpenAssistant/oasst2 (von Menschen geschrieben): bester Gesprächspfad je Baum.
-    Die Bäume liegen in der Datei zusammenhängend und werden der Reihe nach gelesen."""
+    Die Bäume liegen in der Datei zusammenhängend und werden der Reihe nach gelesen.
+    Gespräche, deren Antworten Open Assistant oder LAION nennen, entfallen."""
     repo = "OpenAssistant/oasst2"
     files = _resolve_files(repo, ["data/train-00000-of-00001-88ba0162028a73fc.parquet",
                                   "data/validation-00000-of-00001-1deeef95c3248fe0.parquet"], "data", "")
@@ -758,7 +976,7 @@ def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             if r["message_tree_id"] != cur_tree:
                 if buf:
                     p = _oasst_best_path(buf)
-                    if p:
+                    if p and not _names_open_assistant(p):
                         yield _conv(p, f"oasst2_{lang}", lang)
                         n += 1
                         if n >= limit:
@@ -767,20 +985,48 @@ def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             buf.append(r)
         if buf:
             p = _oasst_best_path(buf)
-            if p:
+            if p and not _names_open_assistant(p):
                 yield _conv(p, f"oasst2_{lang}", lang)
                 n += 1
                 if n >= limit:
                     return
 
 
+# aya: Freiwillige antworten auf "Wie heißt du?" als Person oder Figur (Name, Herkunft, Wohnort)
+_AYA_PERSONA = re.compile(r"(?i)\bmy name is (?![\[{<])|C4AI|\bI(?:'m|’m| am) from\b|\bI live in\b")
+# Hinweise auf Englisch in kurzen Fragen und Antworten, bei denen guess_lang unsicher ist
+_EN_HINT = re.compile(r"(?i)\b(?:the|what|which|who|where|when|why|how|please|write|translate|stands for)\b|"
+                      r"^\W*(?:is|are|can|does|did|should|could|would|give|list|name|tell|explain|describe|pick|find)\b")
+_EN_REPLY = re.compile(r"(?i)^\W*(?:yes|no|sure)\b")
+_CODE_HINT = re.compile(r"(?m)^\s*(?:def |class |import |from \S+ import |print\(|function |SELECT |#include|<\w+)")
+
+
+def _aya_english(question: str, answer: str) -> bool:
+    """Billige Sprachprüfung für aya_en (dort stehen auch indonesische, somalische, niederländische ... Zeilen
+    unter "eng"): Antwort englisch; ist das unklar (kurz, Code), muss die Frage englisch sein."""
+    lang = guess_lang(answer)
+    if lang == "en":
+        return True
+    if lang != "unknown" and not _CODE_HINT.search(answer):
+        return False
+    q = guess_lang(question)
+    return q == "en" or (q == "unknown" and bool(_EN_HINT.search(question) or _EN_REPLY.search(answer)))
+
+
 def load_aya(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
-    """CohereLabs/aya_dataset (von Menschen geschrieben), deutsche bzw. englische Zeilen."""
+    """CohereLabs/aya_dataset (von Menschen geschrieben), deutsche bzw. englische Zeilen. Antworten, die eine
+    eigene Identität behaupten, entfallen; bei Englisch auch fremdsprachige Zeilen und bloße Wiederholungen
+    der Frage."""
     code = {"de": "deu", "en": "eng"}[lang]
     n = 0
     for r in iter_rows("CohereLabs/aya_dataset", "data/train-00000-of-00001.parquet", ["inputs", "targets"],
                        pre=["language_code"], keep=lambda x: x["language_code"] == code):
         if not r["inputs"] or not r["targets"]:
+            continue
+        q, a = r["inputs"], r["targets"]
+        if _AYA_PERSONA.search(a) or _OPEN_ASSISTANT.search(a):
+            continue
+        if lang == "en" and (not _aya_english(q, a) or " ".join(q.lower().split()) == " ".join(a.lower().split())):
             continue
         yield _conv([{"role": "user", "content": r["inputs"]}, {"role": "assistant", "content": r["targets"]}],
                     f"aya_{lang}", lang)
@@ -801,27 +1047,38 @@ def load_identity(limit: int, seed: int = 0, facts: Optional[Dict[str, str]] = N
 def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: float = 0.3) -> Iterator[Dict]:
     """Rechtschreib-Aufgaben (kern.spelling.spelling_tasks): gezielt eingebaute Fehler in korrekten Sätzen.
 
-    Die Sätze stammen zu (1 - mix_builtin) aus Webtexten außerhalb der Vortrainings-Shards
-    (FineWeb2-HQ bzw. FineWeb-Edu) und zu mix_builtin aus der eingebauten Liste kurzer
-    Alltagssätze (kern.spelling.builtin_sentences), wie Nutzer sie tippen. Fällt eine Datei
-    unterwegs aus, geht es mit den übrigen weiter; reichen die Webtexte nicht, kürzt
-    spelling_tasks den eingebauten Teil anteilig. Ganz ohne Webtexte -> SourceUnavailable."""
+    Die Sätze stammen zu (1 - mix_builtin) aus Texten (Deutsch: Wikipedia über FineWiki, CC BY-SA 4.0, ohne
+    Überschriften, Tabellen und Listen; Englisch: FineWeb-Edu) und zu mix_builtin aus der eingebauten Liste
+    kurzer Alltagssätze (kern.spelling.builtin_sentences), wie Nutzer sie tippen. Dokumente, die
+    kern.safety.unsafe_reason meldet, fallen ganz weg, bevor Sätze herausgelöst werden. Fällt eine Datei
+    unterwegs aus, geht es mit den übrigen weiter; reichen die Texte nicht, kürzt spelling_tasks den
+    eingebauten Teil anteilig. Ganz ohne Texte -> SourceUnavailable."""
     from .spelling import spelling_tasks
     from .data import iter_parquet_texts
-    if lang == "de":
-        srcs = [("epfml/FineWeb2-HQ", f"deu_Latn/000_{i:05d}.parquet") for i in (120, 121, 122)]
+    if lang == "de":  # nicht FineWeb2-HQ: dort stehen Pornoseiten; wiki_qa_de nimmt andere Dateien (0, 3)
+        srcs = [("HuggingFaceFW/finewiki", f"data/dewiki/000_{i:05d}.parquet") for i in (1, 2)]
     else:
         srcs = [("karpathy/fineweb-edu-100b-shuffle", f"shard_{i:05d}.parquet") for i in (1500, 1501)]
     errors: List[str] = []
-    n_texts = 0
+    n_texts = n_unsafe = 0
 
     def texts() -> Iterator[str]:
-        nonlocal n_texts
+        nonlocal n_texts, n_unsafe
         for repo, f in srcs:
             try:
                 for text in iter_parquet_texts(repo, f, "text"):
                     n_texts += 1
-                    yield text
+                    # immer das ganze Dokument, nie nur ein Satz; Zeilenumbrüche und geschützte Leerzeichen
+                    # trennen sonst Wortpaare, die die Wortlisten als ein Wort suchen
+                    if unsafe_reason(" ".join(text.split())) is not None:
+                        n_unsafe += 1
+                        continue
+                    if lang != "de":
+                        yield text
+                        continue
+                    for line in text.replace("\u00ad", "").replace("ⓘ", "").split("\n"):  # Absätze einzeln
+                        if line.strip() and not line.lstrip().startswith(("#", "|", "*", "-")):
+                            yield line
             except Exception as e:  # Netzwerk, fehlende oder kaputte Datei: nächste Datei versuchen
                 errors.append(f"{f}: {type(e).__name__}: {e}")
 
@@ -831,40 +1088,229 @@ def load_spelling(limit: int, seed: int = 0, lang: str = "de", mix_builtin: floa
     if errors:
         print(f"[spelling_{lang}] {len(errors)} Datei(en) nicht lesbar, weiter mit {n_texts} Texten: {errors[0]}",
               flush=True)
+    if n_unsafe:
+        print(f"[spelling_{lang}] Jugendschutz: {n_unsafe} von {n_texts} Dokumenten verworfen", flush=True)
     for t in tasks:
         yield _conv(t["messages"], f"spelling_{lang}", lang)
 
 
 _DEF_RE = {"de": re.compile(r"\b(ist|war|sind|waren|bezeichnet|bezeichnen|nennt man)\b"),
            "en": re.compile(r"\b(is|was|are|were|refers to)\b")}
-_WIKI_SKIP = re.compile(r"(Liste |Begriffsklärung|disambiguation|List of |\(|:)")
+_WIKI_SKIP = re.compile(r"(Liste |Begriffsklärung|disambiguation|List of |\(|:|/)")  # "/": Unterseiten
+
+# Aussprache (Lautschrift) und Lebensdaten in Klammern stehen nicht in der Antwort
+_IPA = "[ˈˌːəɐɑɒæɓʙβɔɕçɗɖðʤɘɚɛɜɝɞɟʄɡɠɢʛɣɤɥɦɧħɨɪʝɭɬɫɮʟɱɯɰŋɳɲɴøɵɸθœɶʘɹɺɾɻʀʁɽʂʃʈʧʉʊʋⱱʌʍχʎʏʑʐʒʔʡʕʢ]"
+_WIKI_PRON = re.compile(r"\[[^\]]*" + _IPA + r"[^\]]*\]|/[^/\s][^/]{0,60}" + _IPA + r"[^/]{0,60}/")
+_WIKI_LIFE = re.compile(
+    r"(?:^|[;,]\s*)\*\s|\*\s*(?:\d|um |ca\. |vor |nach )|†|\bgeb\.|\bgest\.|\bborn\b|\bdied\b|\bb\.\s*\d{4}|"
+    r"\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{3,4}\s*[–-]|"
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{3,4}\s*[–-]")
+_WIKI_COORD = re.compile(r"(?:Koordinaten|Coordinates|Download coordinates)\b|\d+°")
+_WIKI_VERB = re.compile(r"\b(?:ist|war|sind|waren|wird|werden|is|was|are|were|refers)\b")
+# nach diesen Kürzeln ("lat.", "Elizabeth II.") trennt SENT_RE fälschlich
+_WIKI_ABBREV = re.compile(r"\b(?:[IVXL]{2,}|lat|latein|griech|engl|frz|franz|ital|span|russ|poln|ukr|jap|chin|arab|"
+                          r"hebr|eigtl|ugs|wiss|internat|gespr|kurz|Abk|Chr|ehem|u|a|Mt|Ft|Lt|Col|Gen|Capt|Sgt|Rev|"
+                          r"Hon|No|Mr|Sr|Jr|St|e\.g|i\.e|etc|approx|ca|vs|transl|var)\.$")
+
+
+def _strip_brackets(line: str, drop: Callable[[str, str], bool]) -> str:
+    """Entfernt Klammern (auch geschachtelt), für die `drop(Inhalt, Text davor)` gilt; ungeschlossene bleiben."""
+    out: List[str] = []
+    stack: List[List[str]] = []
+    for ch in line:
+        if ch == "(":
+            stack.append([])
+        elif ch == ")" and stack:
+            inner = "".join(stack.pop())
+            (stack[-1] if stack else out).append("" if drop(inner, "".join(out)) else "(" + inner + ")")
+        else:
+            (stack[-1] if stack else out).append(ch)
+    out.extend("(" + "".join(inner) for inner in stack)
+    return "".join(out)
+
+
+def _wiki_lead(text: str, max_sents: int = 3) -> Tuple[List[str], List[str]]:
+    """Die ersten (höchstens max_sents) Sätze der Einleitung, lückenlos ab dem ersten, und die entfernten
+    Klammern mit Lebensdaten beim Titel selbst (erste Zeile, vor dem ersten Verb). Beim ersten unbrauchbaren
+    Satz ist Schluss."""
+    from .spelling import SENT_RE, _MOJIBAKE
+    lines: List[str] = []
+    for raw in text.split("\n"):
+        line = raw.strip()
+        if not line or (not lines and _WIKI_COORD.match(line)):
+            continue
+        if line.startswith(("#", "|", "*", "-", "!")):  # Titel, Infoboxen, Tabellen, Listen, Bilder
+            if lines:
+                break
+            continue
+        lines.append(line)
+    sents: List[str] = []
+    life: List[str] = []
+    for i, line in enumerate(lines):
+        line = re.sub(r"[ \t\u00a0\u202f]+", " ", line.replace("\u00ad", "").replace("ⓘ", ""))
+        found: List[str] = []
+
+        def drop(inner: str, before: str) -> bool:
+            if _WIKI_LIFE.search(inner.strip()):
+                if not _WIKI_VERB.search(before):  # sonst die Daten einer später genannten Person
+                    found.append(inner)
+                return True
+            words = ("Aussprache", "pronounced", "pronunciation")
+            return bool(_WIKI_PRON.search(inner)) or any(k in inner for k in words)
+
+        line = _WIKI_PRON.sub("", _strip_brackets(line, drop))
+        line = re.sub(r" {2,}", " ", re.sub(r"\s+([,.;:!?])(?=\s|$)", r"\1", line)).strip()
+        if i == 0:
+            life = found
+        parts: List[str] = []
+        for p in SENT_RE.split(line):
+            if parts and (_WIKI_ABBREV.search(parts[-1]) or parts[-1].count("(") > parts[-1].count(")")):
+                parts[-1] += " " + p
+            else:
+                parts.append(p)
+        for p in (x.strip() for x in parts):
+            if not p:
+                continue
+            if not (10 <= len(p) <= 400 and p[-1] in ".!?" and not _MOJIBAKE.search(p)
+                    and not any(x in p for x in ("http", "www.", "@", "|", "[", "]", "{", "}", "©", "..."))
+                    and p.count("(") == p.count(")")
+                    and (not sents or p[0].isupper() or p[0].isdigit() or p[0] in "„“\"«‚'")):
+                return sents, life
+            sents.append(p)
+            if len(sents) == max_sents:
+                return sents, life
+    return sents, life
+
+
+# Berufe im ersten Satz -> Biografie ("Wer ist ...?" statt "Was ist ...?"). Vor dem Beruf dürfen nur
+# Beiwörter und weitere Berufe stehen, keine Präpositionen ("ein Film über den Maler" ist kein Maler).
+_BERUF_DE = (r"(?:[Pp]olitiker|[Ss]chauspieler|[Ss]änger|[Mm]usiker|[Ss]chriftsteller|[Aa]utor|[Mm]aler|[Kk]omponist|"
+             r"(?<![Vv]er)[Dd]ichter|[Jj]ournalist|[Hh]istoriker|[Ww]issenschaftler|[Pp]hysiker|[Cc]hemiker|"
+             r"[Mm]athematiker|[Jj]urist|[Uu]nternehmer|[Ss]portler|(?<![Vv]or)[Ll]äufer|[Rr]egisseur|[Aa]rchitekt|"
+             r"[Ff]otograf|[Bb]ildhauer|[Dd]iplomat|[Pp]hilosoph|[Pp]rofessor|[Ii]ngenieur|[Mm]oderator|[Rr]apper|"
+             r"[Kk]abarettist|[Kk]omiker|[Dd]irigent|[Pp]ianist|[Gg]itarrist|[Ss]chlagzeuger|[Ii]llustrator|"
+             r"[Gg]rafiker|[Tt]änzer|[Ll]ehrer|[Ff]ußballer|[Hh]andballer|[Ff]ahrer|[Ss]chwimmer|[Tt]urner|[Rr]inger|"
+             r"[Ff]echter|[Gg]olfer|[Ss]egler|[Ss]chütze|(?<!Platten)(?<![Aa]b)(?<!CD-)[Ss]pieler|[Tt]rainer|"
+             r"[Bb]ürgermeister|[Mm]inister|[Mm]ediziner|[Cc]hirurg|[Pp]sychiater|[Aa]potheker|[Pp]roduzent|"
+             r"[Ii]nformatiker|[Ll]andwirt|[Vv]erleger|[Ff]orscher|[Aa]ktivist)(?:in)?|Arzt|Ärztin|[\wäöü]*arzt|"
+             r"[\wäöü]*ärztin|[\wäöü]*[Ll]og(?:e|in)|[Gg]eograf|[Tt]heolog(?:e|in)|[Pp]farrer(?:in)?|[Bb]ischof|"
+             r"[Kk]aufmann|[Oo]ffizier|[Gg]eneral(?:major|leutnant)?|[Aa]dmiral|[Rr]abbiner|[Kk]önigin|[Kk]önig|"
+             r"[Kk]aiser(?:in)?|[Aa]bgeordnete[r]?|[Aa]nwalt|[Aa]nwältin|[Kk]ünstler(?:in)?|[Mm]odel")
+_PERSON = {
+    "de": re.compile(
+        r"\b(?:ist|war) (?:ein|eine) (?:(?!(?:über|von|vom|des|der|die|das|den|dem|in|im|an|am|mit|für|zum|zur|bei|"
+        r"nach|aus|auf|durch|als|zu)\b)(?:[a-zäöü][\wäöüß-]*|US-[\wäöüß-]+|Schweizer|Wiener|Berliner|Tiroler|"
+        r"Südtiroler),? (?:und |sowie )?|[A-ZÄÖÜ][\wäöüß-]*(?:,| und| sowie) ){0,6}?"
+        r"[\wÄÖÜäöüß-]*(?:" + _BERUF_DE + r")\b"),
+    "en": re.compile(
+        r"\b(?:is|was) an? (?:(?!(?:about|by|of|for|with|from|on|in|at|to|the|a|an|or|hosted|directed|produced|"
+        r"written|featuring|starring|based)\b)[\w'-]+,? (?:and )?){0,6}?"
+        r"(?:politician|actor|actress|singer|songwriter|musician|writer|screenwriter|playwright|author|novelist|poet|"
+        r"painter|composer|journalist|historian|scientist|physicist|chemist|mathematician|physician|doctor|surgeon|"
+        r"psychiatrist|lawyer|attorney|judge|bishop|priest|rabbi|businessman|businesswoman|entrepreneur|footballer|"
+        r"cricketer|athlete|boxer|wrestler|golfer|cyclist|swimmer|rower|skier|sprinter|director|filmmaker|architect|"
+        r"photographer|sculptor|officer|soldier|admiral|diplomat|philosopher|professor|engineer|designer|rapper|"
+        r"economist|activist|scholar|theologian|psychologist|biologist|geologist|astronomer|botanist|zoologist|"
+        r"sociologist|anthropologist|archaeologist|linguist|comedian|dancer|pianist|guitarist|drummer|violinist|"
+        r"chef|nurse|teacher|educator|fashion model|(?:record|film|television|music) producer|linebacker|"
+        r"quarterback|pitcher|goalkeeper|jockey|gymnast|judoka|fencer|canoeist|triathlete|sailor|(?:football|"
+        r"basketball|baseball|soccer|hockey|tennis|golf|cricket|rugby|volleyball|handball|chess|snooker|squash|"
+        r"badminton|netball|polo|lacrosse|softball|darts|poker|head) (?:player|coach))\b"),
+}
+# Fragevorlagen je Fall: Person, Titel mit Artikel aus dem ersten Satz (bestimmt/unbestimmt, Ein-/Mehrzahl),
+# Titel ohne Artikel, sonst neutral (grammatisch für jeden Titel)
+_WIKI_Q = {
+    "de": {
+        "person": ["Wer {v} {t}?", "Was weißt du über {t}?", "Erzähl mir etwas über {t}.",
+                   "Kannst du mir sagen, wer {t} {v}?"],
+        "def": ["Was {v} {a} {n}?", "Kannst du mir sagen, was {a} {n} {v}?", "Erkläre mir kurz: {t}",
+                "{t} – was ist das?", "Was weißt du zum Thema {t}?"],
+        "def_plural": ["Was {v} die {n}?", "Was weißt du über die {n}?", "Erkläre mir kurz: {t}",
+                       "{t} – was ist das?"],
+        "indef": ["Was {v} {a} {n}?", "Kannst du mir erklären, was {a} {n} {v}?", "Erkläre mir kurz: {t}",
+                  "{t} – was ist das?", "Was weißt du zum Thema {t}?"],
+        "bare": ["Was {v} {t}?", "Was weißt du über {t}?", "Erkläre mir kurz: {t}", "{t} – was ist das?"],
+        "neutral": ["Was weißt du über {q}?", "Erzähl mir etwas über {q}.", "Was weißt du zum Thema {q}?"],
+    },
+    "en": {
+        "person": ["Who {v} {t}?", "Tell me about {t}.", "What do you know about {t}?",
+                   "Can you tell me who {t} {v}?"],
+        "def": ["What {v} the {n}?", "Tell me about the {n}.", "What do you know about the {n}?",
+                "Briefly explain the {n}."],
+        "def_plural": ["What {v} the {n}?", "Tell me about the {n}.", "What do you know about the {n}?"],
+        "indef": ["What {v} {a} {n}?", "Can you explain what {a} {n} {v}?", "Briefly explain what {a} {n} {v}."],
+        "bare": ["What {v} {t}?", "Briefly explain {t}.", "What do you know about {t}?", "Tell me about {t}."],
+        "neutral": ["What do you know about {q}?", "Tell me about {q}.", "Can you tell me something about {q}?"],
+    },
+}
+
+
+def _wiki_question(lang: str, title: str, first: str, life: Sequence[str], rnd: random.Random) -> str:
+    """Grammatisch passende Frage zum Titel; Artikel, Zahl und Zeit kommen aus dem ersten Satz."""
+    m = _DEF_RE[lang].search(first)
+    verb = m.group(1) if m else ""
+    plural = verb in ("sind", "waren", "bezeichnen", "are", "were")
+    past = verb in ("war", "waren", "was", "were")
+    fields = {"t": title, "n": title, "a": ""}
+    articles = ("der", "die", "das", "ein", "eine") if lang == "de" else ("the", "a", "an")
+    with_article = title.split()[0].lower() in articles
+    fields["q"] = ("„{}“" if lang == "de" else '"{}"').format(title) if with_article else title
+    kind = "neutral"
+    if life or _PERSON[lang].search(first):
+        kind, plural = "person", plural and bool(re.search(r" (?:&|und|and) ", title))  # "Wer sind A & B?"
+        past = past or any("†" in x or "died" in x or "gest." in x or re.search(r"\d\s*[–-]\s*(?:c\.\s*)?\d", x)
+                           for x in life)
+    elif not with_article:
+        verbs = "ist|sind|war|waren|bezeichnet|bezeichnen" if lang == "de" else "is|are|was|were|refers to"
+        # danach (höchstens ein Klammerzusatz und eine Apposition) folgt gleich das Verb
+        after = r"(?=(?: \((?:[^()]|\([^()]*\))*\))?(?:,[^,.]{0,80},)? (?:" + verbs + r")\b)"
+        arts = "Der|Die|Das|Ein|Eine" if lang == "de" else "The|A|An"
+        am = re.match("(" + arts + r") ((?i:" + re.escape(title) + "))" + after, first)
+        if am:
+            a = am.group(1).lower()
+            fields.update(a=a, n=am.group(2))
+            if a in ("der", "die", "das", "the"):
+                kind = "def_plural" if plural else "def"
+            else:
+                kind = "indef"
+        elif re.match(re.escape(title) + after, first) and (len(title.split()) == 1 or any(map(str.isdigit, title))):
+            kind = "bare"  # mehrteilige Titel ohne Artikel können Namen sein -> neutral
+    if lang == "de":
+        fields["v"] = {(False, False): "ist", (False, True): "war",
+                       (True, False): "sind", (True, True): "waren"}[plural, past]
+    else:
+        fields["v"] = {(False, False): "is", (False, True): "was",
+                       (True, False): "are", (True, True): "were"}[plural, past]
+    pool = list(_WIKI_Q[lang][kind])
+    if lang == "de" and kind == "def" and fields["a"] in ("die", "das"):
+        pool.append("Was weißt du über {a} {n}?")
+    if lang == "de" and kind == "indef" and fields["a"] == "eine" and " " not in fields["n"]:
+        pool.append("Was versteht man unter einer {n}?")  # mehrteilig würde sich beugen ("einer asphärischen ...")
+    return rnd.choice(pool).format(**fields)
 
 
 def load_wiki_qa(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
-    """Wissensfragen: "Was ist <Titel>?" -> erste Sätze des Wikipedia-Artikels (FineWiki, CC-BY-SA)."""
-    from .spelling import good_sentences
+    """Wissensfragen zum Artikeltitel ("Wer ist ...?", "Was ist ...?") -> die ersten ein bis drei Sätze der
+    Einleitung (FineWiki, CC BY-SA 4.0). Die Antwort beginnt immer mit dem ersten Satz des Artikels;
+    Lebensdaten und Aussprache in Klammern entfallen (_wiki_lead)."""
     repo = "HuggingFaceFW/finewiki"
     wiki = "dewiki" if lang == "de" else "enwiki"
     files = _list_files(repo, "data", wiki)
     if not files:
         raise SourceUnavailable(f"finewiki {wiki}: keine Dateien")
     rnd = random.Random(seed)
-    qde = ["Was ist {t}?", "Erkläre mir kurz: {t}", "Was weißt du über {t}?", "Was versteht man unter {t}?",
-           "Kannst du mir {t} erklären?", "{t} – was ist das?"]
-    qen = ["What is {t}?", "Briefly explain {t}.", "What do you know about {t}?", "Tell me about {t}."]
     n = 0
     for f in files[-1:] + files[:1]:
         for r in iter_rows(repo, f, ["title", "text"], shuffle_groups=True, seed=seed):
             t, text = (r.get("title") or "").strip(), r.get("text") or ""
             if not t or len(t) > 60 or _WIKI_SKIP.search(t) or len(text) < 400:
                 continue
-            body = "\n".join(l for l in text[:3000].splitlines() if l.strip() and not l.lstrip().startswith(("#", "|", "*", "-")))
-            sents = good_sentences(body, min_len=30, max_len=300)
-            if len(sents) < 2 or t.split()[0].lower() not in sents[0].lower() or not _DEF_RE[lang].search(sents[0]) \
-                    or "(*" in sents[0] or sents[0].count("(") != sents[0].count(")"):
+            sents, life = _wiki_lead(text)
+            if not sents or len(sents[0]) < 40 or t.split()[0].lower() not in sents[0].lower() \
+                    or not _DEF_RE[lang].search(sents[0]) or (len(sents) < 2 and len(sents[0]) < 80):
                 continue
             ans = " ".join(sents[:rnd.choice([2, 2, 3])])
-            q = rnd.choice(qde if lang == "de" else qen).format(t=t)
+            q = _wiki_question(lang, t, sents[0], life, rnd)
             yield _conv([{"role": "user", "content": q}, {"role": "assistant", "content": ans}], f"wiki_qa_{lang}", lang)
             n += 1
             if n >= limit:
@@ -1003,6 +1449,10 @@ SOURCES: Dict[str, Tuple[Callable[..., Iterator[Dict]], Dict, str]] = {
 # Quellen aus eigenen Vorlagen: brauchen kein Netz und werden auch offline gebaut.
 OFFLINE_SOURCES = {"identity", "smalltalk", "shell_basics", "web_basics", "svg_basics", "python_basics",
                    "shell_advanced"}
+# Jugendschutz (kern.safety): eigene Vorlagen, Wikipedia und Prüfungsfragen sind redaktionell geprüft; dort
+# verwirft build_sft nur eindeutig Pornografisches (Biologie- und Medizinfragen bleiben erhalten). Alle anderen
+# Quellen, auch "conversations" im Plan, werden streng geprüft.
+CURATED_SOURCES = OFFLINE_SOURCES | {"wiki_qa_de", "wiki_qa_en", "mmlu_de", "mmlu_en", "arc_en", "gsm8k_en"}
 
 # Geschätzter deutscher Anteil je Quelle (Sprache der Nutzerfrage) für plan_shares(); nicht genannte
 # Quellen: Bereich "de" -> 1, "en"/"code" -> 0, "de+en" -> 0,5. Vorlagen-Generatoren ziehen 55 % Deutsch,
@@ -1017,8 +1467,9 @@ DE_SHARE: Dict[str, float] = {"identity": 0.5, "smalltalk": 0.78, "shell_basics"
 # Deutsch ~44 %, sonst Englisch; Bereiche: Deutsch ~33 %, Englisch ~28 %, Code ~37 %, gemischt ~5 %.
 PLAN: Dict[str, object] = {
     # Deutsch: Chat, Wissen, Rechtschreibung. smoltalk2_multilingual_de fehlt bewusst (übersetzte
-    # Llama-3.1-Prompts, siehe oben); EuroMultiSynth hat ~223k Zeilen mit judge_score 10.
-    "euromultisynth_de": 95_000,
+    # Llama-3.1-Prompts, siehe oben); EuroMultiSynth hat ~223k Zeilen mit judge_score 10, je Gesprächsanfang
+    # aber höchstens 300 (load_euromultisynth_de).
+    "euromultisynth_de": 80_000,
     "mmlu_de": 10_000,
     "oasst2_de": 2_000,     # ~600 beste Pfade vorhanden
     "aya_de": 1_000,        # ~240 Zeilen vorhanden
@@ -1026,8 +1477,8 @@ PLAN: Dict[str, object] = {
     "spelling_de": 30_000,
     "wiki_qa_de": 18_000,
     # Englisch: Chat, Wissen, Mathe, Rechtschreibung
-    "smoltalk_rewrite_en": 32_000,
-    "smoltalk_constraints_en": 30_000,
+    "smoltalk_rewrite_en": 38_000,
+    "smoltalk_constraints_en": 24_000,  # ~24.300 der 34.424 Zeilen bestehen die Filter
     "mmlu_en": 20_000,
     "oasst2_en": 10_000,    # ~5.400 beste Pfade vorhanden
     "gsm8k_en": 7_473,
@@ -1039,9 +1490,10 @@ PLAN: Dict[str, object] = {
     "identity": {"limit": 5_000, "repeat": 2},
     "smalltalk": {"limit": 7_000, "repeat": 2},
     # Python (~79k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
-    # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2)
-    "self_oss_instruct": 35_000,
-    "opencodeinstruct": 25_000,
+    # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2). Von self_oss_instruct
+    # bestehen nur ~13.700 Zeilen die statische Prüfung, der Rest kommt aus OpenCodeInstruct.
+    "self_oss_instruct": 13_000,
+    "opencodeinstruct": 47_000,
     "mbpp": {"limit": 1_000, "repeat": 2},   # 474 Aufgaben (train+validation+prompt), ~453 nach Filtern
     "code_contests_py": 4_000,
     "python_basics": {"limit": 6_000, "repeat": 2},
@@ -1264,8 +1716,10 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
               system_frac: float = 0.25) -> Dict:
     """Baut den SFT-Datensatz.
 
-    Ablauf je Quelle: laden -> clean_messages (NFC usw.) -> fremde Identitäten
-    verwerfen -> Aufgaben aus HumanEval/MBPP-test verwerfen -> doppelte Gespräche
+    Ablauf je Quelle: laden -> clean_messages (NFC usw.) -> Jugendschutz (kern.safety,
+    alle Züge zusammen; CURATED_SOURCES nur auf eindeutig Pornografisches, sonst streng;
+    stats "unsafe") -> fremde Identitäten verwerfen -> Aufgaben aus HumanEval/MBPP-test
+    verwerfen -> doppelte Gespräche
     (quellenübergreifend) verwerfen -> Standard-Systemanweisung voranstellen (Anteil
     `system_frac`, siehe unten) -> rendern (render_chat, with_mask=True) -> zu lange
     (> row_len) verwerfen.
@@ -1345,7 +1799,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     by_lang: Counter = Counter()  # Beispiele (mit repeat) je Sprache der Lader ("de", "en", "code" ...)
     credits: List[Dict] = []      # Namensnennungen (CC BY) der verwendeten Zeilen -> credits.tsv
     for name, spec in plan_n.items():
-        st = Counter()
+        st = Counter(unsafe=0)  # steht auch mit 0 in stats
         try:
             if "conversations" in spec:
                 convs = list(spec["conversations"])[: spec["limit"] or None]
@@ -1376,10 +1830,15 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
         kept: List[List[Dict[str, str]]] = []
         meta_k: List[Tuple[str, Optional[Dict]]] = []  # (Sprache, Namensnennung) je behaltenem Gespräch
         add_sys: List[bool] = []  # je behaltenem Gespräch: Standard-Systemanweisung voranstellen?
+        curated = name in CURATED_SOURCES
         for c in convs:
             msgs = clean_messages(c["messages"] if isinstance(c, dict) else c)
             if msgs is None:
                 st["invalid"] += 1
+                continue
+            joined = " ".join(" ".join(m["content"] for m in msgs).split())  # wie in load_spelling
+            if unsafe_reason(joined, curated=curated) is not None:
+                st["unsafe"] += 1  # nur zählen, nie ausgeben
                 continue
             if name != "identity" and foreign_identity(msgs):
                 st["foreign_identity"] += 1
@@ -1429,7 +1888,8 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
         stats[name] = dict(st)
         store.append((name, good, rep))
         log(f"[{name}] geladen {st['loaded']}, behalten {len(good)} (x{rep}), doppelt {st['duplicates']}, "
-            f"zu lang {st['too_long']}, ungültig {st['invalid']}, fremde Identität {st['foreign_identity']}, "
+            f"zu lang {st['too_long']}, ungültig {st['invalid']}, Jugendschutz {st['unsafe']}, "
+            f"fremde Identität {st['foreign_identity']}, "
             f"Bewertungsaufgabe {st['benchmark']}, mit Systemanweisung {st['default_system']}, "
             f"{st['tokens'] / 1e6:.2f}M Token, {time.time() - t0:.0f}s")
     order = [(si, ei) for si, (_, good, rep) in enumerate(store) for ei in range(len(good)) for _ in range(rep)]
@@ -1452,7 +1912,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
     meta = pack_conversations(examples(), row_len, tok.pad_id, out_dir, val_frac=val_frac, seed=seed)
     total = {k: sum(s.get(k, 0) for s in stats.values()) for k in
              ("loaded", "unique_examples", "examples", "tokens", "masked_tokens", "duplicates", "too_long",
-              "invalid", "foreign_identity", "benchmark", "default_system")}
+              "invalid", "unsafe", "foreign_identity", "benchmark", "default_system")}
     by_area: Dict[str, Dict[str, int]] = defaultdict(lambda: {"examples": 0, "tokens": 0})
     for name, s in stats.items():
         area = SOURCES[name][2] if name in SOURCES else "custom"
@@ -1479,6 +1939,7 @@ def build_sft(tokenizer, out_dir: str, plan: Optional[Dict[str, object]] = None,
                 f.write("\t".join(" ".join(str(c.get(k, "")).split()) for k in cols) + "\n")
     elif os.path.exists(credits_path):  # alte Liste eines früheren Laufs im selben Ordner wäre falsch
         os.remove(credits_path)
+    log(f"Jugendschutz: {total['unsafe']} Gespräche verworfen (kern.safety)")
     log(f"Fertig: {total['examples']} Beispiele ({total['default_system']} verschiedene mit Standard-"
         f"Systemanweisung), {total['tokens'] / 1e6:.1f}M Token "
         f"({total['masked_tokens'] / 1e6:.1f}M gelernt), {meta['rows']} Zeilen à {row_len} "

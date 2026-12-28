@@ -471,6 +471,54 @@ def test_no_false_errors():
     tasks = spelling_tasks(swiss, "de", 20, seed=0, mix_builtin=0.0)
     assert not any("Strasse" in t["messages"][1]["content"] for t in tasks), tasks[:1]
 
+# ============================================================================ Webtext-Sätze und Satzanfang
+_ALT = ["Er sagte, daß er kommt.", "Das muß man wissen.", "Er mußte lange warten.", "Ein bißchen Salz fehlt.",
+        "Der Schluß war gut.", "Der Fluß ist breit.", "Ihr Einfluß wuchs.", "Er wußte es schon.",
+        "Der Prozeß begann.", "Sie läßt ihn warten.", "Das Schloß steht am See.", "Er ißt gern Brot.",
+        "Die Schiffahrt ruht.", "Das ist rauh.", "Er kam heute abend zurück.", "Im übrigen war es still.",
+        "Irgend etwas stimmt nicht.", "Sie gab ihm einen Tip."]
+_NEU = ["Die Straße ist groß und breit.", "Er grüßt mit einem Gruß.", "Sie aß und saß draußen.", "Das Maß ist voll.",
+        "Es macht Spaß, die Füße im Wasser zu kühlen.", "Die Fluten fließen schließlich in den See.",
+        "Er ließ sie außer Acht, weil er weiß, dass es heiß ist.", "Am Gefäß stieß sie sich den Fuß.",
+        "Die Schifffahrt ruht heute Abend.", "Im folgenden Abschnitt geht es um Muße und Buße.",
+        "Ein süßer Kloß liegt auf dem Floß.", "Ein Strauß Rosen steht im Schoß der Preußin."]
+
+
+def test_old_spelling_not_used():
+    """Alte Rechtschreibung ist keine korrekte Vorlage; heutige Schreibungen mit ß bleiben."""
+    for s in _ALT:
+        assert sp._web_sentence(s, "de") is None, s
+    for s in _NEU:
+        assert sp._web_sentence(s, "de") == s, s
+    assert not [s for s in BUILTIN_DE if sp._OLD_DE.search(s)]
+
+
+def test_web_sentence_filters():
+    for s, lang in (("und so ging es weiter bis zum Abend in der Stadt.", "de"),  # Bruchstück
+                    ("Er kam (wie immer zu spät in die kleine Stadt.", "de"), ("Er sagte „Ja und ging davon.", "de"),
+                    ("Er kam , sah und siegte in der großen Stadt.", "de"), ("Der Dichter († 1832) lebte hier.", "de"),
+                    ("Die Stadt heißt auf Russisch Москва und liegt weit.", "de"),
+                    ("the rest of a sentence that starts in the middle.", "en")):
+        assert sp._web_sentence(s, lang) is None, (lang, s)
+    assert sp._web_sentence("Er kam\u00a0spät\u00ad zurück.", "de") == "Er kam spät zurück."
+    tasks = spelling_tasks([" ".join(_ALT)] * 20, "de", 30, seed=0, mix_builtin=0.0)
+    assert tasks == [], tasks[:1]
+
+
+def test_case_start_moderate():
+    """Ein klein geschriebener Satzanfang passt fast immer; er darf trotzdem nur in wenigen Aufgaben stehen."""
+    for lang, lst, fn in (("de", BUILTIN_DE, corrupt_de), ("en", BUILTIN_EN, corrupt_en)):
+        rnd = random.Random(31)
+        n = case = only = 0
+        for s in lst:
+            for _ in range(20):
+                _, notes = fn(s, rnd, rnd.choice([1, 2, 3]))
+                if notes:
+                    hits = [x for x in notes if x.startswith(("Satzanfang", "capital letter"))]
+                    n, case, only = n + 1, case + bool(hits), only + (bool(hits) and len(notes) == 1)
+        assert 0.03 <= case / n <= 0.25 and only / n <= 0.1, (lang, case / n, only / n)
+
+
 if __name__ == "__main__":
     import time
     names = [k for k in sorted(globals()) if k.startswith("test_")]

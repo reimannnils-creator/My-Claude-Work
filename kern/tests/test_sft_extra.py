@@ -199,7 +199,7 @@ _TAR_MD = """# tar
 
 - [c]reate an archive and write it to a [f]ile:
 
-`tar cf {{path/to/target.tar}} {{path/to/file1 path/to/file2 ...}}`
+`tar cf {{path/to/target.tar}} {{path/to/file1 path/to/file2}}`
 
 - E[x]tract an archive into a directory:
 
@@ -217,7 +217,7 @@ _DE_MD = """# tar
 
 - Erstelle ein Archiv von Dateien:
 
-`tar cf {{pfad/zu/ziel.tar}} {{pfad/zu/datei1 pfad/zu/datei2 ...}}`
+`tar cf {{pfad/zu/ziel.tar}} {{pfad/zu/datei1 pfad/zu/datei2}}`
 
 - Zeige die Docker-Vorlage:
 
@@ -249,7 +249,7 @@ def test_tldr_placeholders_and_pages():
     de = sx.tldr_conversations([("tar.md", _DE_MD)], "de", seed=0)
     assert len(de) == 2 and all(c["lang"] == "de" for c in de)
     a = de[0]["messages"][1]["content"]
-    assert "Ersetze `pfad/zu/ziel.tar` und `pfad/zu/datei1 pfad/zu/datei2 ...` durch deine eigenen Werte." in a, a
+    assert "Ersetze `pfad/zu/ziel.tar` und `pfad/zu/datei1 pfad/zu/datei2` durch deine eigenen Werte." in a, a
     assert any('--format "{{.Names}}" --all' in c["messages"][1]["content"] for c in de), de
 
 
@@ -371,7 +371,8 @@ def test_load_mbpp_and_opencodeinstruct_with_fake_rows():
     with _Patch(sx, iter_rows=fake_iter_rows):
         m = list(sx.load_mbpp(100, seed=0))
         o = list(sx.load_opencodeinstruct(5, seed=0, max_files=1))
-    assert len(m) == 40 and not any("test-" in f for f in seen_files), seen_files
+    assert len(m) == 39 and not any("test-" in f for f in seen_files), seen_files  # 40 ohne die fehlerhafte Aufgabe 1
+    assert not any("function f1 returning" in c["messages"][0]["content"] for c in m)
     de = sum(c["lang"] == "de" for c in m)
     assert 5 <= de <= 25, de
     assert [c["messages"][0]["content"] for c in o] == ["Task 0", "Task 2", "Task 4"], o  # nur Score 1.0
@@ -687,6 +688,133 @@ def test_build_sft_drops_benchmark_tasks():
         assert isinstance(sx.BenchmarkFilter.__dict__["load"], classmethod)  # Original wiederhergestellt
     finally:
         del sd.SOURCES["fake_online"]
+
+
+def test_tldr_skips_untypeable_commands():
+    # wörtliches "..." und an Text klebende Platzhalter ergäben Befehle, die man so nicht eingeben kann
+    for bad in ("tar cf {{a.tar}} {{datei1 datei2 ...}}", "zstyle {{pattern}} {{value1 value2...}}",
+                "sleep {{hours}}h", 'docker system prune --filter "until={{hours}}h{{minutes}}m"',
+                "vncserver --geometry {{width}}x{{height}}", "qemu-img create {{image.img}} {{gigabytes}}G",
+                "toolbox enter --release f{{version}}", "sudo evtest /dev/input/event{{number}}",
+                "ldapdomaindump {{[-p|--password]}}{{password}} {{host}}"):
+        try:
+            sx.clean_tldr_command(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"nicht eingebbarer Befehl angenommen: {bad}")
+    for cmd, want in (("go test ./...", "go test ./..."),
+                      ("git range-diff {{theirs}}...{{ours}}", "git range-diff theirs...ours"),
+                      ("mysql -u {{user}} -p{{password}}", "mysql -u user -ppassword"),
+                      ("gcc -I{{path/to/header}} {{file.c}}", "gcc -Ipath/to/header file.c"),
+                      ("eog --geometry {{600}}x{{400}}", "eog --geometry 600x400"),
+                      ('echo -e "{{red}}\\n{{green}}"', 'echo -e "red\\ngreen"'),
+                      ("qm create {{100}} --net{{0}} virtio", "qm create 100 --net0 virtio"),
+                      ("astyle {{[-s|--indent=spaces=]}}{{4}} {{a.c}}", "astyle --indent=spaces=4 a.c"),
+                      ("sleep {{10}}s", "sleep 10s")):
+        assert sx.clean_tldr_command(cmd)[0] == want, (cmd, sx.clean_tldr_command(cmd))
+    # feste Werte wie true nennt der Hinweis nicht als "eigenen Wert"
+    md = '# dconf\n\n> Tool.\n\n- Set a key:\n\n`dconf write /{{path/to/key}} "{{true}}"`\n'
+    a = sx.tldr_conversations([("x.md", md)], "en", seed=0)[0]["messages"][1]["content"]
+    assert "Replace `path/to/key` with your own value." in a and "`true`" not in a, a
+
+
+def test_bash_instruct_drops_broken_commands():
+    def row(q, a, g=None):
+        return {"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}], "variant_group": g or q}
+
+    loop = '#!/usr/bin/env bash\nfor f in logs/*.gz; do\n    mv -- "$f" archive/\ndone'
+    bad = [row("tsv", "cut -d, -f3 users.tsv | sort | uniq -c"), row("tsv2", "awk -F',' '{print $2}' data.tsv"),
+           row("csv", "sort -k2 -n results.csv"), row("mv", loop),
+           row("jpg", '#!/usr/bin/env bash\nfind . -name "*.jpg" -print0 | xargs -0 -n1 optipng'),
+           row("jpeg", "optipng photo.jpeg")]
+    good = [row("tsv ok", "awk -F'\\t' '{print $2}' data.tsv"), row("csv ok", "sort -t, -k2 -n results.csv"),
+            row("csv nach tsv", "awk -F, -v OFS='\\t' '{$1=$1}1' in.csv > out.tsv"), row("mv einzeln", "mv *.png images/"),
+            row("mv mkdir", loop.replace("for f", "mkdir -p archive\nfor f")),
+            row("png", '#!/usr/bin/env bash\nfind . -name "*.png" -print0 | xargs -0 -n1 optipng'),
+            row("gif", "optipng -o7 logo.gif")]
+    got = [c["messages"][0]["content"] for c in sx.bash_instruct_conversations(bad + good, seed=0)]
+    assert got == [r["messages"][0]["content"] for r in good], got
+    # eine brauchbare Variante derselben Anfrage (variant_group) ersetzt die kaputte
+    got = sx.bash_instruct_conversations([row("Spalte 3 zählen", "cut -d, -f3 a.tsv", "g"),
+                                          row("Zähle Spalte 3", "cut -f3 a.tsv", "g")], seed=0)
+    assert len(got) == 1 and "cut -f3 a.tsv" in got[0]["messages"][1]["content"], got
+
+
+def test_mbpp_skips_faulty_tasks():
+    row = {"task_id": 605, "text": "Write a function to check if the given integer is a prime number.",
+           "code": "def prime_num(num):\n    return True", "test_list": []}
+    assert sx.mbpp_conversation(row) is None and sx.mbpp_conversation(row, de=True) is None
+    assert sx.mbpp_conversation({**row, "task_id": 606}) is not None
+
+
+def test_code_contests_prefers_readable_solutions():
+    golfed = ["n = input()\nfor x in n.split():print(x[::-1])\nprint('ok')",
+              "i=input\nn = int(i())\nprint(n * (n + 1) // 2)",
+              "t, x = map(int, input().split())\nprint('YNEOS'[x >= t::2])\nprint(x)",
+              "exec(\"print(1)\\n\" * 3)\nprint(input())\nprint(2)",
+              "import time\nstart = time.time()\nwhile time.time() - start < 1:\n    continue\nprint(input())",
+              "from fractions import gcd\na, b = map(int, input().split())\nprint(gcd(a, b))",
+              "count = int(input())\n[print(i) for i in range(count)]\nprint(count)"]
+    assert not any(sx.readable_python(c) for c in golfed), [c for c in golfed if sx.readable_python(c)]
+    assert sx.readable_python("n = int(input())\nif n % 2 == 0:\n    print('YES')\nelse:\n    print('NO')")
+    short = "n=int(input())\na=list(map(int,input().split()))\nprint(max(a)-min(a)+n)"
+    middle = ("count = int(input())\nvalues = list(map(int, input().split()))\n"
+              "spread = max(values) - min(values)\nprint(spread + count)")
+    longer = middle.replace("print(spread + count)", "total = spread + count\nanswer = total\nprint(answer)")
+    assert sx.pick_python_solution([3, 3, 3], [short, longer, middle]) == middle  # nicht die kürzeste
+    commented = middle.replace("print(", "# largest minus smallest value plus the count\nprint(")
+    assert sx.pick_python_solution([3] * 4, [short, middle, commented, longer]) == commented
+    helper = middle.replace("count = int", "def unused_helper():\n    return 0\n\n\ncount = int")
+    assert sx.pick_python_solution([3, 3, 3], [helper, middle, longer]) != helper  # Vorlagen-Gerüst zuletzt
+    assert sx.pick_python_solution([3, 3], ["x = 1\ny = 2", golfed[0]]) is None
+
+
+def test_icon_answers_agree_with_requested_style():
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">'
+           '<path d="M1 1h4v1H1z"/></svg>')  # Linien-Icon aus Flächen (Bootstrap, Material)
+    icons = [{"set": "bootstrap", "name": n, "style": s, "tags": [], "svg": svg, "license": "MIT"}
+             for n, s in (("bell", "outline"), ("star-fill", "filled"))]
+    seen = Counter()
+    for seed in range(20):
+        for c in sx.icon_conversations(icons, seed=seed):
+            q, a = c["messages"][0]["content"], c["messages"][1]["content"]
+            outline = "bell" in q or "Glocke" in q
+            says_filled = "filled icon" in a or "gefülltes Icon" in a
+            assert not (outline and says_filled), (q, a)
+            assert not (re.search("outline|Linienstil", q) and not outline), q
+            assert not (re.search("filled|gefüllt", q) and outline), q
+            seen[(outline, says_filled)] += 1
+    assert seen[(False, True)] > 0, seen  # gefüllte Icons heißen weiter so
+    # "outline" im Namen ("check box outline blank"): auch in der gefüllten Variante nicht "gefüllt" antworten
+    named = [{**icons[1], "set": "material", "name": "check-box-outline-blank"}]
+    for seed in range(20):
+        for c in sx.icon_conversations(named, seed=seed):
+            assert "filled icon" not in c["messages"][1]["content"] and "gefülltes" not in c["messages"][1]["content"], c
+
+
+def test_svg_aixon_drops_prompt_mismatch():
+    ns = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"'
+    flat = f'<svg {ns}><path d="M1 1h4"/></svg>'  # ohne fill-Angabe schwarz gefüllt
+    lines = f'<svg {ns} fill="none" stroke="currentColor"><path d="M1 1h4"/><line x1="1" y1="1" x2="2" y2="2"/></svg>'
+    styled = f'<svg {ns}><path style="fill:none;stroke:#000000" d="M1 1h4"/></svg>'
+    grad = (f'<svg {ns}><defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs>'
+            '<path fill="url(#g)" d="M1 1h4"/></svg>')
+    masked = (f'<svg {ns}><defs><mask id="m"><path fill="none" stroke="#fff" d="M1 1h4"/></mask></defs>'
+              '<path fill="currentColor" mask="url(#m)" d="M0 0h24v24H0z"/></svg>')
+
+    def conv(q, svg):
+        row = {"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": svg}],
+               "source": "svgrepo", "license": "MIT", "id": "svgrepo:1"}
+        return sx.svg_aixon_conversation(row, random.Random(0))
+
+    gradient, nofill = "Draw a bell as a gradient-shaded vector icon.", "An outline bell. Stroke-based paths, no fills."
+    solid = "Make a solid SVG icon of a bell."
+    assert conv(gradient, flat) is None and conv(gradient, grad) is not None
+    assert conv("A flat bell icon, no gradient.", flat) is not None
+    assert conv(nofill, flat) is None and conv(nofill, masked) is None
+    assert conv(nofill, lines) is not None and conv(nofill, styled) is not None
+    assert conv(solid, lines) is None and conv(solid, flat) is not None
+    assert conv("SVG icon of a bell", lines) is not None  # ohne Stilwunsch bleibt alles
 
 
 def test_sources_registered():

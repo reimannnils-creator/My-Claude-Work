@@ -786,6 +786,56 @@ def test_ausfuehren():
           f"nur kompiliert: {len(compiled_only)} {compiled_only}")
 
 
+_SHOWS_OUTPUT = re.compile(r"(?m)print\(.*\)  # |^# (Ausgabe|Output):")
+
+
+def _written(blocks, name):
+    """Inhalt der Datei name, nachdem die Python-Blöcke einer Antwort gelaufen sind (None: keiner legt sie an)."""
+    with tempfile.TemporaryDirectory(prefix="pyb_") as tmp:
+        for b in blocks:
+            if b.tag != "python" or b.run.mode != "run":
+                continue
+            target = os.path.join(tmp, "snippet.py")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(b.code + "\n")
+            _run_python(target, b.run, tmp)
+        path = os.path.join(tmp, name)
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip("\n")
+
+
+def test_gelesene_dateien_sind_bekannt():
+    """Nennt eine Antwort, was ein Programm aus einer Datei ausgibt, steht im Gespräch, was darin ist: als
+    ```text-Block derselben Antwort, oder (Nachfrage) die erste Antwort hat die Datei genau so geschrieben."""
+    problems = []
+    n = 0
+    for t in _tasks():
+        for lang in LANGS:
+            main = [b for b in t.blocks(lang) if b.where == "antwort"]
+            parts = [("antwort", main)] + [(f"nachfrage{i}", list(f.blocks(lang))) for i, f in enumerate(t.follow)]
+            for part, blocks in parts:
+                texts = [b.code for b in blocks if b.tag == "text"]
+                for b in blocks:
+                    if b.tag != "python" or not _SHOWS_OUTPUT.search(b.code):
+                        continue
+                    for name, content in b.run.files:
+                        n += 1
+                        content = content.lstrip("\ufeff").strip("\n")
+                        if "/" in name:   # Datei in einem Ordner: die gezeigte Dateiliste nennt sie
+                            ok = any(name.rsplit("/", 1)[1] in x.split("\n") for x in texts)
+                        else:
+                            ok = content in texts
+                        if not ok and part != "antwort":
+                            ok = _written(main, name) == content
+                        if not ok:
+                            problems.append((t.id, lang, part, name))
+    assert not problems, problems[:12]
+    assert n >= 20, n
+    print(f"  {n} gelesene Dateien sind im Gespräch bekannt")
+
+
 def test_fehlersuche_zeigt_den_fehler():
     """Der Code in der Frage scheitert wirklich so, wie die Frage es beschreibt."""
     n = 0

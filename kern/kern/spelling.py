@@ -1,7 +1,7 @@
 """Rechtschreib-Trainingsdaten (Deutsch + Englisch) ohne fremde KI.
 
 Aus korrekten Sätzen werden gezielt typische Fehler erzeugt. Die Sätze kommen aus
-- Webtexten (Wikipedia, FineWeb2-HQ, FineWeb-Edu), ausgewählt mit good_sentences(), und
+- Texten (Deutsch: Wikipedia über FineWiki, Englisch: FineWeb-Edu), ausgewählt mit good_sentences(), und
 - einer eingebauten Liste kurzer, korrekter Alltagssätze (builtin_sentences()), damit auch
   einfache Sätze trainiert werden, wie Nutzer sie tippen ("Ich glaube, dass er morgen kommt.").
 
@@ -13,6 +13,7 @@ keinen Fehler; dann lautet die Antwort, dass der Satz korrekt ist. Das schützt 
 Häufige echte Fehler werden bevorzugt eingebaut, wenn der Satz dafür passt: das/dass (auch
 zusammen mit dem fehlenden Komma), seit/seid, wider/wieder, Standard/Standart und Ende/Ente
 (nur in festen Wendungen wie "am Ende"). Verwechslungen wie ihr/ihm werden bewusst nicht erzeugt.
+Ein klein geschriebener Satzanfang wird nur in einem Teil der Aufgaben eingebaut (CASE_START_P).
 """
 from __future__ import annotations
 
@@ -21,11 +22,16 @@ import re
 from functools import lru_cache
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
+from .safety import unsafe_reason
+
 CLEAN_P = 0.1          # Anteil der Aufgaben ohne Fehler
 DASS_PRIORITY = 0.75   # Wahrscheinlichkeit, dass das/dass zuerst drankommt, wenn der Satz "dass" enthält
 DAS_PRIORITY = 0.3     # dasselbe für ", das" (Relativpronomen -> fälschlich "dass")
 CONF_PRIORITY = 0.5    # dasselbe für seit/seid, wider/wieder, Standard, Ende
 DASS_COMMA_P = 0.6     # Anteil der das/dass-Fehler, bei denen zusätzlich das Komma fehlt
+# Anteil der Aufgaben, in denen auch der Satzanfang klein sein darf (er passt fast immer und stünde sonst in
+# jeder zweiten Korrektur); lässt sich sonst kein Fehler einbauen, bleibt er als Ausweg
+CASE_START_P = 0.3
 
 # Häufige Falschschreibungen: richtig -> falsch. Kleingeschriebene Wörter werden auch am
 # Satzanfang (großgeschrieben) gefunden; die Großschreibung bleibt beim Fehler erhalten.
@@ -70,6 +76,22 @@ _CH_SS = re.compile(r"(?i)\b(?:gross|grösse|strasse|heiss|weiss|grüss|gruss|au
                     r"reiss|beiss|fleiss)\w*")
 _COMMA_FORMULA = ("(?:bereits |schon )?(?:gesagt|erwähnt|besprochen|vereinbart|versprochen|angekündigt|gewohnt|"
                   "üblich|nötig|möglich|gewünscht|erforderlich)\\b")
+# Rechtschreibung vor 1996 (in Zitaten und alten Texten): solche Sätze sind für Deutsch keine korrekte Vorlage.
+# "ß" nach kurzem Vokal ist heute "ss" (daß, muß, Schluß, Prozeß, bißchen, läßt); nach langem Vokal und
+# Doppellaut bleibt es (Fuß, groß, Maß, Spaß, weiß, ließ, Gefäß, süß).
+_OLD_DE = re.compile(
+    r"\b(?:[Dd]aß|[Ss]odaß)\b|[Mm]uß(?!e)|[Mm]üß(?!ig)|[Ll][aä]ß|(?<![eEaAäÄ])iß|"
+    r"(?:[Ss]chlu|[Ff]lu|[Nn]u|[Kk]u|[Gg]u|[Gg]enu|[Ss]chu|[Ss]tu|[Dd]ru|[Ww]u)ß|[Rr]ußland|(?<![iI])eß|"
+    r"[Ss]chl[oö]ß|[Gg]enoß|[Ss]proß|[Gg]eschoß|\b(?:er|be|ver|ab|an|um)?schoß\b|\b[Tt]?[Rr]oß\b|\bfloß\b|\bgoß\b|"
+    r"(?:[Hh]|[Nn]|(?<![Ss])[Pp]|[Ff]|[Bb]|[Kk]r)aß(?:t|te|ten)?\b|[Aa]mboß|[Hh]äßlich|[Gg]äßchen|\b[Nn]äß|[Ww]äßr|"
+    r"[Kk]üß|[Nn]üßchen|[Tt]schüß|[Ss]chiffahr|Brennessel|Ballettänz|Stoffetz|Schrittempo|Bettuch|"
+    r"[Nn]umerier|[Pp]lazier|Känguruh|\brauh\b|\bRoheit|[Ss]tengel|\bGemse|\bTips?\b|\b[Ww]ieviel|"
+    r"\b[Ii]rgend (?:etwas|jemand)|\bleid tu|\b(?:[Hh]eute|[Gg]estern|[Mm]orgen) "
+    r"(?:abend|mittag|nacht|nachmittag|vormittag)\b|\b[Ii]n bezug\b|"
+    r"\b(?:[Ii]m (?:allgemeinen|besonderen|einzelnen|folgenden|übrigen|wesentlichen)|[Dd]es (?:weiteren|öfteren))\b"
+    r"(?! [A-ZÄÖÜ])")  # vor einem Nomen ist die Kleinschreibung richtig ("im folgenden Abschnitt")
+# Schreibfehler und Markup, die in Wikipedia-Sätzen trotzdem vorkommen
+_BROKEN_DE = re.compile(r"\s[,;:.!?](?:\s|$)|\.\.|\*|†|\$")
 
 # Verwechslungen mit Bedeutungsunterschied: (Muster für die richtige Form, Ersatz, Erklärung).
 DE_CONFUSIONS: List[Tuple["re.Pattern[str]", str, str]] = [
@@ -562,7 +584,9 @@ def _typo_cands(t: str, touched: Set[str]) -> list:
 
 def _de_order(s: str, rnd: random.Random) -> List[str]:
     """Reihenfolge der Fehlerarten; häufige echte Fehler kommen bevorzugt zuerst, wenn der Satz passt."""
-    ops = ["common", "conf", "dass", "ss", "old", "case_noun", "case_start", "comma", "typo", "typo"]
+    ops = ["common", "conf", "dass", "ss", "old", "case_noun", "comma", "typo", "typo"]
+    if rnd.random() < CASE_START_P:
+        ops.append("case_start")
     rnd.shuffle(ops)
     front = []
     if _DASS_ANY.search(s):
@@ -594,6 +618,17 @@ class _Edit:
 
     def notes(self) -> List[str]:
         return [n for _, n in sorted(self.recs, key=lambda r: r[0])]
+
+
+def _case_start(e: _Edit, touched: Set[str], note: str) -> None:
+    """Satzanfang klein ("Heute" -> "heute"); `note` mit {w} = richtige Form."""
+    t = e.t
+    first = _FIRST_WORD.match(t) if t[0].isupper() else None
+    if first and _plain_cap(first.group(0)) and not _touched(first.group(0), touched):
+        w = first.group(0)
+        bad = w[0].lower() + w[1:]
+        e.put(0, len(w), bad, note.format(w=w))
+        _mark(bad, touched)
 
 
 def corrupt_de(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
@@ -665,13 +700,8 @@ def corrupt_de(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
                 bad = w[0].lower() + w[1:]
                 e.put(m.start(), m.end(), bad, f"„{bad}“ → „{w}“ (Großschreibung)")
                 _mark(bad, touched)
-        elif op == "case_start" and t[0].isupper():
-            first = _FIRST_WORD.match(t)
-            if first and _plain_cap(first.group(0)) and not _touched(first.group(0), touched):
-                w = first.group(0)
-                bad = w[0].lower() + w[1:]
-                e.put(0, len(w), bad, f"Satzanfang groß: „{w}“")
-                _mark(bad, touched)
+        elif op == "case_start":
+            _case_start(e, touched, "Satzanfang groß: „{w}“")
         elif op == "comma":
             subj = DE_SUBJ_BUILTIN if s in _BUILTIN_DE_SET else DE_SUBJ
             cands = [c for c in subj if f", {c} " in t and c not in touched
@@ -689,6 +719,8 @@ def corrupt_de(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
                 if bad != w and not _is_variant(w, bad, "de"):
                     e.put(m.start(), m.end(), bad, f"„{bad}“ → „{w}“")
                     _mark(bad, touched)
+    if not e:  # nichts anderes passt ("Wie spät ist es?")
+        _case_start(e, touched, "Satzanfang groß: „{w}“")
     return e.t, e.notes()
 
 
@@ -696,7 +728,9 @@ def corrupt_en(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
     """Englisches Gegenstück zu corrupt_de (Tippfehler, Homophone, Apostrophe, Großschreibung)."""
     e = _Edit(s)
     touched: Set[str] = set()
-    ops = ["common", "homophone", "apostrophe", "i", "case_start", "typo", "typo"]
+    ops = ["common", "homophone", "apostrophe", "i", "typo", "typo"]
+    if rnd.random() < CASE_START_P:
+        ops.append("case_start")
     rnd.shuffle(ops)
     for op in ops:
         if len(e) >= n_err:
@@ -720,13 +754,8 @@ def corrupt_en(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
             if m and "I" not in touched:
                 e.put(m.start(), m.end(), "i", '"i" → "I"')
                 touched.update({"I", "i"})
-        elif op == "case_start" and t[0].isupper():
-            first = _FIRST_WORD.match(t)
-            if first and _plain_cap(first.group(0)) and not _touched(first.group(0), touched):
-                w = first.group(0)
-                bad = w[0].lower() + w[1:]
-                e.put(0, len(w), bad, f'capital letter at the start: "{w}"')
-                _mark(bad, touched)
+        elif op == "case_start":
+            _case_start(e, touched, 'capital letter at the start: "{w}"')
         elif op == "typo":
             words = _typo_cands(t, touched)
             if words:
@@ -736,6 +765,8 @@ def corrupt_en(s: str, rnd: random.Random, n_err: int) -> Tuple[str, List[str]]:
                 if bad != w and not _is_variant(w, bad, "en"):
                     e.put(m.start(), m.end(), bad, f'"{bad}" → "{w}"')
                     _mark(bad, touched)
+    if not e:
+        _case_start(e, touched, 'capital letter at the start: "{w}"')
     return e.t, e.notes()
 
 
@@ -768,7 +799,8 @@ def make_task(sentence: str, lang: str, rnd: random.Random, clean_p: float = CLE
     else:
         n = rnd.choice([1, 1, 2, 2, 3])
         bad, notes = (corrupt_de if lang == "de" else corrupt_en)(sentence, rnd, n)
-        if not notes or bad == sentence:
+        # ein Tippfehler kann ein obszönes Wort ergeben (Buchstabe fehlt oder ist vertauscht)
+        if not notes or bad == sentence or unsafe_reason(bad) == "explicit":
             return None
     prompts = DE_PROMPTS if lang == "de" else EN_PROMPTS
     q = rnd.choice(prompts).format(x=bad)
@@ -801,6 +833,19 @@ def _builtin_tasks(lang: str, n: int, rnd: random.Random) -> List[Dict]:
     return out
 
 
+def _web_sentence(s: str, lang: str) -> Optional[str]:
+    """Satz aus good_sentences() als korrekte Vorlage: normale Leerzeichen, oder None, wenn er nicht taugt
+    (klein beginnendes Bruchstück, ungepaarte Klammern; Deutsch auch Schweizer ss, alte Rechtschreibung,
+    Wikipedia-Reste, fremde Schrift oder ungepaarte Anführungszeichen)."""
+    s = " ".join(s.replace("\u00ad", "").split())  # auch geschützte Leerzeichen
+    if not s or s[0].islower() or s.count("(") != s.count(")"):
+        return None
+    if lang == "de" and (_CH_SS.search(s) or _OLD_DE.search(s) or _BROKEN_DE.search(s) or s.count("„") != s.count("“")
+                         or any(ch.isalpha() and ord(ch) >= 0x250 for ch in s)):
+        return None
+    return s
+
+
 def spelling_tasks(texts: Iterable[str], lang: str, n: int, seed: int = 0,
                    mix_builtin: float = 0.3) -> List[Dict]:
     """Bis zu n Rechtschreib-Aufgaben, gemischt in zufälliger Reihenfolge.
@@ -818,7 +863,8 @@ def spelling_tasks(texts: Iterable[str], lang: str, n: int, seed: int = 0,
     if n_web > 0:
         for text in texts:
             for s in good_sentences(text):
-                if lang == "de" and _CH_SS.search(s):  # Schweizer ss-Schreibung, siehe _CH_SS
+                s = _web_sentence(s, lang)
+                if s is None:
                     continue
                 if rnd.random() < 0.35:  # nicht jeden Satz eines Dokuments nehmen
                     continue

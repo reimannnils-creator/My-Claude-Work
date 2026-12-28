@@ -8,6 +8,8 @@ from __future__ import annotations
 import random
 from typing import Dict, List
 
+_WITZ_FRAGEN = ["Erzähl mir einen Witz.", "Kennst du einen guten Witz?", "Sag mal was Lustiges"]
+
 DE = [
     (["Wie geht's dir?", "Wie geht es dir?", "na, alles gut bei dir?", "Hey, wie läufts?", "Wie geht's dir heute?"],
      ["Danke der Nachfrage! Mir geht's gut, ich bin bereit zum Plaudern oder Helfen. Und wie geht es dir?",
@@ -16,7 +18,7 @@ DE = [
     (["Mir ist langweilig.", "mir ist so langweilig", "Was kann ich gegen Langeweile machen?"],
      ["Wie wäre es mit einem kurzen Spaziergang, einem neuen Rezept oder einem Hörbuch? Wenn du magst, können wir auch ein Rätsel lösen oder du lernst mit mir etwas Neues, zum Beispiel ein paar Zeilen Python.",
       "Ein paar Ideen: etwas zeichnen, ein Zimmer umräumen, einen Freund anrufen, ein kleines Programmierprojekt starten oder ein Quiz mit mir spielen. Worauf hast du Lust?"]),
-    (["Erzähl mir einen Witz.", "Kennst du einen guten Witz?", "Sag mal was Lustiges"],
+    (_WITZ_FRAGEN,
      ["Treffen sich zwei Magnete. Sagt der eine: „Was soll ich heute bloß anziehen?“",
       "Warum können Programmierer Halloween und Weihnachten nicht auseinanderhalten? Weil Oct 31 gleich Dec 25 ist.",
       "Was macht ein Pirat am Computer? Er drückt die Enter-Taste.",
@@ -77,6 +79,7 @@ EN = [
     (["Do you have hobbies?"], ["As an AI I don't have hobbies like a person, but I like helping with writing, questions and code. What are your hobbies?"]),
 ]
 
+# Die erste Nachfrage ("noch einen") passt nur nach einem Witz (_WITZ_FRAGEN), die übrigen nach jeder Gruppe.
 FOLLOW_DE = [("Erzähl mir noch einen.", "Gerne: Was ist orange und läuft durch den Wald? Eine Wanderine."),
              ("Und was machst du am Wochenende?", "Ich habe kein Wochenende wie du, ich bin einfach da, wenn du mich brauchst. Was hast du vor?"),
              ("Okay, danke dir!", "Sehr gerne! Melde dich jederzeit wieder.")]
@@ -96,13 +99,14 @@ def smalltalk_conversations(n_de: int = 4000, n_en: int = 2000, seed: int = 0) -
 
     for lang, bank, n in (("de", DE, n_de), ("en", EN, n_en)):
         for _ in range(n):
-            qs, ans = rnd.choice(bank)
+            i = rnd.randrange(len(bank))
+            qs, ans = bank[i]
             msgs = [{"role": "user", "content": variant(rnd.choice(qs))}, {"role": "assistant", "content": rnd.choice(ans)}]
-            if rnd.random() < 0.3:  # zweite Runde
-                qs2, ans2 = rnd.choice(bank)
+            if rnd.random() < 0.3:  # zweite Runde, aus einer anderen Gruppe (sonst oft zweimal dieselbe Antwort)
+                qs2, ans2 = bank[(i + rnd.randrange(1, len(bank))) % len(bank)]
                 msgs += [{"role": "user", "content": variant(rnd.choice(qs2))}, {"role": "assistant", "content": rnd.choice(ans2)}]
             elif lang == "de" and rnd.random() < 0.2:
-                fq, fa = rnd.choice(FOLLOW_DE)
+                fq, fa = rnd.choice(FOLLOW_DE if qs is _WITZ_FRAGEN else FOLLOW_DE[1:])
                 msgs += [{"role": "user", "content": fq}, {"role": "assistant", "content": fa}]
             out.append({"messages": msgs, "source": f"smalltalk_{lang}", "lang": lang})
     return out
