@@ -485,6 +485,17 @@ def resolve_model_config(preset: Optional[str], overrides: Optional[Dict] = None
 
 
 # ============================================================================ Training
+def time_up(elapsed: float, budget_s: float, step: int, total_steps: int, log_every: int, step_s: float) -> bool:
+    """Nach Schritt ``step`` wegen des Zeitbudgets stoppen? Die Schritte laufen asynchron voraus, echt gemessen ist die
+    Zeit nur an den Log-Punkten: Dort wird schon gestoppt, wenn der nächste Log-Abstand das Budget reißen würde (sonst
+    käme das Speichern zu spät) - nicht aber kurz vor dem Ziel, dafür lohnt keine zusätzliche Sitzung."""
+    if step >= total_steps:
+        return False
+    if step % log_every == 0 and total_steps - step > log_every:
+        elapsed += log_every * step_s
+    return elapsed > budget_s
+
+
 def build_step_fns(mcfg: ModelConfig, tc: TrainConfig, tx, mesh, param_sh, opt_sh, accum: int):
     act_spec = NamedSharding(mesh, P("data", None, None)) if mesh.size > 1 else None
     batch_sh = NamedSharding(mesh, P(None, "data", None))
@@ -853,10 +864,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             tok_log = 0
 
         elapsed = time.time() - t_start
-        # Die Schritte laufen asynchron voraus, echt gemessen ist die Zeit nur an den Log-Punkten: dort schon stoppen,
-        # wenn der nächste Log-Abstand das Budget reißen würde (sonst käme das Speichern zu spät)
-        ahead = tc.log_every * step_s if step % tc.log_every == 0 else 0.0
-        if step < total_steps and elapsed + ahead > tc.time_budget_s:
+        if time_up(elapsed, tc.time_budget_s, step, total_steps, tc.log_every, step_s):
             stop_reason = "zeitbudget"
             log(f"Zeitbudget erreicht ({elapsed / 3600:.2f} h)")
             break

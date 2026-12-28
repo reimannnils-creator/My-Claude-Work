@@ -712,6 +712,17 @@ def test_bf16_checkpoint_and_model_after_time_budget():
     assert np.array_equal(model.embed.weight.detach().numpy(), p2["embed"].astype(np.float32))
 
 
+def test_time_up():
+    """Zeitbudget: an den Log-Punkten vorausschauend stoppen, aber nicht kurz vor dem Ziel."""
+    assert T.time_up(101, 100, 5, 1000, 10, 2)  # Budget überschritten
+    assert T.time_up(81, 100, 10, 1000, 10, 2)  # Log-Punkt: die nächsten 10 Schritte passen nicht mehr
+    assert not T.time_up(81, 100, 11, 1000, 10, 2)  # zwischen den Log-Punkten zählt nur die echte Zeit
+    assert not T.time_up(81, 100, 990, 997, 10, 2)  # nur noch 7 Schritte: zu Ende rechnen
+    assert not T.time_up(81, 100, 990, 1000, 10, 2)  # genau ein Abstand bis zum Ziel: zu Ende rechnen
+    assert not T.time_up(101, 100, 1000, 1000, 10, 2)  # fertig ist fertig
+    assert not T.time_up(50, 100, 10, 1000, 10, 0.0)  # noch nichts gemessen
+
+
 if __name__ == "__main__":
     try:
         for name, fn in list(globals().items()):
