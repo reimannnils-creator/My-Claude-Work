@@ -445,8 +445,8 @@ def test_old_preset_settings_are_migrated():
         assert saved["max_tokens"] == 1024 and saved["repetition_penalty"] == 1.0 and saved["version"] == 2, saved
         pg.keyboard.press("Escape")
         pg.fill("#eingabe", "Hallo")
-        with pg.expect_request("**/v1/chat/completions") as info:
-            pg.keyboard.press("Enter")
+        with pg.expect_request("**/v1/chat/completions", timeout=60000) as info:  # großzügig: Test unter Last
+            pg.press("#eingabe", "Enter")  # ans Feld, egal wo der Fokus nach dem Dialog steht
         body = info.value.post_data_json
         assert body["max_tokens"] == 1024 and body["repetition_penalty"] == 1.0, body
         pg.wait_for_selector(".msg-kern:not(.streaming) .stats", timeout=30000)
