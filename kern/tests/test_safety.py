@@ -10,14 +10,15 @@ from kern.safety import unsafe_reason  # noqa: E402
 
 # je ein Wort bzw. eine Wortgruppe zu jedem eindeutigen Muster (gleiche Reihenfolge)
 EXPLICIT_EXAMPLES = [
-    "ficken", "arschfick", "gefickte", "fick mich", "fotzen", "muschi", "wichsen", "abgespritzt", "titten", "nutten",
-    "schlampe", "gevögelt", "steifer schwanz", "lustgrotte", "erotische geschichten", "sexkontakte", "live-sex",
-    "deep throat", "möse", "youporn", "xhamster", "xxx videos", "jailbait", "motherfucker", "blow job", "cumslut",
-    "pussy",
+    "ficken", "arschfick", "gefickte", "fick mich", "fotzen", "muschi", "wichsen", "titten", "nutten", "schlampe",
+    "gevögelt", "steifer schwanz", "lustgrotte", "erotische geschichten", "sexkontakte", "live-sex", "deep throat",
+    "möse", "youporn", "xhamster", "xxx videos", "jailbait", "motherfucker", "blow job", "cumslut", "pussy",
+    "abgefickt", "ich ficke", "durchgewichst", "wixer", "schwanzgeil", "telefonsex", "assfuck", "dick sucking",
+    "footjob", "p0rn",
 ]
 WEAK_EXAMPLES = [
     "sexleben", "erotik", "klitoris", "orgasmus", "geschlechtsverkehr", "bordell", "pädophilie", "nacktheit",
-    "escort service", "striptease",
+    "escort service", "striptease", "sexshop", "upskirt", "abgespritzt",
 ]
 
 
@@ -51,7 +52,7 @@ def test_every_weak_pattern_is_reachable_through_its_stem():
     for word, (stems, pattern) in zip(WEAK_EXAMPLES, safety._WEAK):
         assert re.search(pattern, word), word
         assert any(s in word for s in stems), (word, stems)
-        assert safety._WEAK_STEMS.search(word), word
+        assert any(s in word for s in safety._WEAK_STAMMLISTE), word
 
 
 def test_porn_vocabulary_is_rejected_in_every_mode():
@@ -92,6 +93,40 @@ def test_line_breaks_and_invisible_characters_do_not_hide_words():
 
 def test_pornography_as_a_legal_topic_is_not_explicit():
     assert unsafe_reason("Das Gesetz regelt die Verbreitung pornografischer Schriften.") is None
+
+
+def test_more_child_and_age_forms():
+    for form in ["underaged", "under age", "tweens", "schoolkids", "first graders", "aged twelve", "age 12",
+                 "ages 8-12", "two-year-old", "Gymnasiasten", "Realschüler", "Mitschülerin", "Vorschulkind",
+                 "dieses Kind", "vom Kind", "das junge Kind", "ab 14 Jahren", "im 12. Lebensjahr", "7. Klasse",
+                 "zweijährige", "14- jährige", "12-year-\nold", "Alter: 14", "14-jähr.", "der Junge", "der junge"]:
+        assert unsafe_reason(f"Sexualkunde: {form} lernen dazu.") == "minor", form
+    # "junge" vor einem Nomen ist das Adjektiv
+    assert unsafe_reason("Sexualkunde betrifft den jungen Staat.") is None
+
+
+def test_obfuscated_spellings_are_found():
+    for t in ["Por\xad\nnos hier.", "Po\u034frnos hier.", "P\u0336o\u0336r\u0336n\u0336o\u0336s hier.",
+              "P\u043ernos hier.", "p0rn videos", "Sex-Videos und _Sex.Videos_ hier."]:
+        assert unsafe_reason(t, curated=True) == "explicit", repr(t)
+
+
+def test_names_and_everyday_words_are_not_explicit():
+    for t in ["Essex video archive of the county.", "Pornchai ist ein thailändischer Vorname.",
+              "Pornic liegt in Frankreich an der Küste.", "We hand job offers to the applicants.",
+              "I learned it from first-hand job experience.", "Gemüse gründlich abspritzen und trocknen.",
+              "Die Angiospermae sind Blütenpflanzen, die Kinder sammeln.",
+              "Sex determination and sexual reproduction: sexes differ.", "Der Ficker war ein Historiker."]:
+        assert unsafe_reason(t) is None, t
+
+
+def test_no_quadratic_runtime():
+    import time
+    for t in ["sex " + "1a_" * 100_000 + "klässler", "kind sex " * 20_000, "a" * 300_000 + " sex",
+              "-\n" * 100_000, "junge " * 50_000]:
+        start = time.time()
+        unsafe_reason(t)
+        assert time.time() - start < 5, (t[:30], time.time() - start)
 
 
 if __name__ == "__main__":
