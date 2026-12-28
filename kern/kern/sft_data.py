@@ -1676,11 +1676,25 @@ PLAN: Dict[str, object] = {
 }
 
 
+# Bekannter Bestand kleiner Quellen (nach den Filtern); mehr liefern sie nicht, egal wie hoch das Limit ist
+KNOWN_SUPPLY = {"oasst2_de": 560, "aya_de": 241, "oasst2_en": 5257, "aya_en": 3673, "mbpp": 436,
+                "tldr_pages_de": 1846}
+
+
+def plan_shortfalls(plan: Dict[str, object], stats: Dict) -> Tuple[Dict[str, Tuple[int, int]], Dict[str, float]]:
+    """Quellen, die weniger als 90 % des Erwarteten geliefert haben (ausgefallen oder unterwegs abgebrochen):
+    ({Name: (geladen, erwartet)}, {Name: Anteil am erwarteten Plan}). Erwartet = Limit, gekappt auf KNOWN_SUPPLY."""
+    expected = {n: min(s["limit"], KNOWN_SUPPLY.get(n, s["limit"])) for n, s in normalize_plan(plan).items()}
+    total = sum(expected.values()) or 1
+    loaded = {n: stats["sources"].get(n, {}).get("loaded", 0) for n in expected}
+    short = {n: (loaded[n], e) for n, e in expected.items() if loaded[n] < 0.9 * e}
+    return short, {n: (e - got) / total for n, (got, e) in short.items()}
+
+
 def plan_shares(plan: Dict[str, object], avail: Optional[Dict[str, int]] = None) -> Dict[str, Dict[str, float]]:
     """Erwartete Anteile eines Plans (Limit x repeat, gekappt auf `avail` = bekannter Bestand kleiner
     Quellen): {"total": n, "area": {Bereich: Anteil}, "lang": {"de": Anteil, "en": Anteil}}."""
-    avail = {"oasst2_de": 560, "aya_de": 241, "oasst2_en": 5257, "aya_en": 3673, "mbpp": 436,
-             "tldr_pages_de": 1846, **(avail or {})}
+    avail = {**KNOWN_SUPPLY, **(avail or {})}
     area: Counter = Counter()
     de = 0.0
     for name, spec in normalize_plan(plan).items():

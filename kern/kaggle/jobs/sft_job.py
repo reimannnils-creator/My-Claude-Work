@@ -13,7 +13,7 @@ import glob, json, os, shutil, sys, time
 
 from kern.config import ModelConfig
 from kern.identity import params_facts
-from kern.sft_data import PLAN, build_sft, scale_plan
+from kern.sft_data import PLAN, build_sft, plan_shortfalls, scale_plan
 from kern.tokenizer import Tokenizer
 
 OUT = "/kaggle/working/sft" if os.path.isdir("/kaggle/working") else os.path.abspath("sft_out")
@@ -26,6 +26,8 @@ ROW_LEN = 2049       # seq_len + 1
 SEED = 0
 FACTS = {}           # z. B. {"creator": "Erika Muster", "cutoff": "Mitte 2025"}; "params" wird sonst aus config.json gesetzt
 MAX_FAILED_FRAC = 0.5  # fallen mehr Quellen aus, bricht der Job mit Fehler ab (statt fast leere Daten zu liefern)
+MAX_SOURCE_LOSS = 0.04  # fehlt durch eine einzelne Quelle mehr als dieser Anteil am Plan, bricht der Job ab
+MAX_TOTAL_LOSS = 0.05   # ebenso, wenn alle Ausfälle zusammen mehr ausmachen (KERN_SFT_ALLOW_MISSING=1: trotzdem)
 _MODEL_KEYS = {"vocab_size", "d_model", "n_layers", "n_heads", "n_kv_heads", "ffn_dim"}
 
 
@@ -93,5 +95,12 @@ if stats["errors"]:
     if len(stats["errors"]) > MAX_FAILED_FRAC * len(plan):
         raise SystemExit(f"{len(stats['errors'])} von {len(plan)} Quellen fehlen – Internet im Kernel aktiviert? "
                          "Die Ausgabe ist unvollständig und sollte nicht für das Training genutzt werden.")
+short, loss = plan_shortfalls(plan, stats)
+if short:
+    print("Unvollständig geladen:", ", ".join(f"{n} {got} von {want}" for n, (got, want) in short.items()), flush=True)
+    if (max(loss.values()) > MAX_SOURCE_LOSS or sum(loss.values()) > MAX_TOTAL_LOSS) \
+            and not os.environ.get("KERN_SFT_ALLOW_MISSING"):
+        raise SystemExit(f"Es fehlen {sum(loss.values()):.0%} der geplanten Gespräche – Job erneut starten "
+                         "(Ausfall bei Hugging Face?) oder mit KERN_SFT_ALLOW_MISSING=1 bewusst übernehmen.")
 print(f"Fertig in {time.time() - t0:.0f}s -> {OUT}", flush=True)
 sys.stdout.flush()

@@ -898,6 +898,26 @@ def test_plan_policy():
         raise AssertionError("repeat=0 angenommen")
 
 
+def test_plan_shortfalls():
+    """Ausfall oder Abbruch einer großen Quelle wird erkannt; kleine Quellen mit bekanntem Bestand zählen nicht
+    als Ausfall."""
+    from kern.sft_data import KNOWN_SUPPLY, PLAN, normalize_plan, plan_shortfalls
+    p = normalize_plan(PLAN)
+    full = {"sources": {n: {"loaded": min(s["limit"], KNOWN_SUPPLY.get(n, s["limit"]))} for n, s in p.items()}}
+    assert plan_shortfalls(PLAN, full) == ({}, {})
+    total = sum(v["loaded"] for v in full["sources"].values())
+    for name, loaded in (("euromultisynth_de", None), ("opencodeinstruct", 3)):
+        stats = {"sources": {k: dict(v) for k, v in full["sources"].items()}}
+        if loaded is None:
+            del stats["sources"][name]  # ganz ausgefallen: kein Eintrag in stats.json
+        else:
+            stats["sources"][name]["loaded"] = loaded  # unterwegs abgebrochen
+        short, loss = plan_shortfalls(PLAN, stats)
+        want = p[name]["limit"]
+        assert short == {name: (loaded or 0, want)}, short
+        assert abs(loss[name] - (want - (loaded or 0)) / total) < 1e-9 and loss[name] > 0.04, loss
+
+
 def test_plan_shares():
     """Plan v5: ~450-550k Gespräche (Limit x repeat), Deutsch 40-45 % (Sprache der Nutzerfrage), alle
     Schwerpunkte (Smalltalk, Wissen, Rechtschreibung, Python, HTML/CSS/JS, Shell/Bash, SVG) sichtbar,
