@@ -351,6 +351,7 @@ def test_build_scripts():
     for mix in (R.HEAL_MIX, R.HEAL_ANNEAL):  # Anteile summieren zu 1, alle Pflicht-Domänen kommen vor
         assert abs(sum(mix.values()) - 1) < 1e-9 and set(R.HEAL_REQUIRED) <= set(mix), mix
     assert R.init_sources() == ["kern-pretrain-2"] + R.DATA_KERNELS
+    assert R.init_sources(None) == R.DATA_KERNELS
     # Wächter: Standardwerte, beide Bauwege desselben Jobs
     assert R.IDLE_LIMIT_S >= 45 * 60 and R.HEAL_TIME_BUDGET_S < R.HARD_LIMIT_S <= 9 * 3600 - 600
     times = lambda src: re.search(r'watchdog_times\(T_START, float\("([\d.]+)"\), float\("([\d.]+)"\),\s*'  # noqa: E731

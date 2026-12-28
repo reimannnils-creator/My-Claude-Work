@@ -196,8 +196,8 @@ def build_init(out_path: str, **settings) -> str:
 
 
 def init_sources(helper_kernel: str = HELPER_KERNEL, data_kernels=None) -> list:
-    """Hilfsmodell (OMP) + Datenkernel (Kalibrier-/Messtexte, unser Tokenizer)."""
-    return [helper_kernel] + list(DATA_KERNELS if data_kernels is None else data_kernels)
+    """Hilfsmodell (nur für OMP; sonst leer lassen) + Datenkernel (Kalibrier-/Messtexte, unser Tokenizer)."""
+    return ([helper_kernel] if helper_kernel else []) + list(DATA_KERNELS if data_kernels is None else data_kernels)
 
 
 # Heilen (TPU v5e-8, kern.train mit AdamW) - Begründung:
@@ -342,7 +342,8 @@ def cli(argv=None) -> int:
             script = build_init(a.out, **sets)
         except ValueError as e:
             ap.error(str(e))
-        slug, sources, acc = a.slug, init_sources(a.helper_kernel), "cpu"
+        slug, acc = a.slug, "cpu"
+        sources = init_sources(a.helper_kernel if a.method == "omp" else None)  # "mean" braucht kein Hilfsmodell
     else:
         if a.session < 1:
             ap.error("--session muss >= 1 sein")
