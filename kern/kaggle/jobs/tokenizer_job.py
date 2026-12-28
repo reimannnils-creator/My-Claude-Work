@@ -1,6 +1,7 @@
 # Kaggle-CPU-Job: Stichprobe aus allen Domänen laden und den Kern-Tokenizer trainieren.
 import json, os, random, sys, time, unicodedata
 from kern.data import iter_parquet_texts
+from kern.safety import unsafe_reason
 from kern.tokenizer import train_tokenizer
 
 OUT = "/kaggle/working"
@@ -18,6 +19,8 @@ for dom, repo, f, col, max_chars in SOURCES:
     h = held.setdefault(dom, [])
     for t in iter_parquet_texts(repo, f, col):
         t = unicodedata.normalize("NFC", t)
+        if unsafe_reason(t) is not None:  # Jugendschutz: ganzes Dokument weglassen
+            continue
         if len(h) < 300:  # zurückgehalten für die Kompressionsmessung
             h.append(t)
             continue

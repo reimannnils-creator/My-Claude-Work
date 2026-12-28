@@ -271,7 +271,7 @@ def tokenize_source(tok_path: str, repo: str, files: Sequence[str], column: str,
                     domain: str, token_budget: int, workers: int = 4, log_every_s: float = 60,
                     text_filter=None, shard_tokens: int = 250_000_000) -> List[Dict]:
     """Lädt Parquet-Dateien nacheinander, tokenisiert parallel und schreibt Shards,
-    bis `token_budget` Token erreicht sind."""
+    bis `token_budget` Token erreicht sind. Dokumente, die kern.safety verwirft, fallen weg."""
     import multiprocessing as mp
     w = ShardWriter(out_dir, name, domain, shard_tokens)
     t0 = time.time()
@@ -281,7 +281,7 @@ def tokenize_source(tok_path: str, repo: str, files: Sequence[str], column: str,
         for fi, f in enumerate(files):
             texts = [t for t in iter_parquet_texts(repo, f, column) if (text_filter is None or text_filter(t))]
             chunks = [texts[i:i + 256] for i in range(0, len(texts), 256)]
-            for arrs in pool.imap(_encode_docs, chunks, chunksize=4):
+            for arrs, _ in pool.imap(_encode_safe, chunks, chunksize=4):
                 for a in arrs:
                     w.add(a)
                 if w.total >= token_budget:

@@ -13,7 +13,7 @@ batch = []
 for t in iter_parquet_texts("karpathy/fineweb-edu-100b-shuffle", "shard_00100.parquet", "text"):
     batch.append(t)
     if len(batch) == 256:
-        for a in kd._encode_docs(batch): w.add(a)
+        for a in kd._encode_safe(batch)[0]: w.add(a)
         batch = []
         if w.total > 3_000_000: break
 write_manifest(DATA, w.close())

@@ -20,7 +20,8 @@ sys.path.insert(0, HERE)
 import build_kernel  # noqa: E402
 
 JOB = os.path.join(HERE, "jobs", "data_job.py")
-_PDF = {"repo": "HuggingFaceFW/finepdfs-edu", "pattern": "data/deu_Latn/train/000_{i:05d}.parquet", "curated": True}
+# Lehr-PDFs stammen aus dem Netz, niemand hat sie redaktionell geprüft: Filter streng
+_PDF = {"repo": "HuggingFaceFW/finepdfs-edu", "pattern": "data/deu_Latn/train/000_{i:05d}.parquet"}
 _WIKI = {"repo": "HuggingFaceFW/finewiki", "tree": "data", "contains": ["dewiki"], "curated": True}
 PLANS = {
     "de": [
@@ -68,7 +69,7 @@ PLANS["extra"] = [
     dict(_EDU, name="sql", files=_SHELL_SQL, languages=["SQL"], max_chars_per_file=60_000_000,
          budget_tokens=20_000_000),
     dict(_EDU, name="md", files=_edu(0, 1, 2, *range(4, 12), 13, 14, 15), languages=["Markdown"],
-         max_chars_per_file=30_000_000, budget_tokens=30_000_000),
+         max_chars_per_file=30_000_000, budget_tokens=30_000_000, curated=False),  # Fließtext aus dem Netz
 ]
 
 

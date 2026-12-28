@@ -30,12 +30,12 @@ with ctx.Pool(4, initializer=kd._init_worker, initargs=(tok,)) as pool:
         for t in iter_parquet_texts(repo, f, "text"):
             batch.append(unicodedata.normalize("NFC", t)[:100000])
             if len(batch) == 256:
-                jobs.append(pool.apply_async(kd._encode_docs, (batch,))); batch = []
+                jobs.append(pool.apply_async(kd._encode_safe, (batch,))); batch = []
                 if len(jobs) > 16:
-                    for a in jobs.pop(0).get(): w.add(a)
+                    for a in jobs.pop(0).get()[0]: w.add(a)
                 if w.total >= budget: break
         for j in jobs:
-            for a in j.get(): w.add(a)
+            for a in j.get()[0]: w.add(a)
         write_manifest(DATA, w.close())
         print(f"{name}: {w.total/1e6:.0f}M Token ({time.time()-t0:.0f}s)", flush=True)
 

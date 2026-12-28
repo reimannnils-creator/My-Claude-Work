@@ -107,7 +107,8 @@ erzeugt mit Mixtral-8x7B-Instruct-v0.1; ODC-By laut Datensatzkarte). Gebaut mit 
 Minderjährigen. Die frühere deutsche Hauptquelle FineWeb2-HQ wird deshalb nicht mehr verwendet. Alle
 Vortrainings- und Chat-Daten laufen durch den Filter, der ganze Dokumente bzw. Gespräche verwirft: bei
 eindeutigem Vokabular immer, bei Sexuellem in der Nähe von Kindern oder gehäuft außer in redaktionell
-geprüften Quellen (Wikipedia, Lehr-PDFs, Code). Treffer werden nur gezählt, nie ausgegeben.
+geprüften Quellen (Wikipedia, eigene Vorlagen) und Code. Auch die deutschen Lehr-PDFs laufen streng, denn
+niemand hat sie redaktionell geprüft. Treffer werden nur gezählt, nie ausgegeben.
 
 Heil- und Zusatzdaten für Shell, Python, Technikfragen und SVG (Datenkernel `aqua-data-code2`, gebaut mit
 `kaggle/build_data_code2.py`, Job `kaggle/jobs/data_code2_job.py`, Plan und Filter in `kern/datajob.py`):
