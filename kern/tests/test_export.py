@@ -194,20 +194,21 @@ def _tok():
     return _STATE["tok"]
 
 
-def make_model_dir(name, tie=False, pad_vocab=0, seed=0, tok_path=None):
+def make_model_dir(name, tie=False, pad_vocab=0, seed=0, tok_path=None, **cfg_extra):
     """Zufälliges Modell der Größe "test" als Modellverzeichnis (config.json, params.npz, tokenizer.json).
 
     Die Gewichte sind bewusst "spitz" skaliert (große Logit-Abstände), damit Greedy-Vergleiche
     zwischen Implementierungen nicht an Rundungsrauschen scheitern. Normgewichte werden zufällig
-    gestört, damit vertauschte Normen auffallen. tok_path: anderer Tokenizer als der Standard.
+    gestört, damit vertauschte Normen auffallen. tok_path: anderer Tokenizer als der Standard,
+    cfg_extra: weitere Felder der Modellkonfiguration.
     """
-    key = (name, tie, pad_vocab, seed, tok_path)
+    key = (name, tie, pad_vocab, seed, tok_path, tuple(sorted(cfg_extra.items())))
     if key in _STATE:
         return _STATE[key]
     tok = Tokenizer.load(tok_path) if tok_path else _tok()
     cfg = ModelConfig.from_dict({**PRESETS["test"].to_dict(), "vocab_size": tok.vocab_size + pad_vocab,
                                  "tie_embeddings": tie, "init_std": 0.1, "embed_std": 0.15 if tie else 0.5,
-                                 "head_std": 1.0})
+                                 "head_std": 1.0, **cfg_extra})
     m = KernModel(cfg)
     m.init_weights(seed)
     g = torch.Generator().manual_seed(seed + 99)
@@ -229,7 +230,10 @@ def make_model_dir(name, tie=False, pad_vocab=0, seed=0, tok_path=None):
 
 
 def _model_variants():
-    return [make_model_dir("m_untied"), make_model_dir("m_tied_pad", tie=True, pad_vocab=64, seed=1)]
+    # m_wide wie Aqua 2.0: Köpfe zusammen breiter als d_model (32 x 128 bei 2560), eigene FFN-Breite, theta 1e6
+    return [make_model_dir("m_untied"), make_model_dir("m_tied_pad", tie=True, pad_vocab=64, seed=1),
+            make_model_dir("m_wide", seed=2, n_heads=8, n_kv_heads=2, head_dim=32, ffn_dim=224,
+                           max_seq_len=4096, rope_theta=1e6)]
 
 
 def _hf_dir(model_dir, dtype):
@@ -650,7 +654,9 @@ def test_gguf_llama_greedy_q8_0():
     gguf = _gguf_mod()
     if gguf is None or _llama("llama-completion") is None:
         return _skip("llama-completion oder gguf-py nicht gefunden")
-    for md in _model_variants():
+    # ohne m_wide: bei seinen Zufallsgewichten liegt der Abstand der zwei besten Token (0,2) unter dem Rauschen
+    # der q8_0-Rundung (bis 0,4); seine Form prüfen die f32-/f16-Vergleiche und die Tensorwerte exakt
+    for md in _model_variants()[:2]:
         src = ex.load_source(md)
         path = _gguf_file(md, "q8_0")
         r = gguf.GGUFReader(path)
