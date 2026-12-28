@@ -1,6 +1,7 @@
 //! Mischer: erzeugt endlos Trainingsbeispiele mit exakt passendem Text.
 //!   A = Text -> SVG (Tokens), B = Bild -> Beschreibung (Pixel + main_object/details)
 use crate::tok::*; use rayon::prelude::*; use resvg::{tiny_skia, usvg}; use serde_json::Value; use std::{collections::HashMap, fs, io::Write};
+mod varianten;
 
 pub struct Rng(u64);
 impl Rng { pub fn new(s: u64) -> Self { Rng(s.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03) }
@@ -8,8 +9,11 @@ impl Rng { pub fn new(s: u64) -> Self { Rng(s.wrapping_mul(0x9E3779B97F4A7C15) ^
     pub fn f(&mut self) -> f32 { (self.u() >> 40) as f32 / (1u64 << 24) as f32 } pub fn r(&mut self, a: f32, b: f32) -> f32 { a + (b - a) * self.f() } pub fn n(&mut self, n: usize) -> usize { (self.u() % n.max(1) as u64) as usize } pub fn p(&mut self, p: f32) -> bool { self.f() < p }
     pub fn pick<'a, T>(&mut self, v: &'a [T]) -> &'a T { let i = self.n(v.len()); &v[i] } }
 
-pub struct Item { o: usize, n: usize, st: u16, g: u8, m: String, z: String, zd: String, de: String, ge: char, r: String, a: Vec<String>, t: Vec<String>, td: Vec<String>, cols: Vec<(usize, u32)>, kl: usize, mono: bool, gut: bool, pruef: bool, w: f32, font: String, ch: String, bb: [f32; 4] }
-pub struct Daten { t: Vec<u16>, it: Vec<Item>, val: Vec<usize>, cum: Vec<(f64, usize)>, kl: Vec<Vec<Vec<usize>>>, font: Vec<Vec<usize>>, name: HashMap<String, Vec<usize>>, branche: Vec<(String, String, Vec<String>)>, pal: Pal, fcol: Vec<Vec<u16>> }
+pub struct Item { o: usize, n: usize, st: u16, g: u8, m: String, z: String, zd: String, de: String, ge: char, r: String, a: Vec<String>, t: Vec<String>, td: Vec<String>, cols: Vec<(usize, u32)>, kl: usize, mono: bool, gut: bool, pruef: bool, w: f32, font: String, ch: String, bb: [f32; 4], web: bool }
+/// Tokens bleiben in der Datei (Speicherabbild), so teilen sich beide Trainingsprozesse dieselben Seiten
+pub struct Tokens(memmap2::Mmap);
+impl std::ops::Deref for Tokens { type Target = [u16]; fn deref(&self) -> &[u16] { unsafe { std::slice::from_raw_parts(self.0.as_ptr() as *const u16, self.0.len() / 2) } } }
+pub struct Daten { t: Tokens, it: Vec<Item>, val: Vec<usize>, cum: Vec<(f64, usize)>, kl: Vec<Vec<Vec<usize>>>, font: Vec<Vec<usize>>, name: HashMap<String, Vec<usize>>, branche: Vec<(String, String, Vec<String>)>, pal: Pal, fcol: Vec<Vec<u16>>, varlist: Vec<usize>, pub varianten: u64 }
 const EN: [&str; 14] = ["black", "white", "gray", "red", "orange", "yellow", "green", "turquoise", "blue", "purple", "pink", "brown", "beige", "dark blue"];
 const DE: [&str; 14] = ["schwarz", "weiß", "grau", "rot", "orange", "gelb", "grün", "türkis", "blau", "lila", "rosa", "braun", "beige", "dunkelblau"];
 
@@ -39,24 +43,30 @@ fn bbox(t: &[u16]) -> [f32; 4] { let mut b = [1e9f32, 1e9, -1e9, -1e9]; let v = 
 
 impl Daten {
     pub fn laden(ord: &str, val: bool) -> Self {
-        let b = fs::read(format!("{ord}/alle.bin")).unwrap(); let t: Vec<u16> = b.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-        let txt = fs::read_to_string(format!("{ord}/alle.jsonl")).unwrap(); let s = |v: &Value| v.as_str().unwrap_or("").to_string(); let l = |v: &Value| v.as_array().map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect::<Vec<_>>()).unwrap_or_default();
-        let lines: Vec<&str> = txt.lines().collect();
-        let it: Vec<Item> = lines.par_iter().filter_map(|z| { let v: Value = serde_json::from_str(z).unwrap(); let pruef = v["v"].as_bool() == Some(true) || v["v"].as_i64() == Some(1); if pruef && !val { return None; } let (o, n) = (v["o"].as_u64().unwrap() as usize, v["n"].as_u64().unwrap() as usize);
-            Some(Item { o, n, st: v["st"].as_u64().unwrap() as u16, g: v["g"].as_u64().unwrap() as u8, m: s(&v["m"]), z: s(&v["z"]), zd: s(&v["zd"]), de: s(&v["de"]), ge: s(&v["ge"]).chars().next().unwrap_or('?'), r: s(&v["r"]), a: l(&v["a"]), t: l(&v["t"]), td: l(&v["td"]), cols: v["k"]["c"].as_array().unwrap().iter().map(|x| (x[0].as_u64().unwrap() as usize, x[1].as_u64().unwrap() as u32)).collect(), kl: v["kl"].as_u64().unwrap_or(0) as usize, mono: v["mono"].as_bool().unwrap(), gut: v["gut"].as_bool().unwrap(), pruef, w: v["w"].as_f64().unwrap() as f32, font: s(&v["f"]), ch: s(&v["c"]), bb: bbox(&t[o..o + n]) }) }).collect();
-        // Mischgewichte je Gruppe: Icons 72 %, Skizzen 16 %, Buchstaben 5 %, Clipart 7 %
-        let anteil = [0.72, 0.16, 0.05, 0.07]; let mut su = [0.0f64; 4]; let we = |i: &Item| i.w as f64 * if i.g == 0 && !i.gut { 0.5 } else { 1.0 }; for i in it.iter().filter(|i| i.pruef == val) { su[i.g as usize] += we(i); }
+        let t = Tokens(unsafe { memmap2::Mmap::map(&fs::File::open(format!("{ord}/alle.bin")).unwrap()).unwrap() });
+        let s = |v: &Value| v.as_str().unwrap_or("").to_string(); let l = |v: &Value| v.as_array().map(|a| a.iter().map(|x| x.as_str().unwrap_or("").to_string()).collect::<Vec<_>>()).unwrap_or_default();
+        // zeilenweise in Bloecken einlesen, damit die Textdatei nie ganz im Speicher liegt
+        let mut zeilen = std::io::BufRead::lines(std::io::BufReader::with_capacity(1 << 22, fs::File::open(format!("{ord}/alle.jsonl")).unwrap())); let mut it: Vec<Item> = vec![];
+        loop { let block: Vec<String> = zeilen.by_ref().take(100_000).map(|z| z.unwrap()).collect(); if block.is_empty() { break; }
+        it.par_extend(block.par_iter().filter_map(|z| { let v: Value = serde_json::from_str(z).unwrap(); let pruef = v["v"].as_bool() == Some(true) || v["v"].as_i64() == Some(1); if pruef && !val { return None; } let (o, n) = (v["o"].as_u64().unwrap() as usize, v["n"].as_u64().unwrap() as usize);
+            Some(Item { o, n, st: v["st"].as_u64().unwrap() as u16, g: v["g"].as_u64().unwrap() as u8, m: s(&v["m"]), z: s(&v["z"]), zd: s(&v["zd"]), de: s(&v["de"]), ge: s(&v["ge"]).chars().next().unwrap_or('?'), r: s(&v["r"]), a: l(&v["a"]), t: l(&v["t"]), td: l(&v["td"]), cols: v["k"]["c"].as_array().unwrap().iter().map(|x| (x[0].as_u64().unwrap() as usize, x[1].as_u64().unwrap() as u32)).collect(), kl: v["kl"].as_u64().unwrap_or(0) as usize, mono: v["mono"].as_bool().unwrap(), gut: v["gut"].as_bool().unwrap(), pruef, w: v["w"].as_f64().unwrap() as f32, font: s(&v["f"]), ch: s(&v["c"]), bb: bbox(&t[o..o + n]), web: matches!(v["q"].as_str(), Some("svgfind" | "svgrepo")) }) })); }
+        // Mischgewichte je Gruppe: Icons 86 %, Skizzen 2 %, Buchstaben 6 %, Clipart 6 %
+        let anteil = [0.86, 0.02, 0.06, 0.06]; let mut su = [0.0f64; 4]; let we = |i: &Item| i.w as f64 * if i.g == 0 && !i.gut { 0.5 } else { 1.0 }; for i in it.iter().filter(|i| i.pruef == val) { su[i.g as usize] += we(i); }
         let mut c = 0.0; let cum = it.iter().enumerate().filter(|(_, i)| i.pruef == val).map(|(k, i)| { c += we(i) / su[i.g as usize] * anteil[i.g as usize]; (c, k) }).collect();
         let nk = fs::read_to_string(format!("{ord}/klassen.txt")).unwrap().lines().filter(|l| !l.starts_with('#')).count(); let mut kl: Vec<Vec<Vec<usize>>> = vec![]; let mut ix: Vec<HashMap<String, usize>> = vec![HashMap::new(); nk + 1]; kl.resize(nk + 1, vec![]);
         let mut name: HashMap<String, Vec<usize>> = HashMap::new(); let mut fm: HashMap<String, Vec<usize>> = HashMap::new();
         for (k, i) in it.iter().enumerate() { if i.pruef { continue; } if i.g == 2 { fm.entry(i.font.clone()).or_default().push(k); continue; }
+            if i.web { continue; } // Netz-Titel sind oft ungenau: fuer Szenenmotive und Logo-Zeichen nur gepflegte Quellen
             if i.kl > 0 && i.n < 330 && i.z.is_empty() && i.g != 1 { let e = *ix[i.kl].entry(i.m.clone()).or_insert_with(|| { kl[i.kl].push(vec![]); kl[i.kl].len() - 1 }); kl[i.kl][e].push(k); }
             if i.z.is_empty() && i.n < 260 && i.g != 1 { name.entry(i.m.clone()).or_default().push(k); } }
         let branche = fs::read_to_string(format!("{ord}/branchen.txt")).unwrap().lines().filter(|l| !l.starts_with('#')).map(|l| { let (a, b) = l.split_once(':').unwrap(); let (e, d) = a.split_once('|').unwrap(); (e.to_string(), d.to_string(), b.split_whitespace().map(|w| w.replace('_', " ")).filter(|w| name.contains_key(w)).collect::<Vec<_>>()) }).filter(|b| !b.2.is_empty()).collect();
         let pal = Pal::new(); let mut fcol = vec![vec![]; 14]; for (i, c) in pal.rgb.iter().enumerate() { let o = oklab(*c); let ch = (o[1] * o[1] + o[2] * o[2]).sqrt(); let f = farbname(*c); if f <= 2 || ch > 0.09 || f == 11 || f == 12 || f == 13 { fcol[f].push(PAL0 + i as u16); } }
         let mut font: Vec<Vec<usize>> = fm.into_values().filter(|v| v.len() > 20).collect(); font.sort();
         eprintln!("{} Vorlagen, {} Schriften, {} Motive, Szenenmotive {:?}", it.len(), font.len(), name.len(), kl.iter().map(|k| k.len()).collect::<Vec<_>>());
-        let val = it.iter().enumerate().filter(|(_, i)| i.pruef).map(|(k, _)| k).collect(); Daten { t, it, val, cum, kl, font, name, branche, pal, fcol }
+        // Vorlagen fuer farbige Varianten: einfarbige, nicht zu lange Icons; klare (bekanntes Motiv) doppelt
+        let mut varlist = vec![]; for (k, i) in it.iter().enumerate() { if i.pruef == val && i.g == 0 && i.mono && i.n <= 450 && (i.bb[2] - i.bb[0]).max(i.bb[3] - i.bb[1]) > 60.0 { varlist.push(k); if i.gut { varlist.push(k); } } }
+        let varianten = fs::read_to_string(format!("{ord}/varianten.txt")).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0u64);
+        let val = it.iter().enumerate().filter(|(_, i)| i.pruef).map(|(k, _)| k).collect(); Daten { t, it, val, cum, kl, font, name, branche, pal, fcol, varlist, varianten }
     }
     fn tok(&self, i: usize) -> &[u16] { let x = &self.it[i]; &self.t[x.o..x.o + x.n] }
     fn zieh(&self, r: &mut Rng) -> usize { let v = r.f() as f64 * self.cum.last().unwrap().0; self.cum[self.cum.partition_point(|c| c.0 < v).min(self.cum.len() - 1)].1 }
@@ -94,7 +104,7 @@ impl Daten {
         let (det, det_de) = if x.g == 2 { let art = x.t.iter().find(|t| ["serif", "sans serif", "handwriting", "display", "monospace"].contains(&t.as_str())).cloned().unwrap_or_default();
                 (format!("the {}{} in {}{}{} type", if x.t.iter().any(|t| t == "lowercase") { "lowercase " } else { "" }, x.m, if bold { "bold " } else { "" }, EN[cs[0]], if art.is_empty() { String::new() } else { format!(" {art}") }), format!("{} {}{} in {}{} Schrift", if x.ge == 'f' { "die" } else { "der" }, if x.t.iter().any(|t| t == "lowercase") { "kleine " } else { "" }, x.de, if bold { "fetter " } else { "" }, adj(DE[cs[0]], 'm', false))) }
             else if st == 7 || st == 11 { (format!("a {stil} of {}{mz}, mainly {}", an(&x.m), ce(&|c| EN[c].to_string(), "and")), format!("eine {}{}{mzd}, hauptsächlich {}", stil_d.0, if hat_de { format!(" von {}", ein(&[], &x.de, x.ge, true)) } else { format!(", Motiv: {}", if x.de.is_empty() { &x.m } else { &x.de }) }, ce(&|c| DE[c].to_string(), "und"))) }
-            else { (format!("a simple {col_e} {stil} of {}{mz}", an(&x.m)), format!("{}{}{mzd}", ein(&["einfach", DE[cs[0]]], stil_d.0, stil_d.1, false), if hat_de { format!(" von {}", ein(&[], &x.de, x.ge, true)) } else { format!(", Motiv: {}", if x.de.is_empty() { &x.m } else { &x.de }) })) };
+            else { (if x.gut { format!("a simple {col_e} {stil} of {}{mz}", an(&x.m)) } else { format!("a simple {col_e} {stil} for {}{mz}", x.m) }, format!("{}{}{mzd}", ein(&["einfach", DE[cs[0]]], stil_d.0, stil_d.1, false), if hat_de { format!(" von {}", ein(&[], &x.de, x.ge, true)) } else { format!(", Motiv: {}", if x.de.is_empty() { &x.m } else { &x.de }) })) };
         // ---- Prompt
         let mut p = String::new(); if !bild { let de = !x.de.is_empty() && r.p(0.42); let genau = r.f();
             let mit_farbe = (col.is_some() && r.p(0.88)) || (col.is_none() && !nur_schwarz && r.p(0.22));
@@ -170,6 +180,14 @@ impl Daten {
         let voll = form < 6; let innen = if voll { if self.hell(c1.1) > 0.78 { PAL0 + 1 } else { PAL0 + 15 } } else { c1.1 }; let inn2 = if voll { innen } else if r.p(0.4) { c2.1 } else { c1.1 };
         // Inhalt
         let (be, bd, sy) = { let b = r.pick(&self.branche); let s = r.pick(&b.2).clone(); (b.0.clone(), b.1.clone(), s) }; let hs = |r: &mut Rng| -> usize { let v = &self.name[&sy]; let mut i = *r.pick(v); for _ in 0..8 { if self.it[i].mono && self.it[i].st == 5 { break; } i = *r.pick(v); } i };
+        if form > 6 && !self.font.is_empty() && r.p(0.5) { // Zeichen links, Schriftzug rechts
+            let si = ["ba", "ko", "li", "no", "va", "ri", "lu", "mi", "ta", "zo", "ne", "ora", "ex", "sol", "ven", "tek", "pix", "la", "do", "qu", "fy"]; let mut w = String::new(); while w.len() < 4 { w += r.pick(&si); } let w: String = w.to_uppercase().chars().take(7).collect(); let f = r.pick(&self.font).clone();
+            let s = hs(r); let zc = if r.p(0.6) { c2 } else { c1 }; let q = varianten::zerlege(&self.setze(s, r.r(72.0, 92.0), 50.0, 120.0)); let mut q2 = vec![]; varianten::baue(&q, &mut q2); place(&q2, 1.0, 0.0, 0.0, Some(zc.1), 1.0, &mut t);
+            if !self.wort(&f, &w, r.r(38.0, 52.0), 166.0, 142.0, 138.0, c1.1, &mut t) || t.len() > 880 { return self.logo(r); }
+            let de = self.it[s].de.clone(); let g = self.it[s].ge; let dn = if de.is_empty() { sy.clone() } else { ein(&[], &de, g, true) };
+            let det = format!("{} logo for {be} with {} on the left and the text {w} on the right", an(EN[c1.0]), an(&sy)); let det_de = format!("{} mit {dn} links und dem Schriftzug {w} rechts, für {bd}", ein(&[DE[c1.0]], "Logo", 'n', false));
+            let p = match r.n(5) { 0 => det.clone(), 1 => det_de.clone(), 2 => format!("{w} logo"), 3 => format!("logo {w} with {sy}"), _ => format!("{w} logo, {}, horizontal", EN[c1.0]) };
+            let bg = self.grund(r, &t); return Bsp { st: 9, prompt: p, main: format!("{w} logo"), det, main_de: format!("{w}-Logo"), det_de, bg, t, art: 3 }; }
         let art = r.n(10); let m_ = if voll { 0.66 } else { 0.9 }; let mitfirma = r.p(0.6); let fi_e = if mitfirma && art > 2 { format!(" for {be}") } else { String::new() }; let fi_d = if mitfirma && art > 2 { format!(" für {bd}") } else { String::new() };
         let farb_e = if form > 6 { format!("{} ", EN[c1.0]) } else if grad { format!("{} and {} gradient ", EN[c1.0], EN[c2.0]) } else { format!("{} ", EN[c1.0]) };
         let farb_d = if grad { format!(" mit Verlauf von {} zu {}", DE[c1.0], DE[c2.0]) } else { String::new() }; let kopf_d = ein(&[fd, if grad { "" } else { DE[c1.0] }], "Logo", 'n', false);
@@ -206,8 +224,10 @@ impl Daten {
     fn paar(&self, r: &mut Rng) -> Bsp { loop { let k = [1usize, 2, 4, 5, 9, 10]; let (ka, kb) = (*r.pick(&k), *r.pick(&k)); let (a, b) = (self.motiv(r, ka), self.motiv(r, kb)); let (x, y) = (&self.it[a], &self.it[b]); if x.m == y.m || x.n + y.n > 640 || x.de.is_empty() || y.de.is_empty() || x.ge == '?' || y.ge == '?' { continue; } let mut t = vec![]; let (ca, cb) = (self.bunt(r), self.bunt(r)); let (ha, hb) = (r.r(80.0, 108.0), r.r(80.0, 108.0)); let ca = self.stell(a, ha, 62.0, 172.0, Some(ca), &mut t); let cb = self.stell(b, hb, 178.0, 172.0, Some(cb), &mut t);
         let det = format!("{} on the left next to {} on the right", an(&format!("{} {}", EN[ca], x.m)), an(&format!("{} {}", EN[cb], y.m))); let det_de = format!("{} links neben {} rechts", ein(&[DE[ca]], &x.de, x.ge, false), ein(&[DE[cb]], &y.de, y.ge, true));
         let p = match r.n(4) { 0 => det.clone(), 1 => det_de.clone(), 2 => format!("{} and {}", x.m, y.m), _ => format!("{} und {}", x.de, y.de) }; return Bsp { st: 7, prompt: p, main: format!("{} and {}", x.m, y.m), det, main_de: format!("{} und {}", x.de, y.de), det_de, bg: PAL0 + 15, t, art: 5 }; } }
-    pub fn beispiel(&self, r: &mut Rng, b: bool) -> Bsp { let v = r.f(); let g = if b { [0.56, 0.78, 0.93, 0.955] } else { [0.76, 0.85, 0.955, 0.975] };
-        if v < g[0] { let mut i = self.zieh(r); if b { for _ in 0..3 { if self.it[i].gut { break; } i = self.zieh(r); } } self.einzel(r, i, b) } else if v < g[1] { self.szene(r) } else if v < g[2] { self.logo(r) } else if v < g[3] { self.abstrakt(r) } else { self.paar(r) } }
+    pub fn beispiel(&self, r: &mut Rng, b: bool) -> Bsp { let v = r.f(); // Grenzen: Einzelstueck, Variante, Szene, Logo, abstrakt, Paar
+        let g = if b { [0.30, 0.62, 0.77, 0.94, 0.96] } else { [0.38, 0.73, 0.79, 0.94, 0.97] };
+        if v < g[1] && v >= g[0] && self.varianten > 0 && !self.varlist.is_empty() { let k = r.u() % self.varianten; self.variante(k, b) }
+        else if v < g[1] { let mut i = self.zieh(r); if b { for _ in 0..3 { if self.it[i].gut { break; } i = self.zieh(r); } } self.einzel(r, i, b) } else if v < g[2] { self.szene(r) } else if v < g[3] { self.logo(r) } else if v < g[4] { self.abstrakt(r) } else { self.paar(r) } }
 }
 pub fn bild(d: &Daten, b: &Bsp, px: u32, opt: &usvg::Options) -> Option<Vec<u8>> {
     let mut p = tiny_skia::Pixmap::new(px, px)?; let c = d.pal.rgb[(b.bg - PAL0) as usize]; p.fill(tiny_skia::Color::from_rgba8(c[0], c[1], c[2], 255));

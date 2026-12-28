@@ -256,8 +256,14 @@ Icon-Sets stammen aus den [Iconify](https://iconify.design)-Paketen. „Stück�
 
 ## Weitere Quellen
 
-- **Skizzen:** [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) von Google, CC-BY-4.0. Pro Motiv typische Zeichnungen ausgewählt und als Bézierkurven neu angepasst.
+- **SVGFind-Icons:** Sammlung [nyuuzyou/svgfind](https://huggingface.co/datasets/nyuuzyou/svgfind) (3,66 Mio. Icons, davon 2,87 Mio. umgewandelt). Die Sammlung nennt als Lizenz nur „Creative Commons“ (ohne Variante), ein kleiner Teil ist gemeinfrei. Die Urheber stehen in den Dateien unter `ATTRIBUTION/` der Sammlung. **Vor einer Veröffentlichung oder kommerziellen Nutzung der Modelle muss die Lizenz geklärt werden:** manche CC-Varianten verbieten kommerzielle Nutzung.
+- **SVGRepo-Icons:** Sammlung [nyuuzyou/svgrepo](https://huggingface.co/datasets/nyuuzyou/svgrepo), nur die Teile mit MIT, Apache-2.0, BSD, MPL, OFL, MLP, CC0, CC-BY und gemeinfrei. Weggelassen: Markenlogos, GPL, CC-BY-NC.
+- **Skizzen:** [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) von Google, CC-BY-4.0. Höchstens 300 typische Zeichnungen pro Motiv ausgewählt und als Bézierkurven neu angepasst.
 - **Cliparts:** Clker, CC0. Dubletten, Marken und unpassende Motive entfernt.
 - **Buchstaben und Ziffern:** offene Schriften unter OFL-1.1 oder Apache-2.0 (Fontsource-Pakete).
+
+Ausgefiltert wurden außerdem Markenlogos, bekannte Figuren, echte Personen und unpassende Motive (`daten/filter.py`).
+
+Die „Varianten“ sind keine neuen Quellen: Der Mischer färbt vorhandene Icons um und setzt sie auf App-Kacheln, Abzeichen, Verläufe und ähnliche Formen (`daten/src/misch/varianten.rs`).
 
 Alle SVGs wurden umgebaut: eigene Farbpalette, Raster 0,1 px, erkannte Grundformen, geordnete Ebenen.

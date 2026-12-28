@@ -6,7 +6,7 @@ if os.environ.get('KAGGLE_KERNEL_RUN_TYPE'):   # ohne zwei Karten sofort aufhoer
     if k.count('GPU ') < 2 or 'T4' not in k: sys.exit('Es fehlen zwei T4-Karten')
 T0 = time.time(); DS, CD, AUS = '/tmp/ds', '/tmp/code', '/kaggle/working'
 os.makedirs(DS, exist_ok=True); zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall(CD)
-for n in ('alle.bin', 'text.json', 'klassen.txt', 'branchen.txt', 'kurve-daten'): shutil.copy(glob.glob(f'/kaggle/input/**/{n}', recursive=True)[0], f'{DS}/{n}')
+for n in ('alle.bin', 'text.json', 'klassen.txt', 'branchen.txt', 'varianten.txt', 'kurve-daten'): shutil.copy(glob.glob(f'/kaggle/input/**/{n}', recursive=True)[0], f'{DS}/{n}')
 g = glob.glob('/kaggle/input/**/alle.jsonl*', recursive=True)[0]
 g = g if os.path.isfile(g) else glob.glob(g + '/*')[0]
 with (gzip.open(g, 'rb') if open(g, 'rb').read(2) == b'\x1f\x8b' else open(g, 'rb')) as a, open(DS + '/alle.jsonl', 'wb') as b: shutil.copyfileobj(a, b, 1 << 24)

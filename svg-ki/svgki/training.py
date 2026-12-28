@@ -31,30 +31,27 @@ def bsp_b(b, tx, px):
         r.append(np.array([START[l]] + tx.kodiere(m)[:14] + [TRENNER] + tx.kodiere(d)[:110] + [ENDE]))
     return im, r[0], r[1], art, f
 
-def fuell(v, wert): L = max(len(x) for x in v); o = np.full((len(v), L), wert, np.int64); [o.__setitem__((i, slice(0, len(x))), x) for i, x in enumerate(v)]; return torch.from_numpy(o)
+RASTER = 64   # Laengen in Stufen: wenige feste Formen, gut fuer torch.compile
+def fuell(v, wert, L=0, zeilen=0): L = L or max(len(x) for x in v); o = np.full((max(zeilen, len(v)), L), wert, np.int64); [o.__setitem__((i, slice(0, len(x))), x) for i, x in enumerate(v)]; return torch.from_numpy(o)
 def stapel_b(p):
     im = torch.from_numpy(np.stack([x[0] for x in p])).permute(0, 3, 1, 2).contiguous(); idx, tx = [], []
     for i, x in enumerate(p):
         for s in (x[1], x[2]):
             if s is not None: idx.append(i); tx.append(s)
-    return im, torch.tensor(idx), fuell([s[:-1] for s in tx], 0), fuell([s[1:] for s in tx], -100)
+    n = 2 * len(p)   # immer gleich viele Textzeilen (fehlende ohne Ziel), feste Laenge
+    idx += [0] * (n - len(idx)); return im, torch.tensor(idx), fuell([s[:-1] for s in tx], 0, 128, n), fuell([s[1:] for s in tx], -100, 128, n)
 def lader(a, art, seed, q):
-    torch.set_num_threads(1); tx = Text.lade(a.daten + '/text.json'); rng = random.Random(seed); it = saetze(a, art, seed)
+    torch.set_num_threads(1); tx = Text.lade(a.daten + '/text.json'); rng = random.Random(seed); it = saetze(a, art, seed); eimer = {}
     while True:
-        if art == 'A':
-            pool = [bsp_a(next(it), tx, rng) for _ in range(3000)]; pool.sort(key=lambda x: len(x[0])); st, cur = [], []
-            for x in pool:
-                if cur and (len(cur) + 1) * len(x[0]) > a.budget: st.append(cur); cur = []
-                cur.append(x)
-            rng.shuffle(st)   # der angebrochene laengste Rest wird bewusst mitgenommen
-            if cur: st.append(cur)
-            for c in st: q.put((fuell([x[0] for x in c], 0), fuell([x[1] for x in c], 0), fuell([x[2] for x in c], -100)))
+        if art == 'A':   # nach Laengenstufe sammeln: jede Stufe hat eine feste Form (Zeilen x Laenge)
+            x = bsp_a(next(it), tx, rng); L = -(-len(x[0]) // RASTER) * RASTER; e = eimer.setdefault(L, []); e.append(x)
+            if len(e) >= max(1, a.budget // L): q.put((fuell([x[0] for x in e], 0, L), fuell([x[1] for x in e], 0, L), fuell([x[2] for x in e], -100, L))); e.clear()
         else: q.put(stapel_b([bsp_b(next(it), tx, a.px) for _ in range(a.budget)]))
 
 def bildnorm(x): return x.float().div_(127.5).sub_(1)
-def verlust(m, s, art, dev):
+def verlust(m, s, art, dev, kopf=None):
     if art == 'A':
-        x, sl, y = (t.to(dev, non_blocking=True) for t in s); h = m(x, sl); w = y >= 0; z = F.linear(h[w], (m.module if hasattr(m, 'module') else m).e.weight[:G.TXT0]); return F.cross_entropy(z.float(), y[w]), int(w.sum())
+        x, sl, y = (t.to(dev, non_blocking=True) for t in s); h = m(x, sl); w = y >= 0; z = F.linear(h[w], (kopf if kopf is not None else m.module if hasattr(m, 'module') else m).e.weight[:G.TXT0]); return F.cross_entropy(z.float(), y[w]), int(w.sum())
     im, idx, x, y = (t.to(dev, non_blocking=True) for t in s); z = m(bildnorm(im), x, idx); w = y >= 0; return F.cross_entropy(z[w].float(), y[w]), len(im)
 
 class MitBild(torch.nn.Module):  # DDP braucht einen einzigen forward
@@ -98,7 +95,7 @@ def schreibe(m, y, sprache, n):
 def main():
     p = argparse.ArgumentParser(); A = p.add_argument
     A('--modell', default='A'); A('--daten'); A('--aus'); A('--mischer'); A('--stunden', type=float, default=9); A('--budget', type=int, default=0); A('--lr', type=float, default=5e-4); A('--px', type=int, default=128)
-    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500)
+    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500)
     a = p.parse_args(); a.mischer = a.mischer or a.daten + '/kurve-daten'; art = a.modell; a.budget = a.budget or (36000 if art == 'A' else 160)
     rang, welt = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1)); cuda = torch.cuda.is_available(); dev = torch.device(f"cuda:{os.environ.get('LOCAL_RANK', 0)}" if cuda else 'cpu')
     if welt > 1: dist.init_process_group('nccl' if cuda else 'gloo'); cuda and torch.cuda.set_device(dev)
@@ -115,6 +112,7 @@ def main():
     if a.weiter: ema = {n: v.to(dev) for n, v in z['ema'].items()}
     if rang == 0: print(json.dumps(asdict(k)), 'Parameter', sum(q.numel() for q in m.parameters()) / 1e6, 'Mio', flush=True)
     kern = m if art == 'A' else MitBild(m); D = torch.nn.parallel.DistributedDataParallel(kern, device_ids=[dev.index] if cuda else None) if welt > 1 else kern
+    if a.kompiliere and cuda: D = torch.compile(D)
     ctx = mp.get_context('spawn'); q = ctx.Queue(24); lp = [ctx.Process(target=lader, args=(a, art, 1000 * (schr + 1) + 10 * rang + i, q), daemon=True) for i in range(1)]; [x.start() for x in lp]
     t0 = time.time(); ges = a.stunden * 3600; log = open(a.aus + '/log.jsonl', 'a') if rang == 0 else None; lauf = 0.0; ntok = 0; tl = t0; start = schr; letzte = t0; letzt_l = 0.0
     def sichere(voll):
@@ -124,7 +122,7 @@ def main():
         s = q.get(); f = min(1.0, (time.time() - t0) / ges); f = max(f, (schr - start) / a.schritte)
         lr = a.lr * min(1, (schr - start + 1) / a.warm) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * f)))
         for g in opt.param_groups: g['lr'] = lr
-        with torch.autocast(dev.type, torch.float16, enabled=cuda): l, n = verlust(D, s, art, dev)
+        with torch.autocast(dev.type, torch.float16, enabled=cuda): l, n = verlust(D, s, art, dev, m if art == 'A' else None)
         sk.scale(l).backward(); sk.unscale_(opt); torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); sk.step(opt); sk.update(); opt.zero_grad(set_to_none=True); schr += 1
         with torch.no_grad(): d = min(0.9995, (1 + schr) / (20 + schr)); torch._foreach_lerp_(list(ema.values()), list(m.parameters()), 1 - d)
         ntok += n; stop = torch.tensor([float(f >= 1.0)], device=dev)

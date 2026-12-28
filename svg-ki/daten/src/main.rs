@@ -3,6 +3,7 @@
 //!   kurve-daten jsonl   AUS QUELLE < zeilen.jsonl      ({"id":..,"svg":..})
 //!   kurve-daten skizzen AUS PRO_KLASSE a.ndjson ...
 //!   kurve-daten misch A|B DATENORDNER SEED [PIXEL] [MAX] [val]
+//!   kurve-daten zaehle DATENORDNER              (wie viele Varianten sind gueltig und verschieden?)
 //!   kurve-daten palette
 mod geo; mod misch; mod tok;
 use geo::*; use rayon::prelude::*; use resvg::{tiny_skia, usvg}; use serde_json::{json, Value};
@@ -31,10 +32,9 @@ fn paint(p: &usvg::Paint, op: f32, ts: tiny_skia::Transform, pal: &Pal, stroke: 
         usvg::Paint::Pattern(_) => Err("muster"),
     }
 }
-fn full_clip(c: &usvg::ClipPath) -> bool { let b = c.root().abs_bounding_box(); c.root().children().len() == 1 && b.left() < 3.0 && b.top() < 3.0 && b.right() > 237.0 && b.bottom() > 237.0 && matches!(&c.root().children()[0], usvg::Node::Path(p) if p.data().len() <= 6) }
 fn walk(g: &usvg::Group, op: f32, pal: &Pal, out: &mut Vec<El>) -> Result<(), &'static str> {
     if g.mask().is_some() { return Err("maske"); } if !g.filters().is_empty() { return Err("filter"); }
-    if let Some(c) = g.clip_path() { if !full_clip(c) { return Err("clip"); } }
+    // Zuschnitte (clip-path) werden nicht nachgebildet: wo sie sichtbar etwas abschneiden, faellt das beim Pixelvergleich in convert() auf.
     let op = op * g.opacity().get();
     for n in g.children() { match n {
         usvg::Node::Group(g) => walk(g, op, pal, out)?,
@@ -118,6 +118,9 @@ fn main() {
     match a[0].as_str() {
         "palette" => println!("{}", json!(pal.rgb.iter().map(|c| format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])).collect::<Vec<_>>())),
         "misch" => { let d = misch::Daten::laden(&a[2], a.get(6).map(|s| s == "val").unwrap_or(false)); let g = |i: usize, d: u64| a.get(i).and_then(|s| s.parse::<u64>().ok()).unwrap_or(d); misch::strom(&d, &a[1], g(3, 1), g(4, 128) as u32, g(5, 0) as usize, a.get(6).is_some()); }
+        "zaehle" => { let d = misch::Daten::laden(&a[1], false);
+            let mut h: Vec<u64> = (0..d.varianten).into_par_iter().filter_map(|v| { let b = d.variante(v, false); if b.t.len() > 900 { None } else { Some(hash(&b.t)) } }).collect();
+            let gueltig = h.len(); h.par_sort_unstable(); h.dedup(); println!("Varianten {} | gueltig (<=900 Tokens) {} | verschieden {}", d.varianten, gueltig, h.len()); }
         "iconify" => { let mut o = Out::new(&a[1]); for f in &a[2..] {
             let v: Value = serde_json::from_slice(&fs::read(f).unwrap()).unwrap(); let set = v["prefix"].as_str().unwrap().to_string(); let g = |x: &Value, k: &str, d: f64| x[k].as_f64().or(v[k].as_f64()).unwrap_or(d);
             let ic: Vec<(&String, &Value)> = v["icons"].as_object().unwrap().iter().filter(|(_, x)| x["hidden"].as_bool() != Some(true)).collect();

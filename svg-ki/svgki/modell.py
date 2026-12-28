@@ -6,12 +6,12 @@ from . import svg as G
 
 @dataclass
 class AlphartKonfig:
-    text: int = 4096; dim: int = 512; schichten: int = 12; koepfe: int = 8; ff: int = 1344; aus: float = 0.0; art: str = "alphart"
+    text: int = 8192; dim: int = 512; schichten: int = 12; koepfe: int = 8; ff: int = 1344; aus: float = 0.0; art: str = "alphart"
     @property
     def vokab(s): return G.TXT0 + s.text
 @dataclass
 class VisotKonfig:
-    text: int = 4096; dim: int = 448; enc: int = 9; dec: int = 5; koepfe: int = 7; ff: int = 1216; px: int = 128; aus: float = 0.0; art: str = "visot"
+    text: int = 8192; dim: int = 448; enc: int = 9; dec: int = 5; koepfe: int = 7; ff: int = 1216; px: int = 128; aus: float = 0.0; art: str = "visot"
 
 class RMS(nn.Module):
     def __init__(s, d): super().__init__(); s.g = nn.Parameter(torch.ones(d))

@@ -1,8 +1,9 @@
 """Fuehrt alle Quellen zusammen: Dubletten raus, Namen saeubern, Deutsch dazu, Marken/Unpassendes raus.
-   bauen.py ROH_ORDNER NPM_ORDNER AUS_ORDNER"""
+   bauen.py ROH_ORDNER NPM_ORDNER AUS_ORDNER [WEB_ORDNER [WUNSCHGROESSE]]
+   WEB_ORDNER: svgfind/svgrepo (.bin/.jsonl). Mit WUNSCHGROESSE wird bis dahin mit farbigen Varianten aufgefuellt (varianten.txt)."""
 import collections, hashlib, json, os, random, re, sys
 import numpy as np
-ROH, NPM, AUS = sys.argv[1:4]; T = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'text')
+ROH, NPM, AUS = sys.argv[1:4]; WEB = sys.argv[4] if len(sys.argv) > 4 else None; WUNSCH = int(sys.argv[5]) if len(sys.argv) > 5 else 0; T = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'text')
 J = NPM + '/@iconify/json/json/'; os.makedirs(AUS, exist_ok=True)
 lade = lambda n: [l for l in open(f'{T}/{n}').read().splitlines() if l and l[0] != '#']
 NOM = {}
@@ -15,6 +16,8 @@ for l in lade('tags.txt'):
 for e, d in json.load(open(T + '/skizzen.json')).items(): NOM.setdefault(e, tuple(d))
 ZUS = {a: (b, c) for a, b, c in (l.split('|') for l in lade('zusatz.txt'))}
 KLA = {w.replace('_', ' '): i + 1 for i, l in enumerate(lade('klassen.txt')) for w in l.split(':')[1].split()}
+SYN = {a.replace('_', ' '): r.replace('_', ' ') for l in lade('synonyme.txt') for links, r in [l.split('=')] for a in links.split('|')}
+BEGRIFF = {w for l in lade('begriffe.txt') for w in l.split()}
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower().replace('’', '').replace("'", '')).strip('-')
 # Emoji: Name -> deutsche Bezeichnung und Stichwoerter
 de = {x['hexcode']: x for x in json.load(open(NPM + '/emojibase-data/de/data.json'))}; EMO = {}
@@ -47,8 +50,8 @@ def saeubern(set_, name, suf, pre):
     return w, ton
 
 def benenne(w):
-    """Wortliste -> (Hauptobjekt, Zusaetze en, Zusaetze de, deutsches Hauptwort, Genus)"""
-    full = ' '.join(w)
+    """Wortliste -> (Hauptobjekt, Zusaetze en, Zusaetze de, deutsches Hauptwort, Genus); gleiche Dinge bekommen einen Namen"""
+    full = SYN.get(' '.join(w), ' '.join(w)); w = full.split()
     if full in NOM: return full, '', '', *NOM[full]
     if slug(full) in EMO:
         e = EMO[slug(full)]; d = e[1]; return e[0], '', '', d, (NOM.get(e[0]) or ('', '?'))[1]
@@ -56,7 +59,7 @@ def benenne(w):
     if len(w) > 1 and w[0] in ('circle', 'square', 'hexagon', 'octagon', 'shield') and w[1] not in ZUS and w[1] not in ('half', 'dashed', 'dot', 'dotted'): en.append(ZUS[w[0]][0]); dt.append(ZUS[w[0]][1]); w = w[1:]
     while len(w) > 1 and w[-1] in ZUS and len(en) < 3 and ' '.join(w) not in NOM: a, b = ZUS[w.pop()]; en.insert(0, a); dt.insert(0, b)
     if len(w) > 1 and w[0] == 'arrow' and False: pass
-    m = ' '.join(w); d, g = NOM.get(m, ('', '?'))
+    m = SYN.get(' '.join(w), ' '.join(w)); d, g = NOM.get(m, ('', '?'))
     if not d and slug(m) in EMO: d = EMO[slug(m)][1]
     return m, ' '.join(en), ' '.join(dt), d, g
 
@@ -123,18 +126,62 @@ for m, t in lies('clk'):
     ein.append({'q': 'clker', 'g': 3, 'st': st, 'm': main, 'z': '', 'zd': '', 'de': d, 'ge': g, 'r': ' '.join(ti.split()[:6]), 'alt': set(), 't': [str(x).lower() for x in tg if len(str(x)) < 24][:8], 'td': [], 'k': m['k'], 'w': .7, 'mono': False}); bins.append(t)
 print('clker', len(ein), dict(stat), flush=True)
 QDE = json.load(open(T + '/skizzen.json')) if os.path.exists(T + '/skizzen.json') else {}
+je_klasse = collections.Counter()
 for m, t in lies('skz'):
-    if rein('skz', None, m) is not None: continue
-    w = m['w'].lower(); d, g = NOM.get(w) or (QDE.get(w) or ['', '?'])
+    if je_klasse[m['w']] >= 300 or rein('skz', None, m) is not None: continue
+    je_klasse[m['w']] += 1; w = m['w'].lower(); d, g = NOM.get(w) or (QDE.get(w) or ['', '?'])
     ein.append({'q': 'quickdraw', 'g': 1, 'st': 'skizze', 'm': w, 'z': '', 'zd': '', 'de': d, 'ge': g, 'r': '', 'alt': set(), 't': [], 'td': [], 'k': m['k'], 'w': 1.0, 'mono': True}); bins.append(t)
 print('gesamt', len(ein), dict(stat), flush=True)
-o = 0; n_val = 0
-with open(AUS + '/alle.bin', 'wb') as fb, open(AUS + '/alle.jsonl', 'w') as fj:
-    for x, t in zip(ein, bins):
-        # Pruefmenge: 0,4 % der Einzelstuecke, stabil ueber den Inhalt gewaehlt
-        x['v'] = int(hashlib.md5(t.tobytes()).hexdigest()[:6], 16) % 1000 < 4; n_val += x['v']
-        x['gut'] = x['m'] in vok or all(p in vok for p in x['m'].split()) or x['g'] == 2
-        x['kl'] = KLA.get(x['m'], 0); x['st'] = {'linie': 4, 'flaeche': 5, 'duo': 6, 'farbe': 7, 'skizze': 8, 'logo': 9, 'buchstabe': 10, 'clipart': 11}[x['st']]
-        a = x.pop('alt'); a.discard(x['r']); x['a'] = sorted(a); x['o'] = o; x['n'] = len(t); o += len(t); fb.write(t.astype('<u2').tobytes()); fj.write(json.dumps(x, ensure_ascii=False, separators=(',', ':')) + '\n')
-print('Tokens', o, 'Pruefmenge', n_val, 'gut', sum(x['gut'] for x in ein), 'deutsch', sum(bool(x['de']) for x in ein))
-print(collections.Counter(x['st'] for x in ein), collections.Counter(x['g'] for x in ein), 'szenentauglich', sum(x['kl'] > 0 for x in ein))
+KUERZEL = {'linie': 4, 'flaeche': 5, 'duo': 6, 'farbe': 7, 'skizze': 8, 'logo': 9, 'buchstabe': 10, 'clipart': 11}
+FUELL = re.compile(r'\b(icons?|symbols?|vectors?|signs?|svg|logos?|pictograms?|glyphs?|illustrations?|graphics?|clipart|png|free|download|ui|web)\b')
+def web_woerter(titel):
+    w = [x for x in re.findall(r'[a-z0-9]+', FUELL.sub(' ', titel.lower().replace('’', '').replace("'", ''))) if not x.isdigit()]
+    while len(w) > 1 and (w[-1] in STIL or w[-1] in ('line', 'light', 'round', 'tone', 'two')): w.pop()
+    w = [x for x in w if x not in STIL] or w
+    while len(w) > 1 and w[0] in ('the', 'a', 'an', 'of', 'for', 'with'): w.pop(0)
+    return w[:5]
+haeufig = collections.Counter()
+if WEB:
+    for n in ('svgfind', 'svgrepo'):
+        for l in open(f'{WEB}/{n}.jsonl'): haeufig.update(set(web_woerter(json.loads(l)['title'])))
+o = 0; n_val = 0; anzahl = 0; n_gut = 0; n_de = 0; n_kl = 0; stile = collections.Counter(); gruppen = collections.Counter()
+fb = open(AUS + '/alle.bin', 'wb'); fj = open(AUS + '/alle.jsonl', 'w')
+def schreibe(x, t):
+    global o, n_val, anzahl, n_gut, n_de, n_kl
+    # Pruefmenge: 0,4 % der Einzelstuecke, stabil ueber den Inhalt gewaehlt
+    x['v'] = int(hashlib.md5(t.tobytes()).hexdigest()[:6], 16) % 1000 < 4; n_val += x['v']
+    x['gut'] = x['g'] == 2 or (x['m'] in vok or all(p in vok or haeufig[p] >= 40 for p in x['m'].split())) and not any(p in BEGRIFF for p in x['m'].split())
+    x['kl'] = KLA.get(x['m'], 0); x['st'] = KUERZEL[x['st']]
+    a = x.pop('alt'); a.discard(x['r']); x['a'] = sorted(a); x['o'] = o; x['n'] = len(t); o += len(t)
+    anzahl += 1; n_gut += x['gut']; n_de += bool(x['de']); n_kl += x['kl'] > 0; stile[x['st']] += 1; gruppen[x['g']] += 1
+    fb.write(t.astype('<u2').tobytes()); fj.write(json.dumps(x, ensure_ascii=False, separators=(',', ':')) + '\n')
+for x, t in zip(ein, bins): schreibe(x, t)
+print('Grundbestand', anzahl, flush=True)
+if WEB:
+    for n in ('svgfind', 'svgrepo'):
+        roh = np.memmap(f'{WEB}/{n}.bin', np.uint16, mode='r'); pos = 0
+        for l in open(f'{WEB}/{n}.jsonl'):
+            m = json.loads(l); x = np.array(roh[pos:pos + m['n']]); pos += m['n']
+            while len(x) > 12 and x[0] == 16 and x[1] == 80 and x[2] == 22 and x[5] > 384 + 200 and x[6] > 384 + 200 and 16 <= x[8] <= 19: x = x[8:]
+            w = web_woerter(m['title'])
+            tags = [str(s).lower() for s in m.get('tags') or [] if len(str(s)) < 24 and not SPERR.search(str(s))][:6]
+            if not w or len(w[0]) < 2 and len(w) == 1: stat[n + ' ohne Name'] += 1; continue
+            j = ''.join(w)
+            if j in marken or any(y in marken for y in w) or SPERR.search(' '.join(w).replace('butt', '')) or SPERR.search(m['title']) and 'butt' not in m['title'].lower(): stat[n + ' marke/gesperrt'] += 1; continue
+            if m['a'] in gesehen_a or m['b'] in gesehen_b: stat[n + ' doppelt'] += 1; continue
+            gesehen_a[m['a']] = gesehen_b[m['b']] = 0
+            farben = np.unique(x[(x >= 64) & (x < 384)])
+            if len(farben) == 1:   # einfarbig: als currentColor fuehren, dann laesst es sich frei faerben
+                x[x == farben[0]] = 64; m['k']['c'] = [[0, 100]]
+                st = 'duo' if ((x >= 28) & (x < 37)).any() else 'linie' if m['k']['e'] <= 4 else 'flaeche'
+            else: st = 'farbe'
+            main, zen, zde, dn, g = benenne(w)
+            schreibe({'q': n, 'g': 0, 'st': st, 'm': main, 'z': zen, 'zd': zde, 'de': dn, 'ge': g, 'r': ' '.join(w), 'alt': set(), 't': tags, 'td': [], 'k': m['k'], 'w': 1.0, 'mono': st != 'farbe'}, x)
+        print(n, anzahl, dict((k, v) for k, v in stat.items() if k.startswith(n)), flush=True)
+        del roh
+fb.close(); fj.close()
+if WUNSCH:
+    open(AUS + '/varianten.txt', 'w').write(str(max(0, WUNSCH - anzahl)))
+    print('Varianten', max(0, WUNSCH - anzahl), 'bis', WUNSCH)
+print('Tokens', o, 'echte Vorlagen', anzahl, 'Pruefmenge', n_val, 'gut', n_gut, 'deutsch', n_de)
+print('Stile', stile, 'Gruppen', gruppen, 'szenentauglich', n_kl)

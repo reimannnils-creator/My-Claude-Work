@@ -5,9 +5,9 @@ Zwei kleine KI-Modelle für SVGs, komplett von null: eigener Code, eigener Token
 - **alphart**: Text → SVG mit echten Ebenen, Grundformen und Bézierkurven (Skizzen, Icons, Logos, Monogramme, einfache Szenen)
 - **visot**: SVG → Beschreibung im Format `{main_object="…"; details="…"}`, auf Deutsch oder Englisch
 
-**Stand (27.12.2026):** Beide Modelle sind einmal trainiert, 2,85 Stunden auf zwei T4-Karten. visot liefert oft brauchbare Beschreibungen. alphart ist noch untertrainiert: Sterne, Äpfel, Fische und manche Buchstaben-Logos gelingen, Katzen, Fahrräder, Illustrationen und Szenen noch nicht. Die Gewichte liegen nicht im Repo.
+**Stand (28.12.2026):** Der Datensatz ist auf rund 12 Mio. unterschiedliche SVGs gewachsen und deutlich bunter. Das neue Training steht noch aus; die Messwerte unten stammen vom ersten Lauf am 27.12. (2,85 Stunden auf zwei T4-Karten). Damals: visot liefert oft brauchbare Beschreibungen, alphart ist untertrainiert. Die Gewichte liegen nicht im Repo.
 
-## Messwerte
+## Messwerte (erster Lauf, alter Datensatz)
 
 | | alphart | visot |
 |---|---|---|
@@ -31,16 +31,25 @@ Die 8-Bit-Gewichte der Browser-App ändern Prüfverlust und Trefferzahl nicht (S
 
 ## Daten
 
-1.488.444 eindeutige SVGs nach dem Aussortieren von Dubletten und Markenlogos. Davon sind 6.007 nur zum Prüfen da und kommen nie ins Training.
+3.562.202 echte Vorlagen (nach Aussortieren von Dubletten, Marken, Figuren und unpassenden Motiven; davon 14.399 nur zum Prüfen) plus 8.439.992 verschiedene farbige Varianten davon, zusammen 12.002.194 unterschiedliche SVGs.
 
-| Teil | Stück |
+| Echte Vorlagen | Stück |
 |---|---|
-| Skizzen | 894.037 |
-| Icons und Emojis | 432.106 |
+| Icons und Emojis | 3.296.401 |
 | Buchstaben und Ziffern | 137.478 |
+| Skizzen (höchstens 300 je Motiv) | 103.500 |
 | Cliparts | 24.823 |
 
-Der Mischer (Rust) setzt daraus während des Trainings laufend neue Szenen, Logos, Monogramme und Paare zusammen, jeweils mit passendem deutschem und englischem Text. Quellen und Lizenzen: [QUELLEN.md](QUELLEN.md).
+Der Mischer (Rust) erzeugt die Varianten während des Trainings aus festen Nummern (gleiche Nummer, gleiches SVG) und setzt außerdem laufend neue Szenen, Logos, Monogramme und Paare zusammen, jeweils mit passendem deutschem und englischem Text. Quellen und Lizenzen: [QUELLEN.md](QUELLEN.md).
+
+Datensatz neu bauen:
+
+```bash
+python daten/web.py svgfind-*.jsonl.zst | kurve-daten jsonl web/svgfind svgfind      # ebenso svgrepo
+python daten/bauen.py ROH NODE_MODULES DS web 12000000
+python daten/tokenizer.py kurve-daten DS
+kurve-daten zaehle DS                                                              # prueft die Zahl der Varianten
+```
 
 ## Aufbau
 
