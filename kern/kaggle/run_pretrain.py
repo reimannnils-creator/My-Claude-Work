@@ -9,13 +9,13 @@ Quellen; der Trainingsjob setzt automatisch am weitesten Checkpoint fort.
 
 Aqua 2.0 (Teile von Qwen3-4B-Base, eigener Tokenizer) - je Aufruf ein Kernel; hochgeladen wird nur mit --push:
 
-    python kaggle/run_pretrain.py init [--push]                  # aqua-donor-init (CPU): Startmodell bauen
+    python kaggle/run_pretrain.py init [--push]                  # aqua-donor-init2 (CPU): Startmodell bauen
     python kaggle/run_pretrain.py heal --session 1 [--push]      # aqua-heal-1 (TPU): Heilen ab dem Startmodell
     python kaggle/run_pretrain.py heal --session 2 [--push]      # stabile Phase, setzt an aqua-heal-1 fort
                                                                  # (ohne dessen Checkpoint: Abbruch, Code 5)
     python kaggle/run_pretrain.py heal --session 3 --total auto [--push]  # letzte Sitzung: Abfall bis zum Ende
 
-Danach das SFT mit kaggle/run_sft_tpu.py --base-kernel aqua-heal-<letzte> --extra-kernel aqua-donor-init.
+Danach das SFT mit kaggle/run_sft_tpu.py --base-kernel aqua-heal-<letzte> --extra-kernel aqua-donor-init2.
 """
 from __future__ import annotations
 
@@ -121,9 +121,9 @@ def main():
 
 
 # ============================================================================ Aqua 2.0: Startmodell und Heilen
-# Kette: aqua-donor-init (Kaggle-CPU, kaggle/jobs/donor_init_job.py) -> aqua-heal-1, aqua-heal-2, ... (TPU v5e-8,
+# Kette: aqua-donor-init2 (Kaggle-CPU, kaggle/jobs/donor_init_job.py) -> aqua-heal-1, aqua-heal-2, ... (TPU v5e-8,
 # kaggle/jobs/pretrain_tpu_job.py; jede Sitzung setzt am Checkpoint der vorigen fort) -> SFT (run_sft_tpu.py).
-INIT_SLUG = "aqua-donor-init"
+INIT_SLUG = "aqua-donor-init2"
 HEAL_SLUG = "aqua-heal"            # Sitzung k: aqua-heal-k
 HELPER_KERNEL = "kern-pretrain-2"  # eigenes vortrainiertes Modell (d16, unser Tokenizer): Hilfsraum für OMP
 INIT_JOB = os.path.join(HERE, "jobs", "donor_init_job.py")
@@ -132,14 +132,16 @@ TPU_JOB = os.path.join(HERE, "jobs", "pretrain_tpu_job.py")
 # Startmodell (Platzhalter von donor_init_job.py):
 # * 32 von 36 Schichten (SELECT block: der zusammenhängende Block mit dem kleinsten Winkelabstand fällt weg - bei
 #   Qwen3-0.6B vor dem Heilen deutlich besser als einzelne Schichten nach Block Influence), max_seq_len 4096
-# * OMP mit k=64 im Raum unseres eigenen Modells (zentriert; Qwen3-0.6B: 1,22 statt 1,31 bpb beim Mittelwert)
+# * Vokabular per Mittelwert ("mean"): OMP mit unserem Hilfsmodell war bei Qwen3-0.6B etwas besser (1,22 statt 1,31
+#   bpb), beim 4B-Spender aber praktisch gleich (bpb-Verhältnis zum Original 1,78 gegen 1,81), und das Hilfsmodell
+#   war auch auf der entfernten Quelle trainiert; "--method omp" bleibt möglich (k=64, zentriert)
 # * params.npz in bfloat16 (~7 GB statt ~14 GB): Die Schichten des Spenders sind ohnehin bf16; der Trainer liest
 #   bf16 als float32-Master-Gewichte, ebenso PyTorch und der Export
 # * Kalibrierung: 24576 Token (je Sprache ein Drittel) aus je 200 kB dekodiertem Text; gemessen mit Qwen3-0.6B
 #   auf 4 CPU-Kernen 96 s, für 4B (8,3-mal so viel Rechnung je Token) geschätzt 15-40 min. Messung auf je 6 kB
 #   aus dem vom Heil-Lauf zurückgehaltenen Ende der Domänen
 INIT_SETTINGS = {
-    "REPO": "Qwen/Qwen3-4B-Base", "KEEP": "32", "SELECT": "block", "METHOD": "omp", "MAX_SEQ_LEN": "4096",
+    "REPO": "Qwen/Qwen3-4B-Base", "KEEP": "32", "SELECT": "block", "METHOD": "mean", "MAX_SEQ_LEN": "4096",
     "PARAMS_DTYPE": "bfloat16", "HELPER": "/kaggle/input/**/out/model", "CALIB_KB": "200",
     "CALIB_MAX_TOKENS": "24576", "EVAL_KB": "6", "OMP_K": "64", "OMP_CANDIDATES": "1024", "OMP_GRAM_GB": "8",
     "DOWNLOAD": "1", "REFERENCE": "1", "SAMPLE_TOKENS": "32",

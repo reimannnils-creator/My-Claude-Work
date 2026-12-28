@@ -276,7 +276,7 @@ def test_heal_config_matches_plan():
     assert tj["weight_decay"] == 0.1 and tj["grad_clip"] == 1.0 and tj["eval_every"] == 250
     assert (tj["global_batch_seqs"], tj["seq_len"], tj["micro_batch_seqs"]) == (256, 2048, 8)
     assert tj["remat"] == "block" and tj["fsdp"] and ex["ckpt_params_only"] and ex["adam_moments_dtype"] == "auto"
-    assert tj["init_from"] == "/kaggle/input/**/aqua-donor-init/out/model"
+    assert tj["init_from"] == "/kaggle/input/**/aqua-donor-init2/out/model"
     assert R.HEAL_TIME_BUDGET_S == 31200 and R.HEAL_TOTAL >= 5e9
     # nominales Ziel: der Abfall beginnt nicht vor ~8 Sitzungen à 0,72 Mrd. Token (Schätzung 23,6k Tok/s)
     assert (1 - tj["decay_frac"]) * R.HEAL_TOTAL > 8 * 0.72e9
@@ -323,7 +323,7 @@ def test_build_scripts():
     assert {"kern/donor.py", "kern/quick_eval.py", "kern/weights.py", "kern/model_torch.py", "kern/generate.py",
             "kern/export.py", "kern/tokenizer.py"} <= mods, mods
     assert "kern/train.py" not in mods and "kern/evals.py" not in mods, mods  # nichts aus den Rückfalltexten
-    assert 'repo = "Qwen/Qwen3-4B-Base"' in src and 'keep, select, method = "32", "block", "omp"' in src
+    assert 'repo = "Qwen/Qwen3-4B-Base"' in src and 'keep, select, method = "32", "block", "mean"' in src
     m = re.search(r"fallback = json.loads\(r'''(.*?)'''\)", src, re.S)
     assert json.loads(m.group(1)) == R.fallback_texts()
     m = re.search(r"prompts = json.loads\(r'''(.*?)'''\)", src, re.S)
@@ -345,8 +345,8 @@ def test_build_scripts():
     assert "Unbekannte" in _raises(ValueError, R.build_init, os.path.join(d, "x.py"), GIBTS="1")
     assert "Anführungszeichen" in _raises(ValueError, R.build_init, os.path.join(d, "x.py"), REPO='a"b')
     assert "init_from" in _raises(ValueError, R.build_heal, os.path.join(d, "x.py"), train_json={"init_from": ""})
-    assert R.heal_sources(1) == R.HEAL_DATA_KERNELS + ["aqua-donor-init"]
-    assert R.heal_sources(3) == R.HEAL_DATA_KERNELS + ["aqua-donor-init", "aqua-heal-2"]
+    assert R.heal_sources(1) == R.HEAL_DATA_KERNELS + ["aqua-donor-init2"]
+    assert R.heal_sources(3) == R.HEAL_DATA_KERNELS + ["aqua-donor-init2", "aqua-heal-2"]
     assert "aqua-data-code2" in R.HEAL_DATA_KERNELS and "aqua-data-code2" not in R.init_sources()
     for mix in (R.HEAL_MIX, R.HEAL_ANNEAL):  # Anteile summieren zu 1, alle Pflicht-Domänen kommen vor
         assert abs(sum(mix.values()) - 1) < 1e-9 and set(R.HEAL_REQUIRED) <= set(mix), mix
@@ -397,15 +397,15 @@ def test_cli_push_only_on_request():
             _raises(SystemExit, R.cli, ["heal", "--session", "2", "--mixture", "{kaputt", "--out", os.path.join(d, "x.py")])
     finally:
         R.kapi.push, R.kapi._req = orig
-    assert calls[0] == ("aqua-donor-init", "i.py", {"acc": "cpu", "kernel_sources": R.init_sources(),
+    assert calls[0] == ("aqua-donor-init2", "i.py", {"acc": "cpu", "kernel_sources": R.init_sources(None),
                                                      "internet": True}), calls[0]
     assert calls[1] == ("aqua-heal-3", "h3.py", {"acc": "tpu", "internet": True, "kernel_sources":
-                                                 R.HEAL_DATA_KERNELS + ["aqua-donor-init", "aqua-heal-2"]}), calls[1]
+                                                 R.HEAL_DATA_KERNELS + ["aqua-donor-init2", "aqua-heal-2"]}), calls[1]
     assert calls[2][2]["kernel_sources"] == R.HEAL_DATA_KERNELS + ["mein-init"]
-    assert calls[3][2]["kernel_sources"] == R.DATA_KERNELS + ["aqua-data-code2", "aqua-donor-init", "aqua-heal-1"]
+    assert calls[3][2]["kernel_sources"] == R.DATA_KERNELS + ["aqua-data-code2", "aqua-donor-init2", "aqua-heal-1"]
     assert '"--mixture", \'\'\'{"en": 0.5, "shell": 0.5}\'\'\'' in open(os.path.join(d, "h2.py"), encoding="utf-8").read()
     src = open(os.path.join(d, "i.py"), encoding="utf-8").read()
-    assert 'keep, select, method = "30", "block", "omp"' in src and 'int("32")' in src  # OMP_K
+    assert 'keep, select, method = "30", "block", "mean"' in src and 'int("32")' in src  # OMP_K
     h1 = open(os.path.join(d, "h1.py"), encoding="utf-8").read()
     assert "/kaggle/input/**/mein-init/out/model" in h1 and 'TOTAL = "auto"' in open(os.path.join(d, "h3.py")).read()
 
@@ -590,7 +590,7 @@ def test_e2e_init_heal_chain():
     # dieselben Daten doppelt angehängt: einmal als Symlink (gleicher echter Ordner), einmal als Kopie
     os.symlink(os.path.join(inp1, "kern-data-a"), os.path.join(inp1, "zz-kopie-a"))
     shutil.copytree(os.path.join(inp1, "kern-data-b"), os.path.join(inp1, "zz-kopie-b"))
-    shutil.copytree(os.path.join(r0, "working", "out"), os.path.join(inp1, "aqua-donor-init", "out"))
+    shutil.copytree(os.path.join(r0, "working", "out"), os.path.join(inp1, R.INIT_SLUG, "out"))
     s1 = _localize(R.build_heal(os.path.join(base, "heal1.py"), train_json=TINY_HEAL, time_budget_s=150,
                                 required=REQUIRED), r1)
     rc, log1, t1 = _run(s1, r1)
@@ -679,7 +679,7 @@ def test_heal_job_input_checks():
     def setup(root, tok_json=None):
         inp = os.path.join(root, "input")
         _fake_inputs(inp, tok, n_tokens=3000)
-        md = os.path.join(inp, "aqua-donor-init", "out", "model")  # ohne params.npz: Abbruch kommt vorher
+        md = os.path.join(inp, R.INIT_SLUG, "out", "model")  # ohne params.npz: Abbruch kommt vorher
         os.makedirs(md)
         save_json(cfg.to_dict(), os.path.join(md, "config.json"))
         if tok_json is None:
@@ -707,7 +707,8 @@ def test_heal_job_input_checks():
 
 # ---------------------------------------------------------------------------- Wächter des Heil-Jobs
 # Ersatz für kern/train.py (FAKE_MODE): "hang" bleibt sofort hängen, "save" beim Speichern (neuer Stand fertig in
-# der Zwischenablage, halbe Kopie in checkpoint.new), "chatty" redet endlos, "report" endet gleich
+# der Zwischenablage, halbe Kopie in checkpoint.new), "chatty" redet endlos, "report" endet gleich, "crash" stürzt
+# nach dem Speichern ab, "crash_early" davor
 FAKE_TRAINER = '''import json, os, sys, time
 
 import numpy as np
@@ -717,6 +718,8 @@ mode, out, tj = os.environ["FAKE_MODE"], args["--out"], json.loads(args["--train
 print("FAKE Argumente", json.dumps(args), flush=True)
 if mode == "report":
     sys.exit(0)
+if mode == "crash_early":
+    sys.exit(1)
 if mode != "hang":
     with open(os.path.join(tj["init_from"], "config.json")) as f:
         model = json.load(f)
@@ -736,6 +739,8 @@ if mode == "save":
     ckpt(os.path.join(tj["extra"]["ckpt_tmp_dir"], "checkpoint.tmp"), 2)
     ckpt(os.path.join(out, "checkpoint.new"), 2, complete=False)
     print("FAKE speichert", flush=True)
+if mode == "crash":
+    raise RuntimeError("FAKE Absturz (z. B. TPU-Fehler)")
 while True:
     if mode == "chatty":
         print("FAKE Schritt", flush=True)
@@ -772,7 +777,7 @@ def test_e2e_heal_watchdog():
         r = os.path.join(base, name)
         inp = os.path.join(r, "input")
         _fake_inputs(inp, tok, n_tokens=3000)
-        md = os.path.join(inp, "aqua-donor-init", "out", "model")
+        md = os.path.join(inp, R.INIT_SLUG, "out", "model")
         os.makedirs(md)
         save_json(cfg.to_dict(), os.path.join(md, "config.json"))
         shutil.copy(ASSET_TOK, os.path.join(md, "tokenizer.json"))
@@ -805,6 +810,13 @@ def test_e2e_heal_watchdog():
     resume = os.path.join(base, "fortsetzen", "input", "aqua-heal-1", "out", "checkpoint")
     assert rc == 0 and f"Fortsetzen von {resume} 2" in log and "WARNUNG: der Checkpoint" not in log, log[-3000:]
     assert f'"--resume": "{resume}"' in log, log[-3000:]
+    # Absturz nach dem Speichern (kein Wächter): Stand gesichert, out/model vorhanden, Code 0 mit Fehlermeldung
+    rc, log, out = session("absturz", "crash")
+    assert rc == 0 and "FEHLER: Der Trainer brach mit Code 1 ab" in log and "Schritt 1" in log, (rc, log[-3000:])
+    assert os.path.exists(os.path.join(out, "model", "params.npz"))
+    # Absturz vor dem ersten Speichern: nichts zu retten, der Fehlercode bleibt
+    rc, log, out = session("absturz_frueh", "crash_early")
+    assert rc == 1 and "ist gesichert" not in log, (rc, log[-3000:])
     # endlose Ausgabe: die Frist (Zeitbudget + Reserve) beendet den Trainer
     rc, log, out = session("frist", "chatty", time_budget_s=1, margin_s=40)
     assert rc == 0 and "WÄCHTER: Frist erreicht" in log and "FAKE Schritt" in log, (rc, log[-3000:])

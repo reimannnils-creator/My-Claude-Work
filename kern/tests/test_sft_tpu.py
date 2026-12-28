@@ -710,6 +710,9 @@ def hang_in_second_save(a, b):
 T._same_fs = hang_in_second_save
 T.main()
 """
+# ... und einer, der dort abstürzt (z. B. TPU-Fehler nach Stunden)
+CRASH_IN_SAVE = HANG_IN_SAVE.replace('print("TEST: Speichern haengt", flush=True)\n        time.sleep(3600)',
+                                     'raise RuntimeError("TEST: simulierter TPU-Fehler")')
 
 
 def test_e2e_watchdog():
@@ -744,6 +747,15 @@ def test_e2e_watchdog():
     assert "TEST: Speichern haengt" in log and "Checkpoint bei Schritt 2" in log, log[-4000:]
     assert "SFT-STATUS: offen (Schritt 2/4)" in log, log[-4000:]
     assert status["schritt"] == 2 and status["rc"] == 0 and status["waechter"], status
+
+    # ---- Absturz beim zweiten Speichern: der erste Stand bleibt nutzbar, Code 0, Status "Fehler"
+    assert "time.sleep(3600)" not in CRASH_IN_SAVE
+    s3 = R.build(os.path.join(e2e, "wd_s3.py"), idle_limit_s=600, **kw)
+    log3, work3, status3 = _run_job("wd_absturz_beim_speichern", s3, in1, trainer=CRASH_IN_SAVE)
+    assert "simulierter TPU-Fehler" in log3 and "ist gesichert" in log3, log3[-4000:]
+    assert "SFT-STATUS: Fehler (Rückgabecode 1)" in log3 and "fortsetzbar" in log3, log3[-4000:]
+    assert status3["rc"] == 1 and status3["fertig"] is False and status3["schritt"] >= 1, status3
+    assert os.path.exists(os.path.join(work3, "out", "model", "params.npz"))
     ck = os.path.join(out1, "checkpoint")
     # wie am Sitzungsende: Gewichte in out/model, der Checkpoint verweist darauf
     meta = json.load(open(os.path.join(ck, "meta.json")))

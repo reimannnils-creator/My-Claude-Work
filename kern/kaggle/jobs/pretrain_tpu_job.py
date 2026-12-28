@@ -1,6 +1,7 @@
 # Kaggle-TPU-Job (v5e-8): Kern mit JAX vortrainieren (oder fortsetzen). Max. 9 h pro Sitzung.
-# Der Wächter (unten) beendet einen hängenden oder überfälligen Trainer. Liegt dann ein fortsetzbarer Checkpoint
-# in der Ausgabe, endet der Job mit Code 0 (die nächste Sitzung setzt dort fort), sonst mit Code 7.
+# Der Wächter (unten) beendet einen hängenden oder überfälligen Trainer. Liegt dann - oder nach einem Absturz des
+# Trainers - ein fortsetzbarer Checkpoint in der Ausgabe, endet der Job mit Code 0 (die nächste Sitzung setzt dort
+# fort), sonst mit Code 7 (Wächter) bzw. dem Code des Trainers.
 import glob, json, os, queue, shutil, signal, subprocess, sys, threading, time
 import builtins as _bi
 os.makedirs("/kaggle/working", exist_ok=True)
@@ -573,6 +574,16 @@ if watchdog:
     else:
         print(f"WÄCHTER: {watchdog}. Der Checkpoint bei Schritt {saved} liegt in {os.path.join(OUT, 'checkpoint')} "
               "- die nächste Sitzung setzt dort fort.", flush=True)
+elif rc != 0:
+    # Absturz nach Stunden (NaN, TPU-Fehler ...): den letzten Stand sichern und mit 0 enden, damit Kaggle die
+    # Ausgabe als Quelle der nächsten Sitzung anbietet
+    saved = secure_checkpoint(OUT, ex.get("ckpt_tmp_dir", ""))
+    if saved is not None:
+        complete_model(OUT, tok)
+        print(f"FEHLER: Der Trainer brach mit Code {rc} ab (Ursache oben im Log). Der Checkpoint bei Schritt {saved} "
+              "ist gesichert, der Job endet deshalb mit Code 0 - vor der nächsten Sitzung die Ursache prüfen!",
+              flush=True)
+        rc = 0
 if os.path.isdir(OUT):
     shutil.copy(tok, os.path.join(OUT, "tokenizer.json"))
 # Lizenzangaben der Spendergewichte (Apache-2.0) müssen mit dem Modell weitergehen: aus dem Startmodell, der

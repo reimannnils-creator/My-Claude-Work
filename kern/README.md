@@ -273,7 +273,9 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
 
    **Wächter** (beide TPU-Jobs): Gibt der Trainer 45 Minuten nichts aus (`--idle-limit-min`) oder läuft er über
    das Zeitbudget, wird er vor Kaggles 9-h-Grenze beendet. Liegt ein fortsetzbarer Checkpoint in der Ausgabe,
-   endet der Kernel normal (Zeile `WÄCHTER` im Log), sonst mit Code 7.
+   endet der Kernel normal (Zeile `WÄCHTER` im Log), sonst mit Code 7. Ebenso nach einem Absturz des Trainers: Ist
+   ein Stand gesichert, endet der Kernel normal und meldet `FEHLER` bzw. `SFT-STATUS: Fehler` - dann erst die
+   Ursache prüfen.
 4. **Export und Vorführung** – `kaggle/jobs/export_job.py` mit `--set FORMATS=auto` (CPU-Kernel, Quelle: die
    SFT-Sitzung). Große Modelle werden nur aus einem fertig trainierten Chat-Stand und nur mit `DONOR_LICENSE`
    exportiert (Zwischenstand trotzdem: beim Bauen `--env AQUA_ALLOW_PARTIAL=1`). Die Antworten auf die

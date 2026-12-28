@@ -627,6 +627,7 @@ def main() -> int:
             break
         log("Speicher zu knapp - nächster Versuch mit halbem Mikro-Batch")
 
+    crashed = 0
     if watchdog:
         saved = secure_checkpoint(OUT, ex["ckpt_tmp_dir"])
         complete_model(OUT, tok_path)
@@ -637,6 +638,15 @@ def main() -> int:
         else:
             log(f"WÄCHTER: {watchdog}. Der Checkpoint bei Schritt {saved} liegt in "
                 f"{os.path.join(OUT, 'checkpoint')} - die nächste Sitzung setzt dort fort.")
+    elif rc != 0:
+        # Absturz nach Stunden (NaN, TPU-Fehler ...): den letzten Stand sichern und mit 0 enden, damit Kaggle die
+        # Ausgabe als Quelle anbietet; der Status bleibt "Fehler"
+        saved = secure_checkpoint(OUT, ex["ckpt_tmp_dir"])
+        if saved is not None:
+            complete_model(OUT, tok_path)
+            log(f"FEHLER: Der Trainer brach mit Code {rc} ab (Ursache oben im Log). Der Checkpoint bei Schritt "
+                f"{saved} ist gesichert, der Job endet deshalb mit Code 0.")
+            crashed, rc = rc, 0
 
     local = local_checkpoint()
     step = local[1] if local else (int(prev["step"]) if prev else 0)
@@ -652,9 +662,12 @@ def main() -> int:
         log("Fertiges Modell:", os.path.join(OUT, "model"), "-", dtype)
     if os.path.exists(model_npz):
         show_samples(os.path.join(OUT, "metrics.jsonl"), samples)
-    write_status(done, step, total_steps, rc, watchdog)
+    write_status(done, step, total_steps, crashed or rc, watchdog)
     if done:
         log(f"SFT-STATUS: fertig (Schritt {step}/{total_steps})")
+    elif crashed:
+        log(f"SFT-STATUS: Fehler (Rückgabecode {crashed}) bei Schritt {step}/{total_steps} - fortsetzbar, erst die "
+            "Ursache prüfen")
     elif rc == 0:
         log(f"SFT-STATUS: offen (Schritt {step}/{total_steps}) - nächste Sitzung mit dieser Ausgabe als Quelle starten")
     else:

@@ -220,6 +220,9 @@ def main(argv=None) -> int:
         if "SFT-STATUS: fertig" in tail:
             print(f"SFT fertig nach {slug}", flush=True)
             return 0
+        if "SFT-STATUS: Fehler" in tail:  # nicht blind weitermachen: derselbe Fehler würde Kontingent verbrennen
+            print(f"Sitzung {slug} brach mit Fehler ab - Kette angehalten, Ursache im Log prüfen", flush=True)
+            return 1
     return 0
 
 

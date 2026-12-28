@@ -161,7 +161,7 @@ def _find(fname):
 notice_f, license_f, report_f = _find("NOTICE"), _find("DONOR_LICENSE"), _find("donor_report.json")
 if LARGE and not license_f and os.environ.get("AQUA_NO_LICENSE") != "1":
     # Aqua 2.0 enthält übernommene Gewichte (Apache-2.0): Ohne Lizenztext darf nichts exportiert werden.
-    msg = "DONOR_LICENSE fehlt in den Eingaben - den SFT-Kernel (er reicht sie weiter) oder aqua-donor-init anhängen"
+    msg = "DONOR_LICENSE fehlt in den Eingaben - den SFT-Kernel (er reicht sie weiter) oder aqua-donor-init2 anhängen"
     print(msg)
     raise SystemExit(msg)
 

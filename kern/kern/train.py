@@ -63,6 +63,7 @@ import numpy as np
 import jax
 import jax.numpy as jnp
 import optax
+from jax.experimental.mesh_utils import create_device_mesh
 from jax.sharding import Mesh, NamedSharding, PartitionSpec as P
 
 from .config import PRESETS, ModelConfig, TrainConfig, save_json
@@ -573,7 +574,8 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     kind = devices[0].device_kind
     log(f"Geräte: {n_dev} x {kind}  (JAX {jax.__version__})")
     check_devices(devices)
-    mesh = Mesh(np.array(devices), ("data",))
+    # Ringordnung: so liegen Nachbarn im Mesh auch auf dem TPU-Netz nebeneinander (auf CPU/GPU ändert sich nichts)
+    mesh = Mesh(create_device_mesh((n_dev,), devices), ("data",))
     peak = PEAK_FLOPS.get(kind, PEAK_FLOPS.get(devices[0].platform, 1e12))
 
     assert tc.global_batch_seqs % tc.micro_batch_seqs == 0
