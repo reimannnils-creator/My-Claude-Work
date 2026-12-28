@@ -176,6 +176,39 @@ def test_find_inputs():
     save_json({"rows": 3, "row_len": 5, "val_rows": 1}, os.path.join(d1, "rows.json"))
     shutil.copytree(d1, os.path.join(_TMP, "find_sft", "b", "sft"))
     assert "Mehrere" in _raises(SystemExit, J.find_sft, "**/sft/rows.json")
+    # derselbe Datensatz unter zwei Einhängepfaden zählt nur einmal
+    shutil.rmtree(os.path.join(_TMP, "find_sft", "b"))
+    os.symlink(os.path.join(_TMP, "find_sft", "a"), os.path.join(_TMP, "find_sft", "b"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert J.find_sft("**/sft/rows.json")[1]["rows"] == 3
+
+
+def test_check_healed():
+    J = _load_job()
+    out = os.path.join(_TMP, "heil_stand", "out")
+    model, ck = os.path.join(out, "model"), os.path.join(out, "checkpoint")
+    os.makedirs(model)
+    os.makedirs(ck)
+
+    def check(**meta):
+        save_json(dict({"total_steps": 1183, "train": {"extra": {"freeze_backbone_steps": 300}}}, **meta),
+                  os.path.join(ck, "meta.json"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            J.check_healed(model)
+        return buf.getvalue()
+
+    for step, why in ((5, "periodisch"), (300, "periodisch"), (120, "zeitbudget")):  # Schichten noch ungeheilt
+        assert "Einfrierphase" in _raises(SystemExit, check, step=step, reason=why)
+    assert "nicht regulär" in check(step=301, reason="periodisch")
+    out_ = check(step=900, reason="zeitbudget")
+    assert "nicht bis zum Ende (900 von 1183" in out_ and "WARNUNG" not in out_
+    out_ = check(step=1183, reason="fertig")
+    assert "1183 von 1183" in out_ and "WARNUNG" not in out_ and "nicht bis zum Ende" not in out_
+    os.remove(os.path.join(ck, "meta.json"))
+    with contextlib.redirect_stdout(io.StringIO()) as buf:
+        J.check_healed(model)
+    assert "nicht prüfbar" in buf.getvalue()
 
 
 def test_tokenizer_check():

@@ -97,9 +97,31 @@ def find_base(pattern: str) -> str:
     return best
 
 
+def check_healed(base: str) -> None:
+    """Vor dem Neubeginn des Chat-Trainings den Stand des Heilens prüfen (checkpoint/meta.json neben dem Modell). Auch
+    ein abgestürzter Heil-Lauf endet mit Code 0; brach er in der Einfrierphase ab, sind die übernommenen Schichten
+    noch gar nicht trainiert, und das Chat-Training darauf wäre verschwendete TPU-Zeit."""
+    m = _json(os.path.join(os.path.dirname(base), "checkpoint", "meta.json"))
+    if not m:
+        log("WARNUNG: kein Checkpoint beim Basismodell - der Stand des Heilens ist nicht prüfbar")
+        return
+    step, total, why = int(m.get("step", 0) or 0), int(m.get("total_steps", 0) or 0), m.get("reason")
+    freeze = int(((m.get("train") or {}).get("extra") or {}).get("freeze_backbone_steps", 0) or 0)
+    log(f"Heil-Stand: Schritt {step} von {total or '?'}, zuletzt gespeichert: {why or '?'}")
+    if freeze and step <= freeze:
+        raise SystemExit(f"Der Heil-Stand liegt bei Schritt {step}, noch in der Einfrierphase (bis Schritt {freeze}): "
+                         "die übernommenen Schichten sind ungeheilt. Erst den Heil-Lauf fortsetzen "
+                         "(kaggle/run_pretrain.py heal mit der nächsten --session und --total auto).")
+    if why == "periodisch":
+        log("WARNUNG: der Heil-Lauf endete nicht regulär (Absturz oder Wächter) - bitte sein Log prüfen")
+    elif total and step < total:
+        log(f"Hinweis: der Heil-Lauf lief nicht bis zum Ende ({step} von {total} Schritten)")
+
+
 def find_sft(pattern: str):
     """(Ordner, rows.json) der Chat-Daten; prüft die Dateigrößen."""
-    hits = sorted(glob.glob(input_pattern(pattern), recursive=True))
+    # Kaggle kann dieselbe Kernel-Ausgabe unter zwei Pfaden einhängen - solche Doppel zählen nur einmal
+    hits = sorted({os.path.realpath(p): p for p in glob.glob(input_pattern(pattern), recursive=True)}.values())
     if not hits:
         raise SystemExit(f"SFT-Daten nicht gefunden ({pattern})")
     if len(hits) > 1:
@@ -530,6 +552,8 @@ def main() -> int:
         return 5
     if require and f"/{require}/" not in prev_dir:
         log(f"WARNUNG: der Checkpoint {prev_dir} liegt nicht unter {require} (erwartete Vorsitzung) - bitte prüfen")
+    if not prev_dir:  # Neubeginn: die Gewichte kommen aus dem Heil-Lauf
+        check_healed(base)
     gbs = int(train_json["global_batch_seqs"])
     total = int(epochs * (rows - n_val) * seq)
     if max_tokens > 0:

@@ -324,6 +324,48 @@ def test_export_job_labels_unfinished_sft():
     assert "Chat-Training" not in text and "unvollständig" not in out, text[:2000]
 
 
+def test_export_job_keeps_quantize_when_server_build_fails():
+    """Scheitert nur der Bau von llama-server, bleibt llama-quantize nutzbar (sonst fehlte q4_k_m)."""
+    import ast
+    import signal
+    import time
+    with open(os.path.join(ROOT, "kaggle", "jobs", "export_job.py"), encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    funcs = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("run", "setup_llama")]
+    assert len(funcs) == 2
+    fake = os.path.join(_TMP, "fake_cmake")
+    os.makedirs(fake, exist_ok=True)
+    with open(os.path.join(fake, "cmake"), "w") as f:
+        # wie cmake: --build <dir> --target <Ziele ...> -j N; jedes Ziel außer $FAIL wird gebaut
+        f.write('#!/bin/sh\n[ "$1" = --build ] || exit 0\ndir="$2"; shift 3; rc=0\n'
+                'for t in "$@"; do\n  [ "$t" = -j ] && break\n'
+                '  if [ "$t" = "$FAIL" ]; then echo "Fehler beim Bau von $t"; rc=1\n'
+                '  else mkdir -p "$dir/bin" && : > "$dir/bin/$t"; fi\ndone\nexit $rc\n')
+    os.chmod(os.path.join(fake, "cmake"), 0o755)
+    old = {k: os.environ.get(k) for k in ("PATH", "FAIL", "KERN_LLAMA_CPP_BIN")}
+    os.environ["PATH"] = fake + os.pathsep + os.environ["PATH"]
+    os.environ.pop("KERN_LLAMA_CPP_BIN", None)
+    try:
+        for fail, usable in (("llama-server", True), ("llama-quantize", False), ("nichts", True)):
+            tmp = os.path.join(_TMP, "build_" + fail)
+            os.makedirs(os.path.join(tmp, "llama.cpp"), exist_ok=True)
+            open(os.path.join(tmp, "llama.cpp", "CMakeLists.txt"), "w").close()  # vorhanden: kein git
+            ns = dict(os=os, shutil=shutil, signal=signal, subprocess=subprocess, time=time, TMP=tmp,
+                      BUILD_LIMIT_S=60.0, remaining=lambda: 600.0, LLAMA_REPO="", LLAMA_COMMIT="")
+            exec(compile(ast.Module(body=funcs, type_ignores=[]), "export_job", "exec"), ns)
+            os.environ["FAIL"] = fail
+            bin_dir, gguf_py = ns["setup_llama"]()
+            assert bool(bin_dir) == usable and gguf_py.endswith("gguf-py"), (fail, bin_dir)
+            if usable:
+                assert os.path.isfile(os.path.join(bin_dir, "llama-quantize"))
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 if __name__ == "__main__":
     import time
     t0, failed = time.time(), 0

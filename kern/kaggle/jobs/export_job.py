@@ -199,14 +199,19 @@ def setup_llama():
     rc, out = run(["cmake", "-S", src, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DLLAMA_BUILD_TESTS=OFF",
                    "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF",
                    "-DLLAMA_OPENSSL=OFF", "-DLLAMA_CURL=OFF"], left())
-    if rc == 0:
-        rc, out = run(["cmake", "--build", build, "--target", "llama-quantize", "llama-server", "-j",
-                       str(os.cpu_count() or 4)], left())
+    # Nacheinander: llama-quantize (nötig für q4_k_m) soll nicht verloren gehen, wenn nur llama-server scheitert
+    bin_dir = os.path.join(build, "bin")
+    for target in ("llama-quantize", "llama-server"):
+        if rc == 0:
+            rc, out = run(["cmake", "--build", build, "--target", target, "-j", str(os.cpu_count() or 4)], left())
     if rc:
         print("llama.cpp-Bau fehlgeschlagen:\n" + out)
-        return "", gguf_py
-    print(f"llama.cpp gebaut ({time.time() - t:.0f} s)")
-    return os.path.join(build, "bin"), gguf_py
+        if not os.path.isfile(os.path.join(bin_dir, "llama-quantize")):
+            return "", gguf_py
+        print("llama-quantize ist gebaut und wird genutzt; ohne llama-server läuft die Vorführung mit PyTorch")
+    else:
+        print(f"llama.cpp gebaut ({time.time() - t:.0f} s)")
+    return bin_dir, gguf_py
 
 
 BIN, GGUF_PY = setup_llama()

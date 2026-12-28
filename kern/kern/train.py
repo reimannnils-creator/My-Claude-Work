@@ -770,6 +770,7 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
     last_ckpt = time.time()
     t_log = time.time()
     tok_log = 0
+    step_s = 0.0  # gemessene Sekunden je Schritt (letzter Log-Abstand)
     compiled = set()  # kompilierte Schritt-Arten: "einfrier" (Einfrierphase), "voll"
     stop_reason = "fertig"
     m = None
@@ -813,6 +814,8 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             gn = float(m["gnorm"])
             dt = time.time() - t_log
             tps = tok_log / dt if dt > 0 and tok_log else 0.0
+            if tok_log:
+                step_s = dt * tokens_per_step / tok_log
             mfu = tps * fpt / (peak * n_dev) if tps else 0.0
             lrs = current_lrs(tc, total_steps, step - 1, rewarm_from)  # Lernrate des eben gemachten Schritts
             lr = lrs["muon" if tc.optimizer == "muon" else "block"]
@@ -850,7 +853,10 @@ def run(tc: TrainConfig, mcfg: ModelConfig, mixture: Dict[str, float], tok_path:
             tok_log = 0
 
         elapsed = time.time() - t_start
-        if elapsed > tc.time_budget_s:
+        # Die Schritte laufen asynchron voraus, echt gemessen ist die Zeit nur an den Log-Punkten: dort schon stoppen,
+        # wenn der nächste Log-Abstand das Budget reißen würde (sonst käme das Speichern zu spät)
+        ahead = tc.log_every * step_s if step % tc.log_every == 0 else 0.0
+        if step < total_steps and elapsed + ahead > tc.time_budget_s:
             stop_reason = "zeitbudget"
             log(f"Zeitbudget erreicht ({elapsed / 3600:.2f} h)")
             break
