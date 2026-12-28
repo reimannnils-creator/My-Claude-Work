@@ -235,11 +235,11 @@ das die Job-Skripte (`pretrain_tpu_job.py`, `sft_tpu_job.py`), nicht `kern.train
 
 Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` entsteht nur das Skript.
 
-1. **Startmodell** – `python3 kaggle/run_pretrain.py init --push` startet den CPU-Kernel `aqua-donor-init`
-   (`kaggle/jobs/donor_init_job.py`, Internet an; Quellen: `kern-pretrain-2` als Hilfsmodell für OMP und die
-   Datenkernel `aqua-data-*`). Er lädt Qwen3-4B-Base nach `/kaggle/tmp`, behält 32 der 36 Schichten (entfernt
+1. **Startmodell** – `python3 kaggle/run_pretrain.py init --push` startet den CPU-Kernel `aqua-donor-init2`
+   (`kaggle/jobs/donor_init_job.py`, Internet an; Quellen: die Datenkernel `aqua-data-*`). Er lädt Qwen3-4B-Base nach `/kaggle/tmp`, behält 32 der 36 Schichten (entfernt
    wird der zusammenhängende Block mit dem kleinsten Winkelabstand, gemessen auf DE/EN/Code aus den
-   Datenkerneln), überträgt Embeddings und LM-Kopf per OMP auf das eigene Vokabular und schreibt `out/model`:
+   Datenkerneln), überträgt Embeddings und LM-Kopf auf das eigene Vokabular (`--method mean`: exakte Treffer werden
+   kopiert, die übrigen Token aus dem Mittel ihrer Teile im Spender-Tokenizer gebildet) und schreibt `out/model`:
    `params.npz` in bfloat16 (rund 7 GB; die Schichten des Spenders sind ohnehin bf16), `config.json`,
    `tokenizer.json`, `donor_report.json`, `DONOR_LICENSE` und `NOTICE`. Danach misst er auf der CPU bits pro
    Byte je Sprache – für das Startmodell und für den unveränderten Spender, auf Texten aus dem Teil der Daten,
@@ -248,6 +248,9 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
    Ausgabe bleibt zum Nachsehen); liegt das mittlere bpb über dem Doppelten des Spenders, gibt es eine deutliche
    Warnung (`qualitaet` in `init_eval.json`). Optionen: `--keep`, `--select block|bi`, `--method omp|mean`,
    `--max-seq-len`, `--params-dtype`, `--set KEY=WERT`.
+   Standard ist `mean`. Gemessen am 28.12.2026: mittleres bpb 1,24 gegen 0,68 beim unveränderten Spender
+   (Verhältnis 1,81; die frühere OMP-Fassung: 1,78, praktisch gleich). `--method omp` braucht ein Hilfsmodell mit
+   unserem Tokenizer (`--helper-kernel`); das frühere war auch auf der entfernten Quelle trainiert.
 2. **Heilen** – `python3 kaggle/run_pretrain.py heal --session 1 --push` startet `aqua-heal-1` auf der TPU
    v5e-8 (`kaggle/jobs/pretrain_tpu_job.py`, Konfiguration `HEAL_TRAIN`): AdamW mit Spitzen-Lernrate 5e-5 für
    die Schichten; die ersten 300 Schritte lernen nur Embeddings und Kopf (mit 3e-4, in einem eigenen, billigeren
@@ -263,7 +266,7 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
    `out/model` vor (bei 3,5 Mrd. Parametern in bfloat16, damit zwei Stände in die 20 GB der Ausgabe passen;
    gerechnet wird mit float32). Grobe Schätzung bei angenommener MFU von 35 %: 0,7 Mrd. Token je Sitzung.
 3. **Chat-Training** – `python3 kaggle/run_sft_tpu.py --push --base-kernel aqua-heal-<n> --data-kernel
-   <sft-daten> --extra-kernel aqua-donor-init` (Zeitbudget höchstens so groß wie das TPU-Restkontingent).
+   <sft-daten> --extra-kernel aqua-donor-init2` (Zeitbudget höchstens so groß wie das TPU-Restkontingent).
    Weitere Sitzungen (`--start 2`) setzen am Checkpoint der vorigen fort; fehlt er, bricht der Job mit Code 5
    ab. In den SFT-Daten steht bei etwa jedem vierten Gespräch ohne eigene Systemanweisung genau die, die Chat,
    Server und Ollama-Modelfile im Einsatz voranstellen.
