@@ -505,6 +505,117 @@ def test_web_sentence_filters():
     assert tasks == [], tasks[:1]
 
 
+# Fehlerhafte Originale, wie sie in Webtexten stehen (nachgebaut)
+_KAPUTT_DE = [
+    "Die Formel lautet , wobei die zweite Größe die Masse des Körpers angibt.",        # entfernte Formel
+    "Der Wert ist gleich der Summe und ergibt sich direkt aus der Messung .",          # Leerzeichen vor Punkt
+    "Die Fläche des Kreises ist damit proportional zu .",
+    "Der Fluss ( ) entspringt in den Bergen und mündet später in den See.",            # leere Klammer
+    "Die Gruppe spielte zunächst in Berlin.Danach löste sie sich leider auf.",          # Leerzeichen fehlt
+    "Die Gemeinde hat heute etwa 500 Einwohner und und liegt direkt am Fluss.",
+    "MEYER, H.: Die Geschichte der kleinen Stadt und ihrer Bewohner.",
+    "Es war einfach Schicksal.“ Im selben Jahr sagte er: „Ich habe alles gegeben.",    # Zitat beginnt früher
+]
+_KAPUTT_EN = [
+    "The value of the constant is set to , which is used again later on.",
+    "Researchers have carefully compared all of the new results to .",
+    "The sample was heated to a temperature of ( ) before it was tested.",
+    "Open the folder with the settings.Click the button to continue the setup.",
+    "Introduction to Operational Amplifiers An op amp is a voltage amplifying device.",  # Überschrift
+    "HOW IT WORKS The researchers collected samples from many different places.",
+    "Writer – Finishes a product that can be shown to other people or entered.",
+    "Chipmunks are very curious, they can often be seen searching for food in parks.",  # Komma-Splice
+    "The project was funded by a grant, however it is unclear how long it will last.",
+    "This was a experiment that showed how people learn a new language.",
+    "Its a common problem that many students face during their first year.",
+    "He was born on the 34st day of the year in a small town near the coast.",
+    "The committee has finally approved the. plan for the new school building.",
+    "The Girl From Ipanema” became very popular, just like the song “Yesterday.",
+    "Step 1: Make noise Make noise while you are walking in the woods.",              # doppelte Überschrift
+    "Everybody knows that water is wet, that is why we dry our hands.",
+    "Veterinary Significance When the flies approach the cattle become nervous.",     # Überschrift + Nebensatz
+    "THE rising cost of fertiliser has made some farmers reduce production.",         # Initiale / Vorspann
+    "Masonry masonry is carried out in three different ways in this region.",
+    "12On that day the army marched down to the river and crossed it at once.",       # Versnummer
+]
+_GUT_DE = [
+    "Der Wechsel von Brand- zu Körperbestattungen wurde in der Antike oft diskutiert.",
+    "Die Ein- und Ausgänge des Gebäudes wurden im Jahr 2005 neu gestaltet.",
+    "Am 12. Mai 1990 fand in der kleinen Stadt die erste freie Wahl statt.",
+    "Sie rief „Komm sofort her!“ und lief dann schnell zum Haus zurück.",
+    "Das Buch, das er mir geliehen hat, ist spannender als der Film.",
+]
+_GUT_EN = [
+    "When the pump stops, the pressure in the pipe drops very quickly.",
+    "The U.S. government announced new rules for air travel in 2019.",
+    'She said, "We will come back tomorrow," and then she left the room.',
+    "He works for LinkedIn and lives with his family in a small town.",
+    "Another example: the first version of the program was written in two weeks.",
+    "It is a small, quiet town, and the people who live there are friendly.",
+    "“Seeing things helps,” says the engineer who leads the project.",
+    "We had to try again and again and again until it finally worked.",
+    "In fact, that is why we are here today to talk about it.",
+]
+
+
+def test_web_sentence_broken_originals():
+    """Lücken, angeklebte Überschriften, Maschinentext und Komma-Splices sind keine korrekte Vorlage;
+    ähnlich aussehende gute Sätze bleiben unverändert."""
+    for lang, broken, good in (("de", _KAPUTT_DE, _GUT_DE), ("en", _KAPUTT_EN, _GUT_EN)):
+        for s in broken:
+            assert sp._web_sentence(s, lang) is None, (lang, s)
+        for s in good:
+            assert sp._web_sentence(s, lang) == s, (lang, s)
+
+
+def test_web_sentence_open_quote():
+    """Nur ein führendes Anführungszeichen ohne jedes Gegenstück entfällt (erster Satz eines längeren Zitats)."""
+    for lang, s in (("en", '"The whole experience was amazing for all of us.'),
+                    ("en", "“The whole experience was amazing for all of us."),
+                    ("de", "„Das war für uns alle ein wirklich schöner Tag.")):
+        assert sp._web_sentence(s, lang) == s[1:], s
+    # hier gehört das führende Zeichen zum ersten Zitat; das zweite bleibt offen
+    s = "“Seeing things helps,” he says. “A lot of the time it is hard to see."
+    assert sp._web_sentence(s, "en") is None, sp._web_sentence(s, "en")
+
+
+def test_good_sentences_line_breaks():
+    """Überschriften-Zeilen kleben nicht am Satz, hart umgebrochene Sätze bleiben ganz, Listenzeichen fallen weg."""
+    text = ("Our Mission For The Future\n"
+            "We want every child to learn how to read before the age of eight.\n"
+            "- Provide free books to all of the schools in the district.\n"
+            "The results of the\nstudy show that reading every day improves the vocabulary of children.")
+    assert good_sentences(text) == [
+        "We want every child to learn how to read before the age of eight.",
+        "Provide free books to all of the schools in the district.",
+        "The results of the study show that reading every day improves the vocabulary of children."
+    ], good_sentences(text)
+    # nach einer langen Zeile ohne Satzzeichen ist der nächste Satzanfang unsicher
+    text = ("This very long line has no punctuation at all and we cannot know where it really Ends\n"
+            "Without that line this first sentence might be only a fragment. The second sentence of the same paragraph is kept.")
+    assert good_sentences(text) == ["The second sentence of the same paragraph is kept."], good_sentences(text)
+
+
+def test_clean_only_short_and_from_flawless_texts():
+    """"Keine Fehler" nur für kürzere Sätze aus Texten, in denen nichts verworfen wurde."""
+    _, sents = _web_texts_de()
+    sents = sorted(sents)
+    good, mixed = sents[::2], sents[1::2]
+    long_tail = " während die anderen Leute aus dem Dorf noch lange in ihren warmen Betten liegen und von den nächsten Ferien am Meer träumen."
+    long = [s[:-1] + "," + long_tail for s in good[:200]]
+    assert all(sp.CLEAN_MAX_LEN < len(s) <= 220 for s in long), (min(map(len, long)), max(map(len, long)))
+    texts = [" ".join(good[i:i + 10]) for i in range(0, len(good), 10)]
+    texts += [" ".join(mixed[i:i + 9] + [_KAPUTT_DE[0]]) for i in range(0, len(mixed), 9)]
+    texts += [" ".join(long[i:i + 10]) for i in range(0, len(long), 10)]
+    random.Random(0).shuffle(texts)
+    tasks = spelling_tasks(texts, "de", 700, seed=2, mix_builtin=0.0)
+    assert len(tasks) == 700, len(tasks)
+    clean = [t["messages"][0]["content"] for t in tasks if _is_clean(t)]
+    assert 0.06 <= len(clean) / len(tasks) <= 0.14, len(clean)
+    assert not any(long_tail in q for q in clean), "langer Satz als fehlerfrei"
+    assert not any(s in q for q in clean for s in mixed), "Satz aus einem fehlerhaften Text als fehlerfrei"
+
+
 def test_case_start_moderate():
     """Ein klein geschriebener Satzanfang passt fast immer; er darf trotzdem nur in wenigen Aufgaben stehen."""
     for lang, lst, fn in (("de", BUILTIN_DE, corrupt_de), ("en", BUILTIN_EN, corrupt_en)):

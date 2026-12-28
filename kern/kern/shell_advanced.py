@@ -197,11 +197,16 @@ echo "«Fehler im Log:§Errors in log:» $errors (count=$count)"
    "condition. The most common traps are `((count++))` at 0, `local var=$(...)`, which hides the exit code, and "
    "`grep`, which reports \"nothing found\" with code 1.",
    follow=[("Und wie erhöhe ich einen Zähler sicher?", "And how do I increment a counter safely?",
-            "count=$((count + 1))\n(( count += 1 )) || true\n: $(( count++ ))",
-            "Alle drei Zeilen erhöhen `count`, ohne dass `set -e` bei einem Ergebnis von 0 abbricht. Am klarsten ist die "
-            "erste Form, weil eine Zuweisung immer Status 0 hat.",
-            "All three lines increment `count` without `set -e` exiting when the result is 0. The first form is the "
-            "clearest because an assignment always has status 0.")])
+            r"""
+count=$((count + 1))
+# «Ebenfalls sicher:§Also safe:»
+# (( count += 1 )) || true
+# : $(( count++ ))
+""",
+            "Jede der drei Formen erhöht `count`, ohne dass `set -e` bei einem Ergebnis von 0 abbricht. Am klarsten ist "
+            "die erste, weil eine Zuweisung immer Status 0 hat.",
+            "Each of the three forms increments `count` without `set -e` exiting when the result is 0. The first one is "
+            "the clearest because an assignment always has status 0.")])
 
 _s("pipefail_sigpipe",
    ["Warum bricht mein Skript mit pipefail bei | head -n 1 ab?",
@@ -283,7 +288,7 @@ on_error() {
 trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
 
 echo "«Starte ...§Starting ...»"
-cp «gibt-es-nicht.txt§missing.txt» /tmp/
+cat «gibt-es-nicht.txt§missing.txt»
 echo "«wird nicht mehr erreicht§never reached»"
 """,
    "Die ERR-Falle läuft, sobald ein Befehl fehlschlägt; `$LINENO` und `$BASH_COMMAND` werden dank der einfachen "
@@ -446,8 +451,7 @@ _c("exit_code_table",
 false;                     echo $?    # 1
 bash -c 'exit 42';         echo $?    # 42
 no_such_cmd 2> /dev/null;  echo $?    # 127 «Befehl nicht gefunden§command not found»
-touch plain.sh
-./plain.sh 2> /dev/null;   echo $?    # 126 «nicht ausführbar§not executable»
+/etc/passwd 2> /dev/null;  echo $?    # 126 «nicht ausführbar§not executable»
 sleep 10 &
 kill -TERM $!
 wait $!;                   echo $?    # 143 = 128 + 15 (SIGTERM)
@@ -473,10 +477,10 @@ _c("and_or_not_if",
 true && false || echo "«c läuft trotzdem§c runs anyway»"
 
 # «Eindeutig mit if:§Unambiguous with if:»
-if mkdir -p backup; then
-    echo "«Ordner bereit§folder ready»"
+if grep -q "ERROR" app.log; then
+    echo "«Fehler im Log§errors in the log»"
 else
-    echo "«mkdir fehlgeschlagen§mkdir failed»" >&2
+    echo "«keine Fehler gefunden§no errors found»"
 fi
 """,
    "Nein: Bei `a && b || c` läuft `c`, wenn `a` **oder** `b` fehlschlägt. Solange `b` nur ein `echo` ist, passiert "
@@ -970,14 +974,12 @@ diff <(sort «liste1.txt§list1.txt») <(sort «liste2.txt§list2.txt»)
    follow=[("Und in die andere Richtung, also Ausgabe an zwei Befehle?",
             "And the other way round, sending output to two commands?",
             r"""
-tar -czf - «daten§data»/ | tee >(sha256sum > backup.sha256) > backup.tar.gz
+tee >(grep -c "ERROR" >&2) < app.log | wc -l
 """,
-            "`>(befehl)` ist eine Datei, deren Inhalt an den Befehl geht: `tee` schreibt das fertige Archiv gleichzeitig "
-            "nach `backup.tar.gz` und an `sha256sum`. So entstehen Archiv und Prüfsumme in einem Durchgang; weil die "
-            "Daten über stdin kommen, steht in `backup.sha256` statt des Dateinamens ein `-`.",
-            "`>(command)` is a file whose content goes to the command: `tee` writes the finished archive to "
-            "`backup.tar.gz` and to `sha256sum` at the same time. That way the archive and its checksum are created in "
-            "one pass; since the data arrives on stdin, `backup.sha256` shows `-` instead of a file name.")])
+            "`>(befehl)` ist eine Datei, deren Inhalt an den Befehl geht: `tee` schickt jede Zeile gleichzeitig an `grep` "
+            "und weiter an `wc`. So zählst du in einem Durchgang die Fehlerzeilen (Ausgabe auf stderr) und alle Zeilen.",
+            "`>(command)` is a file whose content goes to the command: `tee` sends every line to `grep` and on to `wc` at "
+            "the same time. That way you count the error lines (printed to stderr) and all lines in one pass.")])
 
 _s("read_fields_ifs",
    ["Wie lese ich eine Datei mit Doppelpunkt als Trenner Feld für Feld ein, z. B. /etc/passwd?",
@@ -1049,30 +1051,44 @@ find . -type f -name '*.log' -print0 | xargs -0 -r grep -l -- "ERROR"
 _c("xargs_parallel",
    ["Wie lasse ich mit xargs mehrere Befehle parallel laufen?",
     "xargs -P beispiel",
-    "viele dateien parallel komprimieren",
     "alle cpu kerne nutzen beim verarbeiten vieler dateien"],
    ["How do I run several commands in parallel with xargs?",
     "xargs -P example",
-    "compress many files in parallel",
     "use all CPU cores when processing many files"],
+   r"""
+find logs -type f -name '*.log' -print0 | xargs -0 -r -P "$(nproc)" -n 1 sha256sum
+""",
+   "`-P \"$(nproc)\"` startet so viele Prozesse gleichzeitig, wie der Rechner CPU-Kerne hat, und `-n 1` gibt jedem "
+   "Prozess genau eine Datei, hier berechnet `sha256sum` je eine Prüfsumme. Die Ausgaben paralleler Jobs können sich "
+   "mischen, deshalb eignet sich das vor allem für Befehle mit kurzer oder keiner Ausgabe.",
+   "`-P \"$(nproc)\"` runs as many processes at once as the machine has CPU cores, and `-n 1` gives each process "
+   "exactly one file, here `sha256sum` computes one checksum each. The output of parallel jobs can get mixed up, so "
+   "this works best for commands with short or no output.",
+   follow=[("Und wenn der Dateiname mitten im Befehl stehen muss?",
+            "And if the file name has to go in the middle of the command?",
+            r"""
+find . -maxdepth 1 -name '*.csv' -print0 | xargs -0 -r -P 4 -I {} diff -q -- {} /mnt/backup/{}
+""",
+            "`-I {}` ersetzt `{}` im Befehl durch den jeweiligen Namen und startet für jede Datei einen eigenen Befehl. "
+            "`-P 4` lässt bis zu vier Vergleiche gleichzeitig laufen; `diff -q` meldet nur, welche Dateien von der Kopie "
+            "abweichen.",
+            "`-I {}` replaces `{}` in the command with each name and runs one command per file. `-P 4` runs up to four "
+            "comparisons at once; `diff -q` only reports which files differ from the copy.")])
+
+_c("parallel_compress",
+   ["viele dateien parallel komprimieren",
+    "Wie packe ich viele Logdateien gleichzeitig mit gzip?",
+    "gzip auf allen kernen mit xargs"],
+   ["compress many files in parallel",
+    "How do I gzip lots of log files at once?",
+    "parallel gzip with xargs"],
    r"""
 find logs -type f -name '*.log' -print0 | xargs -0 -r -P "$(nproc)" -n 1 gzip -9
 """,
    "`-P \"$(nproc)\"` startet so viele gzip-Prozesse gleichzeitig, wie der Rechner CPU-Kerne hat, und `-n 1` gibt "
-   "jedem Prozess genau eine Datei. Die Ausgaben paralleler Jobs können sich mischen, deshalb eignet sich das vor "
-   "allem für Befehle, die still arbeiten.",
-   "`-P \"$(nproc)\"` runs as many gzip processes at once as the machine has CPU cores, and `-n 1` gives each process "
-   "exactly one file. The output of parallel jobs can get mixed up, so this works best for commands that run "
-   "quietly.",
-   follow=[("Und wenn der Dateiname mitten im Befehl stehen muss?",
-            "And if the file name has to go in the middle of the command?",
-            r"""
-find . -maxdepth 1 -name '*.csv' -print0 | xargs -0 -r -P 4 -I {} cp -- {} /tmp/
-""",
-            "`-I {}` ersetzt `{}` im Befehl durch den jeweiligen Namen und startet für jede Datei einen eigenen Befehl. "
-            "`-P 4` lässt bis zu vier Kopien gleichzeitig laufen.",
-            "`-I {}` replaces `{}` in the command with each name and runs one command per file. `-P 4` lets up to four "
-            "copies run at the same time.")])
+   "jedem genau eine Datei. `gzip` ersetzt jede Datei durch `datei.gz`; mit `-k` behältst du das Original.",
+   "`-P \"$(nproc)\"` runs as many gzip processes at once as the machine has CPU cores, and `-n 1` gives each exactly "
+   "one file. `gzip` replaces each file with `file.gz`; add `-k` to keep the original.")
 
 _c("script_dir",
    ["Wie finde ich im Skript den Ordner heraus, in dem das Skript selbst liegt?",
@@ -1380,15 +1396,16 @@ _c("awk_last_field",
    r"""
 awk '{ print $NF }' «datei.txt§file.txt»
 awk 'NF > 1 { print $(NF-1) }' «datei.txt§file.txt»
-awk -F/ '{ print $NF }' «pfade.txt§paths.txt»
+# «Dateiname aus Pfaden, mit / als Trenner:§File name from paths, with / as separator:» awk -F/ '{ print $NF }' «pfade.txt§paths.txt»
 """,
    "`NF` ist die Anzahl der Felder in der aktuellen Zeile, `$NF` also immer das letzte und `$(NF-1)` das vorletzte "
    "Feld, egal wie viele Spalten eine Zeile hat. `NF > 1` überspringt Zeilen mit weniger als zwei Feldern, denn bei "
-   "einer Leerzeile wäre `$(NF-1)` das Feld -1, und awk bräche ab. Mit `-F/` liefert die dritte Zeile den Dateinamen "
-   "aus jedem Pfad.",
+   "einer Leerzeile wäre `$(NF-1)` das Feld -1, und awk bräche ab. Mit `-F/` wird am Schrägstrich getrennt, so bekommst "
+   "du aus jedem Pfad den Dateinamen.",
    "`NF` is the number of fields in the current line, so `$NF` is always the last field and `$(NF-1)` the one before "
    "it, however many columns a line has. `NF > 1` skips lines with fewer than two fields, because on an empty line "
-   "`$(NF-1)` would be field -1 and awk would abort. With `-F/`, the third line prints the file name from each path.")
+   "`$(NF-1)` would be field -1 and awk would abort. `-F/` splits at slashes, which gives you the file name of each "
+   "path.")
 
 _c("awk_change_separator",
    ["Wie ändere ich mit awk das Trennzeichen und die Reihenfolge der Spalten?",
@@ -1455,12 +1472,12 @@ _c("awk_between_markers",
     "extract a section from a file"],
    r"""
 awk '/^BEGIN$/,/^END$/' «datei.txt§file.txt»
-awk '/^END$/ { inside = 0 } inside; /^BEGIN$/ { inside = 1 }' «datei.txt§file.txt»
+# «Ohne die Markierungszeilen selbst:§Without the marker lines themselves:» awk '/^END$/ { inside = 0 } inside; /^BEGIN$/ { inside = 1 }' «datei.txt§file.txt»
 """,
-   "Der Bereich `/start/,/ende/` gibt alles von der Startzeile bis einschließlich der Endzeile aus. Die zweite "
-   "Variante lässt die Markierungen selbst weg, weil `inside` erst nach der BEGIN-Zeile gesetzt und vor der "
-   "END-Zeile wieder gelöscht wird.",
-   "The range `/start/,/end/` prints everything from the start line up to and including the end line. The second "
+   "Der Bereich `/start/,/ende/` gibt alles von der Startzeile bis einschließlich der Endzeile aus. Die "
+   "auskommentierte Variante lässt die Markierungen selbst weg, weil `inside` erst nach der BEGIN-Zeile gesetzt und "
+   "vor der END-Zeile wieder gelöscht wird.",
+   "The range `/start/,/end/` prints everything from the start line up to and including the end line. The commented "
    "version leaves out the markers themselves, because `inside` is only set after the BEGIN line and cleared again "
    "before the END line.")
 
@@ -1611,23 +1628,36 @@ sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' «app.conf§app.conf»
 _c("sed_insert_lines",
    ["Wie füge ich mit sed eine Zeile am Anfang oder Ende einer Datei ein?",
     "sed zeile einfügen vor zeile 1",
-    "mit sed eine bestimmte zeile löschen",
+    "eine kopfzeile in eine datei einfügen mit sed",
     "sed i und a befehl"],
    ["How do I insert a line at the start or end of a file with sed?",
     "sed insert a line before line 1",
-    "delete a specific line with sed",
+    "add a header line to a file with sed",
     "sed i and a commands"],
    r"""
 sed -i.bak '1i #!/bin/bash' «skript.sh§script.sh»
-sed -i '$a # «Ende§end»' «skript.sh§script.sh»
-sed -i '3d' «skript.sh§script.sh»
+# «Oder ans Ende anhängen:§Or append at the end:» sed -i.bak '$a # «Ende§end»' «skript.sh§script.sh»
 """,
-   "`1i text` fügt vor Zeile 1 ein, `$a text` hängt nach der letzten Zeile an und `3d` löscht Zeile 3. Vorsicht: "
-   "Mit `-i` ändert sed die Datei direkt; das erste Kommando legt mit `-i.bak` eine Sicherung an, ohne `-i` siehst du "
-   "das Ergebnis erst einmal nur.",
-   "`1i text` inserts before line 1, `$a text` appends after the last line and `3d` deletes line 3. Careful: with "
-   "`-i`, sed changes the file in place; the first command keeps a backup via `-i.bak`, and without `-i` you just see "
-   "the result first.")
+   "`1i text` fügt vor Zeile 1 ein, `$a text` hängt nach der letzten Zeile an. Vorsicht: Mit `-i` ändert sed die Datei "
+   "direkt; `-i.bak` legt vorher eine Sicherung an, und ohne `-i` siehst du das Ergebnis erst einmal nur.",
+   "`1i text` inserts before line 1 and `$a text` appends after the last line. Careful: with `-i`, sed changes the file "
+   "in place; `-i.bak` keeps a backup first, and without `-i` you just see the result.")
+
+_c("sed_delete_line",
+   ["mit sed eine bestimmte zeile löschen",
+    "Wie entferne ich Zeile 3 aus einer Datei?",
+    "zeile nach nummer löschen"],
+   ["delete a specific line with sed",
+    "remove line 3 from a file",
+    "how do i delete a line by its number"],
+   r"""
+sed -i.bak '3d' «skript.sh§script.sh»
+# «Vorher nur ansehen, was übrig bliebe:§Preview what would be left first:» sed '3d' «skript.sh§script.sh»
+""",
+   "`3d` löscht Zeile 3, mit `3,5d` auch einen Bereich. `-i` ändert die Datei direkt, `-i.bak` behält die alte "
+   "Fassung als Sicherung; ohne `-i` zeigt sed nur das Ergebnis.",
+   "`3d` deletes line 3, and `3,5d` a whole range. `-i` changes the file in place, and `-i.bak` keeps the old version "
+   "as a backup; without `-i`, sed only prints the result.")
 
 _c("sed_capture_groups",
    ["Wie stelle ich mit sed Datumsangaben von 2024-05-01 auf 01.05.2024 um?",
@@ -1736,7 +1766,7 @@ _c("grep_perl_lookbehind",
     "What does grep -oP do?"],
    r"""
 grep -oP '(?<=user=)\w+' app.log
-grep -oP 'user=\K\w+' app.log
+# «Gleichwertig mit \K:§Equivalent with \K:» grep -oP 'user=\K\w+' app.log
 """,
    "`-P` schaltet Perl-kompatible Ausdrücke ein: `(?<=user=)` verlangt `user=` vor dem Treffer, gehört aber nicht "
    "dazu, und `\\K` wirft alles davor aus dem Treffer. `-P` gibt es nur bei GNU grep; unter macOS nimmst du "
@@ -1812,7 +1842,8 @@ _c("sort_by_column_header",
     "sort -t, -k3,3nr explained",
     "keep the header line at the top when sorting"],
    r"""
-{ head -n 1 sales.csv; tail -n +2 sales.csv | LC_ALL=C sort -t, -k3,3nr; } > sales_sorted.csv
+{ head -n 1 sales.csv; tail -n +2 sales.csv | LC_ALL=C sort -t, -k3,3nr; }
+# «Das Ergebnis speichern: hinten > sales_sorted.csv anhängen§To save the result, append > sales_sorted.csv»
 """,
    "`-t,` setzt das Komma als Trenner, `-k3,3` sortiert nur nach Spalte 3 (ohne `,3` ginge der Schlüssel bis zum "
    "Zeilenende), `n` vergleicht numerisch und `r` dreht die Reihenfolge um. `LC_ALL=C` sorgt dafür, dass `sort` den "
@@ -1949,12 +1980,13 @@ _c("tr_squeeze_delete",
    r"""
 tr -s ' ' < «eingabe.txt§input.txt»
 tr -d '[:digit:]' < «eingabe.txt§input.txt»
-tr ',' '\t' < data.csv > data.tsv
+tr ',' '\t' < data.csv
 """,
    "`tr -s ' '` fasst aufeinanderfolgende Leerzeichen zu einem zusammen, `tr -d '[:digit:]'` löscht alle Ziffern und "
-   "`tr ',' '\\t'` ersetzt jedes Komma durch einen Tabulator. `tr` liest nur von stdin, deshalb die Umleitung mit `<`.",
+   "`tr ',' '\\t'` ersetzt jedes Komma durch einen Tabulator. `tr` liest nur von stdin, deshalb die Umleitung mit `<`; "
+   "speichern kannst du ein Ergebnis mit `> neu.txt`.",
    "`tr -s ' '` squeezes runs of spaces into one, `tr -d '[:digit:]'` deletes all digits and `tr ',' '\\t'` replaces "
-   "every comma with a tab. `tr` only reads from stdin, hence the `<` redirection.")
+   "every comma with a tab. `tr` only reads from stdin, hence the `<` redirection; save a result with `> new.txt`.")
 
 _c("top_words",
    ["Wie finde ich mit einem Einzeiler die 10 häufigsten Wörter in einem Text?",
@@ -2304,13 +2336,13 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 _c("systemd_service",
    ["Wie richte ich ein Programm als systemd-Dienst ein, der beim Booten startet?",
-    "systemd service datei schreiben",
-    "skript als dienst laufen lassen linux",
-    "eigene .service unit mit automatischem neustart"],
+    "systemd service datei schreiben und beim booten aktivieren",
+    "skript als dienst beim booten starten linux",
+    "eigene .service unit mit neustart, die beim booten startet"],
    ["How do I set up a program as a systemd service that starts at boot?",
-    "write a systemd service file",
-    "run a script as a service on linux",
-    "custom .service unit with automatic restart"],
+    "write a systemd service file and enable it at boot",
+    "run a script as a service at boot on linux",
+    "custom .service unit with automatic restart, started at boot"],
    [("ini", """
 [Unit]
 Description=«Meine Web-App§My web app»
@@ -2333,7 +2365,7 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now «meine-app§my-app».service
 systemctl status «meine-app§my-app».service
-journalctl -u «meine-app§my-app».service -f
+# «Logs live mitlesen:§Follow the logs live:» journalctl -u «meine-app§my-app».service -f
 """, "«Aktivieren und prüfen§Enable and check»")],
    "`daemon-reload` lädt die neue Unit, `enable --now` startet den Dienst sofort und bei jedem Booten. "
    "`Restart=on-failure` startet ihn nach einem Absturz nach fünf Sekunden neu, und in `ExecStart` gibst du am besten "
@@ -2344,11 +2376,9 @@ journalctl -u «meine-app§my-app».service -f
 _c("systemd_timer",
    ["Wie ersetze ich einen Cronjob durch einen systemd-Timer?",
     "systemd timer beispiel für tägliches backup",
-    "OnCalendar erklärt",
     "geplante aufgabe mit systemd statt cron"],
    ["How do I replace a cron job with a systemd timer?",
     "systemd timer example for a daily backup",
-    "OnCalendar explained",
     "scheduled task with systemd instead of cron"],
    [("ini", """
 [Unit]
@@ -2382,29 +2412,58 @@ journalctl -u backup.service
    "`Persistent=true` catches up on a missed run if the machine was off at 2:30, and the output goes to the journal "
    "automatically.")
 
+_c("oncalendar",
+   ["OnCalendar erklärt",
+    "OnCalendar syntax systemd",
+    "Wie schreibe ich den Zeitplan für einen systemd-Timer?"],
+   ["OnCalendar explained",
+    "OnCalendar syntax in systemd",
+    "how do I write the schedule for a systemd timer"],
+   r"""
+systemd-analyze calendar "*-*-* 02:30:00"
+# «Werktags um 8 Uhr:§Weekdays at 8:00:» systemd-analyze calendar "Mon..Fri 08:00"
+# «Einmal pro Woche:§Once a week:» systemd-analyze calendar weekly
+""",
+   "`OnCalendar` hat die Form `Wochentag Jahr-Monat-Tag Stunde:Minute:Sekunde`, ein `*` steht für jeden Wert. "
+   "`systemd-analyze calendar` zeigt die ausgeschriebene Form und den nächsten Termin, ohne etwas zu ändern.",
+   "`OnCalendar` has the form `weekday year-month-day hour:minute:second`, and `*` means every value. "
+   "`systemd-analyze calendar` shows the normalized form and the next run without changing anything.")
+
 _c("journalctl_logs",
    ["Wie lese ich die Logs eines Dienstes mit journalctl?",
     "journalctl nur fehler seit dem letzten boot",
-    "logs der letzten stunde von nginx anzeigen",
-    "journal zu groß – wie räume ich es auf?"],
+    "logs der letzten stunde von nginx anzeigen"],
    ["How do I read a service's logs with journalctl?",
     "journalctl only errors since the last boot",
-    "show nginx logs from the last hour",
-    "journal is too big, how do I clean it up?"],
+    "show nginx logs from the last hour"],
    r"""
 journalctl -u nginx.service -n 50 --no-pager     # «letzte 50 Zeilen§last 50 lines»
-journalctl -u nginx.service -f                   # «live mitlesen§follow live»
 journalctl -u nginx.service --since "1 hour ago"
 journalctl -p err -b                             # «nur Fehler seit dem letzten Start§errors only since the last boot»
-journalctl --disk-usage
-sudo journalctl --vacuum-time=14d                # «löscht Einträge, die älter als 14 Tage sind§deletes entries older than 14 days»
+# «Live mitlesen (Ende mit Strg+C):§Follow live (stop with Ctrl+C):» journalctl -u nginx.service -f
 """,
-   "`-u` wählt die Unit, `-f` folgt neuen Einträgen und `--since` akzeptiert Angaben wie `\"2024-05-01 10:00\"` oder "
-   "`today`. `-p err` zeigt nur Meldungen ab Priorität „error“; `--vacuum-time` löscht ältere Einträge endgültig, "
-   "prüfe vorher mit `--disk-usage`, ob das nötig ist.",
-   "`-u` selects the unit, `-f` follows new entries and `--since` accepts values like `\"2024-05-01 10:00\"` or "
-   "`today`. `-p err` shows only messages of priority \"error\" and above; `--vacuum-time` deletes older entries for "
-   "good, so check with `--disk-usage` first whether that's needed.")
+   "`-u` wählt die Unit, `-n 50` zeigt die letzten 50 Zeilen und `--since` akzeptiert Angaben wie "
+   "`\"2024-05-01 10:00\"` oder `today`. `-p err` zeigt nur Meldungen ab Priorität „error“, `-b` nur seit dem letzten "
+   "Start, und `-f` folgt neuen Einträgen.",
+   "`-u` selects the unit, `-n 50` shows the last 50 lines and `--since` accepts values like `\"2024-05-01 10:00\"` or "
+   "`today`. `-p err` shows only messages of priority \"error\" and above, `-b` only those since the last boot, and "
+   "`-f` follows new entries.")
+
+_c("journal_cleanup",
+   ["journal zu groß – wie räume ich es auf?",
+    "systemd journal speicherplatz freigeben",
+    "alte journal einträge löschen"],
+   ["journal is too big, how do I clean it up?",
+    "free disk space used by the systemd journal",
+    "delete old journal entries"],
+   r"""
+journalctl --disk-usage
+sudo journalctl --vacuum-time=14d
+""",
+   "Die erste Zeile zeigt, wie viel Platz das Journal belegt; `--vacuum-time=14d` löscht alle Einträge, die älter als "
+   "14 Tage sind. Vorsicht: Das lässt sich nicht rückgängig machen, prüfe vorher, ob du alte Meldungen noch brauchst.",
+   "The first line shows how much space the journal takes; `--vacuum-time=14d` deletes all entries older than 14 days. "
+   "Careful: this cannot be undone, so check first whether you still need old messages.")
 
 _c("service_debug",
    ["Wie finde ich heraus, warum ein systemd-Dienst nicht startet?",
@@ -2455,7 +2514,7 @@ _c("logrotate_config",
 """, "«/etc/logrotate.d/meine-app§/etc/logrotate.d/my-app»"),
     ("bash", """
 sudo logrotate -d /etc/logrotate.d/«meine-app§my-app»
-sudo logrotate -f /etc/logrotate.d/«meine-app§my-app»
+# «Sofort rotieren, auch wenn noch nicht fällig:§Force a rotation even if not due yet:» sudo logrotate -f /etc/logrotate.d/«meine-app§my-app»
 """, "«Testen§Test»")],
    "Die Logs werden täglich rotiert, 14 alte Versionen bleiben erhalten und werden komprimiert, die jüngste dank "
    "`delaycompress` erst beim nächsten Lauf. `logrotate -d` zeigt nur, was passieren würde, `-f` erzwingt eine "
@@ -2483,9 +2542,9 @@ sudo du -xh -d 1 / 2> /dev/null | sort -rh | head -n 15
    "readable units, which `sort -rh` sorts correctly. Then go into the biggest folder and repeat the command there, "
    "e.g. with `/var` instead of `/`.",
    follow=[("Gibt es dafür auch ein interaktives Werkzeug?", "Is there an interactive tool for this as well?",
-            "sudo apt install ncdu\nsudo ncdu -x /",
+            "# «Falls ncdu fehlt:§If ncdu is missing:» sudo apt install ncdu\nsudo ncdu -x /",
             "`ncdu` misst einmal alles und lässt dich dann mit den Pfeiltasten durch die Ordner navigieren, sortiert nach "
-            "Größe. Mit `d` löscht du direkt im Programm; prüfe vorher genau, was du entfernst.",
+            "Größe. Mit `d` löschst du direkt im Programm; prüfe vorher genau, was du entfernst.",
             "`ncdu` measures everything once and then lets you browse the folders with the arrow keys, sorted by size. "
             "`d` deletes right inside the program, so check carefully what you remove first.")])
 
@@ -2531,11 +2590,11 @@ _c("kill_port_process",
    ["Wie beende ich den Prozess, der Port 8080 belegt?",
     "port freigeben linux prozess killen",
     "address already in use – prozess beenden",
-    "lsof -t -i beispiel"],
+    "lsof -t -i mit kill beispiel"],
    ["How do I stop the process that is using port 8080?",
     "free up a port on linux by killing the process",
     "address already in use, kill the process",
-    "lsof -t -i example"],
+    "lsof -t -i with kill example"],
    r"""
 sudo lsof -i :8080
 sudo lsof -t -i tcp:8080 -s tcp:listen | xargs -r sudo kill
@@ -2549,13 +2608,11 @@ sudo lsof -t -i tcp:8080 -s tcp:listen | xargs -r sudo kill
 
 _c("user_management",
    ["Wie lege ich einen neuen Benutzer an und füge ihn einer Gruppe hinzu?",
-    "useradd mit home verzeichnis",
-    "benutzer zur gruppe docker hinzufügen",
-    "linux benutzer mit passwort anlegen"],
+    "neuen benutzer anlegen und in die docker gruppe aufnehmen",
+    "benutzer erstellen und einer gruppe zuweisen"],
    ["How do I create a new user and add them to a group?",
-    "useradd with a home directory",
-    "add a user to the docker group",
-    "create a linux user with a password"],
+    "create a user and add them to the docker group",
+    "new linux user that belongs to a group"],
    r"""
 sudo useradd -m -s /bin/bash -c "«Deploy-Benutzer§Deploy user»" deploy
 sudo passwd deploy
@@ -2567,21 +2624,54 @@ id deploy
    "`-m` creates the home directory and `-s` sets the login shell. Warning: `usermod -G` without `-a` replaces all "
    "existing supplementary groups, so always use `-aG`; the new group only applies after logging in again.",
    follow=[("Und wie lösche ich einen Benutzer wieder?", "And how do I delete a user again?",
-            "sudo userdel deploy\nsudo userdel -r deploy",
+            r"""
+sudo userdel deploy
+# «Samt Home-Verzeichnis, unwiderruflich:§Including the home directory, irreversible:» sudo userdel -r deploy
+""",
             "`userdel` entfernt nur das Konto, `-r` löscht zusätzlich Home-Verzeichnis und Mail-Spool. Vorsicht: Das "
             "lässt sich nicht rückgängig machen, sichere wichtige Dateien vorher.",
             "`userdel` removes only the account, and `-r` also deletes the home directory and mail spool. Careful: this "
             "cannot be undone, so back up important files first.")])
 
+_c("user_create",
+   ["useradd mit home verzeichnis",
+    "linux benutzer mit passwort anlegen",
+    "neuen benutzer auf dem server erstellen"],
+   ["useradd with a home directory",
+    "create a linux user with a password",
+    "add a new user account on the server"],
+   r"""
+sudo useradd -m -s /bin/bash deploy
+sudo passwd deploy
+""",
+   "`useradd -m` legt den Benutzer samt Home-Verzeichnis an, `-s /bin/bash` setzt die Login-Shell, und `passwd` vergibt "
+   "das Passwort. Unter Debian und Ubuntu geht es auch geführt mit `sudo adduser deploy`.",
+   "`useradd -m` creates the user with a home directory, `-s /bin/bash` sets the login shell, and `passwd` sets the "
+   "password. On Debian and Ubuntu, `sudo adduser deploy` walks you through it interactively.")
+
+_c("user_to_group",
+   ["benutzer zur gruppe docker hinzufügen",
+    "bestehenden benutzer in eine gruppe aufnehmen",
+    "usermod -aG erklärt"],
+   ["add a user to the docker group",
+    "put an existing user into a group",
+    "usermod -aG explained"],
+   r"""
+sudo usermod -aG docker deploy
+id deploy
+""",
+   "`-aG` fügt den Benutzer zusätzlich zur Gruppe `docker` hinzu, `id` zeigt die Mitgliedschaften. Achtung: `-G` ohne "
+   "`-a` ersetzt alle bisherigen Zusatzgruppen; die neue Gruppe gilt erst nach erneutem Anmelden.",
+   "`-aG` adds the user to the `docker` group in addition to the existing ones, and `id` shows the memberships. "
+   "Warning: `-G` without `-a` replaces all supplementary groups; the new group only applies after logging in again.")
+
 _c("group_shared_dir",
    ["Wie richte ich einen Ordner ein, in dem alle Mitglieder einer Gruppe gemeinsam arbeiten können?",
     "gemeinsamer ordner für eine gruppe linux",
-    "setgid bit auf ordner erklärt",
-    "chmod 2775 bedeutung"],
+    "team ordner mit gemeinsamen schreibrechten anlegen"],
    ["How do I set up a folder where all members of a group can work together?",
     "shared folder for a group on linux",
-    "setgid bit on a directory explained",
-    "what does chmod 2775 mean"],
+    "create a team directory with shared write access"],
    r"""
 sudo groupadd team
 sudo usermod -aG team «anna§alice»
@@ -2598,6 +2688,23 @@ sudo setfacl -d -m g::rwx /srv/team
    "instead of the creator's primary group. `775` gives the owner and group full rights, while everyone else may only "
    "read and enter the folder; the default ACL from `setfacl -d` (package `acl`) keeps new files writable for the "
    "group even with `umask 022`.")
+
+_c("setgid_explain",
+   ["setgid bit auf ordner erklärt",
+    "chmod 2775 bedeutung",
+    "Was macht die 2 vor 775?"],
+   ["setgid bit on a directory explained",
+    "what does chmod 2775 mean",
+    "what does the 2 in front of 775 do"],
+   r"""
+ls -ld /srv/team
+# «setgid setzen, die führende 2:§Set setgid with the leading 2:» sudo chmod 2775 /srv/team
+""",
+   "Die führende `2` in `chmod 2775` setzt das setgid-Bit: Neue Dateien und Unterordner übernehmen die Gruppe des "
+   "Ordners statt der Hauptgruppe dessen, der sie anlegt. In `ls -ld` erkennst du es am `s` bei den Gruppenrechten, "
+   "etwa `drwxrwsr-x`.",
+   "The leading `2` in `chmod 2775` sets the setgid bit: new files and subfolders take the folder's group instead of "
+   "the creator's primary group. In `ls -ld` you see it as an `s` in the group permissions, such as `drwxrwsr-x`.")
 
 _c("sudoers_entry",
    ["Wie erlaube ich einem Benutzer, einen bestimmten Befehl ohne Passwort mit sudo auszuführen?",
@@ -2642,11 +2749,11 @@ _c("path_add_once",
    ["Wie füge ich einen Ordner zum PATH hinzu, ohne dass er doppelt eingetragen wird?",
     "~/.local/bin dauerhaft in den path",
     "PATH erweitern in der bashrc",
-    "path enthält einträge mehrfach – wie vermeiden?"],
+    "beim hinzufügen zum path keine doppelten einträge erzeugen"],
    ["How do I add a folder to PATH without adding it twice?",
     "add ~/.local/bin to PATH permanently",
     "extend PATH in .bashrc",
-    "PATH has duplicate entries, how do I avoid that?"],
+    "add to PATH without creating duplicate entries"],
    r"""
 case ":$PATH:" in
     *":$HOME/.local/bin:"*) ;;
@@ -2736,9 +2843,9 @@ Host *
     ServerAliveInterval 60
 """, "~/.ssh/config"),
     ("bash", """
-chmod 600 ~/.ssh/config
 ssh web
-scp «bericht.pdf§report.pdf» web:/tmp/
+# «Kopieren geht genauso:§Copying works the same way:» scp «bericht.pdf§report.pdf» web:/tmp/
+# «Falls SSH „Bad owner or permissions“ meldet:§If SSH reports "Bad owner or permissions":» chmod 600 ~/.ssh/config
 """, "«Benutzen§Use it»")],
    "Danach reicht `ssh web` statt `ssh -p 2222 -i ~/.ssh/id_ed25519 deploy@web1.example.com`, und auch `scp`, "
    "`rsync` und `git` verwenden den Kurznamen. `Host *` gilt für alle Server; `ServerAliveInterval 60` verhindert, "
@@ -2748,26 +2855,35 @@ scp «bericht.pdf§report.pdf» web:/tmp/
    "connections from being dropped.")
 
 _c("ssh_copy_key_manual",
-   ["Wie kopiere ich meinen öffentlichen SSH-Schlüssel auf einen Server mit anderem Port oder ohne ssh-copy-id?",
-    "ssh-copy-id mit port 2222",
+   ["Wie kopiere ich meinen öffentlichen SSH-Schlüssel ohne ssh-copy-id auf einen Server?",
     "authorized_keys von hand befüllen",
     "public key auf server übertragen ohne ssh-copy-id"],
-   ["How do I copy my public SSH key to a server on another port or without ssh-copy-id?",
-    "ssh-copy-id with port 2222",
+   ["How do I copy my public SSH key to a server without ssh-copy-id?",
     "fill authorized_keys by hand",
     "transfer a public key to a server without ssh-copy-id"],
    r"""
-ssh-copy-id -i ~/.ssh/id_ed25519.pub -p 2222 deploy@server.example.com
-
-# «ohne ssh-copy-id:§without ssh-copy-id:»
-ssh -p 2222 deploy@server.example.com 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
+ssh deploy@server.example.com 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys' < ~/.ssh/id_ed25519.pub
 """,
-   "`-i` wählt den öffentlichen Schlüssel und `-p` den Port. Ohne `ssh-copy-id` hängt der Befehl auf dem Server den "
-   "Schlüssel an `~/.ssh/authorized_keys` an und setzt die Rechte, die SSH verlangt; kopiere nie den privaten "
-   "Schlüssel, also die Datei ohne `.pub`.",
-   "`-i` selects the public key and `-p` the port. Without `ssh-copy-id`, the command appends the key to "
-   "`~/.ssh/authorized_keys` on the server and sets the permissions SSH requires; never copy the private key, the one "
-   "without `.pub`.")
+   "Der Befehl hängt auf dem Server deinen öffentlichen Schlüssel an `~/.ssh/authorized_keys` an und setzt die Rechte, "
+   "die SSH verlangt; bei anderem Port gibst du `-p 2222` mit. Kopiere nie den privaten Schlüssel, also die Datei "
+   "ohne `.pub`.",
+   "The command appends your public key to `~/.ssh/authorized_keys` on the server and sets the permissions SSH "
+   "requires; for another port add `-p 2222`. Never copy the private key, the file without `.pub`.")
+
+_c("ssh_copy_id_port",
+   ["Wie kopiere ich meinen öffentlichen SSH-Schlüssel auf einen Server mit anderem Port?",
+    "ssh-copy-id mit port 2222",
+    "ssh schlüssel auf server mit port 2222 übertragen"],
+   ["How do I copy my public SSH key to a server on another port?",
+    "ssh-copy-id with port 2222",
+    "install an ssh key on a server listening on port 2222"],
+   r"""
+ssh-copy-id -i ~/.ssh/id_ed25519.pub -p 2222 deploy@server.example.com
+""",
+   "`-i` wählt den öffentlichen Schlüssel und `-p` den Port. `ssh-copy-id` trägt den Schlüssel auf dem Server in "
+   "`~/.ssh/authorized_keys` ein und fragt dabei einmal nach dem Passwort.",
+   "`-i` selects the public key and `-p` the port. `ssh-copy-id` adds the key to `~/.ssh/authorized_keys` on the "
+   "server and asks for your password once while doing so.")
 
 _c("ssh_tunnel_local",
    ["Wie greife ich über einen SSH-Tunnel auf eine Datenbank zu, die nur auf dem Server erreichbar ist?",
@@ -2840,22 +2956,34 @@ Host intern
 _c("ssh_remote_commands",
    ["Wie führe ich Befehle oder ein lokales Skript auf einem entfernten Server per SSH aus?",
     "ssh befehl remote ausführen ohne einloggen",
-    "lokales skript auf server ausführen ssh bash -s",
     "mehrere befehle über ssh"],
    ["How do I run commands or a local script on a remote server over SSH?",
     "run a remote command with ssh without logging in",
-    "run a local script on a server with ssh bash -s",
     "several commands over ssh"],
    r"""
 ssh deploy@server.example.com 'df -h /; uptime'
-ssh deploy@server.example.com 'bash -s' < «lokales-skript.sh§local-script.sh»
-ssh deploy@server.example.com 'bash -s -- --verbose /var/log' < «lokales-skript.sh§local-script.sh»
+# «Ein lokales Skript auf dem Server ausführen:§Run a local script on the server:» ssh deploy@server.example.com 'bash -s' < «lokales-skript.sh§local-script.sh»
 """,
    "Der Befehl in einfachen Anführungszeichen wird erst auf dem Server ausgewertet, `$HOME` wäre also das "
-   "Home-Verzeichnis dort. `bash -s` liest das Skript von stdin, und alles hinter `--` landet als Argumente in `$1`, "
-   "`$2` usw.",
-   "The command in single quotes is only evaluated on the server, so `$HOME` would be the home directory there. "
-   "`bash -s` reads the script from stdin, and everything after `--` ends up as arguments in `$1`, `$2` and so on.")
+   "Home-Verzeichnis dort; mehrere Befehle trennst du darin mit `;` oder `&&`. `bash -s` liest ein Skript von stdin.",
+   "The command in single quotes is only evaluated on the server, so `$HOME` would be the home directory there; "
+   "separate several commands inside it with `;` or `&&`. `bash -s` reads a script from stdin.")
+
+_c("ssh_remote_script",
+   ["lokales skript auf server ausführen ssh bash -s",
+    "Wie führe ich ein lokales Skript auf einem Server aus, ohne es zu kopieren?",
+    "skript per ssh auf dem server starten"],
+   ["run a local script on a server with ssh bash -s",
+    "execute a local script remotely without copying it",
+    "start my script on the server over ssh"],
+   r"""
+ssh deploy@server.example.com 'bash -s' < «lokales-skript.sh§local-script.sh»
+# «Mit Argumenten für das Skript:§With arguments for the script:» ssh deploy@server.example.com 'bash -s -- --verbose /var/log' < «lokales-skript.sh§local-script.sh»
+""",
+   "`bash -s` liest das Skript von stdin und führt es auf dem Server aus, ohne dass die Datei dorthin kopiert werden "
+   "muss. Alles hinter `--` landet als Argumente in `$1`, `$2` und so weiter.",
+   "`bash -s` reads the script from stdin and runs it on the server, so the file never has to be copied there. "
+   "Everything after `--` ends up as arguments in `$1`, `$2` and so on.")
 
 _c("rsync_ssh_port_exclude",
    ["Wie nutze ich rsync über SSH mit anderem Port und schließe Ordner aus?",
@@ -2878,22 +3006,32 @@ rsync -avzP -e "ssh -p 2222" --exclude='node_modules/' --exclude='*.log' «proje
 _c("ssh_agent",
    ["Wie muss ich die Passphrase meines SSH-Schlüssels nicht ständig eingeben?",
     "ssh-agent und ssh-add erklärt",
-    "ssh schlüssel passphrase nur einmal eingeben",
-    "geladene ssh schlüssel anzeigen"],
+    "ssh schlüssel passphrase nur einmal eingeben"],
    ["How do I avoid typing my SSH key passphrase all the time?",
     "ssh-agent and ssh-add explained",
-    "enter the ssh key passphrase only once",
-    "list loaded ssh keys"],
+    "enter the ssh key passphrase only once"],
    r"""
 eval "$(ssh-agent -s)"
 ssh-add ~/.ssh/id_ed25519
-ssh-add -l
+# «Geladene Schlüssel anzeigen:§List the loaded keys:» ssh-add -l
 """,
    "`ssh-agent` hält entsperrte Schlüssel im Speicher, `eval` setzt die Variablen, über die `ssh` ihn findet. Nach "
-   "`ssh-add` gibst du die Passphrase einmal ein, `ssh-add -l` zeigt die geladenen Schlüssel; auf den meisten "
-   "Desktops läuft bereits ein Agent.",
+   "`ssh-add` gibst du die Passphrase einmal ein; auf den meisten Desktops läuft bereits ein Agent.",
    "`ssh-agent` keeps unlocked keys in memory, and `eval` sets the variables `ssh` uses to find it. After `ssh-add` "
-   "you type the passphrase once, and `ssh-add -l` lists the loaded keys; most desktops already run an agent.")
+   "you type the passphrase once; most desktops already run an agent.")
+
+_c("ssh_agent_list",
+   ["geladene ssh schlüssel anzeigen",
+    "welche schlüssel kennt der ssh agent",
+    "ssh-add -l erklärt"],
+   ["list loaded ssh keys",
+    "which keys does the ssh agent hold",
+    "ssh-add -l explained"],
+   "ssh-add -l",
+   "`ssh-add -l` zeigt Fingerabdruck, Kommentar und Typ aller Schlüssel, die der laufende `ssh-agent` geladen hat. "
+   "Meldet es „Could not open a connection“, läuft in dieser Shell kein Agent.",
+   "`ssh-add -l` shows the fingerprint, comment and type of every key loaded into the running `ssh-agent`. If it says "
+   "\"Could not open a connection\", no agent is running in this shell.")
 
 # ============================================================================ Backups
 _kat("backup")
@@ -2901,15 +3039,14 @@ _kat("backup")
 _c("rsync_delete_mirror",
    ["Was macht rsync --delete genau und wie benutze ich es sicher?",
     "rsync spiegel mit --delete gefährlich?",
-    "ordner exakt spiegeln mit rsync",
-    "rsync gelöschte dateien im ziel aufheben"],
+    "rsync --delete erklärt"],
    ["What exactly does rsync --delete do, and how do I use it safely?",
     "is rsync mirroring with --delete dangerous?",
-    "mirror a folder exactly with rsync",
-    "keep files rsync deletes in the target"],
+    "rsync --delete explained"],
    r"""
 rsync -a --delete --dry-run --itemize-changes «daten§data»/ /mnt/backup/«daten§data»/
-rsync -a --delete --backup --backup-dir="/mnt/backup/«geloescht§deleted»_$(date +%F)" «daten§data»/ /mnt/backup/«daten§data»/
+# «Erst wenn die Ausgabe stimmt, ohne --dry-run ausführen; Gelöschtes wird aufgehoben:§Only when the output looks right, run it without --dry-run; deleted files are kept:»
+# rsync -a --delete --backup --backup-dir="/mnt/backup/«geloescht§deleted»_$(date +%F)" «daten§data»/ /mnt/backup/«daten§data»/
 """,
    "`--delete` löscht im Ziel alles, was es in der Quelle nicht mehr gibt, damit das Ziel ein exakter Spiegel ist. "
    "Vorsicht: Vertauschst du Quelle und Ziel oder vergisst den Schrägstrich, verschwinden Daten; deshalb zuerst der "
@@ -2920,14 +3057,30 @@ rsync -a --delete --backup --backup-dir="/mnt/backup/«geloescht§deleted»_$(da
    "run with `--dry-run` first, and `--backup-dir` moves deleted or overwritten files into a dated folder instead of "
    "removing them.")
 
+_c("rsync_mirror_apply",
+   ["ordner exakt spiegeln mit rsync",
+    "rsync gelöschte dateien im ziel aufheben",
+    "Wie spiegele ich einen Ordner und sichere, was dabei gelöscht wird?"],
+   ["mirror a folder exactly with rsync",
+    "keep files rsync deletes in the target",
+    "mirror with rsync but keep deleted files"],
+   r"""
+rsync -a --delete --dry-run --itemize-changes «daten§data»/ /mnt/backup/«daten§data»/
+rsync -a --delete --backup --backup-dir="/mnt/backup/«geloescht§deleted»_$(date +%F)" «daten§data»/ /mnt/backup/«daten§data»/
+""",
+   "Die erste Zeile ist ein Testlauf und zeigt, was sich ändern würde; die zweite macht das Ziel zum exakten Spiegel "
+   "und verschiebt dort gelöschte oder überschriebene Dateien in einen Ordner mit Datum. Vorsicht: Prüfe Quelle, Ziel "
+   "und den Schrägstrich, bevor du die zweite Zeile ausführst.",
+   "The first line is a test run that shows what would change; the second makes the target an exact mirror and moves "
+   "files that would be deleted or overwritten there into a dated folder. Careful: check source, target and the "
+   "trailing slash before you run the second line.")
+
 _c("tar_exclude_verify",
    ["Wie schließe ich beim tar-Backup Ordner aus und prüfe danach das Archiv?",
     "tar --exclude beispiel",
-    "tar archiv auf fehler prüfen",
     "backup mit datum ohne cache ordner"],
    ["How do I exclude folders from a tar backup and check the archive afterwards?",
     "tar --exclude example",
-    "check a tar archive for errors",
     "backup with the date, without the cache folder"],
    r"""
 archive="«sicherung§backup»_$(date +%F).tar.gz"
@@ -2941,15 +3094,30 @@ gzip -t "$archive" && tar -tzf "$archive" > /dev/null && echo "«Archiv ist in O
    "tar. `gzip -t` checks the compression and `tar -tzf` reads the whole table of contents; if either fails, the "
    "archive is damaged.")
 
+_c("tar_verify",
+   ["tar archiv auf fehler prüfen",
+    "Ist mein tar.gz beschädigt?",
+    "wie teste ich ein archiv ohne es zu entpacken"],
+   ["check a tar archive for errors",
+    "is my tar.gz corrupted?",
+    "test an archive without extracting it"],
+   r"""
+gzip -t «sicherung.tar.gz§backup.tar.gz» && tar -tzf «sicherung.tar.gz§backup.tar.gz» > /dev/null && echo "«Archiv ist in Ordnung§archive is OK»"
+""",
+   "`gzip -t` prüft die Komprimierung, `tar -tzf` liest das ganze Inhaltsverzeichnis, ohne etwas zu entpacken. Nur "
+   "wenn beides klappt, erscheint die Meldung; sonst zeigen die Befehle den Fehler an.",
+   "`gzip -t` checks the compression and `tar -tzf` reads the whole table of contents without extracting anything. "
+   "The message only appears if both succeed; otherwise the commands report the error.")
+
 _s("backup_keep_last",
    ["Wie behalte ich nur die letzten 7 Backups und lösche ältere automatisch?",
     "alte backups löschen, nur die neuesten n behalten",
     "backup aufbewahrung nach anzahl statt alter",
-    "rotation von backup dateien im skript"],
+    "alte backups im skript rotieren und löschen"],
    ["How do I keep only the last 7 backups and delete older ones automatically?",
     "delete old backups, keep only the newest n",
     "backup retention by count instead of age",
-    "rotate backup files in a script"],
+    "rotate backup files and delete old ones in a script"],
    r"""
 #!/bin/bash
 set -euo pipefail
@@ -2958,7 +3126,7 @@ shopt -s nullglob
 backup_dir="${1:-$HOME/backups}"
 keep="${2:-7}"
 
-files=("$backup_dir"/backup_*.tar.gz)     # «Namen mit Datum: alphabetisch = zeitlich sortiert§names with dates: alphabetical = chronological»
+files=("$backup_dir"/backup_*.tar.gz)     # «Namen mit Datum: alphabetisch = zeitlich sortiert§dated names: alphabetical = chronological»
 count=${#files[@]}
 
 if (( count > keep )); then
@@ -2969,12 +3137,11 @@ if (( count > keep )); then
 fi
 echo "«Behalten:§Kept:» $(( count < keep ? count : keep ))"
 """,
-   "Weil die Namen das Datum als `JJJJ-MM-TT` enthalten, sortiert Bash die Treffer automatisch von alt nach neu, und "
-   "`${files[@]:0:count-keep}` sind die überzähligen ältesten. Anders als `find -mtime` bleiben so immer die sieben "
-   "neuesten Sicherungen übrig, auch wenn eine Weile keine neue dazukam.",
-   "Because the names contain the date as `YYYY-MM-DD`, bash sorts the matches from oldest to newest automatically, "
-   "and `${files[@]:0:count-keep}` are the surplus oldest ones. Unlike `find -mtime`, this always keeps the seven "
-   "newest backups, even if no new one was added for a while.")
+   "Die Shell liefert Glob-Treffer alphabetisch sortiert; bei Namen wie `backup_2024-05-01.tar.gz` stehen die ältesten "
+   "also vorne. `${files[@]:0:count-keep}` nimmt genau die überzähligen; prüfe das zuerst, indem du `rm` durch `echo` "
+   "ersetzt.",
+   "The shell returns glob matches in alphabetical order, so with names like `backup_2024-05-01.tar.gz` the oldest come "
+   "first. `${files[@]:0:count-keep}` takes exactly the surplus ones; check it first by replacing `rm` with `echo`.")
 
 _s("rsync_snapshots",
    ["Wie mache ich mit rsync platzsparende tägliche Snapshots mit Hardlinks?",
@@ -3013,19 +3180,19 @@ echo "«Snapshot erstellt:§Snapshot created:» $today"
 
 _s("backup_robust",
    ["Schreib ein robustes Backup-Skript mit Log, Lock und Aufbewahrungsfrist.",
-    "backup skript mit fehlerbehandlung und logdatei",
-    "professionelles bash backup skript",
+    "backup skript mit fehlerbehandlung, logdatei und löschen alter sicherungen",
+    "professionelles bash backup skript mit aufbewahrungsfrist",
     "Backup-Skript für cron, das nicht doppelt läuft und alte Sicherungen löscht"],
    ["Write a robust backup script with a log, a lock and a retention period.",
-    "backup script with error handling and a log file",
-    "production-ready bash backup script",
+    "backup script with error handling, a log file and cleanup of old backups",
+    "production-ready bash backup script with a retention period",
     "backup script for cron that doesn't run twice and deletes old backups"],
    r"""
 #!/bin/bash
 set -euo pipefail
 
-src="${1:?«Benutzung: $0 QUELLE ZIEL [TAGE]§Usage: $0 SOURCE TARGET [DAYS]»}"
-dest="${2:?«Benutzung: $0 QUELLE ZIEL [TAGE]§Usage: $0 SOURCE TARGET [DAYS]»}"
+src="${1:?«Benutzung: $0 QUELLE ZIEL [TAGE]§Usage: $0 SOURCE DEST [DAYS]»}"
+dest="${2:?«Benutzung: $0 QUELLE ZIEL [TAGE]§Usage: $0 SOURCE DEST [DAYS]»}"
 days="${3:-14}"
 logfile="$dest/backup.log"
 
@@ -3034,7 +3201,7 @@ exec 9> "$dest/.backup.lock"
 flock -n 9 || { echo "«Backup läuft bereits§backup already running»" >&2; exit 1; }
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$logfile"; }
-trap 'log "«FEHLER in Zeile $LINENO§ERROR on line $LINENO»"' ERR
+trap 'log "«FEHLER in Zeile§ERROR on line» $LINENO"' ERR
 
 archive="$dest/backup_$(date +%F_%H%M%S).tar.gz"
 log "«Start:§Start:» $src -> $archive"
@@ -3045,14 +3212,12 @@ log "«Fertig:§Done:» $(du -h "$archive" | cut -f1)"
 find "$dest" -maxdepth 1 -name 'backup_*.tar.gz' -type f -mtime +"$days" -print -delete |
     while IFS= read -r old; do log "«Gelöscht:§Deleted:» $old"; done
 """,
-   "Das Skript bricht bei jedem Fehler ab und schreibt die Zeilennummer ins Log, `flock` verhindert parallele Läufe "
-   "aus cron, und ein abgebrochenes `tar` hinterlässt nur eine `.part`-Datei statt eines kaputten Backups. "
-   "`find ... -delete` entfernt nur Archive mit passendem Namen, die älter als die angegebene Anzahl Tage sind; prüfe "
-   "das Muster mit `-print` ohne `-delete`, bevor du das Skript zum ersten Mal einplanst.",
-   "The script stops on any error and writes the line number to the log, `flock` prevents parallel runs from cron, "
-   "and an aborted `tar` only leaves a `.part` file instead of a broken backup. `find ... -delete` only removes "
-   "archives with a matching name that are older than the given number of days; check the pattern with `-print` and "
-   "no `-delete` before you schedule the script for the first time.")
+   "`flock -n` verhindert zwei gleichzeitige Läufe, die ERR-Falle schreibt Fehler samt Zeilennummer ins Log, und "
+   "das Archiv bekommt erst nach erfolgreichem `tar` seinen endgültigen Namen. `-mtime +14 -delete` löscht nur "
+   "Sicherungen, die älter als 14 Tage sind; prüfe die Frist, bevor du das Skript einsetzt.",
+   "`flock -n` prevents two runs at once, the ERR trap writes errors with the line number to the log, and the archive "
+   "only gets its final name after `tar` succeeded. `-mtime +14 -delete` removes only backups older than 14 days; check "
+   "the retention period before you use the script.")
 
 _c("tar_restore_single",
    ["Wie hole ich eine einzelne Datei aus einem tar-Backup zurück?",
@@ -3076,19 +3241,33 @@ tar -xzf backup.tar.gz -C restore «projekt§project»/config.ini
 
 _c("backup_checksums",
    ["Wie prüfe ich mit Prüfsummen, ob ein Backup unbeschädigt ist?",
-    "sha256sum datei erstellen und prüfen",
     "integrität von backups prüfen",
     "sha256sum -c erklärt"],
    ["How do I use checksums to check that a backup is undamaged?",
-    "create and verify a sha256sum file",
     "check backup integrity",
     "sha256sum -c explained"],
+   r"""
+# «Direkt nach dem Backup einmal erzeugen:§Create it once right after the backup:» sha256sum backup_*.tar.gz > SHA256SUMS
+sha256sum -c SHA256SUMS
+""",
+   "`sha256sum -c` berechnet die Prüfsummen neu, vergleicht sie mit der gespeicherten Liste und meldet für jede Datei "
+   "`OK` oder `FAILED`. Die Liste erzeugst du direkt nach dem Backup und bewahrst sie am besten getrennt davon auf.",
+   "`sha256sum -c` recomputes the checksums, compares them with the saved list and reports `OK` or `FAILED` for each "
+   "file. Create the list right after the backup and ideally keep it separate from the backup.")
+
+_c("checksum_create",
+   ["sha256sum datei erstellen und prüfen",
+    "prüfsummen für backups erzeugen",
+    "SHA256SUMS datei anlegen"],
+   ["create and verify a sha256sum file",
+    "generate checksums for backup archives",
+    "make a SHA256SUMS file"],
    r"""
 sha256sum backup_*.tar.gz > SHA256SUMS
 sha256sum -c SHA256SUMS
 """,
-   "Die erste Zeile speichert für jedes Archiv die Prüfsumme samt Dateinamen. `sha256sum -c` berechnet sie später "
-   "neu und meldet für jede Datei `OK` oder `FAILED`; bewahre `SHA256SUMS` am besten getrennt vom Backup auf.",
+   "Die erste Zeile speichert für jedes Archiv die Prüfsumme samt Dateinamen. `sha256sum -c` berechnet sie später neu "
+   "und meldet für jede Datei `OK` oder `FAILED`; bewahre `SHA256SUMS` am besten getrennt vom Backup auf.",
    "The first line stores the checksum and file name for each archive. `sha256sum -c` recomputes them later and "
    "reports `OK` or `FAILED` for each file; ideally keep `SHA256SUMS` separate from the backup.")
 
@@ -3151,25 +3330,37 @@ fi
 _c("curl_post_json_file",
    ["Wie sende ich mit curl JSON aus einer Datei oder aus Variablen per POST?",
     "curl --data @datei.json",
-    "post request mit json aus variablen",
     "json datei an api schicken"],
    ["How do I POST JSON from a file or from variables with curl?",
     "curl --data @file.json",
-    "post request with json built from variables",
     "send a json file to an api"],
    r"""
 curl -fsS -H "Content-Type: application/json" --data @payload.json "https://api.example.com/v1/orders"
+# «Aus Shell-Variablen statt aus der Datei:§From shell variables instead of the file:»
+# jq -n --arg name "«Tastatur§keyboard»" '{name: $name}' | curl -fsS -H "Content-Type: application/json" --data @- "https://api.example.com/v1/orders"
+""",
+   "`--data @payload.json` liest den Inhalt aus der Datei und schickt ihn per POST. Für Werte aus Variablen baut "
+   "`jq -n` korrekt maskiertes JSON, das `@-` von stdin liest.",
+   "`--data @payload.json` reads the body from the file and sends it as POST. For values from variables, `jq -n` builds "
+   "properly escaped JSON, which `@-` reads from stdin.")
 
+_c("curl_post_json_vars",
+   ["post request mit json aus variablen",
+    "Wie schicke ich JSON aus Shell-Variablen mit curl?",
+    "curl post mit jq aus variablen"],
+   ["post request with json built from variables",
+    "post json built from shell variables with curl",
+    "post a jq-built payload with curl"],
+   r"""
 name="«Tastatur§keyboard»"
 qty=2
 jq -n --arg name "$name" --argjson qty "$qty" '{name: $name, qty: $qty}' |
     curl -fsS -H "Content-Type: application/json" --data @- "https://api.example.com/v1/orders"
 """,
-   "`--data @payload.json` liest den Inhalt aus der Datei und schickt ihn per POST, `@-` liest ihn von stdin. Das "
-   "JSON baut `jq -n` aus den Shell-Variablen, so sind Anführungszeichen und Sonderzeichen in den Werten korrekt "
-   "maskiert.",
-   "`--data @payload.json` reads the body from the file and sends it as POST, and `@-` reads it from stdin. `jq -n` "
-   "builds the JSON from the shell variables, so quotes and special characters in the values are escaped correctly.")
+   "`jq -n` baut das JSON aus den Shell-Variablen, so sind Anführungszeichen und Sonderzeichen in den Werten korrekt "
+   "maskiert. `--data @-` liest den Inhalt von stdin und schickt ihn per POST.",
+   "`jq -n` builds the JSON from the shell variables, so quotes and special characters in the values are escaped "
+   "correctly. `--data @-` reads the body from stdin and sends it as POST.")
 
 _s("retry_backoff",
    ["Wie wiederhole ich einen Befehl mit wachsender Wartezeit (exponential backoff)?",
@@ -3226,11 +3417,11 @@ curl -o /dev/null -sS -w 'dns:     %{time_namelookup}s\nconnect: %{time_connect}
 _c("curl_download_resume",
    ["Wie lade ich eine große Datei mit curl herunter und setze einen Abbruch fort?",
     "download fortsetzen curl -C -",
-    "curl mit weiterleitungen und wiederholungen",
+    "curl download mit weiterleitungen und wiederholungen",
     "abgebrochenen download weitermachen"],
    ["How do I download a large file with curl and resume after an interruption?",
     "resume a download with curl -C -",
-    "curl with redirects and retries",
+    "curl download following redirects and retrying",
     "continue an interrupted download"],
    r"""
 curl -fL --retry 3 -C - -o ubuntu.iso "https://example.com/ubuntu.iso"
@@ -3269,7 +3460,7 @@ set -x
    follow=[("Und nur für einen Teil des Skripts?", "And only for part of the script?",
             r"""
 set -x
-tar -czf backup.tar.gz «daten§data»/
+ls -l «daten§data»/
 set +x
 """,
             "`set -x` schaltet die Ausgabe an der Stelle im Skript ein, `set +x` wieder aus. So bleibt die Ausgabe "
@@ -3840,7 +4031,7 @@ _fix("fix_crlf_error",
      r"""
 file «skript.sh§script.sh»
 sed -i 's/\r$//' «skript.sh§script.sh»
-git config --global core.autocrlf input
+# «Vorbeugen in Git:§Prevent it in Git:» git config --global core.autocrlf input
 """,
      "`file` meldet „with CRLF line terminators“, und `sed` entfernt das `\\r` am Zeilenende. Die Git-Einstellung "
      "sorgt dafür, dass Git beim Einchecken keine neuen CRLF-Enden übernimmt; in Editoren wie VS Code stellst du "
@@ -3997,13 +4188,15 @@ _fix("bash_vs_sh",
 head -n 1 «skript.sh§script.sh»
 # «Debian/Ubuntu: /bin/sh ist ein Link auf dash§Debian/Ubuntu: /bin/sh is a link to dash»
 ls -l /bin/sh
-chmod +x «skript.sh§script.sh»
-./«skript.sh§script.sh»
+bash «skript.sh§script.sh»
+# «Oder ausführbar machen und direkt starten:§Or make it executable and run it directly:» chmod +x «skript.sh§script.sh» && ./«skript.sh§script.sh»
 """,
-     "Starte das Skript mit `./skript.sh` oder `bash skript.sh`, dann gilt die Shebang-Zeile `#!/bin/bash`. Soll es "
-     "wirklich mit `sh` laufen, ersetze die Bash-Teile durch POSIX-Konstrukte und prüfe mit `shellcheck -s sh`.",
-     "Start the script with `./script.sh` or `bash script.sh` so the `#!/bin/bash` shebang applies. If it really has "
-     "to run with `sh`, replace the bash parts with POSIX constructs and check with `shellcheck -s sh`.")
+     "Starte das Skript mit `bash skript.sh` oder, ausführbar gemacht, mit `./skript.sh`; dann gilt die Shebang-Zeile "
+     "`#!/bin/bash`. Soll es wirklich mit `sh` laufen, ersetze die Bash-Teile durch POSIX-Konstrukte und prüfe mit "
+     "`shellcheck -s sh`.",
+     "Start the script with `bash script.sh` or, once it is executable, with `./script.sh`, so the `#!/bin/bash` shebang "
+     "applies. If it really has to run with `sh`, replace the bash parts with POSIX constructs and check with "
+     "`shellcheck -s sh`.")
 
 _s("posix_portable_script",
    ["Schreib ein POSIX-kompatibles Skript mit Optionen, das Dateien mit einer Endung zählt.",
@@ -4139,13 +4332,11 @@ done
 
 _c("zshrc_config",
    ["Wo trage ich bei zsh Aliase und PATH ein, wenn es keine .bashrc gibt?",
-    "zsh alias dauerhaft speichern",
-    "macOS terminal path dauerhaft erweitern zsh",
-    ".zshrc oder .zprofile?"],
+    "zsh alias und path dauerhaft einrichten",
+    "aliase und path in der zshrc speichern"],
    ["Where do I put aliases and PATH in zsh, since there's no .bashrc?",
-    "save a zsh alias permanently",
-    "extend PATH permanently in the macOS terminal with zsh",
-    ".zshrc or .zprofile?"],
+    "add aliases and PATH entries to zsh permanently",
+    "save aliases and PATH in .zshrc"],
    r"""
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
 echo "alias ll='ls -lah'" >> ~/.zshrc
@@ -4157,6 +4348,51 @@ source ~/.zshrc
    "zsh reads `~/.zshrc` for every interactive shell; it is the counterpart of `.bashrc`, while `~/.zprofile` only "
    "applies to login shells. Since macOS Catalina, zsh is the default shell there, so on a Mac these settings usually "
    "go in `~/.zshrc`.")
+
+_c("zsh_alias",
+   ["zsh alias dauerhaft speichern",
+    "alias in der zsh speichern",
+    "Wie lege ich auf dem Mac dauerhaft einen Alias an?"],
+   ["save a zsh alias permanently",
+    "make an alias stick in zsh",
+    "permanent alias in the mac terminal"],
+   r"""
+echo "alias ll='ls -lah'" >> ~/.zshrc
+source ~/.zshrc
+""",
+   "Die erste Zeile hängt den Alias an `~/.zshrc` an, die zsh bei jeder neuen Shell liest; `source` übernimmt ihn "
+   "sofort in die laufende. `alias` ohne Argument zeigt alle Aliase.",
+   "The first line appends the alias to `~/.zshrc`, which zsh reads for every new shell; `source` applies it to the "
+   "current one right away. `alias` without arguments lists all aliases.")
+
+_c("zsh_path",
+   ["macOS terminal path dauerhaft erweitern zsh",
+    "path in zsh dauerhaft hinzufügen",
+    "eigenen ordner dauerhaft in zsh zum path hinzufügen"],
+   ["extend PATH permanently in the macOS terminal with zsh",
+    "add a folder to PATH permanently in zsh",
+    "zsh PATH entry that survives restarts"],
+   r"""
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+""",
+   "Die Zeile in `~/.zshrc` stellt `~/.local/bin` an den Anfang des PATH, bei jeder neuen zsh. Die einfachen "
+   "Anführungszeichen sorgen dafür, dass `$PATH` erst beim Lesen der Datei ersetzt wird.",
+   "The line in `~/.zshrc` puts `~/.local/bin` at the front of PATH in every new zsh. The single quotes make sure "
+   "`$PATH` is only expanded when the file is read.")
+
+_c("zsh_files",
+   [".zshrc oder .zprofile?",
+    "unterschied zwischen zshrc und zprofile",
+    "welche datei liest zsh beim start"],
+   [".zshrc or .zprofile?",
+    "difference between zshrc and zprofile",
+    "which file does zsh read on startup"],
+   "find ~ -maxdepth 1 -name '.z*'",
+   "`~/.zshrc` wird von jeder interaktiven zsh gelesen (Aliase, Prompt, PATH), `~/.zprofile` nur von Login-Shells, "
+   "etwa beim Anmelden. Der Befehl zeigt, welche zsh-Dateien du schon hast.",
+   "`~/.zshrc` is read by every interactive zsh (aliases, prompt, PATH), `~/.zprofile` only by login shells, for "
+   "example when you log in. The command shows which zsh files you already have.")
 
 # ============================================================================ Nützliche Einzeiler
 _kat("einzeiler")
@@ -4270,7 +4506,7 @@ _c("random_password",
     "create a secure password on linux"],
    r"""
 LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 20; echo
-openssl rand -base64 24
+# «Alternative mit openssl:§Alternative with openssl:» openssl rand -base64 24
 """,
    "`tr -dc` behält aus den Zufallsbytes nur Buchstaben und Ziffern, `head -c 20` nimmt 20 davon; `LC_ALL=C` sorgt "
    "dafür, dass `tr` mit beliebigen Bytes umgehen kann. `openssl rand -base64 24` liefert 24 Zufallsbytes als 32 "
@@ -4331,13 +4567,11 @@ awk '{ print $1 }' ~/.bash_history | sort | uniq -c | sort -rn | head -n 10
 
 _c("follow_errors_live",
    ["Wie verfolge ich ein Log live und speichere nur die Fehlerzeilen?",
-    "tail -f mit grep und datei",
-    "fehler live aus log filtern",
-    "grep --line-buffered erklärt"],
+    "tail -f mit grep und in datei speichern",
+    "fehlerzeilen beim live mitlesen mitschreiben"],
    ["How do I follow a log live and save only the error lines?",
-    "tail -f with grep and a file",
-    "filter errors from a log in real time",
-    "grep --line-buffered explained"],
+    "tail -f with grep, saving to a file",
+    "record error lines to a file while tailing"],
    r"""
 tail -F app.log | grep --line-buffered "ERROR" | tee -a errors.log
 """,
@@ -4346,6 +4580,24 @@ tail -F app.log | grep --line-buffered "ERROR" | tee -a errors.log
    "das Ganze mit Strg+C.",
    "`tail -F` keeps following the file even when it is rotated and recreated. Without `--line-buffered`, grep "
    "collects its output in larger blocks so matches reach `tee` with a delay; stop the whole thing with Ctrl+C.")
+
+
+_c("filter_errors_live",
+   ["fehler live aus log filtern",
+    "grep --line-buffered erklärt",
+    "Wie sehe ich beim Mitlesen nur die Fehlerzeilen?"],
+   ["filter errors from a log in real time",
+    "grep --line-buffered explained",
+    "how do i watch only the error lines of a growing log"],
+   r"""
+tail -F app.log | grep --line-buffered "ERROR"
+""",
+   "`tail -F` folgt der Datei auch dann weiter, wenn sie rotiert und neu angelegt wird, und `grep` lässt nur Zeilen mit "
+   "`ERROR` durch. `--line-buffered` gibt jeden Treffer sofort weiter, das ist wichtig, sobald danach noch eine Pipe "
+   "folgt; beenden kannst du mit Strg+C.",
+   "`tail -F` keeps following the file even when it is rotated and recreated, and `grep` lets only lines containing "
+   "`ERROR` through. `--line-buffered` passes every match on immediately, which matters as soon as another pipe follows; "
+   "stop with Ctrl+C.")
 
 _c("log_size_by_ext",
    ["Wie viel Platz belegen alle .log-Dateien zusammen?",
@@ -4403,25 +4655,36 @@ find . -name '*.py' -not -path './.venv/*' -not -path './.git/*' -print0 | xargs
 
 _c("serve_directory",
    ["Wie gebe ich einen Ordner schnell über HTTP im lokalen Netz frei?",
-    "einfacher webserver im terminal",
+    "ordner im heimnetz per http teilen",
+    "dateien für andere geräte im wlan bereitstellen"],
+   ["How do I quickly share a folder over HTTP on the local network?",
+    "share a directory with other devices on my wifi",
+    "serve files to other computers in the lan"],
+   r"""
+python3 -m http.server 8000 --directory «freigabe§share»
+# «Nur auf diesem Rechner erreichbar:§Reachable from this machine only:» python3 -m http.server 8000 --bind 127.0.0.1 --directory «freigabe§share»
+""",
+   "Ohne `--bind` lauscht der Server auf allen Netzwerkschnittstellen: Jeder im lokalen Netz kann die Dateien aus dem "
+   "Ordner über die IP-Adresse deines Rechners und Port 8000 lesen. Das ist nur für kurze Tests gedacht, beendet wird "
+   "mit Strg+C.",
+   "Without `--bind` the server listens on all network interfaces, so anyone on the local network can read the folder's "
+   "files via your machine's IP address and port 8000. It's meant for quick tests only; stop it with Ctrl+C.")
+
+_c("http_server_local",
+   ["einfacher webserver im terminal",
     "python http server starten",
     "dateien schnell im browser anzeigen lassen"],
-   ["How do I quickly share a folder over HTTP on the local network?",
-    "simple web server from the terminal",
+   ["simple web server from the terminal",
     "start the python http server",
     "quickly view files in the browser"],
    r"""
 python3 -m http.server 8000 --bind 127.0.0.1
-python3 -m http.server 8000 --directory «freigabe§share»
+# «Auch für andere Geräte im Netz (Vorsicht, alle dort können die Dateien lesen):§For other devices on the network too (careful, everyone there can read the files):» python3 -m http.server 8000
 """,
-   "Die erste Zeile startet einen Webserver für den aktuellen Ordner, der nur auf deinem Rechner unter "
-   "`http://localhost:8000` erreichbar ist. Die zweite lauscht ohne `--bind` auf allen Netzwerkschnittstellen, dann "
-   "kann jeder im lokalen Netz die Dateien aus dem Ordner über die IP-Adresse deines Rechners und Port 8000 lesen; "
-   "gedacht ist das nur für kurze Tests, beendet wird mit Strg+C.",
-   "The first line starts a web server for the current folder that is only reachable on your machine at "
-   "`http://localhost:8000`. The second one has no `--bind`, so it listens on all network interfaces and anyone on "
-   "the local network can read the folder's files via your machine's IP address and port 8000; it's meant only for "
-   "quick tests, and you stop it with Ctrl+C.")
+   "Der Server liefert den aktuellen Ordner unter `http://localhost:8000` aus und ist wegen `--bind 127.0.0.1` nur auf "
+   "deinem Rechner erreichbar; beendet wird mit Strg+C. Mit `--directory` wählst du einen anderen Ordner.",
+   "The server serves the current folder at `http://localhost:8000` and, thanks to `--bind 127.0.0.1`, is only reachable "
+   "from your machine; stop it with Ctrl+C. `--directory` picks another folder.")
 
 
 # ============================================================================ Vollständige Skripte
@@ -4556,13 +4819,13 @@ exit "$status"
 
 _s("sync_folders",
    ["Schreib ein Skript, das einen Ordner mit rsync spiegelt, aber vorher einen Testlauf zeigt.",
-    "ordner synchronisieren skript mit bestätigung",
-    "rsync skript mit dry run und ausschlüssen",
-    "sichere ordner synchronisation in bash"],
+    "ordner spiegeln skript mit bestätigung",
+    "rsync spiegel skript mit dry run und ausschlüssen",
+    "sichere ordner spiegelung in bash"],
    ["Write a script that mirrors a folder with rsync but shows a dry run first.",
-    "folder sync script with confirmation",
-    "rsync script with a dry run and excludes",
-    "safe folder synchronization in bash"],
+    "folder mirror script with confirmation",
+    "rsync mirror script with a dry run and excludes",
+    "safely mirror a folder in bash"],
    r"""
 #!/bin/bash
 # «Einseitige Synchronisation: zuerst Testlauf, dann nach Bestätigung wirklich§one-way sync: dry run first, then for real after confirmation»
@@ -4762,7 +5025,7 @@ total=${#files[@]}
 (( total > 0 )) || { echo "«Keine .log-Dateien gefunden.§No .log files found.»"; exit 0; }
 
 for i in "${!files[@]}"; do
-    gzip -kf -- "${files[i]}"
+    sleep 0.1    # «hier steht deine Arbeit mit "${files[i]}"§your work with "${files[i]}" goes here»
     progress "$((i + 1))" "$total"
 done
 echo

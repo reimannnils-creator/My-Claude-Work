@@ -94,6 +94,7 @@ from __future__ import annotations
 import ast
 import builtins
 import hashlib
+import itertools
 import json
 import os
 import random
@@ -565,6 +566,12 @@ _FENCE_PROSE = re.compile(
     r"[A-ZÄÖÜ][a-zäöüß]+(?:[ -][\w\"'„“()`.,/-]+){3,}")
 _FENCE_BAD = re.compile(r"(?m)^(?:#{3,} |\d+\.\s+\*\*|\*\s+\*\*|\*\*[^*\n]+\*\*:?\s*$)")  # Grenze falsch erkannt
 _BLANK_RUN = re.compile(r"\n\n+")
+# In JS/TS darf der Block nicht mitten in einem Template-Literal enden (`...` mit Leerzeilen, z. B. E-Mail-Vorlagen)
+_JS_LANGS = frozenset(("javascript", "js", "typescript", "ts", "jsx", "tsx"))
+_BACKTICK = re.compile(r"(?<!\\)`")
+# Eine Sprachzeile außerhalb der Zäune (meist eingerückt in Listen) ließe den Code unmarkiert
+_FENCED = re.compile(r"(?ms)^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$")
+_NAKED_LANG = re.compile(r"(?m)^[ \t]*(?:" + _FENCE_LANGS + r")[ \t]*$")
 
 
 def _python_parses(code: str) -> bool:
@@ -589,7 +596,8 @@ def _block_ends(text: str, start: int) -> Iterator[Tuple[int, int]]:
 
 def _restore_code_fences(text: str) -> Optional[str]:
     """Setzt die verlorenen ```-Zäune wieder ein; Text ohne Sprachzeile bleibt unverändert. None, wenn die
-    Grenzen eines Blocks nicht sicher sind (Python ohne gültiges Ende, Markdown in anderem Code)."""
+    Grenzen eines Blocks nicht sicher sind (Python ohne gültiges Ende, JS/TS ohne gerade Zahl Backticks,
+    Markdown in anderem Code)."""
     if "```" in text:
         return text
     out: List[str] = []
@@ -600,33 +608,38 @@ def _restore_code_fences(text: str) -> Optional[str]:
             out.append(text[pos:])
             return "".join(out)
         lang, start = m.group(1), m.end()
-        python = lang in ("python", "py")
         ends = _block_ends(text, start)
-        if python:  # Ende so wählen, dass der Block gültiges Python ist
+        if lang in ("python", "py"):  # Ende so wählen, dass der Block gültiges Python ist
             end = next((x for x in ends if _python_parses(text[start:x[0]].rstrip())), None)
-            if end is None:
-                return None
+        elif lang in _JS_LANGS:  # Ende außerhalb eines Template-Literals, ohne einen weiteren Block zu schlucken
+            first = next(ends)
+            end = next((x for x in itertools.chain((first,), ends)
+                        if not len(_BACKTICK.findall(text, start, x[0])) % 2), None)
+            if end is not None and end != first and _FENCE_OPEN.search(text, start, end[0]):
+                end = None
         else:
             end = next(ends)
+        if end is None:
+            return None
         code = text[start:end[0]].rstrip()
-        if not python and _FENCE_BAD.search(code):
+        if lang not in ("python", "py") and _FENCE_BAD.search(code):
             return None
         out += [text[pos:m.start()], "```", lang, "\n", code, "\n```", "\n\n" if end[1] < len(text) else ""]
         pos = end[1]
 
 
 def _ems_messages(lst) -> Optional[List[Dict[str, str]]]:
-    """Gespräch mit wiederhergestellten Codezäunen; None, wenn eine Antwort nicht sicher herzustellen ist
-    (eine Frage bleibt dann wie sie ist)."""
+    """Gespräch mit wiederhergestellten Codezäunen; None, wenn eine Antwort nicht sicher herzustellen ist oder
+    danach noch eine Sprachzeile ohne Zaun enthält (eine Frage bleibt dann wie sie ist)."""
     msgs = _msgs_from(lst)
     for m in msgs:
         if not isinstance(m["content"], str):
             continue
         fixed = _restore_code_fences(m["content"])
+        if m["role"] == "assistant" and (fixed is None or _NAKED_LANG.search(_FENCED.sub("", fixed))):
+            return None
         if fixed is not None:
             m["content"] = fixed
-        elif m["role"] == "assistant":
-            return None
     return msgs
 
 
@@ -714,10 +727,49 @@ _TEMPLATE_VAR = re.compile(r"\[[a-z][a-z0-9_' ]{1,30}\](?!\()")  # klein: "[Your
 _ASKS_PLACEHOLDER = re.compile(r"(?i)placeholder|square brackets?")
 _LEAKED_VAR = re.compile(r"(?i)\[(?:ender|postscript|keywords?|forbidden(?:_words)?|words?|placeholder|phrase|"
                          r"end_phrase|another placeholder)\]|<<\[title\]>>")
-_CONSTRAINT_META = re.compile(
-    r"(?i)(?:(?:meet|meets|meeting|fulfil|fulfils|fulfill|fulfills|comply|complies|satisf(?:y|ies)|adheres?(?: to)?|"
-    r"follow(?:s|ing)?)[^.\n]{0,40}(?:requirement|criteri|constraint|instruction|guideline))|\bas requested\b|"
-    r"\bas (?:per|required by) (?:your|the) (?:request|instruction)|(?:this|my) response (?:contains|includes|has|meets)")
+_CONSTRAINT_META = re.compile("(?i)" + "|".join([
+    r"(?:(?:meet|meets|meeting|fulfil|fulfils|fulfill|fulfills|comply|complies|satisf(?:y|ies)|adheres?(?: to)?|"
+    r"follow(?:s|ing)?)[^.\n]{0,40}(?:requirement|criteri|constraint|instruction|guideline))",
+    r"\bas requested\b|\bas instructed\b|\bas (?:per|required by) (?:your|the) (?:request|instruction)",
+    r"(?:this|my) response (?:contains|includes|has|meets)",
+    # "The response must include ...", "my answer will be under 100 words", "(100 words)", "word count"
+    r"\b(?:the|this|my) (?:response|answer|reply)\b[^.\n]{0,30}?\b(?:contains?|includes?|meets?|adheres?|"
+    r"must (?:contain|include|be|have)|will (?:also )?(?:contain|include|be)|(?:is|stays|remains) (?:under|over|"
+    r"less than|more than|at least|at most|within|exactly|limited to) (?:\d+|a? ?hundred|fifty))\b",
+    r"\(\s*(?:(?:about|approximately|exactly|approx\.) )?\d+[ -]words?\s*\)|\bword[- ]count\b|\bforbidden words?\b",
+    # "I will include two placeholders ...", "I have added a title ...", "I will ensure my response ..."
+    r"\b(?:i have|i've|i will|i'll|i am going to)\b[^.\n]{0,20}?\b(?:ensured?|included?|added|add|used?|"
+    r"incorporated?|highlight(?:ed)?|avoid(?:ed)?|structured)\b[^.\n]{0,90}?\b(?:placeholders?|bullet points?|"
+    r"keywords?|postscript|(?:a |the )title|sections?|word limit|\d+ words|sentences|requirements?|constraints?)\b",
+    r"\bi(?: will|'ll) (?:ensure|make sure) (?:that )?(?:the|my|this) (?:response|answer|reply)\b",
+    r"\bwhile (?:still )?adhering to (?:the|your|all)(?: \w+)? (?:constraints|requirements)\b",
+    r"\bword [\"“*'][^\"”*'\n]{1,30}[\"”*'] (?:(?:must )?appears? (?:at least|twice|again|\w+ times)|"
+    r"has been used (?:to|at least|twice))",
+]))
+# Füllsätze statt Inhalt ("This is the first point. Here is the second point.", "* Point one ⏎ * Point two")
+_FILLER = re.compile("(?im)" + "|".join([
+    r"\b(?:this|here) is (?:the |a |my |our |just )?(?:first|second|third|fourth|fifth|another) "
+    r"(?:bullet )?(?:point|item|sentence|bullet)\b",
+    r"\b(?:this|here) is (?:the |my |our )?(?:first|second|third) (?:paragraph|section)"
+    r"(?: of (?:the|this|my) (?:response|answer|reply)\b|[.,]| where i\b)",
+    r"\bpoint (?:one|two|three) is here\b|\bhere is point (?:one|two|three)\b",
+    r"^\s*[*-]\s*(?:(?:this|here) is )?point (?:one|1)\b[^\n]{0,30}\n+\s*[*-]\s*(?:(?:this|here) is )?"
+    r"point (?:two|2)\b[^\n]{0,30}$",
+]))
+# Punktelisten, die über die Punkte reden statt etwas zu sagen ("Point two delves into another detail"):
+# die Mehrzahl der Punkte ist leer oder Gerede
+_POINT_LINE = re.compile(r"(?im)^\s*(?:[*-]\s*)?\**(?:(?:this|here) is )?point (?:one|two|three|four|five|[1-5])\b"
+                         r"\**([:,.]?)(.*)$")
+_POINT_GENERIC = re.compile(
+    r"(?i)\b(?:(?:first|second|third|fourth|fifth|final|last|next|initial|another) (?:[\w-]+ ){0,2}?"
+    r"(?:aspect|point|detail|consideration|thing|piece|factor|part|item|idea)\b|(?:additional|further|necessary|"
+    r"relevant) (?:[\w-]+ )?(?:information|details?|context)\b|(?:the|your|this) (?:topic|query|question|response|"
+    r"list|subject)\b|concise\b|succinct|conclud\w+|wraps? up|constraints?\b|requirements?\b|instructions?\b|"
+    r"placeholders?\b|bullet points?\b)")
+# ohne Doppelpunkt ist der Punkt selbst das Subjekt ("Point two highlights ...")
+_POINT_TALK = re.compile(r"(?i)\**\s*(?:which )?(?:is about|is the|explains|delves|highlights|emphasi[sz]es|focuses|"
+                         r"concludes|summari[sz]es|addresses|covers|discusses|introduces|provides|offers|suggests|"
+                         r"wraps|ensures|involves|follows|maintains|completes)\b")
 _NO_QUOTES = re.compile(r"(?i)\b(?:no|without|avoid|never use|do not use|don't use)\b[^.\n]{0,30}quot")
 
 
@@ -731,6 +783,13 @@ def _copied_from(user: str, answer: str) -> bool:
     return sum(g in seen for g in grams) >= 0.6 * len(grams)
 
 
+def _point_filler(answer: str) -> bool:
+    points = _POINT_LINE.findall(answer)
+    empty = sum(1 for sep, rest in points if len(rest.strip(" *.:")) < 4 or _POINT_GENERIC.search(rest)
+                or (sep != ":" and _POINT_TALK.match(rest.strip())))
+    return empty >= 2 and 2 * empty > len(points)
+
+
 def _constraint_answer_ok(msgs: Sequence[Dict[str, str]]) -> bool:
     """Filter für smol-constraints (siehe oben); Platzhalter nur, wenn die Frage welche verlangt und
     selbst (ohne den Satz mit dieser Bitte) keine unausgefüllten enthält."""
@@ -742,7 +801,8 @@ def _constraint_answer_ok(msgs: Sequence[Dict[str, str]]) -> bool:
         rest = " ".join(x for x in re.split(r"(?<=[.!?])\s+|\n+", user) if not _ASKS_PLACEHOLDER.search(x))
         if _TEMPLATE_VAR.search(rest):
             return False
-    if _LEAKED_VAR.search(answer) or _CONSTRAINT_META.search(answer):
+    if _LEAKED_VAR.search(answer) or _CONSTRAINT_META.search(answer) or _FILLER.search(answer) \
+            or _point_filler(answer):
         return False
     if len(answer) > 2 and answer[0] in '"“' and answer[-1] in '"”' \
             and (not re.search(r"(?i)quot", user) or _NO_QUOTES.search(user)):
@@ -774,7 +834,11 @@ def load_smoltalk(limit: int, seed: int = 0, subset: str = "smol-constraints") -
 _ASSERT_LINE = re.compile(r"(?m)^\s*assert\s+.*$")
 _PY_BLOCK = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)```", re.S)
 _TODO_COMMENT = re.compile(r"(?i)#\s*(?:todo\b|your code here|implement(?:ation)? (?:here|goes here)|add your code)")
-_META_INSTRUCTION = re.compile(r"(?i)\b(?:the|this) instruction\b")
+# Metagerede über die Aufgabe ("the given instruction", "the instructions above")
+_META_INSTRUCTION = re.compile(r"(?i)\b(?:the|this|these) (?:(?:given|provided|above|following|preceding|original|same|"
+                               r"previous) )?instructions?\b|\binstructions? (?:above|given|provided)\b")
+# eval/exec/globals() als Aufruf; Methoden wie model.eval() oder literal_eval bleiben
+_DYNAMIC_CODE = re.compile(r"(?<![\w.])(?:eval|exec|globals)\s*\(")
 _PY_NAMES = frozenset(dir(builtins)) | {"__name__", "__file__", "__doc__", "__builtins__", "__spec__",
                                         "__package__", "__module__", "__qualname__", "__class__"}
 
@@ -792,10 +856,11 @@ def _code_answer_ok(instruction: str, response: str) -> bool:
     """Statische Prüfung einer Python-Antwort (ausgeführt wird nichts): Die Aufgabe hat assert-Zeilen, der Code
     ist gültig, definiert eine darin aufgerufene Funktion oder Klasse (ruft kein assert eine auf, z. B.
     "assert result == 3", eine in der Aufgabe genannte), benutzt keine unbekannten Namen und hat keine leeren
-    Rümpfe; die Antwort redet nicht über "the instruction"."""
+    Rümpfe; die Antwort redet nicht über "the (given) instruction(s)" und nutzt weder eval/exec noch globals()."""
     asserts = _ASSERT_LINE.findall(instruction)
     code = "\n\n".join(_PY_BLOCK.findall(response))
-    if not asserts or not code.strip() or _TODO_COMMENT.search(code) or _META_INSTRUCTION.search(response):
+    if not asserts or not code.strip() or _TODO_COMMENT.search(code) or _META_INSTRUCTION.search(response) \
+            or _DYNAMIC_CODE.search(response):
         return False
     try:
         with warnings.catch_warnings():
@@ -830,7 +895,7 @@ def _code_answer_ok(instruction: str, response: str) -> bool:
 def load_self_oss_instruct(limit: int, seed: int = 0) -> Iterator[Dict]:
     """bigcode/self-oss-instruct-sc2-exec-filter-50k (StarCoder2-15B, ausführungsgeprüft). Die Ausführungsprüfung
     des Datensatzes lässt viele falsche Antworten durch; nur Zeilen mit assert-Tests in der Aufgabe und
-    statisch sauberem Code (_code_answer_ok; etwa 13.700 von 50.000)."""
+    statisch sauberem Code (_code_answer_ok; etwa 13.600 von 50.000)."""
     repo = "bigcode/self-oss-instruct-sc2-exec-filter-50k"
     n = 0
     for r in iter_rows(repo, "data/train-00000-of-00001.parquet", ["instruction", "response"],
@@ -954,16 +1019,39 @@ def _oasst_best_path(nodes: List[Dict]) -> Optional[List[Dict[str, str]]]:
 # Antworten, in denen sich der Verfasser als "Open Assistant" (Projekt von LAION) ausgibt; foreign_identity
 # erkennt nur die Form "I am ..." und ließe "As Open Assistant ..." oder "called Open Assistant" durch
 _OPEN_ASSISTANT = re.compile(r"(?i)\bopen[\s-]?assistant|\bLAION\b")
+# fremde Selbstvorstellungen ohne Modell- oder Firmennamen ("I am an open-source AI language model",
+# "open-source version of ChatGPT", "a model developed on thousands of interactions")
+_OASST_SELF = re.compile("(?i)" + "|".join([
+    r"\b(?:i am|i'm|i’m|ich bin)\s+(?:(?:an?|ein|eine)\s+)?(?:[\w-]+\s+){0,2}?open[\s-]?sourced?\b",
+    r"\bas an?\s+(?:[\w-]+\s+){0,2}?open[\s-]?source\s+(?:[\w-]+\s+){0,2}?(?:ai|assistant|model|chatbot|bot|llm)\b"
+    r"[^.!?\n]{0,60}?\bi\b",
+    r"\bopen[\s-]?source version of chat ?gpt\b",
+    r"\bmodel\b[^.!?\n]{0,40}\b(?:developed|trained) on thousands\b",
+    r"\b(?:i am|i'm|i’m)\s+(?:owned|maintained)\b[^.!?\n]{0,40}\bby the community\b",
+]))
+# auf "erzähl mir von dir" antworten Freiwillige als Mensch; verlangte Rollenspiele ("act as ...") bleiben
+_SELF_QUESTION = re.compile(r"(?i)\b(?:tell me (?:\w+ ){0,3}?about (?:yourself|you)\b|who are you\b|"
+                            r"what(?:'s|’s| is) your name\b|introduce yourself\b)")
+_ROLE_PLAY = re.compile(r"(?i)\b(?:act(?:ing)? as|pretend|role[- ]?play|imagine|you are (?:a|an|now)\b|as if you|"
+                        r"character|persona)")
+_HUMAN_PERSONA = re.compile(r"(?i)\bmy name is (?![\[{<])|\bi was born\b|\bi(?: am|'m|’m) \d+ years old\b")
 
 
-def _names_open_assistant(msgs: Sequence[Dict[str, str]]) -> bool:
-    return any(m["role"] == "assistant" and _OPEN_ASSISTANT.search(m["content"]) for m in msgs)
+def _foreign_persona(msgs: Sequence[Dict[str, str]]) -> bool:
+    """True, wenn eine Antwort sich als Open Assistant, anderes (Open-Source-)Modell oder auf die Frage nach der
+    Person als Mensch vorstellt."""
+    answers = [m["content"] for m in msgs if m["role"] == "assistant"]
+    if any(_OPEN_ASSISTANT.search(a) or _OASST_SELF.search(a) for a in answers):
+        return True
+    user = "\n".join(m["content"] for m in msgs if m["role"] == "user")
+    return bool(_SELF_QUESTION.search(user) and not _ROLE_PLAY.search(user)) \
+        and any(_HUMAN_PERSONA.search(a) for a in answers)
 
 
 def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
     """OpenAssistant/oasst2 (von Menschen geschrieben): bester Gesprächspfad je Baum.
     Die Bäume liegen in der Datei zusammenhängend und werden der Reihe nach gelesen.
-    Gespräche, deren Antworten Open Assistant oder LAION nennen, entfallen."""
+    Gespräche, deren Antworten eine fremde Identität behaupten (_foreign_persona), entfallen."""
     repo = "OpenAssistant/oasst2"
     files = _resolve_files(repo, ["data/train-00000-of-00001-88ba0162028a73fc.parquet",
                                   "data/validation-00000-of-00001-1deeef95c3248fe0.parquet"], "data", "")
@@ -976,7 +1064,7 @@ def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             if r["message_tree_id"] != cur_tree:
                 if buf:
                     p = _oasst_best_path(buf)
-                    if p and not _names_open_assistant(p):
+                    if p and not _foreign_persona(p):
                         yield _conv(p, f"oasst2_{lang}", lang)
                         n += 1
                         if n >= limit:
@@ -985,7 +1073,7 @@ def load_oasst2(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             buf.append(r)
         if buf:
             p = _oasst_best_path(buf)
-            if p and not _names_open_assistant(p):
+            if p and not _foreign_persona(p):
                 yield _conv(p, f"oasst2_{lang}", lang)
                 n += 1
                 if n >= limit:
@@ -999,11 +1087,28 @@ _EN_HINT = re.compile(r"(?i)\b(?:the|what|which|who|where|when|why|how|please|wr
                       r"^\W*(?:is|are|can|does|did|should|could|would|give|list|name|tell|explain|describe|pick|find)\b")
 _EN_REPLY = re.compile(r"(?i)^\W*(?:yes|no|sure)\b")
 _CODE_HINT = re.compile(r"(?m)^\s*(?:def |class |import |from \S+ import |print\(|function |SELECT |#include|<\w+)")
+# häufige englische Funktionswörter; kurze, die auch in anderen Sprachen vorkommen ("i", "a", "no", "in", "on"),
+# fehlen: guess_lang hält deshalb Somali oder Madagassisch mitunter für Englisch
+_EN_STRONG = frozenset("""the of and to is are was were that this these those it its for you your with be been as what which
+    who how why when where can could would should will have has had does did not they them their there from or by at we
+    our about into than then but if some any all more most also please write give list explain describe following
+    question answer yes between used use each other such only just very my me here his her he she do""".split())
+# Web-Fiction-Kapitel ("... Chapter 12") und Beiträge mit Schlagwort-Listen (#...)
+_AYA_CHAPTER = re.compile(r"(?i)\b(?:chapter|chap\.|episode)s?(?![a-z])[\s\-:#.]{0,4}"
+                          r"(?:\d+|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[ivx]+)\b)")
+_HASHTAG = re.compile(r"(?<![\w&/#])#[^\W\d_]\w+")
+_ASKS_HASHTAG = re.compile(r"(?i)hashtag|tweet|\bposts?\b|caption|instagram|social media")
 
 
 def _aya_english(question: str, answer: str) -> bool:
     """Billige Sprachprüfung für aya_en (dort stehen auch indonesische, somalische, niederländische ... Zeilen
-    unter "eng"): Antwort englisch; ist das unklar (kurz, Code), muss die Frage englisch sein."""
+    unter "eng"): Antwort englisch; ist das unklar (kurz, Code), muss die Frage englisch sein. Zusätzlich braucht
+    Frage oder Antwort ein Wort aus _EN_STRONG, eine längere Antwort (ohne Code) mindestens 3 % davon."""
+    words = _WORD.findall(_CODE_BLOCK.sub(" ", answer).lower())
+    if len(words) >= 20 and not _CODE_HINT.search(answer) and sum(w in _EN_STRONG for w in words) < 0.03 * len(words):
+        return False
+    if _EN_STRONG.isdisjoint(words) and _EN_STRONG.isdisjoint(_WORD.findall(question.lower())):
+        return False
     lang = guess_lang(answer)
     if lang == "en":
         return True
@@ -1013,10 +1118,18 @@ def _aya_english(question: str, answer: str) -> bool:
     return q == "en" or (q == "unknown" and bool(_EN_HINT.search(question) or _EN_REPLY.search(answer)))
 
 
+def _aya_junk(question: str, answer: str) -> bool:
+    """Web-Fiction-Kapitel oder ein Beitrag mit drei und mehr #Schlagwörtern, die niemand verlangt hat."""
+    if _AYA_CHAPTER.search(question) or _AYA_CHAPTER.search(answer[:300]):
+        return True
+    code = "```" in answer or _CODE_HINT.search(answer) or re.search(r"(?m)[{};]\s*$", answer)
+    return not code and len(_HASHTAG.findall(answer)) >= 3 and not _ASKS_HASHTAG.search(question)
+
+
 def load_aya(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
     """CohereLabs/aya_dataset (von Menschen geschrieben), deutsche bzw. englische Zeilen. Antworten, die eine
-    eigene Identität behaupten, entfallen; bei Englisch auch fremdsprachige Zeilen und bloße Wiederholungen
-    der Frage."""
+    eigene Identität behaupten, entfallen; bei Englisch auch fremdsprachige Zeilen, bloße Wiederholungen der
+    Frage, Web-Fiction-Kapitel und Schlagwort-Beiträge."""
     code = {"de": "deu", "en": "eng"}[lang]
     n = 0
     for r in iter_rows("CohereLabs/aya_dataset", "data/train-00000-of-00001.parquet", ["inputs", "targets"],
@@ -1026,7 +1139,8 @@ def load_aya(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
         q, a = r["inputs"], r["targets"]
         if _AYA_PERSONA.search(a) or _OPEN_ASSISTANT.search(a):
             continue
-        if lang == "en" and (not _aya_english(q, a) or " ".join(q.lower().split()) == " ".join(a.lower().split())):
+        if lang == "en" and (not _aya_english(q, a) or " ".join(q.lower().split()) == " ".join(a.lower().split())
+                             or _aya_junk(q, a)):
             continue
         yield _conv([{"role": "user", "content": r["inputs"]}, {"role": "assistant", "content": r["targets"]}],
                     f"aya_{lang}", lang)
@@ -1184,16 +1298,24 @@ def _wiki_lead(text: str, max_sents: int = 3) -> Tuple[List[str], List[str]]:
 
 # Berufe im ersten Satz -> Biografie ("Wer ist ...?" statt "Was ist ...?"). Vor dem Beruf dürfen nur
 # Beiwörter und weitere Berufe stehen, keine Präpositionen ("ein Film über den Maler" ist kein Maler).
+# "Produzent" und "Segler" zählen nur als eigenes Wort oder mit Medien-/Sportvorsatz (nicht "Getränkeproduzent",
+# "Großsegler"), "-loge" nur nach o/a ("Biologe", nicht "Freimaurerloge").
+_PRODUZENT = (r"(?:(?<![\wäöüß])(?<![Ll][Kk][Ww]-)(?<![Pp][Kk][Ww]-)(?<!Auto-)|(?<=[Ff]ilm)|(?<=[Mm]usik)|"
+              r"(?<=[Ff]ernseh)|(?<=[Tt]heater)|(?<=[Vv]ideo)|(?<=[Rr]adio)|(?<=[Hh]örfunk)|(?<=[Hh]örspiel)|"
+              r"(?<=[Pp]latten)|(?<=[Tt]on)|(?<=[Mm]edien)|(?<=[Ss]how)|(?<=[Mm]usical)|(?<=[Ss]piele)|(?<=[Kk]ino))"
+              r"[Pp]roduzent")
+_SEGLER = (r"(?:(?<![\wäöüß])|(?<=[Rr]egatta)|(?<=[Hh]ochsee)|(?<=[Ee]inhand)|(?<=[Pp]rofi)|(?<=[Ww]eltum)|"
+           r"(?<=[Ss]port)|(?<=[Yy]acht)|(?<=[Jj]ollen))[Ss]egler")
 _BERUF_DE = (r"(?:[Pp]olitiker|[Ss]chauspieler|[Ss]änger|[Mm]usiker|[Ss]chriftsteller|[Aa]utor|[Mm]aler|[Kk]omponist|"
              r"(?<![Vv]er)[Dd]ichter|[Jj]ournalist|[Hh]istoriker|[Ww]issenschaftler|[Pp]hysiker|[Cc]hemiker|"
              r"[Mm]athematiker|[Jj]urist|[Uu]nternehmer|[Ss]portler|(?<![Vv]or)[Ll]äufer|[Rr]egisseur|[Aa]rchitekt|"
              r"[Ff]otograf|[Bb]ildhauer|[Dd]iplomat|[Pp]hilosoph|[Pp]rofessor|[Ii]ngenieur|[Mm]oderator|[Rr]apper|"
              r"[Kk]abarettist|[Kk]omiker|[Dd]irigent|[Pp]ianist|[Gg]itarrist|[Ss]chlagzeuger|[Ii]llustrator|"
              r"[Gg]rafiker|[Tt]änzer|[Ll]ehrer|[Ff]ußballer|[Hh]andballer|[Ff]ahrer|[Ss]chwimmer|[Tt]urner|[Rr]inger|"
-             r"[Ff]echter|[Gg]olfer|[Ss]egler|[Ss]chütze|(?<!Platten)(?<![Aa]b)(?<!CD-)[Ss]pieler|[Tt]rainer|"
-             r"[Bb]ürgermeister|[Mm]inister|[Mm]ediziner|[Cc]hirurg|[Pp]sychiater|[Aa]potheker|[Pp]roduzent|"
+             r"[Ff]echter|[Gg]olfer|" + _SEGLER + r"|[Ss]chütze|(?<!Platten)(?<![Aa]b)(?<!CD-)[Ss]pieler|[Tt]rainer|"
+             r"[Bb]ürgermeister|[Mm]inister|[Mm]ediziner|[Cc]hirurg|[Pp]sychiater|[Aa]potheker|" + _PRODUZENT + r"|"
              r"[Ii]nformatiker|[Ll]andwirt|[Vv]erleger|[Ff]orscher|[Aa]ktivist)(?:in)?|Arzt|Ärztin|[\wäöü]*arzt|"
-             r"[\wäöü]*ärztin|[\wäöü]*[Ll]og(?:e|in)|[Gg]eograf|[Tt]heolog(?:e|in)|[Pp]farrer(?:in)?|[Bb]ischof|"
+             r"[\wäöü]*ärztin|[\wäöü]*[oa]log(?:e|in)|[Gg]eograf|[Tt]heolog(?:e|in)|[Pp]farrer(?:in)?|[Bb]ischof|"
              r"[Kk]aufmann|[Oo]ffizier|[Gg]eneral(?:major|leutnant)?|[Aa]dmiral|[Rr]abbiner|[Kk]önigin|[Kk]önig|"
              r"[Kk]aiser(?:in)?|[Aa]bgeordnete[r]?|[Aa]nwalt|[Aa]nwältin|[Kk]ünstler(?:in)?|[Mm]odel")
 _PERSON = {
@@ -1201,7 +1323,7 @@ _PERSON = {
         r"\b(?:ist|war) (?:ein|eine) (?:(?!(?:über|von|vom|des|der|die|das|den|dem|in|im|an|am|mit|für|zum|zur|bei|"
         r"nach|aus|auf|durch|als|zu)\b)(?:[a-zäöü][\wäöüß-]*|US-[\wäöüß-]+|Schweizer|Wiener|Berliner|Tiroler|"
         r"Südtiroler),? (?:und |sowie )?|[A-ZÄÖÜ][\wäöüß-]*(?:,| und| sowie) ){0,6}?"
-        r"[\wÄÖÜäöüß-]*(?:" + _BERUF_DE + r")\b"),
+        r"[\wÄÖÜäöüß-]*(?:" + _BERUF_DE + r")\b(?!-)"),  # nicht "eine Arzt- und Familienreihe"
     "en": re.compile(
         r"\b(?:is|was) an? (?:(?!(?:about|by|of|for|with|from|on|in|at|to|the|a|an|or|hosted|directed|produced|"
         r"written|featuring|starring|based)\b)[\w'-]+,? (?:and )?){0,6}?"
@@ -1217,6 +1339,41 @@ _PERSON = {
         r"basketball|baseball|soccer|hockey|tennis|golf|cricket|rugby|volleyball|handball|chess|snooker|squash|"
         r"badminton|netball|polo|lacrosse|softball|darts|poker|head) (?:player|coach))\b"),
 }
+# Der erste Satz nennt eine Organisation oder Sache, auch wenn ein Berufswort darin vorkommt ("ist eine russische
+# Baugesellschaft und Generalunternehmer", "was a newspaper published in ...")
+_NOT_PERSON = {
+    "de": re.compile(
+        r"\b(?:ist|war|sind|waren) (?:ein|eine) (?:(?:[a-zäöü][\wäöüß-]*|US-[\wäöüß-]+|Schweizer|Wiener|Berliner|"
+        r"Tiroler|Südtiroler),? (?:und |sowie )?){0,4}?[\wÄÖÜäöüß-]*(?:[Gg]esellschaft|[Uu]nternehmen|[Ff]irma|"
+        r"[Kk]onzern|[Zz]eitung|[Zz]eitschrift|[Mm]agazin|[Vv]erein|[Vv]erband|[Oo]rchester|"
+        r"[Ee]nsemble|[Vv]erlag|[Ss]chiff|[Ss]erie|[Rr]eihe|[Ff]ilm|[Rr]oman|[Aa]lbum|[Ss]chule)\b(?!-)"),
+    "en": re.compile(
+        r"\b(?:is|was|are|were) (?:an?|the) (?:(?!(?:about|by|of|for|with|from|on|in|at|to|a|an|or)\b)[\w'-]+,? )"
+        r"{0,5}?(?:company|corporation|newspaper|magazine|journal|band|orchestra|choir|ship|office|organisation|"
+        r"organization|firm|brand|rank|series|film|album|song|novel)(?=\s*(?:[.;(]|(?:published|based|in|"
+        r"from|that|which|founded|established|located|formed|consisting)\b))"),
+}
+# Listen und Übersichten: angekündigt wird etwas, das in der Antwort nicht folgt
+_LIST_INTRO = {
+    "de": re.compile(r"(?:(?:Die|Diese) folgende[n]? |Folgende[nr]? |Hier folg\w*\b|"
+                     r"Hier (?:ist|sind|finden Sie)\b[^.]*\b(?:aufgelistet|aufgeführt|Liste|Übersicht)\b|"
+                     r"(?:Dies|Das) (?:ist|sind) (?:eine |die )?(?:Liste|Übersicht|Aufstellung)\b|"
+                     r"(?:Die|Diese) (?:Liste|Tabelle|Übersicht|Aufstellung) (?:der|von|enthält|zeigt|umfasst|führt|"
+                     r"nennt)\b)"),
+    "en": re.compile(r"(?:This(?: is)?(?: an?| the)?(?: [\w-]+){0,3}? (?:list|discography|filmography)\b|"
+                     r"The following\b|Below is\b|Here (?:is|are)\b[^.]*\blist\b)"),
+}
+
+
+def _wiki_person(lang: str, title: str, first: str, life: Sequence[str]) -> bool:
+    """Biografie? Nicht bei Organisationen und Sachen, nicht bei "Die ..."/"Eine ..."/"A ..." am Anfang; "Der ..."
+    und "The ..." nur mit Lebensdaten ("The Archdeacon of ..." ist ein Amt)."""
+    if not (life or _PERSON[lang].search(first)) or _NOT_PERSON[lang].search(first):
+        return False
+    art = re.match(r"(Die|Das|Ein|Eine|Der|The|A|An) ", first)
+    return art is None or title.startswith("An ") or (art.group(1) in ("Der", "The") and bool(life))
+
+
 # Fragevorlagen je Fall: Person, Titel mit Artikel aus dem ersten Satz (bestimmt/unbestimmt, Ein-/Mehrzahl),
 # Titel ohne Artikel, sonst neutral (grammatisch für jeden Titel)
 _WIKI_Q = {
@@ -1256,7 +1413,7 @@ def _wiki_question(lang: str, title: str, first: str, life: Sequence[str], rnd: 
     with_article = title.split()[0].lower() in articles
     fields["q"] = ("„{}“" if lang == "de" else '"{}"').format(title) if with_article else title
     kind = "neutral"
-    if life or _PERSON[lang].search(first):
+    if _wiki_person(lang, title, first, life):
         kind, plural = "person", plural and bool(re.search(r" (?:&|und|and) ", title))  # "Wer sind A & B?"
         past = past or any("†" in x or "died" in x or "gest." in x or re.search(r"\d\s*[–-]\s*(?:c\.\s*)?\d", x)
                            for x in life)
@@ -1306,6 +1463,7 @@ def load_wiki_qa(limit: int, seed: int = 0, lang: str = "de") -> Iterator[Dict]:
             if not t or len(t) > 60 or _WIKI_SKIP.search(t) or len(text) < 400:
                 continue
             sents, life = _wiki_lead(text)
+            sents = list(itertools.takewhile(lambda s: not _LIST_INTRO[lang].match(s), sents))
             if not sents or len(sents[0]) < 40 or t.split()[0].lower() not in sents[0].lower() \
                     or not _DEF_RE[lang].search(sents[0]) or (len(sents) < 2 and len(sents[0]) < 80):
                 continue
@@ -1462,51 +1620,52 @@ DE_SHARE: Dict[str, float] = {"identity": 0.5, "smalltalk": 0.78, "shell_basics"
                               "svg_basics": 0.55, "python_basics": 0.55, "shell_advanced": 0.55,
                               "tldr_pages_de": 1.0, "icon_svg": 0.23, "mbpp": 0.35}
 
-# Standardmischung v5, ~500k Gespräche (Limit x repeat). Bei kleinen Quellen (oasst2, aya, arc, gsm8k,
+# Standardmischung v5, ~460k Gespräche (Limit x repeat). Bei kleinen Quellen (oasst2, aya, arc, gsm8k,
 # mbpp, tldr_pages_de) ist das Limit höher als der Bestand -> alles. Sprachen (Nutzerfrage, plan_shares):
-# Deutsch ~44 %, sonst Englisch; Bereiche: Deutsch ~33 %, Englisch ~28 %, Code ~37 %, gemischt ~5 %.
+# Deutsch ~43 %, sonst Englisch; Bereiche: Deutsch ~30 %, Englisch ~26 %, Code ~38 %, gemischt ~5 %.
 PLAN: Dict[str, object] = {
     # Deutsch: Chat, Wissen, Rechtschreibung. smoltalk2_multilingual_de fehlt bewusst (übersetzte
     # Llama-3.1-Prompts, siehe oben); EuroMultiSynth hat ~223k Zeilen mit judge_score 10, je Gesprächsanfang
     # aber höchstens 300 (load_euromultisynth_de).
     "euromultisynth_de": 80_000,
     "mmlu_de": 10_000,
-    "oasst2_de": 2_000,     # ~600 beste Pfade vorhanden
+    "oasst2_de": 2_000,     # ~560 beste Pfade vorhanden
     "aya_de": 1_000,        # ~240 Zeilen vorhanden
     # Rechtschreibung: 30 % eingebaute Alltagssätze (dass/das, Kommas, seit/seid ...), 70 % Webtext-Sätze
     "spelling_de": 30_000,
     "wiki_qa_de": 18_000,
     # Englisch: Chat, Wissen, Mathe, Rechtschreibung
     "smoltalk_rewrite_en": 38_000,
-    "smoltalk_constraints_en": 24_000,  # ~24.300 der 34.424 Zeilen bestehen die Filter
+    "smoltalk_constraints_en": 23_000,  # ~23.700 der 34.424 Zeilen bestehen die Filter
     "mmlu_en": 20_000,
-    "oasst2_en": 10_000,    # ~5.400 beste Pfade vorhanden
+    "oasst2_en": 10_000,    # ~5.260 beste Pfade vorhanden
     "gsm8k_en": 7_473,
-    "aya_en": 4_000,        # ~3.900 Zeilen vorhanden
+    "aya_en": 4_000,        # ~3.670 Zeilen vorhanden
     "arc_en": 3_370,
     "spelling_en": 8_000,
     "wiki_qa_en": 10_000,
     # Identität (je 2.500 DE/EN) doppelt; Smalltalk: 7.000 verschiedene Gespräche doppelt
     "identity": {"limit": 5_000, "repeat": 2},
     "smalltalk": {"limit": 7_000, "repeat": 2},
-    # Python (~79k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
-    # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2). Von self_oss_instruct
-    # bestehen nur ~13.700 Zeilen die statische Prüfung, der Rest kommt aus OpenCodeInstruct.
-    "self_oss_instruct": 13_000,
-    "opencodeinstruct": 47_000,
-    "mbpp": {"limit": 1_000, "repeat": 2},   # 474 Aufgaben (train+validation+prompt), ~453 nach Filtern
+    # Python (~77k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
+    # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2). self_oss_instruct (~13.600
+    # Zeilen bestehen die statische Prüfung) bleibt klein, weil darin mehr falsche Lösungen stecken als in
+    # OpenCodeInstruct (dort nur Antworten, die alle Tests bestehen).
+    "self_oss_instruct": 6_000,
+    "opencodeinstruct": 54_000,
+    "mbpp": {"limit": 1_000, "repeat": 2},   # 474 Aufgaben (train+validation+prompt), 436 nach Filtern
     "code_contests_py": 4_000,
     "python_basics": {"limit": 6_000, "repeat": 2},
     # HTML/CSS/JavaScript (~16k): nur kuratierte Vorlagen (opc_webcode ist entfernt, siehe oben). 209 Aufgaben
     # mit ~330 Antworten: über ~2.000 verschiedene Gespräche hinaus kämen fast nur noch Nachfragen dazu
     # (bei 6.000 wären es 68 % statt 27 %), deshalb 2.000 x 8
     "web_basics": {"limit": 2_000, "repeat": 8},
-    # Shell/Bash (~47k): kuratierte Grundlagen (210 Aufgaben) und Fortgeschrittenes (189), tldr (Frage nennt
-    # das Werkzeug), NL2Bash (streng gefiltert), bash-instruct (eine Lösung je Anfrage)
+    # Shell/Bash (~44k): kuratierte Grundlagen (shell_basics) und Fortgeschrittenes (shell_advanced), tldr
+    # (Frage nennt das Werkzeug), NL2Bash (streng gefiltert), bash-instruct (eine Lösung je Anfrage)
     "shell_basics": {"limit": 6_000, "repeat": 2},
     "shell_advanced": {"limit": 5_000, "repeat": 2},
     "tldr_pages_en": 10_000,
-    "tldr_pages_de": {"limit": 3_000, "repeat": 2},  # ~1.900 Beispiele vorhanden
+    "tldr_pages_de": {"limit": 3_000, "repeat": 2},  # ~1.850 Gespräche vorhanden
     "nl2bash": 2_000,  # Prüfung: ~1 von 7 Paaren inhaltlich falsch, deshalb klein gehalten
     "bash_instruct_55k": 6_000,
     # SVG (~39k): kuratierte Aufgaben (195; ab ~5.000 verschiedenen steigt der Nachfrage-Anteil über 1/3),
@@ -1520,8 +1679,8 @@ PLAN: Dict[str, object] = {
 def plan_shares(plan: Dict[str, object], avail: Optional[Dict[str, int]] = None) -> Dict[str, Dict[str, float]]:
     """Erwartete Anteile eines Plans (Limit x repeat, gekappt auf `avail` = bekannter Bestand kleiner
     Quellen): {"total": n, "area": {Bereich: Anteil}, "lang": {"de": Anteil, "en": Anteil}}."""
-    avail = {"oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944, "mbpp": 453,
-             "tldr_pages_de": 1900, **(avail or {})}
+    avail = {"oasst2_de": 560, "aya_de": 241, "oasst2_en": 5257, "aya_en": 3673, "mbpp": 436,
+             "tldr_pages_de": 1846, **(avail or {})}
     area: Counter = Counter()
     de = 0.0
     for name, spec in normalize_plan(plan).items():

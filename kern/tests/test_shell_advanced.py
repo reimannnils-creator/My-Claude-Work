@@ -5,6 +5,7 @@ Geprüft wird:
   eindeutige IDs, keine Überschneidung mit kern.shell_basics bei IDs und Fragen),
 - Antwortformat (Code-Block mit Sprachangabe, kurze Erklärung, bei Fehlersuche zuerst die Ursache),
 - Sicherheit (gefährliche Befehle nur mit Warnung, rm -rf immer mit --),
+- unkommentiert läuft nur, wonach gefragt wurde (Zerlegung aus test_shell_basics, begründete Ausnahmen in _ALLOWED),
 - Syntax: bash -n für jeden bash/sh-Block, zusätzlich dash -n und sh -n für sh-Blöcke,
 - shellcheck ohne Meldungen der Stufe error/warning (begründete Ausnahmen in SC_ALLOW),
 - Konfigurationsblöcke (cron-Zeilen, systemd-Units, logrotate, ssh_config, sudoers, JSON),
@@ -45,6 +46,7 @@ sys.path.insert(0, ROOT)
 
 from kern import shell_basics  # noqa: E402
 from kern.shell_advanced import CODE_TAGS, SOURCE, _lang, all_tasks, shell_advanced_conversations, task_counts  # noqa: E402
+from test_shell_basics import unrequested_changes  # noqa: E402
 
 _BLOCK = re.compile(r"```(\w*)\n(.*?)\n```", re.S)
 LANGS = ("de", "en")
@@ -231,6 +233,57 @@ def test_safety():
     assert not problems, problems[:10]
 
 
+# Nötige Zwischenschritte: (Aufgabe, Änderung) -> warum sie zum Gefragten gehört
+_STEPS = {
+    "group_shared_dir": ("groupadd usermod mkdir chgrp chmod setfacl", "Schritte zum Einrichten des Gruppenordners"),
+    "deploy_symlink": ("mkdir ln mv rm", "Schritte von Deployment und Rollback; rm trifft nur eigene alte Releases"),
+    "todo_cli": ("touch sed_-i", "ändert nur die Datei des Todo-Programms"),
+    "rsync_snapshots": ("mkdir rsync_--delete ln", "Schritte des Snapshots; --delete wirkt nur im neuen Snapshot"),
+    "backup_robust": ("mkdir mv", "Zielordner und Umbenennen des fertigen Archivs"),
+}
+_ALLOWED = {(tid, c.replace("_", " ")): why for tid, (cs, why) in _STEPS.items() for c in cs.split()}
+_ALLOWED.update({
+    ("getopts_help", ">"): "-o schreibt die Ausgabe in die angegebene Datei",
+    ("flock_single_instance", ">"): "exec 9> öffnet die Lock-Datei",
+    ("wait_job_status", ">"): "jeder Job schreibt in seine eigene Logdatei",
+    ("jq_modify_file", ">"): "jq kann nicht direkt ändern, deshalb neue Datei",
+    ("jq_modify_file", "mv"): "die neue Datei ersetzt danach das Original",
+    ("systemd_timer", "systemctl daemon-reload"): "neue Units werden erst danach gelesen",
+    ("systemd_timer", "systemctl enable"): "ein Timer läuft erst, wenn er aktiviert ist",
+    ("env_permanent", ">>"): "dauerhaft heißt: in ~/.bashrc eintragen",
+    ("ssh_copy_key_manual", "mkdir"): "von Hand muss ~/.ssh angelegt werden",
+    ("ssh_copy_key_manual", "chmod"): "SSH verlangt strenge Rechte",
+    ("ssh_copy_key_manual", ">>"): "der Schlüssel wird an authorized_keys angehängt",
+    ("tar_restore_single", "mkdir"): "tar -C braucht einen vorhandenen Zielordner",
+    ("fix_unquoted_spaces", "mkdir"): "die Korrektur legt den fehlenden Zielordner an",
+    ("fix_for_ls", "mkdir"): "die Korrektur legt den fehlenden Zielordner an",
+    ("fix_crlf_error", "sed -i"): "das ist die Korrektur des gemeldeten Fehlers",
+    ("deploy_symlink", "git clone"): "ein Release kommt aus Git",
+    ("deploy_symlink", "systemctl restart"): "der Dienst muss das neue Release laden",
+    ("sync_folders", "mkdir"): "Zielordner der Spiegelung",
+    ("select_file_menu", "cp"): "Menü-Aktion, läuft nur auf Auswahl",
+    ("watch_folder", "mkdir"): "Ordner für verarbeitete Dateien",
+    ("watch_folder", "mv"): "verarbeitete Dateien werden weggeräumt, damit sie nur einmal drankommen",
+    ("parallel_downloads", "mkdir"): "Zielordner für die Downloads",
+    ("todo_cli", ">>"): "add hängt an die eigene Todo-Datei an",
+    ("todo_cli", "> leeren"): "Unterbefehl clear leert die eigene Todo-Datei",
+    ("split_csv", ">"): "die Teile sind neue Dateien",
+    ("split_csv", "rm"): "entfernt nur die eigenen Zwischendateien",
+    ("rotate_own_log", "mv"): "Rotieren heißt umbenennen",
+    ("rotate_own_log", ">>"): "das Skript schreibt sein eigenes Log",
+    ("backup_robust", ">"): "Lock-Datei",
+    ("backup_robust", ">>"): "Logdatei",
+})
+
+
+def test_only_requested_changes():
+    bad, used, blocks, changing = unrequested_changes(all_tasks(), _ALLOWED)
+    assert not bad, (len(bad), bad[:20])
+    assert used == set(_ALLOWED), set(_ALLOWED) - used          # keine Ausnahme läuft leer
+    print(f"  {blocks} Blöcke zerlegt, {changing} ändern etwas und jede Frage-Variante fragt danach "
+          f"({len(used)} begründete Zwischenschritte)")
+
+
 # ============================================================================ Syntax und shellcheck
 def test_shell_syntax():
     bash, dash, sh = which("bash"), which("dash"), which("sh")
@@ -258,6 +311,8 @@ SC_ALLOW = {
     ("function_return_values", "a"): {"SC2034": "Schreibzugriff über Nameref (local -n) erkennt shellcheck nicht"},
     ("env_permanent", "a"): {"SC1090": "source ~/.bashrc ist hier gewollt; shellcheck kann der Datei nicht folgen"},
     ("zshrc_config", "a"): {"SC1090": "source ~/.zshrc ist hier gewollt; shellcheck kann der Datei nicht folgen"},
+    ("zsh_alias", "a"): {"SC1090": "source ~/.zshrc ist hier gewollt"},
+    ("zsh_path", "a"): {"SC1090": "source ~/.zshrc ist hier gewollt"},
 }
 
 
@@ -751,8 +806,8 @@ def _json_values(text):
 # ---------------------------------------------------------------------------- robust
 def _chk_trap_err(r, c):
     assert r.code == 1, r.code
-    n = next(i for i, line in enumerate(c.code.splitlines(), 1) if line.startswith("cp "))
-    assert f" {n}: cp " in r.err, (n, r.err)
+    n = next(i for i, line in enumerate(c.code.splitlines(), 1) if line.startswith("cat "))
+    assert f" {n}: cat " in r.err, (n, r.err)
     assert c.L("«wird nicht mehr erreicht§never reached»") not in r.out
 
 
@@ -793,7 +848,7 @@ RUN = {
         files={"users.txt": "bob\ncarol\n", "settings.conf": "a=1\n", "app.log": "INFO ok\n"},
         check=all_of(has("«kein admin gefunden§no admin found»"),
                      lambda r, c: need(re.search(r": 0 \(count=1\)$", r.lines[-1]), r.lines[-1]))),
-    "sete_pitfalls/f0": dict(tf=append('echo "$count"'), check=out_eq("3")),
+    "sete_pitfalls/f0": dict(tf=append('echo "$count"'), check=out_eq("1")),
     "pipefail_sigpipe": dict(check=out_eq("1")),
     "nounset_optional": dict(runs=[
         dict(check=all_of(code_is(2), has("«Benutzung§Usage»", code=2, where="err"))),
@@ -822,8 +877,8 @@ RUN = {
               dict(args=["-i", "b.txt", "--", "-v"], check=out_eq("input=b.txt verbose=0 rest=-v")),
               dict(args=["--bogus"], check=code_is(2))]),
     "exit_code_table": dict(check=lambda r, c: need(r.lines == ["1", "42", "127", "126", "143"], r.lines)),
-    "and_or_not_if": dict(check=all_of(out_eq("«c läuft trotzdem§c runs anyway»", "«Ordner bereit§folder ready»"),
-                                       exists("backup"))),
+    "and_or_not_if": dict(files={"app.log": "INFO ok\nERROR kaputt\n"},
+                          check=out_eq("«c läuft trotzdem§c runs anyway»", "«Fehler im Log§errors in the log»")),
     "flock_single_instance": dict(custom=_custom_flock),
     "timeout_command": dict(check=lambda r, c: need(r.lines[0].endswith(": 124"), r.lines)),
     "wait_job_status": dict(
@@ -865,14 +920,8 @@ RUN = {
     "process_substitution": dict(files={"«liste1.txt§list1.txt»": "b\na\nc\n", "«liste2.txt§list2.txt»": "c\nb\nd\n"},
                                  check=has("< a", "> d", code=1)),
     "process_substitution/f0": dict(
-        files={"«daten§data»/x.txt": "hallo\n"},
-        check=all_of(ok, exists("backup.tar.gz"),
-                     lambda r, c: _wait_file(c.p("backup.sha256"), "-"),
-                     lambda r, c: need(c.read("backup.sha256").split()[0] == hashlib.sha256(
-                         c.p("backup.tar.gz").read_bytes()).hexdigest(), "Prüfsumme passt nicht zum Archiv"),
-                     lambda r, c: need(c.L("«daten§data»/x.txt") in subprocess.run(
-                         ["tar", "-tzf", str(c.p("backup.tar.gz"))], capture_output=True, text=True).stdout,
-                         "Archiv unvollständig"))),
+        files={"app.log": "INFO a\nERROR b\nINFO c\nERROR d\n"},
+        check=lambda r, c: need(r.code == 0 and r.out.split() == ["4"] and r.err.split() == ["2"], r)),
     "read_fields_ifs": dict(
         files={"passwd.txt": "root:x:0:0:root:/root:/bin/bash\nalice:x:1000:1000::/home/alice:/bin/bash\n"
                              "nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\nbob:x:1001:1001::/home/bob:/bin/zsh\n"},
@@ -884,9 +933,14 @@ RUN = {
     "find_xargs_grep": dict(files={"logs/a b.log": "ERROR x\n", "c.log": "ok\n", "d.txt": "ERROR\n"},
                             check=out_eq("./logs/a b.log")),
     "xargs_parallel": dict(files={"logs/a.log": "a\n" * 100, "logs/b c.log": "b\n"},
-                           check=all_of(ok, exists("logs/a.log.gz", "logs/b c.log.gz"), missing("logs/a.log"))),
-    "xargs_parallel/f0": dict(files={"x.csv": "1\n", "y z.csv": "2\n"}, setup="mkdir copy",
-                              tf=sub("/tmp/", "copy/"), check=all_of(ok, exists("copy/x.csv", "copy/y z.csv"))),
+                           check=all_of(lambda r, c: need(r.code == 0 and sorted(x.split("  ", 1)[1] for x in r.lines)
+                                                          == ["logs/a.log", "logs/b c.log"], r),
+                                        missing("logs/a.log.gz"))),
+    "xargs_parallel/f0": dict(files={"x.csv": "1\n", "y z.csv": "2\n"},
+                              setup="mkdir copy && cp x.csv copy/ && echo 3 > 'copy/y z.csv'", tf=sub("/mnt/backup/", "copy/"),
+                              check=lambda r, c: need(r.code == 123 and "y z.csv" in r.out and "x.csv" not in r.out, r)),
+    "parallel_compress": dict(files={"logs/a.log": "a\n" * 100, "logs/b c.log": "b\n"},
+                              check=all_of(ok, exists("logs/a.log.gz", "logs/b c.log.gz"), missing("logs/a.log"))),
     "script_dir": dict(script="sub/run.sh", files={"sub/lib.sh": 'echo "lib: $script_dir"\n'},
                        check=lambda r, c: need(r.out.strip() == f"lib: {c.d}/sub", r.out)),
     "source_vs_execute": dict(files={"«setze-var.sh§set-var.sh»": ("#!/bin/bash\nMYVAR=42\n", 0o755)},
@@ -961,15 +1015,15 @@ RUN.update({
                                                      and r.lines[-1] == "500 1", r.lines)),
     "awk_filter_rows": dict(files={"sales.csv": SALES},
                             check=out_eq("customer,date,amount", "acme,2024-05-01,120", "initech,2024-05-03,200.25")),
-    "awk_last_field": dict(files={"«datei.txt§file.txt»": "a b c\n\nd e\nx\n", "«pfade.txt§paths.txt»": "/x/y/z.txt\n/a/b\n"},
-                           check=out_eq("c", "", "e", "x", "b", "d", "z.txt", "b")),
+    "awk_last_field": dict(files={"«datei.txt§file.txt»": "a b c\n\nd e\nx\n"},
+                           check=out_eq("c", "", "e", "x", "b", "d")),
     "awk_change_separator": dict(check=lambda r, c: need(r.code == 0 and "root,0,/root" in r.lines, r.lines[:3])),
     "awk_max_line": [dict(files={"«messwerte.txt§measurements.txt»": "a -5\nb -2\nc -17\nd -3\n"}, check=out_eq("b -2")),
                      dict(de_locale=True, files={"«messwerte.txt§measurements.txt»": "a -5.5\nb -2.25\nc -17\nd -3.75\n"},
                           check=out_eq("b -2.25"))],
     "awk_unique_keep_order": dict(files={"«liste.txt§list.txt»": "b\na\nb\nc\na\n"}, check=out_eq("b", "a", "c")),
     "awk_between_markers": dict(files={"«datei.txt§file.txt»": "x\nBEGIN\n1\n2\nEND\ny\n"},
-                                check=out_eq("BEGIN", "1", "2", "END", "1", "2")),
+                                check=out_eq("BEGIN", "1", "2", "END")),
     "awk_report_script": dict(
         files={"orders.csv": "customer,date,amount\nacme,2024-05-01,10\nglobex,2024-05-02,5.5\nacme,2024-05-03,20\n"
                              "Big Corp,2024-05-04,1200\nZ Z,2024-05-05,7\n"},
@@ -999,8 +1053,11 @@ RUN.update({
     "sed_strip_comments": dict(files={"app.conf": "# c\n\nkey=1\n   # indented\n  \nother=2 # inline\n"},
                                check=out_eq("key=1", "other=2 # inline")),
     "sed_insert_lines": dict(files={"«skript.sh§script.sh»": "l1\nl2\nl3\nl4\n"},
-                             check=all_of(ok, file_eq("«skript.sh§script.sh»", "#!/bin/bash\nl1\nl3\nl4\n# «Ende§end»\n"),
+                             check=all_of(ok, file_eq("«skript.sh§script.sh»", "#!/bin/bash\nl1\nl2\nl3\nl4\n"),
                                           file_eq("«skript.sh§script.sh».bak", "l1\nl2\nl3\nl4\n"))),
+    "sed_delete_line": dict(files={"«skript.sh§script.sh»": "l1\nl2\nl3\nl4\n"},
+                            check=all_of(ok, file_eq("«skript.sh§script.sh»", "l1\nl2\nl4\n"),
+                                         file_eq("«skript.sh§script.sh».bak", "l1\nl2\nl3\nl4\n"))),
     "sed_capture_groups": dict(files={"«termine.txt§dates.txt»": "Termin 2024-05-01 und 2023-12-24\n"},
                                check=out_eq("Termin 01.05.2024 und 24.12.2023")),
     "sed_paths_variables": dict(files={"«dienst.conf§service.conf»": "ExecStart=/usr/local/app/bin/run\nPath=/usr/local/app\n"},
@@ -1015,7 +1072,7 @@ RUN.update({
                               check=lambda r, c: need(r.code == 0 and [x.split() for x in r.lines] == [["2", "a@x.de"],
                                                                                                     ["1", "b@y.com"]], r.lines)),
     "grep_perl_lookbehind": dict(files={"app.log": "login user=alice ok\nuser=bob_2\nnone\n"},
-                                 check=out_eq("alice", "bob_2", "alice", "bob_2")),
+                                 check=out_eq("alice", "bob_2")),
     "grep_files_missing_text": dict(files={"a.py": "# Copyright 2024\n", "sub/b.py": "x = 1\n", "c.txt": "x\n"},
                                     check=out_eq("./sub/b.py")),
     "grep_fixed_word": dict(files={"changelog.txt": "v1.2* release\nv1.20\n", "app.txt": "log in\nlogin\ncatalog\nlog-file\n"},
@@ -1024,12 +1081,12 @@ RUN.update({
                                      "dist/d.js": "TODO\n", "b.py": "TODO\n"},
                               check=out_eq("./src/a.js:1:// TODO x")),
     # ------------------------------------------------------------------------ sort, join, paste, comm, column, tr
-    "sort_by_column_header": [dict(files={"sales.csv": SALES}, check=all_of(ok, file_eq(
-        "sales_sorted.csv", "customer,date,amount\ninitech,2024-05-03,200.25\nacme,2024-05-01,120\nglobex,2024-05-01,80.5\n"
-                            "acme,2024-05-02,30\n"))),
-                              dict(de_locale=True, files={"sales.csv": SALES}, check=all_of(ok, file_eq(
-        "sales_sorted.csv", "customer,date,amount\ninitech,2024-05-03,200.25\nacme,2024-05-01,120\nglobex,2024-05-01,80.5\n"
-                            "acme,2024-05-02,30\n")))],
+    "sort_by_column_header": [dict(files={"sales.csv": SALES}, check=out_eq(
+        "customer,date,amount", "initech,2024-05-03,200.25", "acme,2024-05-01,120", "globex,2024-05-01,80.5",
+        "acme,2024-05-02,30")),
+                              dict(de_locale=True, files={"sales.csv": SALES}, check=out_eq(
+        "customer,date,amount", "initech,2024-05-03,200.25", "acme,2024-05-01,120", "globex,2024-05-01,80.5",
+        "acme,2024-05-02,30"))],
     "sort_multi_key": dict(files={"«personen.csv§people.csv»": "anna,berlin,30\nbob,berlin,25\ncarl,anklam,40\n"},
                            check=out_eq("carl,anklam,40", "bob,berlin,25", "anna,berlin,30")),
     "sort_human_version": dict(setup="mkdir big small && head -c 300000 /dev/zero > big/f && echo x > small/f",
@@ -1047,7 +1104,7 @@ RUN.update({
                          check=lambda r, c: need(r.code == 0 and re.match(r"customer\s+date\s+amount", r.lines[0])
                                                  and r.lines[1].split() == ["acme", "2024-05-01", "120"], r.lines[:3])),
     "tr_squeeze_delete": dict(files={"«eingabe.txt§input.txt»": "a  b1 2\n", "data.csv": "x,y\n"},
-                              check=all_of(out_eq("a b1 2", "a  b "), file_eq("data.tsv", "x\ty\n"))),
+                              check=out_eq("a b1 2", "a  b ", "x\ty")),
     "top_words": dict(files={"text.txt": "Der Hund der hund. Katze!\n"},
                       check=lambda r, c: need(r.code == 0 and _counts(r) == {"der": 2, "hund": 2, "katze": 1}
                                               and r.lines[-1].split() == ["1", "katze"], r.lines)),
@@ -1130,6 +1187,7 @@ RUN.update({
                       setup="mkdir big small && head -c 2000000 /dev/zero > big/f && echo x > small/f",
                       check=lambda r, c: need(r.code == 0 and {x.split("\t")[1] for x in r.lines[:2]} == {".", "./big"},
                                               r.lines)),
+    "setgid_explain": dict(tf=sub("/srv/team", "team"), setup="mkdir team && chmod 2775 team", check=has("rws")),
     "ps_memory": dict(check=lambda r, c: need(r.code == 0 and r.lines[0].split()[:4] == ["PID", "USER", "%MEM", "RSS"]
                                               and len(r.lines) >= 2, r.lines)),
     "port_check_devtcp": dict(runs=[
@@ -1154,6 +1212,10 @@ RUN.update({
     # ------------------------------------------------------------------------ backup
     "rsync_delete_mirror": dict(
         requires=("rsync",), tf=sub("/mnt/backup", "{d}/mnt/backup"),
+        setup="mkdir -p «daten§data» mnt/backup/«daten§data» && echo a > «daten§data»/a && echo old > mnt/backup/«daten§data»/old.txt",
+        check=all_of(has("old.txt"), exists("mnt/backup/«daten§data»/old.txt"), missing("mnt/backup/«daten§data»/a"))),
+    "rsync_mirror_apply": dict(
+        requires=("rsync",), tf=sub("/mnt/backup", "{d}/mnt/backup"),
         setup="mkdir -p «daten§data» mnt/backup/«daten§data» && echo a > «daten§data»/a && echo b > «daten§data»/b "
               "&& echo old > mnt/backup/«daten§data»/old.txt",
         check=all_of(has("old.txt"), exists("mnt/backup/«daten§data»/a", "mnt/backup/«daten§data»/b"),
@@ -1163,6 +1225,12 @@ RUN.update({
         setup="mkdir -p «projekt§project»/cache && echo a > «projekt§project»/a.txt && echo t > «projekt§project»/x.tmp "
               "&& echo c > «projekt§project»/cache/c",
         check=all_of(has("«Archiv ist in Ordnung§archive is OK»"), lambda r, c: _tar_listing_ok(c))),
+    "tar_verify": [
+        dict(setup="mkdir d && echo a > d/a && tar -czf «sicherung.tar.gz§backup.tar.gz» d",
+             check=has("«Archiv ist in Ordnung§archive is OK»")),
+        dict(files={"«sicherung.tar.gz§backup.tar.gz»": b"kaputt"},
+             check=lambda r, c: need(r.code != 0 and c.L("«Archiv ist in Ordnung§archive is OK»") not in r.out, r)),
+    ],
     "backup_keep_last": [
         dict(setup="mkdir backups && for i in 01 02 03 04 05 06 07 08 09 10; do touch backups/backup_2024-01-$i.tar.gz; done",
              args=["backups", "7"],
@@ -1206,7 +1274,10 @@ RUN.update({
         check=all_of(has("«projekt§project»/config.ini"), file_eq("restore/«projekt§project»/config.ini", "[db]\n"),
                      missing("restore/«projekt§project»/other"))),
     "backup_checksums": dict(files={"backup_1.tar.gz": "x", "backup_2.tar.gz": "y"},
-                             check=all_of(out_eq("backup_1.tar.gz: OK", "backup_2.tar.gz: OK"), exists("SHA256SUMS"))),
+                             setup="sha256sum backup_*.tar.gz > SHA256SUMS",
+                             check=out_eq("backup_1.tar.gz: OK", "backup_2.tar.gz: OK")),
+    "checksum_create": dict(files={"backup_1.tar.gz": "x", "backup_2.tar.gz": "y"},
+                            check=all_of(out_eq("backup_1.tar.gz: OK", "backup_2.tar.gz: OK"), exists("SHA256SUMS"))),
     # ------------------------------------------------------------------------ netzwerk (lokaler HTTP-Server)
     "curl_auth_headers": dict(tf=sub("https://api.example.com", "{url}"), env={"API_TOKEN": "geheim123"},
                               check=lambda r, c: need(r.code == 0 and json.loads(r.out) == {
@@ -1217,9 +1288,10 @@ RUN.update({
         dict(args=[lambda c: f"http://127.0.0.1:{_free_port()}/x"],
              check=has("«Keine Verbindung§No connection»", code=2, where="err"))]),
     "curl_post_json_file": dict(tf=sub("https://api.example.com", "{url}"), files={"payload.json": '{"a": 1}'},
-                                requires=("jq",),
+                                check=lambda r, c: need(r.code == 0 and _json_values(r.out) == [{"a": 1}], r.out)),
+    "curl_post_json_vars": dict(tf=sub("https://api.example.com", "{url}"), requires=("jq",),
                                 check=lambda r, c: need(r.code == 0 and _json_values(r.out) == [
-                                    {"a": 1}, {"name": c.L("«Tastatur§keyboard»"), "qty": 2}], r.out)),
+                                    {"name": c.L("«Tastatur§keyboard»"), "qty": 2}], r.out)),
     "retry_backoff": [
         dict(stubs={"sleep": "#!/bin/sh\nexit 0\n"},
              tf=lambda code, c: code.replace("https://api.example.com/health", f"{c.url}/flaky?{uuid.uuid4().hex}"),
@@ -1287,7 +1359,7 @@ RUN.update({
         dict(block=1, tf=append('x=1\necho "x=$x"'), check=has("+ task.sh:4: echo x=1", where="err")),
     ],
     "debug_trace/f0": dict(files={"«daten§data»/a.txt": "a\n"},
-                           check=all_of(has("+ tar -czf backup.tar.gz", where="err"), exists("backup.tar.gz"))),
+                           check=all_of(has("+ ls -l", where="err"), has("a.txt"))),
     "syntax_check_tools": dict(files={"«skript.sh§script.sh»": "echo ok\n"}, check=lambda r, c: need(
         r.lines[0] == c.L("«Syntax ok§syntax ok»"), r.lines)),
     "compare_operators": dict(check=out_eq("«Text gleich§strings equal»", "«passt auf das Muster *.txt§matches the pattern *.txt»",
@@ -1393,8 +1465,7 @@ RUN.update({
     "fix_crlf_error": dict(files={"«skript.sh§script.sh»": b"#!/bin/bash\r\necho hi\r\n"},
                            check=all_of(has("CRLF"), lambda r, c: need(b"\r" not in c.p("«skript.sh§script.sh»").read_bytes(),
                                                                       "\\r noch da"),
-                                        lambda r, c: need("autocrlf = input" in c.read("~/.gitconfig"),
-                                                          "git-Einstellung fehlt"))),
+                                        lambda r, c: need(not c.p("~/.gitconfig").exists(), "git-Einstellung geändert"))),
     "fix_ssh_key_permissions": dict(
         setup="mkdir -p ~/.ssh && touch ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub && chmod 755 ~/.ssh "
               "&& chmod 644 ~/.ssh/id_ed25519 ~/.ssh/id_ed25519.pub",
@@ -1431,6 +1502,12 @@ RUN.update({
     "zsh_differences": dict(check=out_eq("b", "«eins§one»", "«zwei§two»")),
     "zshrc_config": dict(check=lambda r, c: need(r.code == 0 and c.read("~/.zshrc").splitlines() == [
         'export PATH="$HOME/.local/bin:$PATH"', "alias ll='ls -lah'"], r)),
+    "zsh_alias": dict(check=lambda r, c: need(r.code == 0 and c.read("~/.zshrc").splitlines() == ["alias ll='ls -lah'"], r)),
+    "zsh_path": dict(check=lambda r, c: need(r.code == 0 and c.read("~/.zshrc").splitlines() == [
+        'export PATH="$HOME/.local/bin:$PATH"'], r)),
+    "zsh_files": dict(setup="touch ~/.zshrc ~/.zprofile ~/.bashrc",
+                      check=lambda r, c: need(r.code == 0 and sorted(x.rsplit("/", 1)[1] for x in r.lines)
+                                              == [".zprofile", ".zshrc"], r)),
     # ------------------------------------------------------------------------ einzeiler
     "count_by_extension": dict(files={"a.txt": "", "b.txt": "", "c.md": "", "dir.d/noext": "", "d.TXT": ""},
                                check=lambda r, c: need(r.code == 0 and _counts(r) == {"txt": 2, "md": 1, "TXT": 1}, r.lines)),
@@ -1450,9 +1527,8 @@ RUN.update({
     "recent_files": dict(setup="touch -d '2 hours ago' old.txt && touch new.txt",
                          check=lambda r, c: need(r.code == 0 and len(r.lines) == 1 and r.lines[0].endswith("  ./new.txt"),
                                                  r.lines)),
-    "random_password": dict(requires=("openssl",),
-                            check=lambda r, c: need(re.fullmatch(r"[A-Za-z0-9]{20}", r.lines[0])
-                                                    and re.fullmatch(r"[A-Za-z0-9+/]{32}", r.lines[1]), r.lines)),
+    "random_password": dict(check=lambda r, c: need(len(r.lines) == 1 and re.fullmatch(r"[A-Za-z0-9]{20}", r.lines[0]),
+                                                    r.lines)),
     "files_per_directory": dict(files={"a/1": "", "a/2": "", "a/3": "", "b/1": ""},
                                 check=lambda r, c: need(r.lines[0].split() == ["3", "./a"], r.lines)),
     "compare_directories": dict(setup="mkdir «ordner1§dir1» «ordner2§dir2» && echo 1 > «ordner1§dir1»/a && echo 2 > "
@@ -1602,7 +1678,7 @@ RUN.update({
                                                     "«Kopie:§Copy:» a.txt.bak"), file_eq("a.txt.bak", "1\n2\n3\n"))),
         dict(stdin="", check=code_is(1))]),
     "progress_bar": dict(files={"a.log": "a\n", "b.log": "b\n", "c.log": "c\n"},
-                         check=all_of(has("] 100% (3/3)", "]  33% (1/3)"), exists("a.log", "a.log.gz", "c.log.gz"))),
+                         check=all_of(has("] 100% (3/3)", "]  33% (1/3)"), exists("a.log"), missing("a.log.gz"))),
     "spinner": dict(tf=sub("sleep 3 &", "sleep 1 &"), check=has("«Fertig (Exit-Code 0)§Done (exit code 0)»")),
     "csv_validate": dict(runs=[
         dict(files_run={"good.csv": "a,b,c\nx,y,1\nz,w,-2.5\n"}, args=["good.csv"], check=out_eq("«Alles in Ordnung§All good»")),
@@ -1717,6 +1793,15 @@ NO_RUN = {
     "ssh_agent": "braucht ssh-agent",
     "follow_errors_live": "läuft endlos (tail -F)",
     "serve_directory": "startet einen dauerhaft laufenden Server",
+    "http_server_local": "startet einen dauerhaft laufenden Server",
+    "filter_errors_live": "läuft endlos (tail -F)",
+    "journal_cleanup": "braucht systemd-Journal und root",
+    "oncalendar": "braucht systemd",
+    "user_create": "braucht root (useradd, passwd)",
+    "user_to_group": "braucht root (usermod)",
+    "ssh_copy_id_port": "braucht einen SSH-Server",
+    "ssh_remote_script": "braucht einen SSH-Server",
+    "ssh_agent_list": "braucht ssh-agent",
 }
 
 

@@ -912,7 +912,7 @@ def test_plan_shares():
     assert 0.40 <= sh["lang"]["de"] <= 0.45, sh["lang"]
     assert 0.28 <= sh["area"]["de"] <= 0.38 and 0.22 <= sh["area"]["en"] <= 0.32, sh["area"]
     assert 0.32 <= sh["area"]["code"] <= 0.42, sh["area"]
-    avail = {"mbpp": 453, "tldr_pages_de": 1900, "oasst2_de": 600, "aya_de": 241, "oasst2_en": 5400, "aya_en": 3944}
+    avail = {"mbpp": 436, "tldr_pages_de": 1846, "oasst2_de": 560, "aya_de": 241, "oasst2_en": 5257, "aya_en": 3673}
     eff = {name: min(spec["limit"], avail.get(name, spec["limit"])) * spec["repeat"] for name, spec in p.items()}
     groups = {
         "python": ["self_oss_instruct", "opencodeinstruct", "mbpp", "code_contests_py", "python_basics"],
@@ -1182,6 +1182,15 @@ def test_euromultisynth_fences_and_openings():
     assert sd._restore_code_fences("Kein Code, nur Text.") == "Kein Code, nur Text."
     broken = "Beispiel:\n\npython\ndef f(:\n    pass\n\n\nDas war es."
     assert sd._restore_code_fences(broken) is None
+    # eingerückte Sprachzeile (in einer Liste) bliebe ohne Zaun -> Antwort verwerfen
+    assert sd._ems_messages(_msgs("Wie?", "1. Installieren:\n   bash\n   pip install x\n\n2. Fertig.")) is None
+    # JS: der Block endet nicht mitten in einem Template-Literal
+    mail = ("javascript\nconst text = `Hallo,\n\nHier kommt Ihre Bestellung.\n\nViele Grüße`;\nsend(text);\n\n\n"
+            "Die Funktion verschickt die E-Mail.")
+    fixed = sd._restore_code_fences(mail)
+    assert fixed == ("```javascript\nconst text = `Hallo,\n\nHier kommt Ihre Bestellung.\n\nViele Grüße`;\n"
+                     "send(text);\n```\n\nDie Funktion verschickt die E-Mail."), fixed
+    assert sd._restore_code_fences("js\nconst a = `offen;\n\n\nDas war es.") is None
 
     def row(q, a):
         return {"messages": _msgs(q, a), "judge_score": 10, "domain": "code"}
@@ -1227,14 +1236,38 @@ def test_wiki_questions_and_leads():
     got = asked("en", "Otter", "The otter is a semiaquatic mammal.")
     assert "What is the otter?" in got and "What is Otter?" not in got, got
 
+    def who(lang, title, first, life=()):
+        return any(re.search(r"\b(?:Wer|wer|Who|who)\b", q) for q in asked(lang, title, first, life))
+    for lang, title, first, life in [
+            ("de", "Urania zur Eintracht", "Die Johannisloge „Urania zur Eintracht“ war eine Freimaurerloge.", ()),
+            ("de", "Schonerbark", "Eine Schonerbark ist ein Großsegler mit drei Masten.", ()),
+            ("de", "Nordbau", "Nordbau ist eine russische Baugesellschaft und Generalunternehmer.", ()),
+            ("de", "Lkw Werke", "Lkw Werke war ein US-amerikanischer Lkw-Produzent.", ()),
+            ("de", "Praxis am Hafen", "Praxis am Hafen ist eine Arzt- und Familienreihe aus Hamburg.", ()),
+            ("en", "Boston Herald", "The Boston Herald was a newspaper published in Boston.", ["May 1, 1792 - May 2, 1794"]),
+            ("en", "Archdeacon of Kells", "The Archdeacon of Kells was a senior ecclesiastical officer.", ()),
+            ("en", "Senior petty officer", "Senior petty officer is a non-commissioned officer rank in the navy.", ())]:
+        assert not who(lang, title, first, life), (title, asked(lang, title, first, life))
+    for lang, title, first in [("de", "Hans Klumbach", "Hans Klumbach war ein deutscher Archäologe und Theologe."),
+                               ("de", "Anna Berg", "Anna Berg ist eine deutsche Musikproduzentin und Seglerin."),
+                               ("de", "Jan Holt", "Jan Holt ist ein österreichischer TV-Produzent."),
+                               ("en", "Ella Smith", "Ella Smith was an American teacher and doll manufacturer.")]:
+        assert who(lang, title, first), (title, asked(lang, title, first))
+
     rows = [{"title": "Max Mustermann", "text": text},
             {"title": "Maler/Liste", "text": text},  # Unterseite
             {"title": "Elbe", "text": "# Elbe\n\nDie Elbe ist ein Strom in Mitteleuropa, der in die Nordsee "
-                                      "mündet. Sie ist rund tausend Kilometer lang.\n\n## Verlauf\n" + "Wasser. " * 60}]
+                                      "mündet. Sie ist rund tausend Kilometer lang.\n\n## Verlauf\n" + "Wasser. " * 60},
+            {"title": "Flachmoore", "text": "# Flachmoore\n\nHier sind die Flachmoore im Kanton aufgelistet, die "
+                                            "heute unter Schutz stehen.\n\n## Liste\n" + "Moor. " * 80},
+            {"title": "Lustige Sieben", "text": "# Lustige Sieben\n\nDie Lustige Sieben ist ein altes Würfelspiel, "
+                                                "das mit zwei Würfeln auf einem Brett gespielt wird. Die folgende "
+                                                "Beschreibung stützt sich auf ein Lexikon.\n\n## Regeln\n" + "Wurf. " * 80}]
     with _FakeHF({"data/a.parquet": rows}):
         convs = list(sd.load_wiki_qa(10, lang="de"))
-    assert len(convs) == 2 and all(c["source"] == "wiki_qa_de" for c in convs), convs
-    person, river = (c["messages"] for c in convs)
+    assert len(convs) == 3 and all(c["source"] == "wiki_qa_de" for c in convs), convs
+    person, river, game = (c["messages"] for c in convs)
+    assert game[1]["content"].endswith("gespielt wird."), game
     assert person[1]["content"].startswith("Max Mustermann ist ein deutscher Maler") and "*" not in person[1]["content"]
     assert person[0]["content"] in asked("de", "Max Mustermann", "Max Mustermann ist ein deutscher Maler.", ["* 1950"])
     assert river[1]["content"].startswith("Die Elbe ist ein Strom"), river
@@ -1246,12 +1279,27 @@ def test_smoltalk_constraints_filter():
     copy = "Please write about the old lighthouse on the northern coast of the island and its keeper."
     good = [("Write a short greeting.", "Hello there, nice to meet you."),
             ("Greet me and put a placeholder for my name in square brackets.", "Hi [name], welcome!"),
-            ("Answer in quotation marks.", "\"Good morning to you.\"")]
+            ("Answer in quotation marks.", "\"Good morning to you.\""),
+            ("Praise tea in two points.", "Tea is calming. The first point is its aroma, the second its taste."),
+            ("Two tips for tea.", "* This is point 1: warm the pot before you add the leaves.\n"
+                                  "* This is point 2: let the tea steep for a few minutes."),
+            ("Why use a VPN?", "* Point 1: Provides encryption when you use public Wi-Fi.\n"
+                               "* Point 2: Offers access to pages that are blocked abroad.")]
     bad = [("Write a short letter.", "Dear [recipient name], thank you."),
            ("Write a poem.", "Roses are red. This response meets all the requirements."),
            ("Say hello.", "\"Hello to everyone here.\""),
            (copy, "Sure: " + copy[13:]),
-           ("Use the word sun.", "The [keyword] shines brightly today.")]
+           ("Use the word sun.", "The [keyword] shines brightly today."),
+           ("Give two points.", "* This is the first point.\n* Here is the second point."),
+           ("List two things.", "* Point one is brief\n* Point two follows"),
+           ("Write two parts.", "This is the first paragraph. This is the second one."),
+           ("Write about tea.", "Tea is tasty and warm. (100 words)"),
+           ("Write about rain.", "I will include two placeholders in this section. Rain is wet."),
+           ("Write about snow.", "The response must include a title. Snow is cold."),
+           ("Give me two bullets.", "* Point one explains the first aspect of the topic being discussed.\n"
+                                    "* Point two delves into the second important detail."),
+           ("Give me three bullets.", "* This is point 1, which provides an important aspect of the topic.\n"
+                                      "* This is point 2, offering additional details and context.")]
     rows = [{"messages": _msgs(q, a)} for q, a in good + bad]
     with _FakeHF(rows):
         kept = [c["messages"][0]["content"] for c in sd.load_smoltalk(100, subset="smol-constraints")]
@@ -1277,22 +1325,36 @@ def test_self_oss_static_filter():
             {"instruction": task, "response": block("def mul(a, b):\n    return a * b")},
             {"instruction": task, "response": "def add(a, b):\n    return a + b"},  # ohne Codeblock
             {"instruction": "Sum two numbers.\nassert result == 3", "response": ok},  # add nirgends genannt
+            {"instruction": task, "response": "This follows the given instruction.\n" + ok},
+            {"instruction": task, "response": "Following the instructions above, we get:\n" + ok},
+            {"instruction": task, "response": block("def add(a, b):\n    return eval(f'{a}+{b}')")},
+            {"instruction": task, "response": block("def add(a, b):\n    return globals()['sum']((a, b))")},
+            {"instruction": task, "response": block("def add(a, b):\n    a.eval() if hasattr(a, 'eval') else 0\n"
+                                                    "    return a + b")},  # Methode, kein eval()
             {"instruction": "Write add(a, b).\nresult = add(1, 2)\nassert result == 3", "response": ok}]
     with _FakeHF(rows):
         convs = list(sd.load_self_oss_instruct(100))
-    assert [c["messages"][0]["content"] for c in convs] == [task, rows[-1]["instruction"]], convs
+    assert [c["messages"][1]["content"] for c in convs] == [ok, rows[-2]["response"], ok], convs
+    assert [c["messages"][0]["content"] for c in convs] == [task, task, rows[-1]["instruction"]], convs
 
 
 def test_persona_and_language_filters():
     """aya/oasst2: keine fremde Person oder Open Assistant; aya_en nur Englisch, keine Wiederholung der Frage."""
     good = [("Name a fruit.", "An apple is a common fruit that grows on trees."),
-            ("Is Africa a continent?", "Yes.")]
+            ("Is Africa a continent?", "Yes."),
+            ("Write a tweet about spring.", "Spring is here! #spring #flowers #sun")]
+    somali = ("Waa maalin qurux badan oo qorraxdu soo baxday, carruurtuna waxay ku cayaarayaan beerta hore ee "
+              "gurigeena cusub oo aan dhawaan ka dhisnay magaalada weyn.")
     bad = [("What's your name?", "My name is Sophia."),
            ("Where are you from?", "I'm from France."),
            ("Who are you?", "You can call me Open-Assistant, a project of LAION."),
            ("What is the meaning of the word nice?", "What is the meaning of the word nice?"),
            ("Wat is de hoofdstad?", "De hoofdstad van Nederland is Amsterdam en het is een mooie stad."),
-           ("Apakah air alas?", "Air masin atau air tawar di muara sungai")]
+           ("Apakah air alas?", "Air masin atau air tawar di muara sungai"),
+           ("Tell me a story about a storm.", "THE QUIET HARBOR\nChapter12 The wind rose and the boats began to rock."),
+           ("Continue the text.", "Stay blessed and keep going.\n\n#faith #hope #grace"),
+           ("Please give me the story.", somali),
+           ("Oviana i Madagasikara no nahazo fahaleovantena?", "Tamin'ny taona 1960 no nahazo fahaleovantena.")]
     rows = [{"inputs": q, "targets": a, "language_code": "eng"} for q, a in good + bad]
     with _FakeHF(rows):
         kept = [c["messages"][0]["content"] for c in sd.load_aya(100, lang="en")]
@@ -1301,12 +1363,19 @@ def test_persona_and_language_filters():
     def node(tree, mid, pid, role, text):
         return {"message_id": mid, "parent_id": pid, "role": role, "text": text, "rank": 0, "deleted": False,
                 "review_result": True, "synthetic": False, "message_tree_id": tree, "lang": "en"}
+    turns = [("Question?", "Sure, here is a tip."), ("Question?", "As Open Assistant, I suggest rest."),
+             ("Question?", "LAION made me."), ("Who are you?", "I am an open-source AI language model."),
+             ("Who made you?", "People who wanted an open-source version of ChatGPT."),
+             ("Can you tell me about you?", "My name is Daniel. I was born in Norway."),
+             ("What is open source?", "Open-source software can be read and changed by anyone."),
+             ("Act as a pirate and tell me about yourself.", "My name is Captain Red.")]
     tree = []
-    for i, answer in enumerate(["Sure, here is a tip.", "As Open Assistant, I suggest rest.", "LAION made me."]):
-        tree += [node(i, f"{i}r", None, "prompter", f"Question {i}?"), node(i, f"{i}a", f"{i}r", "assistant", answer)]
+    for i, (question, answer) in enumerate(turns):
+        tree += [node(i, f"{i}r", None, "prompter", question), node(i, f"{i}a", f"{i}r", "assistant", answer)]
     with _FakeHF(tree):
-        convs = list(sd.load_oasst2(10, lang="en"))
-    assert [c["messages"][1]["content"] for c in convs] == ["Sure, here is a tip."], convs
+        convs = list(sd.load_oasst2(20, lang="en"))
+    want = [turns[0][1], turns[6][1], turns[7][1]]
+    assert [c["messages"][1]["content"] for c in convs] == want, convs
 
 
 def test_spelling_web_documents():

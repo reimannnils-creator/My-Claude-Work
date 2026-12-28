@@ -182,22 +182,42 @@ _c("tree",
 _c("cd",
    ["Wie wechsle ich in einen anderen Ordner?",
     "wie komm ich im terminal in einen ordner rein",
-    "Wie gehe ich einen Ordner nach oben?",
-    "Wie wechsle ich in mein Home-Verzeichnis?"],
+    "cd befehl ordner wechseln"],
    ["How do I change to another directory?",
     "how do i go into a folder in the terminal",
-    "how to go up one directory in bash",
-    "How do I get back to my home directory?"],
+    "cd command change folder"],
    r"""
 cd «Projekte§projects»
-cd ..
-cd ~
-cd -
+# «Zurück in den vorherigen Ordner:§Back to the previous folder:» cd -
 """,
-   "`cd Projekte` wechselt in den Unterordner `Projekte`, `cd ..` geht eine Ebene nach oben und `cd ~` (oder nur "
-   "`cd`) bringt dich ins Home-Verzeichnis. `cd -` springt zurück in den Ordner, in dem du vorher warst.",
-   "`cd projects` moves into the subfolder `projects`, `cd ..` goes up one level and `cd ~` (or just `cd`) takes "
-   "you to your home directory. `cd -` jumps back to the folder you were in before.")
+   "`cd Projekte` wechselt in den Unterordner `Projekte`; absolute Pfade wie `cd /var/log` gehen genauso. "
+   "`cd -` springt zurück in den Ordner, in dem du vorher warst.",
+   "`cd projects` moves into the subfolder `projects`; absolute paths like `cd /var/log` work the same way. "
+   "`cd -` jumps back to the folder you were in before.")
+
+_c("cd_up",
+   ["Wie gehe ich einen Ordner nach oben?",
+    "eine ebene höher im terminal",
+    "Wie komme ich in den übergeordneten Ordner?"],
+   ["how to go up one directory in bash",
+    "go back one folder in the terminal",
+    "How do I move to the parent directory?"],
+   "cd ..",
+   "`..` steht für den übergeordneten Ordner. Mit `cd ../..` gehst du zwei Ebenen hoch, und `cd -` springt zurück "
+   "in den Ordner davor.",
+   "`..` stands for the parent directory. `cd ../..` goes up two levels, and `cd -` jumps back to the folder you "
+   "came from.")
+
+_c("cd_home",
+   ["Wie wechsle ich in mein Home-Verzeichnis?",
+    "zurück ins home verzeichnis linux",
+    "Wie komme ich schnell in meinen Benutzerordner?"],
+   ["How do I get back to my home directory?",
+    "cd to home folder",
+    "how to return to the home directory in linux"],
+   "cd ~",
+   "`~` steht für dein Home-Verzeichnis, z. B. `/home/benutzer`. `cd` ganz ohne Argument macht dasselbe.",
+   "`~` stands for your home directory, e.g. `/home/user`. Plain `cd` without an argument does the same.")
 
 _c("pwd",
    ["Wie finde ich heraus, in welchem Ordner ich gerade bin?",
@@ -293,19 +313,28 @@ _c("mv_rename",
 _c("mv_move",
    ["Wie verschiebe ich eine Datei in einen anderen Ordner?",
     "datei verschieben terminal",
-    "Wie verschiebe ich alle PDFs in einen Ordner?",
     "mv in einen ordner"],
    ["How do I move a file to another folder?",
     "move a file in the linux terminal",
-    "how do i move all pdf files into a folder"],
-   r"""
-mv «rechnung.pdf ~/Dokumente/§invoice.pdf ~/Documents/»
-mv *.pdf «~/Dokumente/§~/Documents/»
-""",
-   "Ist das Ziel ein Ordner, wird die Datei unter gleichem Namen dorthin verschoben; `*.pdf` erfasst alle "
-   "PDF-Dateien im aktuellen Ordner. Mit `mv -i` fragt der Befehl nach, bevor er etwas überschreibt.",
-   "If the target is a folder, the file is moved there under the same name; `*.pdf` matches all PDF files in the "
-   "current folder. With `mv -i` the command asks before overwriting anything.")
+    "mv command move into a directory"],
+   "mv «rechnung.pdf ~/Dokumente/§invoice.pdf ~/Documents/»",
+   "Ist das Ziel ein Ordner, wird die Datei unter gleichem Namen dorthin verschoben. Mit `mv -i` fragt der Befehl "
+   "nach, bevor er eine vorhandene Datei überschreibt.",
+   "If the target is a folder, the file is moved there under the same name. With `mv -i` the command asks before "
+   "overwriting an existing file.")
+
+_c("mv_move_all",
+   ["Wie verschiebe ich alle PDFs in einen Ordner?",
+    "alle pdf dateien auf einmal verschieben",
+    "Wie verschiebe ich mehrere Dateien mit gleicher Endung?"],
+   ["how do i move all pdf files into a folder",
+    "move all files with the same extension",
+    "move multiple pdfs at once bash"],
+   "mv *.pdf «~/Dokumente/§~/Documents/»",
+   "`*.pdf` erfasst alle PDF-Dateien im aktuellen Ordner, der Schrägstrich am Ziel zeigt, dass ein Ordner gemeint "
+   "ist. Mit `mv -i` fragt der Befehl vor dem Überschreiben nach.",
+   "`*.pdf` matches all PDF files in the current folder, and the trailing slash on the target makes clear that it is "
+   "a folder. With `mv -i` the command asks before overwriting.")
 
 _c("rm",
    ["Wie lösche ich eine Datei?",
@@ -384,37 +413,65 @@ _c("ln_s",
 
 _c("stat_file",
    ["Wie sehe ich Details zu einer Datei, z. B. wann sie geändert wurde?",
-    "dateityp herausfinden linux",
-    "Wie finde ich heraus, was für eine Datei das ist?",
+    "größe und änderungsdatum einer datei anzeigen",
     "stat und file – wofür braucht man die?"],
    ["How do I see details about a file, like when it was modified?",
-    "find out the file type in linux",
-    "how can i tell what kind of file this is"],
+    "show size and modification time of a file",
+    "stat command example"],
    r"""
 stat «bild.png§image.png»
-file «bild.png§image.png»
+# «Den Dateityp erkennt file:§file detects the file type:» file «bild.png§image.png»
 """,
-   "`stat` zeigt Größe, Rechte, Besitzer sowie Zugriffs- und Änderungszeiten. `file` erkennt den tatsächlichen "
-   "Dateityp am Inhalt, unabhängig von der Endung.",
-   "`stat` shows size, permissions, owner and the access and modification times. `file` detects the actual file "
-   "type from its content, regardless of the extension.")
+   "`stat` zeigt Größe, Rechte, Besitzer sowie Zugriffs- und Änderungszeiten. `file` erkennt dagegen den "
+   "tatsächlichen Dateityp am Inhalt, unabhängig von der Endung.",
+   "`stat` shows size, permissions, owner and the access and modification times. `file`, in contrast, detects the "
+   "actual file type from its content, regardless of the extension.")
+
+_c("file_type",
+   ["dateityp herausfinden linux",
+    "Wie finde ich heraus, was für eine Datei das ist?",
+    "Welches Format hat diese Datei wirklich?",
+    "file befehl beispiel"],
+   ["find out the file type in linux",
+    "how can i tell what kind of file this is",
+    "what format is this file really"],
+   "file «bild.png§image.png»",
+   "`file` erkennt den Dateityp am Inhalt, unabhängig von der Endung, und gibt z. B. `PNG image data` aus. "
+   "`file -i` zeigt stattdessen den MIME-Typ.",
+   "`file` detects the file type from its content, regardless of the extension, and prints e.g. `PNG image data`. "
+   "`file -i` shows the MIME type instead.")
 
 _c("basename",
    ["Wie bekomme ich nur den Dateinamen aus einem Pfad?",
-    "basename und dirname erklärt",
-    "Wie trenne ich Ordner und Dateiname eines Pfads in Bash?"],
+    "dateiname ohne pfad ausgeben bash",
+    "basename befehl beispiel"],
    ["How do I get just the file name from a path?",
-    "basename and dirname explained",
-    "split a path into directory and file name in bash"],
+    "strip the directory from a path in bash",
+    "basename command example"],
    r"""
 basename /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg»
-dirname /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg»
-basename /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg» .jpg
+# «Auch ohne Endung:§Without the extension, too:» basename /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg» .jpg
 """,
-   "`basename` gibt `urlaub.jpg` aus, `dirname` den Ordner `/home/benutzer/fotos`. Mit einer Endung als zweitem "
-   "Argument entfernt `basename` sie zusätzlich, das Ergebnis ist dann `urlaub`.",
-   "`basename` prints `holiday.jpg` and `dirname` prints the folder `/home/user/photos`. With an extension as the "
-   "second argument, `basename` also strips it, so the result is `holiday`.")
+   "`basename` schneidet den Ordnerteil ab und gibt nur `urlaub.jpg` aus. Mit einer Endung als zweitem Argument "
+   "entfernt es auch diese, das Ergebnis ist dann `urlaub`.",
+   "`basename` cuts off the folder part and prints only `holiday.jpg`. With an extension as the second argument it "
+   "removes that too, so the result is `holiday`.")
+
+_c("basename_dirname",
+   ["basename und dirname erklärt",
+    "Wie trenne ich Ordner und Dateiname eines Pfads in Bash?",
+    "ordner und dateiname aus einem pfad holen"],
+   ["basename and dirname explained",
+    "split a path into directory and file name in bash",
+    "get folder and file name from a path separately"],
+   r"""
+dirname /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg»
+basename /home/«benutzer/fotos/urlaub.jpg§user/photos/holiday.jpg»
+""",
+   "`dirname` gibt den Ordner `/home/benutzer/fotos` aus, `basename` den Dateinamen `urlaub.jpg`. In Variablen "
+   "speicherst du beides mit `$(dirname \"$pfad\")` und `$(basename \"$pfad\")`.",
+   "`dirname` prints the folder `/home/user/photos` and `basename` the file name `holiday.jpg`. Store both in "
+   "variables with `$(dirname \"$path\")` and `$(basename \"$path\")`.")
 
 _c("realpath",
    ["Wie bekomme ich den absoluten Pfad einer Datei?",
@@ -567,19 +624,36 @@ _c("wc",
 _c("sort",
    ["Wie sortiere ich die Zeilen einer Datei?",
     "zeilen alphabetisch sortieren bash",
-    "Wie sortiere ich Zahlen richtig mit sort?",
     "sort befehl optionen"],
    ["How do I sort the lines of a file?",
     "sort lines alphabetically bash",
-    "how to sort numbers correctly with sort"],
+    "sort a text file from a to z"],
    r"""
 sort «namen.txt§names.txt»
-sort -n «zahlen.txt§numbers.txt»
+# «Rückwärts:§In reverse order:» sort -r «namen.txt§names.txt»
 """,
-   "`sort` sortiert alphabetisch, `-n` numerisch (sonst käme 10 vor 9) und `-r` dreht die Reihenfolge um. Mit "
-   "`sort -t ',' -k 2,2` sortierst du eine CSV-Datei nach der zweiten Spalte.",
-   "`sort` sorts alphabetically, `-n` numerically (otherwise 10 would come before 9) and `-r` reverses the order. "
-   "`sort -t ',' -k 2,2` sorts a CSV file by its second column.",
+   "`sort` gibt die Zeilen alphabetisch sortiert aus, die Datei selbst bleibt unverändert. `-r` dreht die "
+   "Reihenfolge um, `-n` sortiert nach Zahlenwert und `sort -t ',' -k 2,2` nach der zweiten Spalte einer CSV.",
+   "`sort` prints the lines in alphabetical order; the file itself stays unchanged. `-r` reverses the order, `-n` "
+   "sorts by numeric value and `sort -t ',' -k 2,2` by the second column of a CSV file.",
+   follow=[("Und ohne Unterschied zwischen Groß- und Kleinbuchstaben?", "And ignoring upper and lower case?",
+            "sort -f «namen.txt§names.txt»",
+            "`-f` behandelt Groß- und Kleinbuchstaben gleich; ob sie ohne `-f` getrennt einsortiert werden, hängt von "
+            "der Spracheinstellung ab.",
+            "`-f` treats upper and lower case alike; whether they are grouped separately without `-f` depends on your "
+            "locale settings.")])
+
+_c("sort_numbers",
+   ["Wie sortiere ich Zahlen richtig mit sort?",
+    "zahlen numerisch sortieren linux",
+    "Warum kommt bei sort die 10 vor der 9?"],
+   ["how to sort numbers correctly with sort",
+    "sort numerically in bash",
+    "why does sort put 10 before 9"],
+   "sort -n «zahlen.txt§numbers.txt»",
+   "`-n` vergleicht die Zeilen als Zahlen. Ohne `-n` wird zeichenweise sortiert, deshalb käme `10` vor `9`.",
+   "`-n` compares the lines as numbers. Without `-n` they are sorted character by character, which is why `10` "
+   "would come before `9`.",
    follow=[("Und numerisch absteigend?", "And numerically descending?", "sort -nr «zahlen.txt§numbers.txt»",
             "`-n` vergleicht Zahlenwerte, `-r` kehrt die Reihenfolge um, die größte Zahl steht dann oben.",
             "`-n` compares numeric values and `-r` reverses the order, so the largest number ends up on top.")])
@@ -630,21 +704,33 @@ _c("cut",
 _c("tr_case",
    ["Wie wandle ich Text in Großbuchstaben um?",
     "kleinbuchstaben in großbuchstaben bash",
-    "Was macht tr?",
-    "Text in Kleinbuchstaben umwandeln"],
+    "Was macht tr?"],
    ["How do I convert text to uppercase?",
     "lowercase to uppercase in bash",
     "what does tr do"],
    r"""
-tr '[:lower:]' '[:upper:]' < «text.txt§text.txt»
-echo "«Hallo Welt§Hello World»" | tr '[:upper:]' '[:lower:]'
+tr '[:lower:]' '[:upper:]' < text.txt
+# «Umgekehrt in Kleinbuchstaben:§The other way round, to lowercase:» tr '[:upper:]' '[:lower:]' < text.txt
 """,
    "`tr` ersetzt Zeichen aus der ersten Menge durch die entsprechenden der zweiten und liest nur von der "
    "Standardeingabe, daher `<` oder eine Pipe. Umlaute wandelt GNU `tr` nicht zuverlässig um; für Variablen geht "
-   "in Bash auch `${text^^}` und `${text,,}`.",
+   "in Bash auch `${text^^}`.",
    "`tr` replaces characters from the first set with the matching ones from the second and only reads standard "
    "input, hence `<` or a pipe. GNU `tr` works byte by byte, so non-ASCII letters may not convert; for variables, "
-   "bash also offers `${text^^}` and `${text,,}`.")
+   "bash also offers `${text^^}`.")
+
+_c("tr_lower",
+   ["Text in Kleinbuchstaben umwandeln",
+    "großbuchstaben in kleinbuchstaben bash",
+    "Wie mache ich aus Großbuchstaben kleine?"],
+   ["convert text to lowercase in bash",
+    "uppercase to lowercase linux",
+    "How do I turn text into lowercase?"],
+   "tr '[:upper:]' '[:lower:]' < text.txt",
+   "`tr` ersetzt jeden Großbuchstaben durch den passenden Kleinbuchstaben und liest dafür von der "
+   "Standardeingabe. Für eine Variable geht in Bash auch `${text,,}`.",
+   "`tr` replaces every uppercase letter with the matching lowercase one and reads from standard input. For a "
+   "variable, bash also offers `${text,,}`.")
 
 _c("tr_crlf",
    ["Wie entferne ich Windows-Zeilenumbrüche aus einer Datei?",
@@ -655,13 +741,14 @@ _c("tr_crlf",
     "remove ^M at the end of lines",
     "my script fails because of \\r, how do i fix it"],
    r"""
-tr -d '\r' < «windows.txt > linux.txt§windows.txt > unix.txt»
 sed -i 's/\r$//' «skript.sh§script.sh»
+# «Oder eine bereinigte Kopie schreiben:§Or write a cleaned copy instead:» tr -d '\r' < «windows.txt > linux.txt§windows.txt > unix.txt»
 """,
-   "Windows setzt an jedes Zeilenende zusätzlich ein Wagenrücklauf-Zeichen (`\\r`), `tr -d '\\r'` löscht alle davon. "
-   "Die zweite Zeile ändert die Datei direkt; das Werkzeug `dos2unix` erledigt dasselbe.",
-   "Windows adds an extra carriage return (`\\r`) to every line ending, and `tr -d '\\r'` deletes all of them. The "
-   "second line edits the file in place; the `dos2unix` tool does the same.")
+   "Windows setzt an jedes Zeilenende zusätzlich ein Wagenrücklauf-Zeichen (`\\r`); `sed -i` entfernt es direkt in "
+   "der Datei. `tr -d '\\r'` schreibt stattdessen eine bereinigte Kopie, und das Werkzeug `dos2unix` erledigt "
+   "dasselbe.",
+   "Windows adds an extra carriage return (`\\r`) to every line ending; `sed -i` removes it directly in the file. "
+   "`tr -d '\\r'` writes a cleaned copy instead, and the `dos2unix` tool does the same.")
 
 _c("diff",
    ["Wie vergleiche ich zwei Dateien?",
@@ -706,35 +793,51 @@ _c("sed_replace",
 _c("awk",
    ["Wie gebe ich mit awk eine Spalte aus?",
     "awk erste spalte ausgeben",
-    "Wie summiere ich eine Spalte mit Zahlen in Bash?",
     "awk beispiel für anfänger"],
    ["How do I print a column with awk?",
     "awk print first column",
-    "how to sum a column of numbers in bash"],
-   r"""
-awk '{print $1}' «datei.txt§file.txt»
-awk -F ',' '{«summe§total» += $3} END {print «summe§total»}' «umsatz.csv§sales.csv»
-""",
-   "awk teilt jede Zeile standardmäßig an Leerzeichen, `$1` ist die erste Spalte und `$0` die ganze Zeile. Mit "
-   "`-F ','` wird am Komma getrennt; die zweite Zeile summiert die dritte Spalte und gibt die Summe am Ende aus.",
-   "By default awk splits each line on whitespace; `$1` is the first column and `$0` the whole line. `-F ','` "
-   "splits on commas instead; the second line sums up the third column and prints the total at the end.")
+    "awk example for beginners"],
+   "awk '{print $1}' «datei.txt§file.txt»",
+   "awk teilt jede Zeile standardmäßig an Leerzeichen; `$1` ist die erste Spalte, `$2` die zweite und `$0` die ganze "
+   "Zeile. Mit `-F ','` trennst du stattdessen am Komma, z. B. bei CSV-Dateien.",
+   "By default awk splits each line on whitespace; `$1` is the first column, `$2` the second and `$0` the whole "
+   "line. `-F ','` splits on commas instead, e.g. for CSV files.")
+
+_c("awk_sum",
+   ["Wie summiere ich eine Spalte mit Zahlen in Bash?",
+    "spalte mit awk aufaddieren",
+    "summe einer csv spalte im terminal berechnen"],
+   ["how to sum a column of numbers in bash",
+    "add up a column with awk",
+    "total of a csv column in the terminal"],
+   "awk -F ',' '{«summe§total» += $3} END {print «summe§total»}' «umsatz.csv§sales.csv»",
+   "`-F ','` trennt am Komma, für jede Zeile wird die dritte Spalte addiert, und der `END`-Block gibt am Schluss die "
+   "Summe aus. Eine Kopfzeile zählt als 0, weil Text beim Rechnen den Wert 0 hat.",
+   "`-F ','` splits at commas, the third column of every line is added, and the `END` block prints the total. A "
+   "header line counts as 0, because text has the value 0 in arithmetic.")
 
 _c("sed_lines",
    ["Wie zeige ich bestimmte Zeilen einer Datei an, z. B. 10 bis 20?",
     "zeile 10 bis 20 ausgeben",
-    "Wie gebe ich nur eine bestimmte Zeile aus?"],
+    "Wie gebe ich einen Zeilenbereich aus?"],
    ["How do I print specific lines of a file, e.g. 10 to 20?",
     "print lines 10-20 bash",
-    "show only one specific line of a file"],
-   r"""
-sed -n '10,20p' «datei.txt§file.txt»
-sed -n '5p' «datei.txt§file.txt»
-""",
-   "`-n` unterdrückt die normale Ausgabe, und `p` gibt nur den angegebenen Bereich aus, hier die Zeilen 10 bis 20. "
-   "Die zweite Zeile gibt nur Zeile 5 aus.",
-   "`-n` suppresses the normal output and `p` prints only the given range, here lines 10 to 20. The second line "
-   "prints only line 5.")
+    "show a range of lines from a file"],
+   "sed -n '10,20p' «datei.txt§file.txt»",
+   "`-n` unterdrückt die normale Ausgabe, und `p` gibt nur den angegebenen Bereich aus, hier die Zeilen 10 bis 20.",
+   "`-n` suppresses the normal output and `p` prints only the given range, here lines 10 to 20.")
+
+_c("sed_line",
+   ["Wie gebe ich nur eine bestimmte Zeile aus?",
+    "zeile 5 einer datei anzeigen",
+    "einzelne zeile mit sed ausgeben"],
+   ["show only one specific line of a file",
+    "print line 5 of a file",
+    "How do I output a single line by its number?"],
+   "sed -n '5p' «datei.txt§file.txt»",
+   "`-n` unterdrückt die normale Ausgabe, und `5p` gibt genau Zeile 5 aus. Für die letzte Zeile schreibst du "
+   "`'$p'`.",
+   "`-n` suppresses the normal output and `5p` prints exactly line 5. For the last line, use `'$p'`.")
 
 _c("truncate",
    ["Wie leere ich eine Datei, ohne sie zu löschen?",
@@ -745,7 +848,7 @@ _c("truncate",
     "truncate a log file bash"],
    r"""
 : > app.log
-truncate -s 0 app.log
+# «Oder:§Or:» truncate -s 0 app.log
 """,
    "`: > app.log` kürzt die Datei auf 0 Bytes, Name und Rechte bleiben erhalten; `:` ist ein Befehl, der nichts tut. "
    "`truncate -s 0 app.log` macht dasselbe und ist etwas deutlicher lesbar.",
@@ -776,25 +879,31 @@ _kat("suche")
 
 _c("find_name",
    ["Wie finde ich alle .txt-Dateien in einem Ordner und seinen Unterordnern?",
-    "datei nach namen suchen linux",
-    "find -name beispiel",
-    "Wo liegt die Datei config.yaml?"],
+    "alle textdateien rekursiv suchen",
+    "find -name beispiel"],
    ["How do I find all .txt files in a folder and its subfolders?",
-    "search for a file by name linux",
-    "find -name example",
-    "where is the file config.yaml"],
-   r"""
-find . -name "*.txt"
-find / -name "config.yaml" 2>/dev/null
-""",
+    "find all txt files recursively",
+    "find -name example"],
+   'find . -name "*.txt"',
    "`find .` sucht ab dem aktuellen Ordner rekursiv; das Muster gehört in Anführungszeichen, damit die Shell `*` "
-   "nicht vorher selbst ersetzt. Die zweite Zeile durchsucht das ganze System, `2>/dev/null` blendet Meldungen über "
-   "Ordner ohne Leserechte aus.",
-   "`find .` searches recursively from the current folder; quote the pattern so the shell doesn't expand `*` "
-   "itself. The second line searches the whole system, and `2>/dev/null` hides messages about folders you can't read.",
+   "nicht vorher selbst ersetzt.",
+   "`find .` searches recursively from the current folder; quote the pattern so the shell doesn't expand `*` itself.",
    follow=[("Und ohne auf Groß- und Kleinschreibung zu achten?", "And case-insensitive?", 'find . -iname "*.txt"',
             "`-iname` funktioniert wie `-name`, ignoriert aber Groß- und Kleinschreibung, findet also auch `NOTIZ.TXT`.",
             "`-iname` works like `-name` but ignores case, so it also finds `NOTES.TXT`.")])
+
+_c("find_file",
+   ["datei nach namen suchen linux",
+    "Wo liegt die Datei config.yaml?",
+    "Wie finde ich eine Datei, wenn ich nur den Namen kenne?"],
+   ["search for a file by name linux",
+    "where is the file config.yaml",
+    "find a file when i only know its name"],
+   'find / -name "config.yaml" 2>/dev/null',
+   "`find /` durchsucht das ganze System nach genau diesem Namen, `2>/dev/null` blendet Meldungen über Ordner ohne "
+   "Leserechte aus. Mit `find ~` suchst du nur in deinem Home-Verzeichnis, das geht viel schneller.",
+   "`find /` searches the whole system for exactly this name, and `2>/dev/null` hides messages about folders you "
+   "can't read. `find ~` only searches your home directory, which is much faster.")
 
 _c("find_type",
    ["Wie finde ich nur Ordner mit find?",
@@ -805,12 +914,12 @@ _c("find_type",
     "find -type d vs -type f"],
    r"""
 find . -type d -name "test*"
-find . -type f -name "*.py"
+# «Zum Vergleich nur Dateien:§For comparison, files only:» find . -type f -name "*.py"
 """,
    "`-type d` beschränkt die Suche auf Ordner, `-type f` auf normale Dateien und `-type l` auf symbolische Links. "
-   "Die erste Zeile findet alle Ordner, deren Name mit `test` beginnt, die zweite alle Python-Dateien.",
+   "Die erste Zeile findet alle Ordner, deren Name mit `test` beginnt; die auskommentierte sucht Python-Dateien.",
    "`-type d` limits the search to directories, `-type f` to regular files and `-type l` to symbolic links. The "
-   "first line finds all folders whose name starts with `test`, the second all Python files.")
+   "first line finds all folders whose name starts with `test`; the commented one searches for Python files.")
 
 _c("find_mtime",
    ["Wie finde ich Dateien, die in den letzten 7 Tagen geändert wurden?",
@@ -879,29 +988,46 @@ _c("find_exec",
     "find -exec explained",
     "what does {} \\; mean in find"],
    r"""
-find . -name "*.log" -exec gzip {} \;
-find . -name "*.log" -exec gzip {} +
+find . -name "*.log" -exec wc -l {} \;
+# «Viele Dateien in einem Aufruf:§Many files in one call:» find . -name "*.log" -exec wc -l {} +
 """,
-   "`{}` steht für die gefundene Datei; `\\;` startet den Befehl für jede Datei einzeln, `+` übergibt viele Dateien "
-   "auf einmal und ist schneller. Beide Varianten komprimieren hier alle `.log`-Dateien mit gzip.",
-   "`{}` stands for the file found; `\\;` runs the command once per file, while `+` passes many files at once and "
-   "is faster. Both variants compress all `.log` files with gzip here.")
+   "`{}` steht für die gefundene Datei; `\\;` startet den Befehl (hier `wc -l`, also Zeilen zählen) für jede Datei "
+   "einzeln, `+` übergibt viele Dateien auf einmal und ist schneller.",
+   "`{}` stands for the file found; `\\;` runs the command (here `wc -l`, counting lines) once per file, while `+` "
+   "passes many files at once and is faster.")
 
 _c("find_empty",
    ["Wie finde ich leere Dateien und Ordner?",
-    "leere ordner löschen linux",
+    "leere dateien suchen linux",
     "find -empty was macht das"],
    ["How do I find empty files and folders?",
-    "delete empty directories linux",
+    "list empty files linux",
     "what does find -empty do"],
    r"""
-find . -type f -empty
+find . -empty
+# «Nur leere Dateien:§Empty files only:» find . -type f -empty
+# «Nur leere Ordner:§Empty folders only:» find . -type d -empty
+""",
+   "`-empty` passt auf Dateien mit 0 Bytes und auf Ordner ohne Inhalt; `-type f` bzw. `-type d` grenzt auf eine "
+   "Sorte ein.",
+   "`-empty` matches files with 0 bytes and folders without any content; `-type f` or `-type d` narrows the search "
+   "to one of them.")
+
+_c("delete_empty_dirs",
+   ["leere ordner löschen linux",
+    "Wie lösche ich alle leeren Unterordner?",
+    "leere verzeichnisse rekursiv entfernen"],
+   ["delete empty directories linux",
+    "How do I remove all empty subfolders?",
+    "recursively delete empty folders"],
+   r"""
+find . -mindepth 1 -type d -empty
 find . -mindepth 1 -type d -empty -delete
 """,
-   "`-empty` findet leere Dateien bzw. Ordner. Die zweite Zeile löscht alle leeren Unterordner, auch solche, die "
-   "erst durch das Löschen leer werden; `-mindepth 1` schützt den Startordner selbst.",
-   "`-empty` matches empty files or folders. The second line deletes all empty subfolders, including ones that "
-   "only become empty during the run; `-mindepth 1` protects the starting folder itself.")
+   "Die erste Zeile zeigt nur, welche Ordner leer sind; die zweite löscht sie mit `-delete`, auch solche, die erst "
+   "dadurch leer werden. `-mindepth 1` schützt den Startordner selbst.",
+   "The first line only lists which folders are empty; the second deletes them with `-delete`, including ones that "
+   "only become empty during the run. `-mindepth 1` protects the starting folder itself.")
 
 _c("grep_r",
    ["Wie durchsuche ich alle Dateien in einem Ordner nach einem Text?",
@@ -1009,37 +1135,63 @@ _c("grep_context",
 _c("locate",
    ["Wie finde ich eine Datei schnell im ganzen System?",
     "locate befehl",
-    "locate findet neue datei nicht"],
+    "datei im ganzen system blitzschnell finden"],
    ["How do I quickly find a file anywhere on the system?",
     "locate command linux",
-    "locate doesn't find a new file"],
+    "fast file search across the whole system"],
    r"""
 locate «bewerbung.pdf§resume.pdf»
-sudo updatedb
+# «Die Datenbank vorher aktualisieren:§Refresh the database first:» sudo updatedb
 """,
    "`locate` sucht in einer Datenbank und ist deshalb viel schneller als `find`, kennt aber nur Dateien vom letzten "
-   "Update. `sudo updatedb` aktualisiert die Datenbank sofort; auf Ubuntu installierst du das Werkzeug bei Bedarf "
-   "mit `sudo apt install plocate`.",
+   "Update. Auf Ubuntu installierst du das Werkzeug bei Bedarf mit `sudo apt install plocate`.",
    "`locate` searches a database, which makes it much faster than `find`, but it only knows files from the last "
-   "update. `sudo updatedb` refreshes the database right away; on Ubuntu, install it with `sudo apt install plocate` "
-   "if needed.")
+   "update. On Ubuntu, install it with `sudo apt install plocate` if needed.")
+
+_c("locate_update",
+   ["locate findet neue datei nicht",
+    "locate datenbank aktualisieren",
+    "Warum findet locate eine gerade erstellte Datei nicht?"],
+   ["locate doesn't find a new file",
+    "update the locate database",
+    "why can't locate find a file i just created"],
+   r"""
+sudo updatedb
+locate «bewerbung.pdf§resume.pdf»
+""",
+   "`locate` kennt nur den Stand der letzten Aktualisierung seiner Datenbank. `sudo updatedb` liest die Dateien neu "
+   "ein, danach wird auch die neue gefunden; sonst passiert das meist einmal am Tag automatisch.",
+   "`locate` only knows the state of its last database update. `sudo updatedb` rescans the files, so the new one is "
+   "found afterwards; otherwise this usually happens automatically once a day.")
 
 _c("which",
    ["Wie finde ich heraus, wo ein Programm installiert ist?",
     "which python wo liegt das",
-    "Welches Programm wird gestartet, wenn ich python3 eingebe?",
-    "ist ein befehl ein alias oder ein programm"],
+    "Welches Programm wird gestartet, wenn ich python3 eingebe?"],
    ["How do I find out where a program is installed?",
     "where is python3 located",
-    "is a command an alias or a program"],
+    "which binary runs when i type python3"],
    r"""
 which python3
-type ll
+# «Alle Treffer im PATH:§All matches in PATH:» which -a python3
 """,
-   "`which` zeigt den Pfad der ausführbaren Datei, die bei `python3` gestartet wird. `type` verrät zusätzlich, ob "
-   "ein Name ein Alias, eine Shell-Funktion oder ein eingebauter Befehl ist.",
-   "`which` shows the path of the executable that runs when you type `python3`. `type` also tells you whether a "
-   "name is an alias, a shell function or a builtin.")
+   "`which` zeigt den Pfad der Programmdatei, die bei `python3` gestartet wird. Ob ein Name ein Alias oder eine "
+   "Shell-Funktion ist, sagt dagegen `type`.",
+   "`which` shows the path of the executable that runs when you type `python3`. Whether a name is an alias or a "
+   "shell function is something `type` tells you.")
+
+_c("type_cmd",
+   ["ist ein befehl ein alias oder ein programm",
+    "type befehl bash",
+    "Wie finde ich heraus, was hinter einem Befehl wie ll steckt?"],
+   ["is a command an alias or a program",
+    "bash type command",
+    "how do i find out what a command like ll really is"],
+   "type ll",
+   "`type` sagt, ob ein Name ein Alias, eine Shell-Funktion, ein eingebauter Befehl oder eine Programmdatei ist, und "
+   "zeigt bei einem Alias, wofür er steht. `type -a` listet alle Treffer.",
+   "`type` tells you whether a name is an alias, a shell function, a builtin or a program file, and shows what an "
+   "alias stands for. `type -a` lists all matches.")
 
 # ============================================================================ Rechte
 _kat("rechte")
@@ -1047,20 +1199,36 @@ _kat("rechte")
 _c("chmod_x",
    ["Wie mache ich ein Skript ausführbar?",
     "permission denied beim ausführen von meinem skript",
-    "chmod +x was macht das",
-    "Wie starte ich mein Bash-Skript?"],
+    "chmod +x was macht das"],
    ["How do I make a script executable?",
     "permission denied when running my script",
-    "what does chmod +x do",
-    "how do i run my bash script"],
+    "what does chmod +x do"],
    r"""
 chmod +x «skript.sh§script.sh»
-./«skript.sh§script.sh»
+# «Danach starten mit:§Then run it with:» ./«skript.sh§script.sh»
 """,
    "`chmod +x` setzt das Ausführungsrecht, danach startest du das Skript mit `./skript.sh` aus seinem Ordner. Ohne "
    "Ausführungsrecht geht es auch mit `bash skript.sh`.",
    "`chmod +x` adds the execute permission; then you run the script with `./script.sh` from its folder. Without "
    "the execute permission, `bash script.sh` works too.")
+
+_c("run_script",
+   ["Wie starte ich mein Bash-Skript?",
+    "shell skript ausführen linux",
+    "wie führe ich eine .sh datei aus"],
+   ["how do i run my bash script",
+    "execute a shell script linux",
+    "how to run a .sh file"],
+   r"""
+bash «skript.sh§script.sh»
+# «Oder ausführbar machen und direkt starten:§Or make it executable and run it directly:»
+# chmod +x «skript.sh§script.sh»
+# ./«skript.sh§script.sh»
+""",
+   "`bash skript.sh` führt das Skript aus, auch ohne Ausführungsrecht. Mit der Shebang-Zeile `#!/bin/bash` und "
+   "`chmod +x` kannst du es danach auch als `./skript.sh` starten.",
+   "`bash script.sh` runs the script even without the execute permission. With the shebang line `#!/bin/bash` and "
+   "`chmod +x` you can also start it as `./script.sh`.")
 
 _c("chmod_755",
    ["Was bedeutet chmod 755?",
@@ -1072,7 +1240,7 @@ _c("chmod_755",
     "what do the numbers in chmod mean"],
    r"""
 chmod 755 «skript.sh§script.sh»
-chmod 644 «notizen.txt§notes.txt»
+# «Zum Vergleich 644 für normale Dateien:§For comparison, 644 for regular files:» chmod 644 «notizen.txt§notes.txt»
 """,
    "Die Ziffern stehen für Besitzer, Gruppe und alle anderen; jede ist die Summe aus 4 (lesen), 2 (schreiben) und 1 "
    "(ausführen). `755` heißt also `rwxr-xr-x` (typisch für Programme und Ordner), `644` heißt `rw-r--r--` (typisch "
@@ -1084,45 +1252,65 @@ chmod 644 «notizen.txt§notes.txt»
 _c("chmod_600",
    ["Wie mache ich eine Datei nur für mich lesbar?",
     "datei vor anderen benutzern schützen",
-    "chmod 600 wofür",
-    "Rechte für einen privaten SSH-Schlüssel setzen"],
+    "chmod 600 wofür"],
    ["How do I make a file readable only by me?",
     "protect a file from other users",
-    "what is chmod 600 for",
-    "set permissions for a private ssh key"],
-   r"""
-chmod 600 «geheim.txt§secret.txt»
-chmod 600 ~/.ssh/id_ed25519
-""",
+    "what is chmod 600 for"],
+   "chmod 600 «geheim.txt§secret.txt»",
    "`600` bedeutet `rw-------`: Nur der Besitzer darf lesen und schreiben, Gruppe und andere haben keine Rechte. "
-   "SSH verlangt das für private Schlüssel wie `~/.ssh/id_ed25519`, sonst lehnt es den Schlüssel ab.",
-   "`600` means `rw-------`: only the owner can read and write, group and others get no access. SSH requires this "
-   "for private keys like `~/.ssh/id_ed25519` and refuses the key otherwise.")
+   "Genau das verlangt SSH für private Schlüssel.",
+   "`600` means `rw-------`: only the owner can read and write, group and others get no access. SSH requires exactly "
+   "this for private keys.")
+
+_c("ssh_key_perms",
+   ["Rechte für einen privaten SSH-Schlüssel setzen",
+    "ssh meldet unprotected private key file",
+    "Welche Rechte braucht id_ed25519?"],
+   ["set permissions for a private ssh key",
+    "ssh says unprotected private key file",
+    "what permissions should id_ed25519 have"],
+   "chmod 600 ~/.ssh/id_ed25519",
+   "SSH lehnt einen privaten Schlüssel ab, den andere lesen dürfen; `600` erlaubt Lesen und Schreiben nur dir. Der "
+   "Ordner `~/.ssh` selbst sollte `700` haben.",
+   "SSH refuses a private key that others can read; `600` allows only you to read and write it. The `~/.ssh` folder "
+   "itself should be `700`.")
 
 _c("chmod_symbolic",
-   ["Wie entziehe ich anderen das Schreibrecht?",
-    "chmod mit buchstaben u g o",
-    "chmod g+w was heißt das"],
-   ["How do I remove write permission for others?",
-    "chmod with letters u g o",
-    "what does chmod g+w mean"],
+   ["chmod mit buchstaben u g o",
+    "chmod g+w was heißt das",
+    "Wie gebe ich der Gruppe Schreibrechte?"],
+   ["chmod with letters u g o",
+    "what does chmod g+w mean",
+    "give the group write access to a file"],
    r"""
-chmod o-w «datei.txt§file.txt»
 chmod g+w «datei.txt§file.txt»
-chmod u=rwx,g=rx,o= «skript.sh§script.sh»
+# «Rechte genau setzen, entspricht 750:§Set permissions exactly, same as 750:» chmod u=rwx,g=rx,o= «skript.sh§script.sh»
 """,
    "`u` steht für den Besitzer, `g` für die Gruppe, `o` für andere und `a` für alle; `+` fügt ein Recht hinzu, `-` "
-   "entfernt es und `=` setzt es genau. Die letzte Zeile entspricht `chmod 750`.",
+   "entfernt es und `=` setzt es genau. `g+w` gibt also der Gruppe das Schreibrecht.",
    "`u` is the owner, `g` the group, `o` others and `a` all; `+` adds a permission, `-` removes it and `=` sets it "
-   "exactly. The last line is the same as `chmod 750`.")
+   "exactly. So `g+w` gives the group write permission.")
+
+_c("chmod_others_write",
+   ["Wie entziehe ich anderen das Schreibrecht?",
+    "schreibrecht für andere entfernen linux",
+    "fremden benutzern die schreibrechte entziehen"],
+   ["How do I remove write permission for others?",
+    "revoke write permission from other users",
+    "take away write access for others"],
+   "chmod o-w «datei.txt§file.txt»",
+   "`o-w` entfernt das Schreibrecht für alle außer Besitzer und Gruppe, mit `go-w` auch für die Gruppe. `ls -l` "
+   "zeigt danach die neuen Rechte.",
+   "`o-w` removes write permission for everyone except the owner and group, `go-w` also for the group. `ls -l` then "
+   "shows the new permissions.")
 
 _c("chmod_recursive",
    ["Wie setze ich für alle Ordner 755 und für alle Dateien 644?",
     "rechte rekursiv richtig setzen",
-    "chmod -R nur für ordner"],
+    "webseite: ordner 755, dateien 644"],
    ["How do I set 755 on all directories and 644 on all files?",
     "set permissions recursively the right way",
-    "chmod -R only for directories"],
+    "chmod 755 for folders and 644 for files recursively"],
    r"""
 find «webseite§website» -type d -exec chmod 755 {} +
 find «webseite§website» -type f -exec chmod 644 {} +
@@ -1132,40 +1320,73 @@ find «webseite§website» -type f -exec chmod 644 {} +
    "`chmod -R 755` would make every file executable too, so `find` separates directories and files with `-type d` "
    "and `-type f`. Directories need the `x` permission so you can enter them.")
 
+_c("chmod_dirs_only",
+   ["chmod -R nur für ordner",
+    "Wie ändere ich die Rechte nur bei Verzeichnissen rekursiv?",
+    "rechte nur für unterordner setzen"],
+   ["chmod -R only for directories",
+    "How do I change permissions on directories only, recursively?",
+    "apply chmod to folders but not files"],
+   "find «webseite§website» -type d -exec chmod 755 {} +",
+   "`find -type d` liefert nur Ordner, und `chmod 755` wird genau auf diese angewendet; Dateien bleiben "
+   "unverändert. Ein reines `chmod -R` würde auch die Dateien ändern.",
+   "`find -type d` returns only folders, and `chmod 755` is applied to exactly those; files stay unchanged. A plain "
+   "`chmod -R` would change the files too.")
+
 _c("chown",
    ["Wie ändere ich den Besitzer einer Datei?",
     "chown beispiel",
-    "datei gehört root, wie ändere ich das",
-    "Besitzer eines Ordners rekursiv ändern"],
+    "datei gehört root, wie ändere ich das"],
    ["How do I change the owner of a file?",
     "chown example",
     "file is owned by root, how do i change that"],
-   r"""
-sudo chown «benutzer:gruppe datei.txt§user:group file.txt»
-sudo chown -R «benutzer:benutzer projekt/§user:user project/»
-""",
-   "`chown` setzt Besitzer und Gruppe im Format `benutzer:gruppe`; dafür brauchst du meist `sudo`. `-R` ändert den "
-   "Besitzer rekursiv für den ganzen Ordner.",
-   "`chown` sets owner and group in the form `user:group`; this usually requires `sudo`. `-R` changes the owner "
-   "recursively for the whole folder.")
+   "sudo chown «benutzer:gruppe datei.txt§user:group file.txt»",
+   "`chown` setzt Besitzer und Gruppe im Format `benutzer:gruppe`; dafür brauchst du meist `sudo`. `ls -l` zeigt, "
+   "wem die Datei gerade gehört.",
+   "`chown` sets owner and group in the form `user:group`; this usually requires `sudo`. `ls -l` shows who currently "
+   "owns the file.")
+
+_c("chown_r",
+   ["Besitzer eines Ordners rekursiv ändern",
+    "chown -R beispiel",
+    "Wie ändere ich den Besitzer eines ganzen Ordners mit allem darin?"],
+   ["change the owner of a folder recursively",
+    "chown -R example",
+    "change ownership of a whole directory"],
+   "sudo chown -R «benutzer:benutzer projekt/§user:user project/»",
+   "`-R` ändert Besitzer und Gruppe für den Ordner und alles darin. Prüfe den Pfad vorher genau, bei `/` oder "
+   "Systemordnern richtet das großen Schaden an.",
+   "`-R` changes owner and group for the folder and everything in it. Check the path carefully first: on `/` or "
+   "system folders this does serious damage.")
 
 _c("umask",
    ["Was ist umask?",
-    "standardrechte für neue dateien festlegen",
-    "umask 022 erklärt"],
+    "umask 022 erklärt",
+    "Warum haben neue Dateien die Rechte 644?"],
    ["What is umask?",
-    "set default permissions for new files",
-    "umask 022 explained"],
+    "umask 022 explained",
+    "why do new files get permissions 644"],
    r"""
 umask
-umask 027
+# «Strengere Maske nur für diese Shell:§A stricter mask for this shell only:» umask 027
 """,
-   "`umask` zeigt die Maske für neue Dateien, z. B. `0022`: Diese Rechte werden abgezogen, neue Dateien bekommen so "
-   "`644` und Ordner `755`. `umask 027` ergibt `640` bzw. `750` und gilt nur für die aktuelle Shell; dauerhaft "
-   "trägst du es in `~/.bashrc` ein.",
-   "`umask` shows the mask for new files, e.g. `0022`: these permissions are taken away, so new files get `644` and "
-   "folders `755`. `umask 027` results in `640` and `750` and only applies to the current shell; put it in "
-   "`~/.bashrc` to make it permanent.")
+   "`umask` ohne Argument zeigt die Maske, z. B. `0022`: Diese Rechte werden neuen Dateien und Ordnern "
+   "vorenthalten, so entstehen `644` und `755`. Mit `0027` wären es `640` und `750`.",
+   "`umask` without an argument shows the mask, e.g. `0022`: these permissions are withheld from new files and "
+   "folders, giving `644` and `755`. With `0027` they would be `640` and `750`.")
+
+_c("umask_set",
+   ["standardrechte für neue dateien festlegen",
+    "umask auf 027 setzen",
+    "neue dateien sollen für andere nicht lesbar sein"],
+   ["set default permissions for new files",
+    "change the umask to 027",
+    "make new files unreadable for others"],
+   "umask 027",
+   "`umask 027` hält der Gruppe das Schreibrecht und allen anderen sämtliche Rechte vor, neue Dateien bekommen so "
+   "`640` und Ordner `750`. Das gilt nur für die aktuelle Shell; dauerhaft trägst du es in `~/.bashrc` ein.",
+   "`umask 027` withholds write access from the group and all access from others, so new files get `640` and folders "
+   "`750`. It only applies to the current shell; put it in `~/.bashrc` to make it permanent.")
 
 _c("ls_perms",
    ["Wie lese ich die Rechte in ls -l, z. B. -rwxr-xr--?",
@@ -1185,18 +1406,28 @@ _c("ls_perms",
 _c("sudo",
    ["Wie führe ich einen Befehl mit Administratorrechten aus?",
     "was ist sudo",
-    "Wie wiederhole ich den letzten Befehl mit sudo?"],
+    "Befehl als root ausführen"],
    ["How do I run a command with administrator rights?",
     "what is sudo",
-    "how do i repeat the last command with sudo"],
-   r"""
-sudo apt update
-sudo !!
-""",
-   "`sudo` führt den Befehl als root aus und fragt nach deinem eigenen Passwort. `sudo !!` wiederholt den "
-   "vorherigen Befehl mit `sudo`, praktisch nach einem „Permission denied“.",
-   "`sudo` runs the command as root and asks for your own password. `sudo !!` repeats the previous command with "
-   "`sudo`, which is handy after a \"Permission denied\".")
+    "run a command as root"],
+   "sudo ls /root",
+   "`sudo` führt den dahinter stehenden Befehl als root aus und fragt nach deinem eigenen Passwort; hier zeigt es den "
+   "Ordner `/root`, den normale Benutzer nicht lesen dürfen. `sudo -i` öffnet eine ganze Root-Shell.",
+   "`sudo` runs the command that follows as root and asks for your own password; here it lists `/root`, which "
+   "regular users can't read. `sudo -i` opens a whole root shell.")
+
+_c("sudo_last",
+   ["Wie wiederhole ich den letzten Befehl mit sudo?",
+    "sudo !! was macht das",
+    "sudo vergessen, befehl nochmal mit sudo"],
+   ["how do i repeat the last command with sudo",
+    "what does sudo !! do",
+    "rerun the previous command as root"],
+   "sudo !!",
+   "Die Shell ersetzt `!!` durch den vorherigen Befehl, `sudo !!` führt ihn also mit Root-Rechten erneut aus. Lies die "
+   "angezeigte Zeile, bevor du das Passwort eingibst.",
+   "The shell replaces `!!` with the previous command, so `sudo !!` runs it again with root rights. Read the echoed "
+   "line before you type your password.")
 
 # ============================================================================ Prozesse
 _kat("prozesse")
@@ -1204,20 +1435,18 @@ _kat("prozesse")
 _c("ps_aux",
    ["Wie zeige ich alle laufenden Prozesse an?",
     "laufende programme anzeigen linux",
-    "ps aux erklärt",
-    "Wie finde ich die PID eines Programms?"],
+    "ps aux erklärt"],
    ["How do I list all running processes?",
     "show running programs linux",
-    "ps aux explained",
-    "how do i find the pid of a program"],
+    "ps aux explained"],
    r"""
 ps aux
-ps aux | grep firefox
+# «Nach einem Programm filtern:§Filter for one program:» ps aux | grep firefox
 """,
-   "`ps aux` listet alle Prozesse aller Benutzer mit PID, CPU- und Speicheranteil. Mit `grep` filterst du nach einem "
-   "Programm; die PID steht in der zweiten Spalte, und `pgrep -a firefox` liefert sie direkt.",
-   "`ps aux` lists all processes of all users with PID, CPU and memory usage. `grep` filters for a program; the "
-   "PID is in the second column, and `pgrep -a firefox` gives it to you directly.",
+   "`ps aux` listet alle Prozesse aller Benutzer mit PID, CPU- und Speicheranteil. Mit `| grep firefox` filterst du "
+   "nach einem Programm; die PID steht in der zweiten Spalte.",
+   "`ps aux` lists all processes of all users with PID, CPU and memory usage. `| grep firefox` filters for a "
+   "program; the PID is in the second column.",
    follow=[("Und wie beende ich den Prozess dann?", "And how do I stop that process then?", "kill 1234",
             "Ersetze `1234` durch die PID aus der zweiten Spalte; `kill` bittet das Programm, sich sauber zu beenden.",
             "Replace `1234` with the PID from the second column; `kill` asks the program to shut down cleanly.")])
@@ -1232,7 +1461,7 @@ _c("top",
     "how to use top and htop"],
    r"""
 top
-htop
+# «Übersichtlicher, falls installiert:§Easier to read, if installed:» htop
 """,
    "`top` zeigt die Prozesse live, sortiert nach CPU-Last; `M` sortiert nach Speicher, `P` wieder nach CPU und `q` "
    "beendet. `htop` ist übersichtlicher und mit Pfeiltasten bedienbar, du installierst es mit `sudo apt install htop`.",
@@ -1242,19 +1471,31 @@ htop
 _c("kill",
    ["Wie beende ich einen Prozess?",
     "prozess killen linux",
-    "kill vs kill -9",
-    "Programm hängt – wie erzwinge ich das Beenden?"],
+    "kill vs kill -9"],
    ["How do I kill a process?",
     "kill or kill -9",
-    "program is frozen, how do i force it to quit"],
+    "stop a process by its pid"],
    r"""
 kill 1234
-kill -9 1234
+# «Nur wenn er nicht reagiert:§Only if it does not respond:» kill -9 1234
 """,
    "`kill 1234` schickt das Signal SIGTERM, damit sich der Prozess mit der PID 1234 sauber beenden kann. Reagiert er "
    "nicht, erzwingt `kill -9` (SIGKILL) das sofortige Ende, dabei können aber ungespeicherte Daten verloren gehen.",
    "`kill 1234` sends SIGTERM so the process with PID 1234 can shut down cleanly. If it doesn't respond, `kill -9` "
    "(SIGKILL) ends it immediately, but unsaved data may be lost.")
+
+_c("kill_force",
+   ["Programm hängt – wie erzwinge ich das Beenden?",
+    "prozess sofort mit kill -9 beenden",
+    "prozess reagiert nicht auf kill"],
+   ["program is frozen, how do i force it to quit",
+    "force kill a process that ignores kill",
+    "kill -9 a stuck process"],
+   "kill -9 1234",
+   "`-9` (SIGKILL) beendet den Prozess mit der PID 1234 sofort, er kann dabei nichts mehr speichern. Versuche "
+   "deshalb zuerst ein normales `kill`; die PID findest du mit `pgrep -a name`.",
+   "`-9` (SIGKILL) ends the process with PID 1234 immediately, without a chance to save anything. So try a plain "
+   "`kill` first; `pgrep -a name` gives you the PID.")
 
 _c("pkill",
    ["Wie beende ich ein Programm über seinen Namen?",
@@ -1266,7 +1507,7 @@ _c("pkill",
     "kill all processes with a given name"],
    r"""
 pkill firefox
-pkill -f "python3 server.py"
+# «Nach der ganzen Befehlszeile suchen:§Match the full command line:» pkill -f "python3 server.py"
 """,
    "`pkill` beendet alle Prozesse, deren Name passt, ohne dass du die PID brauchst. `-f` vergleicht mit der ganzen "
    "Befehlszeile, so triffst du gezielt ein bestimmtes Skript; `killall firefox` funktioniert ähnlich.",
@@ -1276,36 +1517,53 @@ pkill -f "python3 server.py"
 _c("pgrep",
    ["Wie bekomme ich die PID eines Prozesses über seinen Namen?",
     "pgrep beispiel",
-    "prüfen ob ein programm gerade läuft"],
+    "prüfen ob ein programm gerade läuft",
+    "Wie finde ich die PID eines Programms?"],
    ["How do I get the PID of a process by name?",
     "pgrep example",
-    "check whether a program is running"],
+    "check whether a program is running",
+    "how do i find the pid of a program"],
    r"""
 pgrep -a nginx
-pgrep nginx > /dev/null && echo "«nginx läuft§nginx is running»"
+# «Nur prüfen, ob es läuft:§Just check whether it runs:» pgrep nginx > /dev/null && echo "«nginx läuft§nginx is running»"
 """,
    "`pgrep` gibt die PIDs aller passenden Prozesse aus, mit `-a` zusammen mit der Befehlszeile. Findet es nichts, "
-   "ist der Exit-Code 1; das nutzt die zweite Zeile für die Prüfung.",
-   "`pgrep` prints the PIDs of all matching processes, with `-a` together with the command line. If nothing "
-   "matches, the exit code is 1, which the second line uses for the check.")
+   "ist der Exit-Code 1; das nutzt man wie in der zweiten Zeile für eine Prüfung.",
+   "`pgrep` prints the PIDs of all matching processes, with `-a` together with the command line. If nothing matches, "
+   "the exit code is 1, which you can use for a check as in the second line.")
 
 _c("jobs",
    ["Wie schicke ich ein laufendes Programm in den Hintergrund?",
     "strg+z gedrückt, und jetzt?",
-    "jobs bg fg erklärt",
-    "Wie hole ich einen Hintergrundjob wieder nach vorne?"],
+    "jobs bg fg erklärt"],
    ["How do I send a running program to the background?",
     "pressed ctrl+z, now what",
     "jobs bg fg explained"],
    r"""
-jobs
 bg %1
-fg %1
+# «Alle Jobs anzeigen:§List all jobs:» jobs
+# «Wieder in den Vordergrund:§Back to the foreground:» fg %1
 """,
    "Strg+Z hält das laufende Programm an, `bg` lässt es im Hintergrund weiterlaufen und `fg` holt es zurück in den "
    "Vordergrund. `jobs` listet alle Jobs der aktuellen Shell mit ihrer Nummer wie `%1`.",
    "Ctrl+Z pauses the running program, `bg` lets it continue in the background and `fg` brings it back to the "
    "foreground. `jobs` lists all jobs of the current shell with their number, like `%1`.")
+
+_c("fg",
+   ["Wie hole ich einen Hintergrundjob wieder nach vorne?",
+    "fg befehl bash",
+    "angehaltenes programm in den vordergrund holen"],
+   ["how do i bring a background job back to the foreground",
+    "fg command bash",
+    "resume a stopped job in the foreground"],
+   r"""
+fg %1
+# «Welche Nummern es gibt:§To see the job numbers:» jobs
+""",
+   "`fg %1` holt Job 1 in den Vordergrund, auch wenn er mit Strg+Z angehalten wurde. `jobs` zeigt alle Jobs der "
+   "aktuellen Shell mit ihren Nummern.",
+   "`fg %1` brings job 1 to the foreground, even if it was paused with Ctrl+Z. `jobs` shows all jobs of the current "
+   "shell with their numbers.")
 
 _c("background",
    ["Wie starte ich einen Befehl im Hintergrund?",
@@ -1316,8 +1574,9 @@ _c("background",
     "keep using the terminal while a command runs"],
    r"""
 ./«langer_job.sh§long_job.sh» &
-echo $!
-wait
+# «PID anzeigen und später darauf warten:§Show the PID and wait for it later:»
+# echo $!
+# wait
 """,
    "Das `&` am Ende startet den Befehl im Hintergrund, und du bekommst sofort die Eingabe zurück. `$!` enthält die "
    "PID des zuletzt gestarteten Hintergrundprozesses, `wait` wartet, bis alle Hintergrundjobs fertig sind.",
@@ -1338,22 +1597,33 @@ _c("nohup",
    "output goes to `output.log`. For long sessions on servers, `tmux` or `screen` are handy too.")
 
 _c("ports",
+   ["Wie sehe ich, welche Ports offen sind?",
+    "offene ports anzeigen linux",
+    "welche dienste lauschen auf welchen ports"],
+   ["how do i see which ports are listening",
+    "list open ports linux",
+    "which services are listening on which ports"],
+   "sudo ss -tulpn",
+   "`ss` zeigt Netzwerkverbindungen: `-t` TCP, `-u` UDP, `-l` nur lauschende Ports, `-p` den Prozess und `-n` "
+   "Zahlen statt Namen. Ohne `sudo` fehlen die Namen fremder Prozesse.",
+   "`ss` shows network sockets: `-t` TCP, `-u` UDP, `-l` listening ports only, `-p` the process and `-n` numbers "
+   "instead of names. Without `sudo` the names of other users' processes are missing.")
+
+_c("port_used",
    ["Welcher Prozess belegt Port 8080?",
     "port belegt linux herausfinden",
-    "Wie sehe ich, welche Ports offen sind?",
     "address already in use – wer nutzt den port?"],
    ["Which process is using port 8080?",
     "find out what is using a port linux",
-    "how do i see which ports are listening",
     "address already in use, who is using the port"],
    r"""
-sudo ss -tulpn
 sudo ss -tulpn | grep ':8080'
+# «Alternative:§Alternative:» sudo lsof -i :8080
 """,
-   "`ss` zeigt Netzwerkverbindungen: `-t` TCP, `-u` UDP, `-l` nur lauschende Ports, `-p` den Prozess und `-n` "
-   "Zahlen statt Namen. Mit `grep` filterst du nach dem Port; `sudo lsof -i :8080` ist eine Alternative.",
-   "`ss` shows network sockets: `-t` TCP, `-u` UDP, `-l` listening ports only, `-p` the process and `-n` numbers "
-   "instead of names. `grep` filters for the port; `sudo lsof -i :8080` is an alternative.")
+   "`ss -tulpn` listet alle lauschenden Ports samt Prozess, `grep` filtert die Zeile für Port 8080 heraus; dort "
+   "stehen Programmname und PID. Kommt nichts, ist der Port frei.",
+   "`ss -tulpn` lists all listening ports with their process, and `grep` keeps the line for port 8080, which shows "
+   "program name and PID. No output means the port is free.")
 
 _c("time",
    ["Wie messe ich, wie lange ein Befehl braucht?",
@@ -1382,26 +1652,46 @@ _c("watch",
    "highlights changes, and Ctrl+C exits.")
 
 _c("systemctl",
-   ["Wie starte ich einen Dienst neu?",
-    "systemctl status anzeigen",
+   ["systemctl status anzeigen",
     "Wie prüfe ich, ob nginx läuft?",
-    "dienst beim systemstart aktivieren"],
-   ["How do I restart a service?",
-    "systemctl status",
+    "läuft mein dienst noch?"],
+   ["systemctl status",
     "how do i check if nginx is running",
-    "enable a service at boot"],
-   r"""
-systemctl status nginx
-sudo systemctl restart nginx
-sudo systemctl enable nginx
-""",
-   "`status` zeigt, ob der Dienst läuft, und die letzten Logzeilen; `restart` startet ihn neu, `start` und `stop` "
-   "gibt es ebenso. `enable` sorgt dafür, dass der Dienst beim Systemstart automatisch startet.",
-   "`status` shows whether the service is running plus its latest log lines; `restart` restarts it, and there are "
-   "`start` and `stop` as well. `enable` makes the service start automatically at boot.",
+    "is my service still running"],
+   "systemctl status nginx",
+   "`status` zeigt, ob der Dienst läuft (`active (running)`), seit wann, und die letzten Logzeilen. `sudo` braucht "
+   "man dafür nicht; `q` schließt die Anzeige.",
+   "`status` shows whether the service is running (`active (running)`), since when, and its latest log lines. No "
+   "`sudo` needed; press `q` to close the view.",
    follow=[("Und wie sehe ich die Logs des Dienstes?", "And how do I see the service logs?", "journalctl -u nginx -f",
             "`-u` wählt den Dienst, `-f` zeigt neue Einträge live; mit `-n 50` statt `-f` siehst du die letzten 50 Zeilen.",
             "`-u` selects the service and `-f` shows new entries live; use `-n 50` instead of `-f` for the last 50 lines.")])
+
+_c("systemctl_restart",
+   ["Wie starte ich einen Dienst neu?",
+    "nginx neu starten",
+    "service neustart linux"],
+   ["How do I restart a service?",
+    "restart nginx",
+    "systemctl restart example"],
+   "sudo systemctl restart nginx",
+   "`restart` stoppt den Dienst und startet ihn neu, z. B. damit er eine geänderte Konfiguration übernimmt; `reload` "
+   "liest sie ohne Unterbrechung ein, falls der Dienst das kann. `systemctl status nginx` zeigt das Ergebnis.",
+   "`restart` stops and starts the service again, e.g. so it picks up a changed configuration; `reload` re-reads it "
+   "without interruption if the service supports that. `systemctl status nginx` shows the result.")
+
+_c("systemctl_enable",
+   ["dienst beim systemstart aktivieren",
+    "Wie sorge ich dafür, dass nginx beim Booten startet?",
+    "systemctl enable erklärt"],
+   ["enable a service at boot",
+    "How do I make nginx start automatically at boot?",
+    "systemctl enable explained"],
+   "sudo systemctl enable nginx",
+   "`enable` sorgt dafür, dass der Dienst bei jedem Systemstart automatisch startet, startet ihn aber nicht sofort; "
+   "beides auf einmal macht `sudo systemctl enable --now nginx`.",
+   "`enable` makes the service start automatically at every boot but doesn't start it right away; "
+   "`sudo systemctl enable --now nginx` does both.")
 
 _c("cron",
    ["Wie führe ich ein Skript jeden Tag automatisch aus?",
@@ -1414,13 +1704,14 @@ _c("cron",
     "run a script every night at 2am"],
    r"""
 crontab -e
-crontab -l
+# «Diese Zeile im Editor ergänzen (täglich um 2:00 Uhr):§Add this line in the editor (daily at 2:00):»
+# 0 2 * * * /home/«benutzer§user»/backup.sh
+# «Einträge anzeigen:§List the entries:» crontab -l
 """,
-   "Im Editor fügst du eine Zeile wie `0 2 * * * /home/benutzer/backup.sh` hinzu; die fünf Felder sind Minute, "
-   "Stunde, Tag, Monat und Wochentag, hier also täglich um 2:00 Uhr. `crontab -l` zeigt alle Einträge; nutze darin "
-   "immer absolute Pfade.",
-   "In the editor, add a line like `0 2 * * * /home/user/backup.sh`; the five fields are minute, hour, day, month "
-   "and weekday, so this runs every day at 2:00. `crontab -l` lists all entries; always use absolute paths in them.")
+   "Die fünf Felder sind Minute, Stunde, Tag, Monat und Wochentag, `0 2 * * *` heißt also täglich um 2:00 Uhr. "
+   "Nutze in Crontabs immer absolute Pfade.",
+   "The five fields are minute, hour, day, month and weekday, so `0 2 * * *` means every day at 2:00. Always use "
+   "absolute paths in crontabs.")
 
 # ============================================================================ System
 _kat("system")
@@ -1445,20 +1736,26 @@ _c("df",
 _c("du",
    ["Wie groß ist ein Ordner?",
     "ordnergröße anzeigen terminal",
-    "du -sh erklärt",
-    "Welche Ordner sind am größten?"],
+    "du -sh erklärt"],
    ["How big is a folder?",
     "show folder size in the terminal",
-    "du -sh explained",
-    "which folders take up the most space"],
-   r"""
-du -sh ~/Downloads
-du -h --max-depth=1 | sort -h
-""",
-   "`du -sh` gibt die Gesamtgröße eines Ordners aus (`-s` Summe, `-h` lesbar). Die zweite Zeile zeigt die Größe "
-   "jedes direkten Unterordners im aktuellen Ordner, sortiert vom kleinsten zum größten.",
-   "`du -sh` prints the total size of a folder (`-s` summary, `-h` human-readable). The second line shows the size "
-   "of each direct subfolder of the current folder, sorted from smallest to largest.")
+    "du -sh explained"],
+   "du -sh ~/Downloads",
+   "`du -sh` gibt die Gesamtgröße eines Ordners mit allen Unterordnern aus (`-s` Summe, `-h` lesbar).",
+   "`du -sh` prints the total size of a folder including all subfolders (`-s` summary, `-h` human-readable).")
+
+_c("du_largest",
+   ["Welche Ordner sind am größten?",
+    "welcher unterordner verbraucht am meisten speicher",
+    "unterordner nach größe sortieren"],
+   ["which folders take up the most space",
+    "sort subfolders by size",
+    "find the biggest folder here"],
+   "du -h --max-depth=1 | sort -h",
+   "Gezeigt wird die Größe jedes direkten Unterordners im aktuellen Ordner, sortiert vom kleinsten zum größten, "
+   "sodass die Speicherfresser unten stehen.",
+   "This shows the size of every direct subfolder of the current folder, sorted from smallest to largest, so the "
+   "space hogs end up at the bottom.")
 
 _c("free",
    ["Wie viel Arbeitsspeicher ist frei?",
@@ -1483,13 +1780,13 @@ _c("uname",
     "is my system 64-bit"],
    r"""
 uname -a
-uname -r
-uname -m
+# «Nur die Kernel-Version:§Kernel version only:» uname -r
+# «Nur die Architektur:§Architecture only:» uname -m
 """,
-   "`uname -a` zeigt alle Infos auf einmal, `uname -r` nur die Kernel-Version und `uname -m` die Architektur. Steht "
-   "dort `x86_64` oder `aarch64`, läuft ein 64-Bit-System.",
-   "`uname -a` shows everything at once, `uname -r` only the kernel version and `uname -m` the architecture. If it "
-   "says `x86_64` or `aarch64`, you are running a 64-bit system.")
+   "`uname -a` zeigt Kernel-Name, Version und Architektur auf einmal; `uname -r` nur die Kernel-Version, `uname -m` "
+   "nur die Architektur. Steht dort `x86_64` oder `aarch64`, läuft ein 64-Bit-System.",
+   "`uname -a` shows kernel name, version and architecture at once; `uname -r` only the kernel version, `uname -m` "
+   "only the architecture. If it says `x86_64` or `aarch64`, you are running a 64-bit system.")
 
 _c("os_release",
    ["Welche Linux-Distribution und Version habe ich?",
@@ -1513,65 +1810,102 @@ _c("uptime",
     "how long has the server been up"],
    r"""
 uptime
-uptime -p
+# «Nur die Laufzeit, gut lesbar:§Just the uptime, nicely formatted:» uptime -p
 """,
    "`uptime` zeigt die Uhrzeit, die Laufzeit seit dem letzten Start, die Zahl der angemeldeten Benutzer und die "
-   "Systemlast. `uptime -p` gibt nur die Laufzeit in lesbarer Form aus, z. B. `up 3 days, 4 hours`.",
+   "Systemlast. `uptime -p` gibt nur die Laufzeit aus, z. B. `up 3 days, 4 hours`.",
    "`uptime` shows the current time, how long the system has been running, the number of logged-in users and the "
-   "load average. `uptime -p` prints only the uptime in readable form, e.g. `up 3 days, 4 hours`.")
+   "load average. `uptime -p` prints only the uptime, e.g. `up 3 days, 4 hours`.")
 
 _c("whoami",
    ["Wie heißt mein Benutzername?",
     "als welcher benutzer bin ich angemeldet",
-    "In welchen Gruppen bin ich?"],
+    "whoami befehl"],
    ["What's my username?",
     "which user am i logged in as",
-    "which groups am i in"],
+    "whoami command"],
+   "whoami",
+   "`whoami` gibt nur den Namen des aktuellen Benutzers aus. Benutzer-ID und Gruppen zeigt `id`.",
+   "`whoami` prints just the name of the current user. `id` shows your user ID and groups.")
+
+_c("groups",
+   ["In welchen Gruppen bin ich?",
+    "meine gruppen anzeigen linux",
+    "id befehl was zeigt der"],
+   ["which groups am i in",
+    "show my user groups",
+    "what does the id command show"],
    r"""
-whoami
 id
+# «Nur die Gruppennamen:§Group names only:» groups
 """,
-   "`whoami` gibt nur den Benutzernamen aus. `id` zeigt zusätzlich deine Benutzer-ID und alle Gruppen, in denen du "
-   "Mitglied bist.",
-   "`whoami` prints just the username. `id` also shows your user ID and all groups you belong to.")
+   "`id` zeigt deine Benutzer-ID, die Hauptgruppe und alle weiteren Gruppen, in denen du Mitglied bist; `groups` "
+   "gibt nur die Gruppennamen aus.",
+   "`id` shows your user ID, your primary group and all other groups you belong to; `groups` prints only the group "
+   "names.")
 
 _c("date",
    ["Wie zeige ich Datum und Uhrzeit an?",
-    "datum im format jjjj-mm-tt ausgeben",
-    "date befehl formatieren",
-    "Wie bekomme ich den aktuellen Unix-Zeitstempel?"],
+    "aktuelle uhrzeit im terminal",
+    "date befehl linux"],
    ["How do I show the date and time?",
-    "print the date as yyyy-mm-dd",
+    "current time in the terminal",
+    "date command linux"],
+   "date",
+   "`date` gibt das aktuelle Datum und die Uhrzeit mit Zeitzone aus.",
+   "`date` prints the current date and time including the time zone.")
+
+_c("date_format",
+   ["datum im format jjjj-mm-tt ausgeben",
+    "date befehl formatieren",
+    "Wie gebe ich nur das Datum im ISO-Format aus?"],
+   ["print the date as yyyy-mm-dd",
     "format the date command",
-    "get the current unix timestamp"],
-   r"""
-date
-date +%Y-%m-%d
-date +%s
-""",
-   "`date` gibt Datum und Uhrzeit aus; mit `+` und Platzhaltern wie `%Y` (Jahr), `%m` (Monat) und `%d` (Tag) "
-   "bestimmst du das Format, mit `%H:%M:%S` kommt die Uhrzeit dazu; `date +%F` ist die Kurzform für `%Y-%m-%d`. "
-   "`date +%s` liefert die Sekunden seit dem 1. Januar 1970 (Unix-Zeitstempel).",
-   "`date` prints the date and time; `+` with placeholders like `%Y` (year), `%m` (month) and `%d` (day) sets the "
-   "format, and `%H:%M:%S` adds the time; `date +%F` is short for `%Y-%m-%d`. `date +%s` gives the seconds since "
-   "January 1, 1970 (Unix timestamp).")
+    "show today's date in iso format"],
+   "date +%Y-%m-%d",
+   "Mit `+` und Platzhaltern wie `%Y` (Jahr), `%m` (Monat) und `%d` (Tag) bestimmst du das Format, `%H:%M:%S` "
+   "ergänzt die Uhrzeit. `date +%F` ist die Kurzform für `%Y-%m-%d`.",
+   "`+` with placeholders like `%Y` (year), `%m` (month) and `%d` (day) sets the format, and `%H:%M:%S` adds the "
+   "time. `date +%F` is short for `%Y-%m-%d`.")
+
+_c("date_unix",
+   ["Wie bekomme ich den aktuellen Unix-Zeitstempel?",
+    "unix timestamp in bash",
+    "sekunden seit 1970 ausgeben"],
+   ["get the current unix timestamp",
+    "epoch seconds in bash",
+    "print seconds since 1970"],
+   "date +%s",
+   "`%s` liefert die Sekunden seit dem 1. Januar 1970 (UTC). Mit `date -d @1700000000` rechnest du einen "
+   "Zeitstempel in ein Datum um (GNU date).",
+   "`%s` gives the seconds since January 1, 1970 (UTC). `date -d @1700000000` turns a timestamp back into a date "
+   "(GNU date).")
 
 _c("history",
    ["Wie sehe ich meine letzten Befehle?",
     "befehlsverlauf anzeigen",
-    "Wie suche ich in der Bash-History?",
-    "alten befehl wiederfinden"],
+    "history befehl bash"],
    ["How do I see my previous commands?",
     "show command history",
-    "how to search bash history"],
-   r"""
-history
-history | grep ssh
-""",
-   "`history` listet die zuletzt eingegebenen Befehle mit Nummer, mit `!123` führst du Nummer 123 erneut aus. Am "
-   "schnellsten suchst du interaktiv mit Strg+R und tippst einen Teil des Befehls.",
-   "`history` lists your recent commands with numbers, and `!123` runs number 123 again. The fastest way to search "
-   "is Ctrl+R, then type part of the command.")
+    "bash history command"],
+   "history",
+   "`history` listet die zuletzt eingegebenen Befehle mit Nummer, mit `!123` führst du Nummer 123 erneut aus. "
+   "`history 20` zeigt nur die letzten 20.",
+   "`history` lists your recent commands with numbers, and `!123` runs number 123 again. `history 20` shows only "
+   "the last 20.")
+
+_c("history_search",
+   ["Wie suche ich in der Bash-History?",
+    "alten befehl wiederfinden",
+    "früheren ssh befehl im verlauf suchen"],
+   ["how to search bash history",
+    "find an old command i typed before",
+    "search history for ssh"],
+   "history | grep ssh",
+   "`grep` filtert den Verlauf nach dem Suchwort, hier `ssh`. Noch schneller geht es mit Strg+R: Tippe einen Teil "
+   "des Befehls, erneutes Strg+R springt zum nächsten Treffer.",
+   "`grep` filters the history for the search word, here `ssh`. Even faster is Ctrl+R: type part of the command and "
+   "press Ctrl+R again for the next match.")
 
 _c("man",
    ["Wie bekomme ich Hilfe zu einem Befehl?",
@@ -1583,7 +1917,7 @@ _c("man",
     "what options does ls have"],
    r"""
 man ls
-ls --help
+# «Kurze Übersicht direkt im Terminal:§Short overview right in the terminal:» ls --help
 """,
    "`man ls` öffnet das ausführliche Handbuch, das du wie `less` bedienst (`/` sucht, `q` beendet). `--help` zeigt "
    "bei den meisten Programmen eine kurze Übersicht der Optionen direkt im Terminal.",
@@ -1605,19 +1939,25 @@ _c("clear",
 
 _c("nproc",
    ["Wie viele CPU-Kerne hat mein Rechner?",
-    "prozessor infos anzeigen linux",
-    "anzahl kerne herausfinden"],
+    "anzahl kerne herausfinden",
+    "nproc befehl"],
    ["How many CPU cores does my computer have?",
-    "show cpu info linux",
-    "find the number of cores"],
-   r"""
-nproc
-lscpu
-""",
-   "`nproc` gibt die Anzahl der verfügbaren Rechenkerne (Threads) aus. `lscpu` zeigt Details wie Modell, Kerne pro "
-   "Sockel und Taktfrequenz.",
-   "`nproc` prints the number of available processing units (threads). `lscpu` shows details such as the model, "
-   "cores per socket and clock speed.")
+    "find the number of cores",
+    "nproc command"],
+   "nproc",
+   "`nproc` gibt die Anzahl der verfügbaren Rechenkerne (Threads) aus, praktisch z. B. für `make -j$(nproc)`.",
+   "`nproc` prints the number of available processing units (threads), handy e.g. for `make -j$(nproc)`.")
+
+_c("lscpu",
+   ["prozessor infos anzeigen linux",
+    "Welche CPU steckt in meinem Rechner?",
+    "lscpu erklärt"],
+   ["show cpu info linux",
+    "which processor does this machine have",
+    "lscpu explained"],
+   "lscpu",
+   "`lscpu` zeigt Prozessormodell, Architektur, Kerne pro Sockel, Threads je Kern und Taktfrequenz.",
+   "`lscpu` shows the processor model, architecture, cores per socket, threads per core and clock speed.")
 
 _c("reboot",
    ["Wie starte ich den Rechner über das Terminal neu?",
@@ -1708,7 +2048,8 @@ _c("curl_O",
     "download a file from the internet in bash"],
    r"""
 curl -O https://example.com/«dateien/bericht.pdf§files/report.pdf»
-curl -L -o «handbuch.pdf§manual.pdf» https://example.com/download
+# «Unter eigenem Namen und mit Weiterleitungen:§Under your own name, following redirects:»
+# curl -L -o «handbuch.pdf§manual.pdf» https://example.com/download
 """,
    "`-O` speichert die Datei unter dem Namen aus der URL, hier `bericht.pdf`; mit `-o name` wählst du den Namen "
    "selbst. `-L` folgt Weiterleitungen, was bei vielen Download-Links nötig ist.",
@@ -1724,12 +2065,13 @@ _c("curl_I",
     "check the http status code of a url"],
    r"""
 curl -I https://example.com
-curl -s -o /dev/null -w "%{http_code}\n" https://example.com
+# «Nur den Statuscode ausgeben:§Print just the status code:»
+# curl -s -o /dev/null -w "%{http_code}\n" https://example.com
 """,
-   "`-I` schickt eine HEAD-Anfrage und zeigt nur die Header, darunter Statuscode, Server und Inhaltstyp. Die zweite "
-   "Zeile gibt nur den Statuscode wie `200` oder `404` aus, praktisch für Skripte.",
-   "`-I` sends a HEAD request and shows only the headers, including status code, server and content type. The "
-   "second line prints just the status code like `200` or `404`, which is handy in scripts.")
+   "`-I` schickt eine HEAD-Anfrage und zeigt nur die Header, ganz oben steht der Statuscode wie `200` oder `404`. "
+   "Die auskommentierte Zeile gibt nur diesen Code aus, praktisch für Skripte.",
+   "`-I` sends a HEAD request and shows only the headers, with the status code such as `200` or `404` at the top. "
+   "The commented line prints just that code, which is handy in scripts.")
 
 _c("curl_post",
    ["Wie schicke ich mit curl JSON per POST?",
@@ -1751,98 +2093,165 @@ curl -X POST https://example.com/api/«nutzer§users» \
 _c("wget",
    ["Wie lade ich eine Datei mit wget herunter?",
     "wget beispiel",
-    "abgebrochenen download fortsetzen"],
+    "datei per wget herunterladen"],
    ["How do I download a file with wget?",
     "wget example",
-    "resume an interrupted download"],
-   r"""
-wget https://example.com/«dateien/archiv.zip§files/archive.zip»
-wget -c https://example.com/«dateien/archiv.zip§files/archive.zip»
-""",
-   "`wget` speichert die Datei im aktuellen Ordner unter ihrem Namen aus der URL. `-c` setzt einen abgebrochenen "
-   "Download fort, und mit `-O name` legst du den Dateinamen selbst fest.",
-   "`wget` saves the file in the current folder under the name from the URL. `-c` resumes an interrupted download, "
-   "and `-O name` lets you set the file name.")
+    "fetch a file with wget"],
+   "wget https://example.com/«dateien/archiv.zip§files/archive.zip»",
+   "`wget` speichert die Datei im aktuellen Ordner unter ihrem Namen aus der URL. Mit `-O name` legst du den "
+   "Dateinamen selbst fest.",
+   "`wget` saves the file in the current folder under the name from the URL. `-O name` lets you set the file name "
+   "yourself.")
+
+_c("wget_resume",
+   ["abgebrochenen download fortsetzen",
+    "wget download nach abbruch weiterladen",
+    "wget -c erklärt"],
+   ["resume an interrupted download",
+    "continue a partial download with wget",
+    "wget -c explained"],
+   "wget -c https://example.com/«dateien/archiv.zip§files/archive.zip»",
+   "`-c` (continue) lädt eine angefangene Datei an der Abbruchstelle weiter, statt von vorn zu beginnen; das klappt "
+   "nur, wenn der Server es unterstützt.",
+   "`-c` (continue) picks up a partial file where it stopped instead of starting over; this only works if the server "
+   "supports it.")
 
 _c("ssh",
    ["Wie verbinde ich mich per SSH mit einem Server?",
     "ssh befehl beispiel",
-    "auf server einloggen terminal",
-    "ssh mit anderem port"],
+    "auf server einloggen terminal"],
    ["How do I connect to a server with SSH?",
     "ssh command example",
-    "log into a server from the terminal",
-    "ssh with a different port"],
+    "log into a server from the terminal"],
    r"""
 ssh «benutzer§user»@server.example.com
-ssh -p 2222 «benutzer§user»@server.example.com
+# «Anderer Port:§Different port:» ssh -p 2222 «benutzer§user»@server.example.com
 """,
    "Nach dem `@` steht der Servername oder die IP-Adresse; beim ersten Verbinden bestätigst du den Fingerabdruck des "
    "Servers. `-p` wählt einen anderen Port als 22, und `exit` beendet die Verbindung.",
    "After the `@` comes the server name or IP address; on the first connection you confirm the server's "
    "fingerprint. `-p` selects a port other than 22, and `exit` closes the connection.")
 
+_c("ssh_port",
+   ["ssh mit anderem port",
+    "Wie verbinde ich mich per SSH auf Port 2222?",
+    "ssh server hört nicht auf port 22"],
+   ["ssh with a different port",
+    "how do i ssh to port 2222",
+    "the ssh server is not on port 22"],
+   "ssh -p 2222 «benutzer§user»@server.example.com",
+   "`-p` wählt einen anderen Port als den Standardport 22 (kleines p, bei `scp` ist es das große `-P`). Dauerhaft "
+   "trägst du den Port in `~/.ssh/config` ein.",
+   "`-p` selects a port other than the default 22 (lowercase p; `scp` uses a capital `-P`). To make it permanent, "
+   "put the port into `~/.ssh/config`.")
+
 _c("ssh_key",
    ["Wie erstelle ich einen SSH-Schlüssel?",
-    "ssh ohne passwort einloggen",
     "ssh-keygen und ssh-copy-id",
-    "Wie richte ich den Login per Schlüssel ein?"],
+    "neues ssh schlüsselpaar erzeugen"],
    ["How do I create an SSH key?",
-    "ssh login without a password",
-    "ssh-keygen and ssh-copy-id"],
+    "ssh-keygen and ssh-copy-id",
+    "generate a new ssh key pair"],
    r"""
 ssh-keygen -t ed25519 -C "laptop"
-ssh-copy-id «benutzer§user»@server.example.com
+# «Den öffentlichen Schlüssel auf den Server kopieren:§Copy the public key to the server:»
+# ssh-copy-id «benutzer§user»@server.example.com
 """,
    "`ssh-keygen` erzeugt ein Schlüsselpaar in `~/.ssh/`, eine Passphrase schützt den privaten Schlüssel zusätzlich. "
    "`ssh-copy-id` kopiert den öffentlichen Schlüssel auf den Server, danach meldest du dich ohne Server-Passwort an.",
    "`ssh-keygen` creates a key pair in `~/.ssh/`, and a passphrase adds extra protection to the private key. "
    "`ssh-copy-id` copies the public key to the server, after which you log in without the server password.")
 
+_c("ssh_key_login",
+   ["ssh ohne passwort einloggen",
+    "Wie richte ich den Login per Schlüssel ein?",
+    "ssh login mit key statt passwort"],
+   ["ssh login without a password",
+    "set up key based login for ssh",
+    "log in over ssh with a key instead of a password"],
+   r"""
+ssh-keygen -t ed25519
+ssh-copy-id «benutzer§user»@server.example.com
+""",
+   "`ssh-keygen` erzeugt ein Schlüsselpaar in `~/.ssh/` (einen vorhandenen Schlüssel kannst du auch weiterverwenden), "
+   "`ssh-copy-id` hinterlegt den öffentlichen Teil auf dem Server. Danach meldest du dich ohne Server-Passwort an.",
+   "`ssh-keygen` creates a key pair in `~/.ssh/` (you can also reuse an existing key), and `ssh-copy-id` puts the "
+   "public part on the server. After that you log in without the server password.")
+
 _c("scp",
    ["Wie kopiere ich eine Datei auf einen Server?",
     "scp beispiel",
-    "datei vom server herunterladen per ssh",
-    "scp mit ordner"],
+    "datei per scp hochladen"],
    ["How do I copy a file to a server?",
     "scp example",
-    "download a file from a server over ssh"],
-   r"""
-scp «bericht.pdf benutzer§report.pdf user»@server.example.com:/home/«benutzer§user»/
-scp «benutzer§user»@server.example.com:/var/log/syslog .
-scp -r «projekt benutzer§project user»@server.example.com:~/
-""",
-   "Das Format ist `scp quelle ziel`, der Server-Teil sieht aus wie `benutzer@server:pfad`. Die zweite Zeile lädt "
-   "eine Datei in den aktuellen Ordner herunter, `-r` kopiert ganze Ordner und `-P 2222` (großes P) wählt einen "
-   "anderen Port.",
-   "The format is `scp source target`, where the server part looks like `user@server:path`. The second line "
-   "downloads a file into the current folder, `-r` copies whole folders and `-P 2222` (capital P) selects another port.")
+    "upload a file over ssh with scp"],
+   "scp «bericht.pdf benutzer§report.pdf user»@server.example.com:/home/«benutzer§user»/",
+   "Das Format ist `scp quelle ziel`, der Server-Teil sieht aus wie `benutzer@server:pfad`. Ordner kopierst du mit "
+   "`-r`, einen anderen Port wählst du mit `-P 2222` (großes P).",
+   "The format is `scp source target`, where the server part looks like `user@server:path`. Copy folders with `-r` "
+   "and choose another port with `-P 2222` (capital P).")
+
+_c("scp_download",
+   ["datei vom server herunterladen per ssh",
+    "Wie hole ich eine Datei vom Server auf meinen Rechner?",
+    "scp download vom server"],
+   ["download a file from a server over ssh",
+    "copy a file from the server to my computer",
+    "scp download example"],
+   "scp «benutzer§user»@server.example.com:/var/log/syslog .",
+   "Beim Herunterladen steht der Server-Teil `benutzer@server:pfad` vorn und das Ziel hinten; `.` bedeutet der "
+   "aktuelle Ordner.",
+   "For a download, the server part `user@server:path` comes first and the target last; `.` means the current folder.")
+
+_c("scp_dir",
+   ["scp mit ordner",
+    "Wie kopiere ich einen ganzen Ordner auf einen Server?",
+    "verzeichnis rekursiv per scp übertragen"],
+   ["scp a whole folder",
+    "copy a directory to a server with scp",
+    "scp -r example"],
+   "scp -r «projekt benutzer§project user»@server.example.com:~/",
+   "`-r` kopiert den Ordner mit allen Unterordnern in dein Home-Verzeichnis auf dem Server. Für wiederholte "
+   "Übertragungen ist `rsync -av` praktischer, weil es nur Änderungen sendet.",
+   "`-r` copies the folder with all subfolders into your home directory on the server. For repeated transfers, "
+   "`rsync -av` is handier because it only sends changes.")
 
 _c("rsync",
    ["Wie synchronisiere ich zwei Ordner?",
     "rsync -av erklärt",
-    "backup mit rsync auf einen server",
     "rsync slash am ende unterschied"],
    ["How do I sync two folders?",
     "rsync -av explained",
-    "back up to a server with rsync",
     "rsync trailing slash difference"],
-   r"""
-rsync -av «fotos/ /mnt/backup/fotos/§photos/ /mnt/backup/photos/»
-rsync -avz «projekt/ benutzer§project/ user»@server.example.com:/backup/«projekt§project»/
-""",
-   "`-a` (Archiv) übernimmt Unterordner, Rechte und Zeitstempel, `-v` zeigt die übertragenen Dateien und `-z` "
-   "komprimiert bei der Übertragung übers Netz. Der Schrägstrich hinter `fotos/` bedeutet „den Inhalt kopieren“, "
-   "ohne ihn entsteht im Ziel ein zusätzlicher Ordner `fotos`.",
-   "`-a` (archive) keeps subfolders, permissions and timestamps, `-v` lists the transferred files and `-z` "
-   "compresses data sent over the network. The trailing slash in `photos/` means \"copy the contents\"; without it "
-   "you get an extra `photos` folder inside the target.",
+   "rsync -av «fotos/ /mnt/backup/fotos/§photos/ /mnt/backup/photos/»",
+   "`-a` (Archiv) übernimmt Unterordner, Rechte und Zeitstempel, `-v` zeigt die übertragenen Dateien. Der "
+   "Schrägstrich hinter `fotos/` bedeutet „den Inhalt kopieren“, ohne ihn entsteht im Ziel ein zusätzlicher Ordner "
+   "`fotos`.",
+   "`-a` (archive) keeps subfolders, permissions and timestamps, and `-v` lists the transferred files. The trailing "
+   "slash in `photos/` means \"copy the contents\"; without it you get an extra `photos` folder inside the target.",
    follow=[("Und vorher nur testen, was passieren würde?", "And just test first what would happen?",
-            "rsync -avn --delete «fotos/ /mnt/backup/fotos/§photos/ /mnt/backup/photos/»",
-            "`-n` (`--dry-run`) zeigt nur an, was übertragen würde, ohne etwas zu ändern. `--delete` löscht im Ziel "
-            "Dateien, die es in der Quelle nicht mehr gibt, daher lohnt sich der Testlauf hier besonders.",
-            "`-n` (`--dry-run`) only shows what would be transferred without changing anything. `--delete` removes "
-            "files from the target that no longer exist in the source, so the test run is especially useful here.")])
+            r"""
+rsync -avn «fotos/ /mnt/backup/fotos/§photos/ /mnt/backup/photos/»
+# «Auch mit Löschen im Ziel erst nur testen:§Test deletion in the target first, too:»
+# rsync -avn --delete «fotos/ /mnt/backup/fotos/§photos/ /mnt/backup/photos/»
+""",
+            "`-n` (`--dry-run`) zeigt nur an, was übertragen würde, ohne etwas zu ändern. Mit `--delete` würde rsync "
+            "im Ziel auch Dateien entfernen, die es in der Quelle nicht mehr gibt; teste das immer zuerst.",
+            "`-n` (`--dry-run`) only shows what would be transferred without changing anything. With `--delete`, "
+            "rsync would also remove files from the target that no longer exist in the source; always test it first.")])
+
+_c("rsync_server",
+   ["backup mit rsync auf einen server",
+    "ordner per rsync auf einen server kopieren",
+    "rsync über ssh sichern"],
+   ["back up to a server with rsync",
+    "copy a folder to a server with rsync",
+    "rsync over ssh"],
+   "rsync -avz «projekt/ benutzer§project/ user»@server.example.com:/backup/«projekt§project»/",
+   "`-a` übernimmt Unterordner, Rechte und Zeitstempel, `-v` zeigt die Dateien und `-z` komprimiert bei der "
+   "Übertragung übers Netz. Der Schrägstrich hinter `projekt/` kopiert den Inhalt in den Zielordner.",
+   "`-a` keeps subfolders, permissions and timestamps, `-v` lists the files and `-z` compresses them on the way over "
+   "the network. The trailing slash in `project/` copies the contents into the target folder.")
 
 _c("ip",
    ["Wie finde ich meine IP-Adresse heraus?",
@@ -1854,7 +2263,7 @@ _c("ip",
     "ifconfig not found, what now"],
    r"""
 ip a
-hostname -I
+# «Nur die Adressen:§Addresses only:» hostname -I
 """,
    "`ip a` (kurz für `ip addr show`) listet alle Netzwerkschnittstellen mit ihren Adressen, die IPv4-Adresse steht "
    "hinter `inet`. `hostname -I` gibt nur die IP-Adressen des Rechners aus.",
@@ -1885,20 +2294,32 @@ _c("tar_create",
 _c("tar_extract",
    ["Wie entpacke ich eine tar.gz-Datei?",
     "tar.gz entpacken",
-    "tgz datei öffnen linux",
-    "tar in einen bestimmten ordner entpacken"],
+    "tgz datei öffnen linux"],
    ["How do I extract a tar.gz file?",
     "extract tar.gz",
-    "unpack a tgz file linux",
-    "extract a tar into a specific folder"],
+    "unpack a tgz file linux"],
    r"""
 tar -xzf «archiv.tar.gz§archive.tar.gz»
-tar -xzf «archiv.tar.gz -C /tmp/ziel§archive.tar.gz -C /tmp/target»
+# «In einen anderen, vorhandenen Ordner:§Into another, existing folder:» tar -xzf «archiv.tar.gz -C /tmp/ziel§archive.tar.gz -C /tmp/target»
 """,
-   "`-x` entpackt, `-z` steht für gzip und `-f` für die Archivdatei. Mit `-C` entpackst du in einen anderen Ordner, "
-   "der vorher existieren muss (`mkdir -p /tmp/ziel`).",
-   "`-x` extracts, `-z` stands for gzip and `-f` for the archive file. `-C` extracts into another folder, which "
-   "must exist beforehand (`mkdir -p /tmp/target`).")
+   "`-x` entpackt, `-z` steht für gzip und `-f` für die Archivdatei; ohne weitere Option landet alles im aktuellen "
+   "Ordner. Mit `-C` wählst du einen anderen.",
+   "`-x` extracts, `-z` stands for gzip and `-f` for the archive file; by default everything goes into the current "
+   "folder. `-C` picks another one.")
+
+_c("tar_extract_to",
+   ["tar in einen bestimmten ordner entpacken",
+    "tar.gz in ein anderes verzeichnis entpacken",
+    "tar -C beim entpacken"],
+   ["extract a tar into a specific folder",
+    "unpack a tar.gz into another directory",
+    "extract with tar -C"],
+   r"""
+mkdir -p /tmp/«ziel§target»
+tar -xzf «archiv.tar.gz§archive.tar.gz» -C /tmp/«ziel§target»
+""",
+   "`-C` wählt den Zielordner, der schon existieren muss, deshalb legt `mkdir -p` ihn vorher an.",
+   "`-C` picks the target folder, which must already exist, so `mkdir -p` creates it first.")
 
 _c("tar_list",
    ["Wie sehe ich, was in einem tar.gz-Archiv steckt, ohne es zu entpacken?",
@@ -1914,60 +2335,92 @@ _c("tar_list",
    "like with `ls -l`.")
 
 _c("tar_xz",
-   ["Wie entpacke ich eine .tar.xz- oder .tar.bz2-Datei?",
+   ["Wie entpacke ich eine .tar.xz-Datei?",
     "tar.xz entpacken",
-    "tar.bz2 öffnen"],
-   ["How do I extract a .tar.xz or .tar.bz2 file?",
+    "tar.xz archiv öffnen"],
+   ["How do I extract a .tar.xz file?",
     "extract tar.xz",
-    "open a tar.bz2 file"],
-   r"""
-tar -xJf «archiv.tar.xz§archive.tar.xz»
-tar -xjf «archiv.tar.bz2§archive.tar.bz2»
-tar -xf «archiv.tar.xz§archive.tar.xz»
-""",
-   "`-J` steht für xz und `-j` für bzip2. GNU tar erkennt die Kompression beim Entpacken auch selbst, daher reicht "
-   "meist `tar -xf`.",
-   "`-J` stands for xz and `-j` for bzip2. GNU tar also detects the compression by itself when extracting, so "
-   "`tar -xf` is usually enough.")
+    "open a tar.xz archive"],
+   "tar -xf «archiv.tar.xz§archive.tar.xz»",
+   "GNU tar erkennt die Kompression beim Entpacken selbst, deshalb reicht `-xf`; ausdrücklich angeben kannst du xz "
+   "mit `-J`.",
+   "GNU tar detects the compression by itself when extracting, so `-xf` is enough; `-J` names xz explicitly.")
+
+_c("tar_bz2",
+   ["tar.bz2 öffnen",
+    "Wie entpacke ich eine .tar.bz2-Datei?",
+    "tar.bz2 entpacken linux"],
+   ["open a tar.bz2 file",
+    "How do I extract a .tar.bz2 file?",
+    "extract tar.bz2 on linux"],
+   "tar -xjf «archiv.tar.bz2§archive.tar.bz2»",
+   "`-x` entpackt, `-j` steht für bzip2 und `-f` für die Archivdatei. GNU tar erkennt das auch selbst, sodass "
+   "`tar -xf` ebenfalls geht.",
+   "`-x` extracts, `-j` stands for bzip2 and `-f` for the archive file. GNU tar also detects this itself, so "
+   "`tar -xf` works too.")
 
 _c("zip",
    ["Wie erstelle ich eine ZIP-Datei?",
     "ordner zippen linux",
-    "zip -r beispiel",
-    "zip archiv aus mehreren dateien"],
+    "zip -r beispiel"],
    ["How do I create a ZIP file?",
     "zip a folder linux",
     "zip -r example"],
-   r"""
-zip -r «fotos.zip fotos/§photos.zip photos/»
-zip «dokumente.zip brief.txt lebenslauf.pdf§documents.zip letter.txt resume.pdf»
-""",
-   "`-r` packt einen Ordner mit allen Unterordnern ein, ohne `-r` nur die angegebenen Dateien. Fehlt das Programm, "
-   "installierst du es mit `sudo apt install zip`.",
-   "`-r` adds a folder with all its subfolders, without `-r` only the files you list. If the program is missing, "
-   "install it with `sudo apt install zip`.",
+   "zip -r «fotos.zip fotos/§photos.zip photos/»",
+   "`-r` packt den Ordner mit allen Unterordnern ein. Fehlt das Programm, installierst du es mit "
+   "`sudo apt install zip`.",
+   "`-r` adds the folder with all its subfolders. If the program is missing, install it with `sudo apt install zip`.",
    follow=[("Und wie entpacke ich das?", "And how do I extract it?", "unzip «fotos.zip§photos.zip»",
             "`unzip` entpackt in den aktuellen Ordner, mit `-d ziel/` in einen eigenen Ordner.",
             "`unzip` extracts into the current folder, or into a folder of your choice with `-d target/`.")])
 
+_c("zip_files",
+   ["zip archiv aus mehreren dateien",
+    "Wie packe ich ein paar Dateien in eine ZIP?",
+    "einzelne dateien zippen"],
+   ["zip several files into one archive",
+    "How do I put a few files into a zip?",
+    "create a zip from selected files"],
+   "zip «dokumente.zip brief.txt lebenslauf.pdf§documents.zip letter.txt resume.pdf»",
+   "Nach dem Namen des Archivs zählst du die Dateien auf, die hinein sollen. Für ganze Ordner brauchst du "
+   "zusätzlich `-r`.",
+   "After the archive name you list the files that should go into it. For whole folders you also need `-r`.")
+
 _c("unzip",
    ["Wie entpacke ich eine ZIP-Datei?",
     "zip entpacken linux",
-    "unzip in ordner",
-    "Was ist in einer ZIP-Datei drin?"],
+    "unzip befehl beispiel"],
    ["How do I unzip a file?",
     "extract zip linux",
-    "unzip into a folder",
-    "what's inside a zip file"],
+    "unzip command example"],
    r"""
 unzip «archiv.zip§archive.zip»
-unzip «archiv.zip -d ziel/§archive.zip -d target/»
-unzip -l «archiv.zip§archive.zip»
+# «In einen eigenen Ordner:§Into its own folder:» unzip «archiv.zip -d ziel/§archive.zip -d target/»
 """,
-   "`unzip` entpackt in den aktuellen Ordner, mit `-d` in einen eigenen Zielordner, der bei Bedarf angelegt wird. "
-   "`-l` listet nur den Inhalt auf, ohne zu entpacken.",
-   "`unzip` extracts into the current folder, or with `-d` into a target folder that is created if needed. `-l` "
-   "only lists the contents without extracting.")
+   "`unzip` entpackt in den aktuellen Ordner, mit `-d` in einen eigenen Zielordner, der bei Bedarf angelegt wird.",
+   "`unzip` extracts into the current folder, or with `-d` into a target folder that is created if needed.")
+
+_c("unzip_to",
+   ["unzip in ordner",
+    "Wie entpacke ich eine ZIP in ein bestimmtes Verzeichnis?",
+    "zip in anderen ordner entpacken"],
+   ["unzip into a folder",
+    "extract a zip into a specific directory",
+    "unzip to another directory"],
+   "unzip «archiv.zip -d ziel/§archive.zip -d target/»",
+   "`-d` legt den Zielordner fest; fehlt er, legt `unzip` ihn an.",
+   "`-d` sets the target folder, and `unzip` creates it if it doesn't exist.")
+
+_c("unzip_list",
+   ["Was ist in einer ZIP-Datei drin?",
+    "inhalt einer zip anzeigen ohne entpacken",
+    "dateiliste einer zip anzeigen"],
+   ["what's inside a zip file",
+    "list the contents of a zip without extracting",
+    "show the files in a zip"],
+   "unzip -l «archiv.zip§archive.zip»",
+   "`-l` listet alle Dateien mit Größe und Datum auf, ohne etwas zu entpacken.",
+   "`-l` lists all files with size and date without extracting anything.")
 
 _c("gzip",
    ["Wie komprimiere ich eine einzelne Datei mit gzip?",
@@ -2060,7 +2513,7 @@ _c("stderr_both",
     "save stdout and stderr together"],
    r"""
 ./«skript.sh > ausgabe.log§script.sh > output.log» 2>&1
-./«skript.sh &> ausgabe.log§script.sh &> output.log»
+# «Kurzform in Bash:§Short form in bash:» ./«skript.sh &> ausgabe.log§script.sh &> output.log»
 """,
    "`2>&1` leitet die Fehler dorthin, wohin die normale Ausgabe gerade geht; deshalb muss es hinter `> ausgabe.log` "
    "stehen. In Bash ist `&>` die kürzere Schreibweise für dasselbe.",
@@ -2094,12 +2547,12 @@ _c("pipe",
     "how do i pass the output of one command to another"],
    r"""
 du -sh * | sort -h
-ps aux | grep ssh
+# «Noch ein Beispiel, die Prozessliste filtern:§Another example, filtering the process list:» ps aux | grep ssh
 """,
-   "`|` leitet die Ausgabe des linken Befehls als Eingabe an den rechten weiter. Die erste Zeile sortiert die "
-   "Größen aller Einträge im Ordner, die zweite filtert die Prozessliste nach `ssh`.",
-   "`|` passes the output of the command on the left as input to the command on the right. The first line sorts "
-   "the sizes of all entries in the folder, the second filters the process list for `ssh`.")
+   "`|` leitet die Ausgabe des linken Befehls als Eingabe an den rechten weiter. Hier sortiert `sort -h` die Größen, "
+   "die `du` für alle Einträge im Ordner ausgibt.",
+   "`|` passes the output of the command on the left as input to the command on the right. Here `sort -h` sorts the "
+   "sizes that `du` prints for every entry in the folder.")
 
 _c("tee",
    ["Wie zeige ich eine Ausgabe an und speichere sie gleichzeitig?",
@@ -2133,25 +2586,58 @@ _c("sudo_tee",
 _c("xargs",
    ["Was macht xargs?",
     "xargs beispiel",
-    "ausgabe als argumente an einen befehl übergeben",
-    "gefundene dateien mit xargs löschen"],
+    "ausgabe als argumente an einen befehl übergeben"],
    ["What does xargs do?",
     "xargs example",
     "pass output as arguments to a command"],
-   'find . -name "*.bak" -print0 | xargs -0 rm -f',
-   "`xargs` baut aus seiner Eingabe Argumente für einen Befehl, hier bekommt `rm` alle gefundenen `.bak`-Dateien. "
-   "`-print0` und `-0` trennen die Namen mit Nullbytes, damit auch Dateinamen mit Leerzeichen funktionieren.",
-   "`xargs` turns its input into arguments for a command; here `rm` receives all `.bak` files found. `-print0` and "
-   "`-0` separate the names with null bytes so that file names with spaces work too.")
+   'find . -name "*.txt" -print0 | xargs -0 wc -l',
+   "`xargs` baut aus seiner Eingabe Argumente für einen Befehl, hier bekommt `wc -l` alle gefundenen `.txt`-Dateien "
+   "und zählt ihre Zeilen. `-print0` und `-0` trennen die Namen mit Nullbytes, damit auch Leerzeichen funktionieren.",
+   "`xargs` turns its input into arguments for a command; here `wc -l` receives all `.txt` files found and counts "
+   "their lines. `-print0` and `-0` separate the names with null bytes so that spaces work too.")
+
+_c("xargs_rm",
+   ["gefundene dateien mit xargs löschen",
+    "find und xargs rm kombinieren",
+    "Wie lösche ich alle Treffer von find mit xargs?"],
+   ["delete found files with xargs",
+    "find piped to xargs rm",
+    "how do i remove every file that find returns using xargs"],
+   r"""
+find . -name "*.bak"
+find . -name "*.bak" -print0 | xargs -0 rm -f --
+""",
+   "Die erste Zeile zeigt, was betroffen ist; die zweite übergibt alle gefundenen `.bak`-Dateien an `rm`. `-print0` "
+   "und `-0` schützen Namen mit Leerzeichen, gelöschte Dateien sind endgültig weg.",
+   "The first line shows what is affected; the second passes all `.bak` files found to `rm`. `-print0` and `-0` "
+   "protect names with spaces, and deleted files are gone for good.")
 
 _c("heredoc",
-   ["Wie schreibe ich mehrere Zeilen auf einmal in eine Datei?",
-    "here document bash",
+   ["here document bash",
     "cat << EOF erklärt",
-    "mehrzeiligen text in datei schreiben"],
+    "mehrzeiligen text in einem skript ausgeben"],
+   ["heredoc in bash",
+    "cat << EOF explained",
+    "print several lines of text in bash"],
+   r"""
+cat << 'EOF'
+name=«meinprojekt§myproject»
+port=8080
+debug=false
+EOF
+""",
+   "Alles zwischen `<< 'EOF'` und der Zeile `EOF` geht als Eingabe an `cat` und wird so ausgegeben. Ohne die "
+   "Anführungszeichen um `EOF` ersetzt die Shell Variablen wie `$HOME`; `cat > datei << 'EOF'` schreibt in eine Datei.",
+   "Everything between `<< 'EOF'` and the `EOF` line is passed to `cat` as input and printed. Without the quotes "
+   "around `EOF`, the shell expands variables like `$HOME`; `cat > file << 'EOF'` writes to a file.")
+
+_c("heredoc_file",
+   ["Wie schreibe ich mehrere Zeilen auf einmal in eine Datei?",
+    "mehrzeiligen text in datei schreiben",
+    "datei mit heredoc erstellen"],
    ["How do I write several lines to a file at once?",
-    "heredoc in bash",
-    "cat << EOF explained"],
+    "write multiple lines to a file in bash",
+    "create a file with a heredoc"],
    r"""
 cat > config.txt << 'EOF'
 name=«meinprojekt§myproject»
@@ -2173,9 +2659,9 @@ _c("chaining",
     "run commands one after another",
     "run a command only if the first one succeeds"],
    r"""
-mkdir «neu§new» && cd «neu§new»
+cd /tmp && ls
 ping -c 1 example.com > /dev/null || echo "«Keine Verbindung§No connection»"
-cd /tmp; ls
+date; uptime
 """,
    "`&&` führt den zweiten Befehl nur aus, wenn der erste erfolgreich war, `||` nur, wenn er fehlgeschlagen ist. "
    "`;` führt beide nacheinander aus, unabhängig vom Ergebnis.",
@@ -2234,21 +2720,32 @@ source ~/.bashrc
 
 _c("path",
    ["Wie zeige ich den PATH an?",
-    "eigenen ordner zum path hinzufügen",
-    "command not found, obwohl das programm installiert ist",
-    "Was ist die PATH-Variable?"],
+    "Was ist die PATH-Variable?",
+    "path variable ausgeben"],
    ["How do I show my PATH?",
-    "add a folder to PATH",
-    "command not found even though the program is installed",
-    "what is the PATH variable"],
+    "what is the PATH variable",
+    "print the PATH"],
    r"""
 echo "$PATH"
-export PATH="$HOME/.local/bin:$PATH"
+# «Ein Ordner pro Zeile:§One folder per line:» echo "$PATH" | tr ':' '\n'
 """,
-   "`PATH` enthält die Ordner, in denen die Shell nach Programmen sucht, getrennt durch Doppelpunkte. Die zweite "
-   "Zeile stellt `~/.local/bin` an den Anfang; damit das dauerhaft gilt, schreibst du sie in `~/.bashrc`.",
-   "`PATH` holds the folders where the shell looks for programs, separated by colons. The second line puts "
-   "`~/.local/bin` at the front; add it to `~/.bashrc` to make it permanent.")
+   "`PATH` enthält die Ordner, in denen die Shell nach Programmen sucht, getrennt durch Doppelpunkte. Die "
+   "auskommentierte Zeile zeigt jeden Ordner in einer eigenen Zeile.",
+   "`PATH` holds the folders where the shell looks for programs, separated by colons. The commented line shows each "
+   "folder on its own line.")
+
+_c("path_add",
+   ["eigenen ordner zum path hinzufügen",
+    "command not found, obwohl das programm installiert ist",
+    "path erweitern linux"],
+   ["add a folder to PATH",
+    "command not found even though the program is installed",
+    "extend my PATH with a new directory"],
+   'export PATH="$HOME/.local/bin:$PATH"',
+   "Die Zeile stellt `~/.local/bin` an den Anfang des `PATH`, sodass Programme darin gefunden werden. Sie gilt nur "
+   "für die aktuelle Shell; dauerhaft trägst du sie in `~/.bashrc` ein.",
+   "This puts `~/.local/bin` at the front of `PATH`, so programs in it are found. It only applies to the current "
+   "shell; add the line to `~/.bashrc` to make it permanent.")
 
 _c("env",
    ["Wie zeige ich alle Umgebungsvariablen an?",
@@ -2259,8 +2756,8 @@ _c("env",
     "which environment variables are set"],
    r"""
 env
-printenv HOME
-env | sort
+# «Nur eine Variable:§A single variable:» printenv HOME
+# «Sortiert:§Sorted:» env | sort
 """,
    "`env` listet alle Umgebungsvariablen auf, `printenv HOME` gibt nur den Wert einer Variablen aus. Mit "
    "`env NAME=wert befehl` setzt du eine Variable nur für einen einzigen Befehl.",
@@ -2269,21 +2766,33 @@ env | sort
 
 _c("bashrc",
    ["Was ist die .bashrc?",
-    "bashrc neu laden ohne terminal neu zu starten",
     "wo speichere ich dauerhafte einstellungen für bash",
-    "source ~/.bashrc was macht das"],
+    "bashrc bearbeiten"],
    ["What is .bashrc?",
-    "reload bashrc without restarting the terminal",
-    "where do i put permanent bash settings"],
+    "where do i put permanent bash settings",
+    "edit my bashrc"],
    r"""
 nano ~/.bashrc
-source ~/.bashrc
+# «Änderungen danach laden:§Load the changes afterwards:» source ~/.bashrc
 """,
    "`~/.bashrc` wird bei jedem neuen interaktiven Bash-Terminal ausgeführt; dort gehören Aliase, `export`-Zeilen und "
    "eigene Funktionen hin. `source ~/.bashrc` (oder kurz `. ~/.bashrc`) übernimmt Änderungen sofort in der "
    "aktuellen Shell.",
    "`~/.bashrc` runs in every new interactive bash terminal; that's where aliases, `export` lines and your own "
    "functions go. `source ~/.bashrc` (or just `. ~/.bashrc`) applies changes to the current shell right away.")
+
+_c("bashrc_reload",
+   ["bashrc neu laden ohne terminal neu zu starten",
+    "source ~/.bashrc was macht das",
+    "änderungen in der bashrc übernehmen"],
+   ["reload bashrc without restarting the terminal",
+    "what does source ~/.bashrc do",
+    "apply bashrc changes right away"],
+   "source ~/.bashrc",
+   "`source` führt die Datei in der aktuellen Shell aus, so gelten neue Aliase und `export`-Zeilen sofort; kurz geht "
+   "auch `. ~/.bashrc`.",
+   "`source` runs the file in the current shell, so new aliases and `export` lines apply at once; `. ~/.bashrc` is "
+   "the short form.")
 
 _c("alias",
    ["Wie lege ich einen Alias an?",
@@ -2295,8 +2804,8 @@ _c("alias",
     "create alias ll"],
    r"""
 alias ll='ls -la'
-alias
-unalias ll
+# «Alle Aliase anzeigen:§Show all aliases:» alias
+# «Wieder entfernen:§Remove it again:» unalias ll
 """,
    "Mit `alias ll='ls -la'` kannst du ab sofort `ll` statt `ls -la` tippen; `alias` ohne Argumente zeigt alle "
    "Aliase, `unalias` entfernt einen. Ein so angelegter Alias gilt nur in der aktuellen Shell.",
@@ -2329,19 +2838,31 @@ echo "${API_URL:-«nicht gesetzt§not set»}"
 _c("which_shell",
    ["Welche Shell benutze ich gerade?",
     "bin ich in bash oder zsh",
-    "bash version anzeigen"],
+    "welche shell läuft in diesem terminal"],
    ["Which shell am I using?",
     "am i in bash or zsh",
-    "show the bash version"],
+    "what shell is this terminal running"],
    r"""
-echo "$SHELL"
 echo "$0"
-bash --version
+# «Standard-Login-Shell:§Default login shell:» echo "$SHELL"
 """,
-   "`$SHELL` zeigt deine Standard-Login-Shell, `$0` die Shell, in der du gerade tippst. `bash --version` gibt die "
-   "installierte Bash-Version aus.",
-   "`$SHELL` shows your default login shell, `$0` the shell you are typing in right now. `bash --version` prints "
-   "the installed bash version.")
+   "`$0` nennt die Shell, in der du gerade tippst, z. B. `bash` oder `-zsh`. `$SHELL` zeigt deine "
+   "Standard-Login-Shell, die davon abweichen kann.",
+   "`$0` names the shell you are typing in right now, e.g. `bash` or `-zsh`. `$SHELL` shows your default login "
+   "shell, which may differ.")
+
+_c("bash_version",
+   ["bash version anzeigen",
+    "Welche Bash-Version habe ich?",
+    "bash --version"],
+   ["show the bash version",
+    "which version of bash do i have",
+    "check my bash version"],
+   "bash --version",
+   "`bash --version` gibt die Version der installierten Bash aus; in einer laufenden Bash steht sie auch in "
+   "`$BASH_VERSION`.",
+   "`bash --version` prints the version of the installed bash; inside a running bash it is also in "
+   "`$BASH_VERSION`.")
 
 # ============================================================================ Paketverwaltung
 _kat("pakete")
@@ -2378,7 +2899,7 @@ _c("apt_install",
    follow=[("Und wie deinstalliere ich es wieder?", "And how do I uninstall it again?",
             r"""
 sudo apt remove curl
-sudo apt autoremove
+# «Nicht mehr benötigte Abhängigkeiten entfernen:§Remove dependencies that are no longer needed:» sudo apt autoremove
 """,
             "`remove` entfernt das Programm, `purge` zusätzlich seine Systemkonfiguration, und `autoremove` löscht "
             "nicht mehr benötigte Abhängigkeiten.",
@@ -2417,37 +2938,50 @@ _c("apt_autoremove",
 _c("apt_search",
    ["Wie suche ich nach einem Paket?",
     "apt search beispiel",
-    "Wie finde ich heraus, wie ein Paket heißt?",
-    "infos zu einem paket anzeigen"],
+    "Wie finde ich heraus, wie ein Paket heißt?"],
    ["How do I search for a package?",
     "apt search example",
-    "how do i find out what a package is called",
-    "show info about a package"],
-   r"""
-apt search json
-apt show jq
-""",
-   "`apt search` durchsucht Paketnamen und Beschreibungen, `apt show` zeigt Version, Größe und Beschreibung eines "
-   "Pakets. Zum Suchen und Anzeigen brauchst du kein `sudo`.",
-   "`apt search` searches package names and descriptions, and `apt show` displays the version, size and "
-   "description of a package. Neither needs `sudo`.")
+    "how do i find out what a package is called"],
+   "apt search json",
+   "`apt search` durchsucht Paketnamen und Beschreibungen nach dem Begriff; `sudo` brauchst du dafür nicht.",
+   "`apt search` searches package names and descriptions for the term; no `sudo` needed.")
+
+_c("apt_show",
+   ["infos zu einem paket anzeigen",
+    "apt show beispiel",
+    "Welche Version eines Pakets würde apt installieren?"],
+   ["show info about a package",
+    "apt show example",
+    "which version of a package would apt install"],
+   "apt show jq",
+   "`apt show` zeigt Version, Größe, Abhängigkeiten und Beschreibung eines Pakets, ohne etwas zu installieren.",
+   "`apt show` displays the version, size, dependencies and description of a package without installing anything.")
 
 _c("apt_list",
    ["Wie sehe ich, ob ein Paket installiert ist?",
     "installierte pakete anzeigen",
-    "welche updates sind verfügbar"],
+    "ist nginx schon installiert"],
    ["How do I check whether a package is installed?",
     "list installed packages",
-    "which updates are available"],
-   r"""
-apt list --installed 2>/dev/null | grep nginx
-apt list --upgradable
-""",
-   "`apt list --installed` listet alle installierten Pakete, `grep` filtert nach dem gesuchten Namen und "
-   "`2>/dev/null` blendet einen Warnhinweis von apt aus. `apt list --upgradable` zeigt Pakete, für die ein Update "
-   "bereitsteht.",
-   "`apt list --installed` lists all installed packages, `grep` filters for the name you want and `2>/dev/null` "
-   "hides a warning from apt. `apt list --upgradable` shows packages that have an update available.")
+    "is nginx installed already"],
+   "apt list --installed 2>/dev/null | grep nginx",
+   "`apt list --installed` listet alle installierten Pakete, `grep` filtert nach dem Namen und `2>/dev/null` blendet "
+   "einen Warnhinweis von apt aus. Ohne `| grep` siehst du die ganze Liste.",
+   "`apt list --installed` lists all installed packages, `grep` filters by name and `2>/dev/null` hides a warning "
+   "from apt. Without `| grep` you see the whole list.")
+
+_c("apt_upgradable",
+   ["welche updates sind verfügbar",
+    "aktualisierbare pakete auflisten",
+    "Wie sehe ich, was ein apt upgrade ändern würde?"],
+   ["which updates are available",
+    "list upgradable packages",
+    "what would apt upgrade change"],
+   "apt list --upgradable",
+   "`apt list --upgradable` zeigt alle Pakete, für die eine neuere Version in den Paketlisten steht. Die Listen "
+   "aktualisierst du vorher mit `sudo apt update`.",
+   "`apt list --upgradable` shows all packages for which the package lists have a newer version. Refresh the lists "
+   "first with `sudo apt update`.")
 
 # ============================================================================ Git
 _kat("git")
@@ -2461,8 +2995,9 @@ _c("git_init",
     "git init explained",
     "start version control in a folder"],
    r"""
-mkdir «mein-projekt§my-project» && cd «mein-projekt§my-project»
 git init
+# «Für ein neues Projekt vorher den Ordner anlegen:§For a new project, create the folder first:»
+# mkdir «mein-projekt§my-project» && cd «mein-projekt§my-project»
 """,
    "`git init` legt im aktuellen Ordner den versteckten Ordner `.git` an, in dem Git die gesamte Versionsgeschichte "
    "speichert. Mit `git init -b main` heißt der erste Branch direkt `main`.",
@@ -2478,7 +3013,7 @@ _c("git_status",
     "what hasn't been committed yet"],
    r"""
 git status
-git status -s
+# «Kurzform:§Short form:» git status -s
 """,
    "`git status` zeigt geänderte, neue und zum Commit vorgemerkte Dateien sowie den aktuellen Branch. `-s` liefert "
    "eine kurze Übersicht mit Kürzeln wie `M` für geändert und `??` für noch nicht versioniert.",
@@ -2487,24 +3022,36 @@ git status -s
 
 _c("git_add",
    ["Wie füge ich Dateien zu Git hinzu?",
-    "git add alle dateien",
-    "git add . oder git add -A",
-    "datei für den commit vormerken"],
+    "datei für den commit vormerken",
+    "git add einzelne datei"],
    ["How do I add files to Git?",
-    "git add all files",
-    "stage a file for commit"],
-   r"""
-git add index.html
-git add .
-""",
-   "`git add datei` merkt eine Datei für den nächsten Commit vor, `git add .` alle Änderungen im aktuellen Ordner "
-   "und darunter; `git add -A` gilt für das ganze Repository. Mit `git add -p` wählst du einzelne Änderungsblöcke aus.",
-   "`git add file` stages one file for the next commit, `git add .` all changes in the current folder and below; "
-   "`git add -A` covers the whole repository. `git add -p` lets you pick individual chunks of changes.",
+    "stage a file for commit",
+    "git add a single file"],
+   "git add index.html",
+   "`git add datei` merkt eine Datei für den nächsten Commit vor, mehrere Namen hintereinander gehen auch. Mit "
+   "`git add -p` wählst du einzelne Änderungsblöcke aus.",
+   "`git add file` stages a file for the next commit; you can also list several names. `git add -p` lets you pick "
+   "individual chunks of changes.",
    follow=[("Und wie committe ich das jetzt?", "And how do I commit that now?",
             'git commit -m "«Startseite hinzugefügt§Add start page»"',
             "`-m` gibt die Commit-Nachricht direkt an; ohne `-m` öffnet Git einen Editor dafür.",
             "`-m` passes the commit message directly; without `-m`, Git opens an editor for it.")])
+
+_c("git_add_all",
+   ["git add alle dateien",
+    "git add . oder git add -A",
+    "alle änderungen auf einmal stagen"],
+   ["git add all files",
+    "git add . or git add -A",
+    "stage all changes at once"],
+   r"""
+git add .
+# «Alles im ganzen Repository, auch Löschungen:§Everything in the whole repository, deletions included:» git add -A
+""",
+   "`git add .` merkt alle Änderungen im aktuellen Ordner und darunter vor, `git add -A` gilt für das ganze "
+   "Repository. Prüfe mit `git status`, was vorgemerkt ist.",
+   "`git add .` stages all changes in the current folder and below, while `git add -A` covers the whole repository. "
+   "Check what is staged with `git status`.")
 
 _c("git_commit",
    ["Wie mache ich einen Commit?",
@@ -2539,7 +3086,7 @@ _c("git_log",
     "view the latest commits"],
    r"""
 git log --oneline
-git log --oneline --graph --all
+# «Mit allen Branches als Baum:§With all branches as a tree:» git log --oneline --graph --all
 """,
    "`--oneline` zeigt jeden Commit in einer Zeile mit Kurz-Hash und Nachricht. `--graph --all` zeichnet zusätzlich "
    "alle Branches als Baum; mit `-n 5` siehst du nur die letzten fünf Commits.",
@@ -2549,20 +3096,24 @@ git log --oneline --graph --all
 _c("git_clone",
    ["Wie lade ich ein Git-Repository herunter?",
     "git clone beispiel",
-    "projekt von github klonen",
-    "repo in einen bestimmten ordner klonen"],
+    "projekt von github klonen"],
    ["How do I download a Git repository?",
     "git clone example",
-    "clone a project from github",
-    "clone a repo into a specific folder"],
-   r"""
-git clone https://github.com/«beispiel/projekt§example/project».git
-git clone https://github.com/«beispiel/projekt§example/project».git «mein-ordner§my-folder»
-""",
-   "`git clone` kopiert das komplette Repository samt Historie in einen neuen Ordner mit dem Projektnamen. Gibst du "
-   "dahinter einen Namen an, landet es in diesem Ordner.",
-   "`git clone` copies the complete repository including its history into a new folder named after the project. "
-   "If you add a name at the end, it goes into that folder instead.")
+    "clone a project from github"],
+   "git clone https://github.com/«beispiel/projekt§example/project».git",
+   "`git clone` kopiert das komplette Repository samt Historie in einen neuen Ordner mit dem Projektnamen.",
+   "`git clone` copies the complete repository including its history into a new folder named after the project.")
+
+_c("git_clone_into",
+   ["repo in einen bestimmten ordner klonen",
+    "git clone in anderes verzeichnis",
+    "Wie klone ich ein Repository unter einem anderen Ordnernamen?"],
+   ["clone a repo into a specific folder",
+    "git clone into another directory",
+    "clone a repository under a different folder name"],
+   "git clone https://github.com/«beispiel/projekt§example/project».git «mein-ordner§my-folder»",
+   "Der Name hinter der URL legt den Zielordner fest. Er wird angelegt; gibt es ihn schon, muss er leer sein.",
+   "The name after the URL sets the target folder. It is created; if it already exists, it must be empty.")
 
 _c("git_push",
    ["Wie lade ich meine Commits auf GitHub hoch?",
@@ -2574,7 +3125,7 @@ _c("git_push",
     "what does git push -u origin main mean"],
    r"""
 git push -u origin main
-git push
+# «Danach reicht:§After that, this is enough:» git push
 """,
    "Beim ersten Mal verknüpft `-u` deinen lokalen Branch `main` mit dem auf `origin`, danach reicht `git push`. Wird "
    "der Push abgelehnt, weil es neue Commits auf dem Server gibt, holst du sie vorher mit `git pull`.",
@@ -2592,31 +3143,54 @@ _c("git_pull",
     "git pull or git fetch"],
    r"""
 git pull
-git fetch
+# «Nur herunterladen, ohne zusammenzuführen:§Download only, without merging:» git fetch
 """,
    "`git pull` lädt neue Commits aus dem Remote-Repository und führt sie mit deinem aktuellen Branch zusammen. "
-   "`git fetch` lädt nur herunter, ohne etwas zu ändern; so kannst du erst prüfen und später zusammenführen.",
+   "`git fetch` lädt nur herunter, ohne deine Dateien zu ändern; so kannst du erst prüfen und später zusammenführen.",
    "`git pull` downloads new commits from the remote repository and merges them into your current branch. "
-   "`git fetch` only downloads without changing anything, so you can review first and merge later.")
+   "`git fetch` only downloads without touching your files, so you can review first and merge later.")
 
 _c("git_branch",
    ["Wie zeige ich alle Branches an?",
-    "git branch erstellen",
     "git branch erklärt",
-    "Wie lösche ich einen Branch?"],
+    "welche branches gibt es"],
    ["How do I list all branches?",
-    "create a git branch",
     "git branch explained",
-    "how do i delete a branch"],
+    "show all git branches"],
    r"""
 git branch
-git branch «neue-funktion§new-feature»
-git branch -d «neue-funktion§new-feature»
+# «Auch die Branches auf dem Server:§Including the branches on the server:» git branch -a
 """,
-   "`git branch` listet die lokalen Branches, der aktuelle ist mit `*` markiert, und `-a` zeigt auch die entfernten. "
-   "Mit einem Namen legst du einen Branch an, ohne zu wechseln; `-d` löscht einen bereits zusammengeführten Branch.",
-   "`git branch` lists the local branches with the current one marked by `*`, and `-a` shows remote ones too. With "
-   "a name it creates a branch without switching to it; `-d` deletes a branch that has already been merged.")
+   "`git branch` listet die lokalen Branches, der aktuelle ist mit `*` markiert; `-a` zeigt auch die entfernten.",
+   "`git branch` lists the local branches with the current one marked by `*`; `-a` shows remote ones too.")
+
+_c("git_branch_create",
+   ["git branch erstellen",
+    "neuen branch anlegen ohne zu wechseln",
+    "Wie lege ich einen Branch an?"],
+   ["create a git branch",
+    "make a new branch without switching to it",
+    "How do I create a branch in git?"],
+   "git branch «neue-funktion§new-feature»",
+   "`git branch name` legt beim aktuellen Commit einen neuen Branch an, ohne hineinzuwechseln; das macht "
+   "`git switch name`.",
+   "`git branch name` creates a new branch at the current commit without switching to it; `git switch name` does that.")
+
+_c("git_branch_delete",
+   ["Wie lösche ich einen Branch?",
+    "git branch löschen",
+    "alten branch entfernen git"],
+   ["how do i delete a branch",
+    "delete a git branch",
+    "remove an old branch"],
+   r"""
+git branch -d «neue-funktion§new-feature»
+# «Auch wenn er nicht zusammengeführt ist:§Even if it has not been merged:» git branch -D «neue-funktion§new-feature»
+""",
+   "`-d` löscht nur einen Branch, dessen Commits schon zusammengeführt sind, und schützt so vor Verlust; `-D` "
+   "erzwingt das Löschen. Den aktuellen Branch kannst du nicht löschen, wechsle vorher.",
+   "`-d` only deletes a branch whose commits have been merged, which protects you from losing work; `-D` forces it. "
+   "You can't delete the current branch, so switch first.")
 
 _c("git_switch_c",
    ["Wie erstelle ich einen neuen Branch und wechsle direkt hinein?",
@@ -2628,11 +3202,11 @@ _c("git_switch_c",
     "git switch -c usage"],
    r"""
 git switch -c «feature/anmeldung§feature/login»
-git checkout -b «feature/anmeldung§feature/login»
+# «Ältere Schreibweise:§Older form:» git checkout -b «feature/anmeldung§feature/login»
 """,
-   "Beide Befehle legen den Branch `feature/anmeldung` an und wechseln hinein; `git switch` ist die neuere, klarere "
-   "Variante. Zum Wechseln in einen bestehenden Branch reicht `git switch main`.",
-   "Both commands create the branch `feature/login` and switch to it; `git switch` is the newer, clearer option. To "
+   "Der Befehl legt den Branch `feature/anmeldung` an und wechselt hinein; `git checkout -b` ist die ältere "
+   "Schreibweise dafür. Zum Wechseln in einen bestehenden Branch reicht `git switch main`.",
+   "This creates the branch `feature/login` and switches to it; `git checkout -b` is the older way to write it. To "
    "switch to an existing branch, `git switch main` is enough.",
    follow=[("Und wie lade ich den neuen Branch hoch?", "And how do I push the new branch?",
             "git push -u origin «feature/anmeldung§feature/login»",
@@ -2648,36 +3222,48 @@ _c("git_switch",
     "go back to the main branch git"],
    r"""
 git switch main
-git checkout main
+# «Ältere Schreibweise:§Older form:» git checkout main
 """,
-   "Beide Befehle wechseln in den bestehenden Branch `main`. Hast du noch nicht committete Änderungen, die dabei "
+   "Der Befehl wechselt in den bestehenden Branch `main`. Hast du noch nicht committete Änderungen, die dabei "
    "überschrieben würden, bricht Git ab; dann committest du vorher oder nutzt `git stash`.",
-   "Both commands switch to the existing branch `main`. If you have uncommitted changes that would be overwritten, "
-   "Git refuses; commit them first or use `git stash`.")
+   "This switches to the existing branch `main`. If you have uncommitted changes that would be overwritten, Git "
+   "refuses; commit them first or use `git stash`.")
 
 _c("git_diff",
    ["Wie sehe ich die genauen Änderungen in Git?",
     "git diff erklärt",
-    "was habe ich geändert git",
-    "git diff staged"],
+    "was habe ich geändert git"],
    ["How do I see the exact changes in Git?",
     "git diff explained",
     "what did i change git"],
    r"""
 git diff
-git diff --staged
+# «Schon vorgemerkte Änderungen:§Changes that are already staged:» git diff --staged
 """,
    "`git diff` zeigt Änderungen, die noch nicht mit `git add` vorgemerkt sind, `--staged` die bereits vorgemerkten. "
    "Entfernte Zeilen sind mit `-`, neue mit `+` markiert.",
    "`git diff` shows changes that haven't been staged with `git add` yet, `--staged` the ones already staged. "
    "Removed lines are marked with `-`, added lines with `+`.")
 
+_c("git_diff_staged",
+   ["git diff staged",
+    "Wie sehe ich, was schon für den Commit vorgemerkt ist?",
+    "diff der gestagten änderungen"],
+   ["git diff of staged changes",
+    "see exactly what will be committed",
+    "how do i show the diff of added files"],
+   "git diff --staged",
+   "`--staged` (oder `--cached`) zeigt die Änderungen, die schon mit `git add` vorgemerkt sind und in den nächsten "
+   "Commit kommen.",
+   "`--staged` (or `--cached`) shows the changes already staged with `git add`, i.e. what the next commit will "
+   "contain.")
+
 _c("git_config",
    ["Wie stelle ich in Git meinen Namen und meine E-Mail ein?",
-    "git config user.name",
+    "git config user.name und user.email",
     "git sagt please tell me who you are"],
    ["How do I set my name and email in Git?",
-    "git config user.name usage",
+    "git config user.name and user.email",
     "git says please tell me who you are"],
    r"""
 git config --global user.name "«Dein Name§Your Name»"
@@ -2691,18 +3277,29 @@ git config --global user.email "«du§you»@example.com"
 _c("git_remote",
    ["Wie verbinde ich mein lokales Repo mit GitHub?",
     "git remote add origin",
-    "remote url anzeigen git"],
+    "github repository als remote eintragen"],
    ["How do I connect my local repo to GitHub?",
     "git remote add origin usage",
-    "show the remote url git"],
+    "add a github remote to my repository"],
    r"""
 git remote add origin https://github.com/«beispiel/projekt§example/project».git
-git remote -v
+# «Eingetragene Adressen prüfen:§Check the configured addresses:» git remote -v
 """,
-   "`git remote add` hinterlegt die Adresse unter dem Namen `origin`, `git remote -v` zeigt alle hinterlegten "
-   "Adressen. Danach lädst du mit `git push -u origin main` hoch.",
-   "`git remote add` stores the address under the name `origin`, and `git remote -v` lists all stored addresses. "
-   "Then upload with `git push -u origin main`.")
+   "`git remote add` hinterlegt die Adresse unter dem Namen `origin`. Danach lädst du mit `git push -u origin main` "
+   "hoch.",
+   "`git remote add` stores the address under the name `origin`. Then upload with `git push -u origin main`.")
+
+_c("git_remote_show",
+   ["remote url anzeigen git",
+    "Welche Remote-Adresse hat mein Repo?",
+    "git remote -v was zeigt das"],
+   ["show the remote url git",
+    "which remote is my repo connected to",
+    "what does git remote -v show"],
+   "git remote -v",
+   "`-v` zeigt zu jedem Remote die Adresse zum Holen und zum Hochladen. Ändern kannst du sie mit "
+   "`git remote set-url origin <url>`.",
+   "`-v` shows the fetch and push address of every remote. You can change it with `git remote set-url origin <url>`.")
 
 _c("git_restore",
    ["Wie verwerfe ich Änderungen an einer Datei in Git?",
@@ -2750,24 +3347,34 @@ git merge «feature/anmeldung§feature/login»
 _c("gitignore",
    ["Wie sorge ich dafür, dass Git bestimmte Dateien ignoriert?",
     ".gitignore erstellen",
-    "node_modules nicht committen",
-    "git ignoriert eine datei nicht, obwohl sie in .gitignore steht"],
+    "node_modules nicht committen"],
    ["How do I make Git ignore certain files?",
     "create a .gitignore",
-    "don't commit node_modules",
-    "git still tracks a file that's in .gitignore"],
+    "don't commit node_modules"],
    r"""
 echo "node_modules/" >> .gitignore
-echo "*.log" >> .gitignore
-echo "«geheim.env§secret.env»" >> .gitignore
-git rm --cached «geheim.env§secret.env»
+# «Weitere Muster:§More patterns:»
+# echo "*.log" >> .gitignore
+# echo "«geheim.env§secret.env»" >> .gitignore
+# «Falls die Datei schon versioniert ist:§If the file is already tracked:» git rm --cached «geheim.env§secret.env»
 """,
    "Jede Zeile in `.gitignore` ist ein Muster, `node_modules/` ignoriert den Ordner und `*.log` alle Logdateien. "
-   "Eine bereits versionierte Datei wie `geheim.env` ignoriert Git erst, wenn sie in `.gitignore` steht und du sie "
-   "mit `git rm --cached` aus dem Index nimmst; die Datei selbst bleibt dabei erhalten.",
-   "Each line in `.gitignore` is a pattern: `node_modules/` ignores the folder and `*.log` all log files. A file "
-   "that is already tracked, like `secret.env`, is only ignored once it is listed in `.gitignore` and you remove it "
-   "from the index with `git rm --cached`; the file itself stays on disk.")
+   "Bereits versionierte Dateien ignoriert Git erst, wenn du sie zusätzlich mit `git rm --cached` aus dem Index nimmst.",
+   "Each line in `.gitignore` is a pattern: `node_modules/` ignores the folder and `*.log` all log files. Files that "
+   "are already tracked are only ignored once you also remove them from the index with `git rm --cached`.")
+
+_c("gitignore_tracked",
+   ["git ignoriert eine datei nicht, obwohl sie in .gitignore steht",
+    "committete datei aus git entfernen, aber lokal behalten",
+    "Wie höre ich auf, eine Datei in Git zu verfolgen?"],
+   ["git still tracks a file that's in .gitignore",
+    "untrack a file but keep it locally",
+    "How do I stop tracking a file in git?"],
+   "git rm --cached «geheim.env§secret.env»",
+   "`.gitignore` wirkt nur auf Dateien, die Git noch nicht verfolgt. `git rm --cached` nimmt die Datei aus dem "
+   "Index, auf der Festplatte bleibt sie; danach committest du die Änderung.",
+   "`.gitignore` only affects files Git doesn't track yet. `git rm --cached` removes the file from the index while "
+   "keeping it on disk; then commit the change.")
 
 _c("git_stash",
    ["Wie lege ich Änderungen in Git kurz beiseite?",
@@ -2778,8 +3385,8 @@ _c("git_stash",
     "save changes without committing"],
    r"""
 git stash
-git stash list
-git stash pop
+# «Gespeicherte Stände anzeigen:§List the saved stashes:» git stash list
+# «Änderungen zurückholen:§Bring the changes back:» git stash pop
 """,
    "`git stash` speichert deine nicht committeten Änderungen und stellt den sauberen Stand wieder her, z. B. um kurz "
    "den Branch zu wechseln. `git stash pop` holt die Änderungen zurück, `git stash list` zeigt alle gespeicherten Stände.",
@@ -2966,11 +3573,11 @@ fi
 
 _s("dir_exists",
    ["Wie prüfe ich, ob ein Ordner existiert, und lege ihn sonst an?",
-    "ordner existiert prüfen bash",
-    "if -d bash beispiel"],
+    "ordner nur anlegen, wenn er fehlt",
+    "skript soll fehlenden ordner erstellen"],
    ["How do I check if a directory exists and create it otherwise?",
-    "check if a directory exists bash",
-    "bash if -d example"],
+    "create a directory only if it doesn't exist",
+    "make a missing folder in a script"],
    r"""
 #!/bin/bash
 dir="backup"
@@ -2986,6 +3593,29 @@ fi
    "`mkdir -p backup`, weil `-p` bei vorhandenen Ordnern keinen Fehler meldet.",
    "`-d` checks for a directory, and the `!` in front negates the condition. Without any check, `mkdir -p backup` "
    "works too, because `-p` doesn't complain about existing folders.")
+
+_s("dir_check",
+   ["ordner existiert prüfen bash",
+    "if -d bash beispiel",
+    "Wie prüfe ich in Bash, ob ein Verzeichnis vorhanden ist?"],
+   ["check if a directory exists bash",
+    "bash if -d example",
+    "test whether a folder exists in a script"],
+   r"""
+#!/bin/bash
+dir="backup"
+
+if [[ -d "$dir" ]]; then
+    echo "«Ordner $dir existiert.§Directory $dir exists.»"
+else
+    echo "«Ordner $dir fehlt.§Directory $dir is missing.»" >&2
+    exit 1
+fi
+""",
+   "`-d` ist wahr, wenn unter diesem Namen ein Ordner existiert; `-e` prüft auf irgendeinen Eintrag und `-f` auf "
+   "eine normale Datei. Mit `exit 1` meldet das Skript den fehlenden Ordner als Fehler.",
+   "`-d` is true if a directory with that name exists; `-e` checks for any entry and `-f` for a regular file. "
+   "`exit 1` makes the script report the missing folder as an error.")
 
 _s("for_files",
    ["Wie gehe ich in Bash mit einer Schleife über alle Dateien eines Ordners?",
@@ -3211,19 +3841,18 @@ _s("strict_mode",
 #!/bin/bash
 set -euo pipefail
 
-src="$1"
-dest="${2:-backup}"
+file="${1:?«Bitte eine Datei angeben§Please specify a file»}"
+label="${2:-«Zeilen§Lines»}"
 
-mkdir -p "$dest"
-cp -r "$src" "$dest/"
-echo "«Fertig:§Done:» $src -> $dest"
+lines=$(wc -l < "$file")
+echo "$label: $lines"
 """,
    "`-e` bricht das Skript beim ersten fehlgeschlagenen Befehl ab, `-u` bei der Nutzung nicht gesetzter Variablen, "
-   "und `pipefail` lässt eine Pipe fehlschlagen, wenn irgendein Teil davon scheitert. Hier endet das Skript also "
-   "sofort, wenn kein Argument übergeben wird oder `cp` fehlschlägt; `${2:-backup}` setzt einen Standardwert.",
+   "und `pipefail` lässt eine Pipe fehlschlagen, wenn irgendein Teil davon scheitert. Ohne Argument oder bei nicht "
+   "lesbarer Datei endet das Skript also sofort; `${2:-Zeilen}` setzt einen Standardwert.",
    "`-e` stops the script at the first failing command, `-u` when an unset variable is used, and `pipefail` makes a "
-   "pipeline fail if any part of it fails. So this script stops immediately if no argument is given or `cp` fails; "
-   "`${2:-backup}` sets a default value.")
+   "pipeline fail if any part of it fails. So without an argument or with an unreadable file the script stops right "
+   "away; `${2:-Lines}` sets a default value.")
 
 _s("case",
    ["Wie benutze ich case in Bash?",
@@ -3340,7 +3969,7 @@ echo "«Potenz:§Power:» $((a ** 2))"
    follow=[("Und mit Kommazahlen?", "And with decimal numbers?",
             r"""
 awk 'BEGIN { printf "%.2f\n", 17 / 5 }'
-echo "scale=2; 17 / 5" | bc
+# «Oder mit bc:§Or with bc:» echo "scale=2; 17 / 5" | bc
 """,
             "Bash selbst kann nur ganze Zahlen; `awk` und `bc` rechnen mit Nachkommastellen und geben hier beide "
             "`3.40` aus. `bc` installierst du bei Bedarf mit `sudo apt install bc`.",
@@ -3391,14 +4020,15 @@ mkdir -p "$backup_dir"
 tar -czf "$archive" -C "$(dirname "$source_dir")" "$(basename "$source_dir")"
 echo "«Backup erstellt:§Backup created:» $archive"
 
-find "$backup_dir" -name "backup_*.tar.gz" -type f -mtime +6 -delete
+# «Optional: alte Backups löschen (älter als 6 volle Tage)§Optional: delete old backups (older than 6 full days)»
+# find "$backup_dir" -name "backup_*.tar.gz" -type f -mtime +6 -delete
 """,
    "Das Skript packt `~/Dokumente` in ein Archiv mit Datum und Uhrzeit im Namen; `-C` sorgt dafür, dass im Archiv "
-   "nur der Ordnername statt des vollen Pfads steht. Die letzte Zeile löscht Backups, die mindestens sieben volle "
-   "Tage alt sind (`-mtime +6`, weil find angefangene Tage abschneidet).",
+   "nur der Ordnername statt des vollen Pfads steht. Entfernst du das `#` vor der letzten Zeile, löscht es Backups, "
+   "die mindestens sieben volle Tage alt sind (`-mtime +6`).",
    "The script packs `~/Documents` into an archive with the date and time in its name; `-C` makes sure the archive "
-   "contains just the folder name instead of the full path. The last line deletes backups that are at least seven "
-   "full days old (`-mtime +6`, because find drops partial days).",
+   "contains just the folder name instead of the full path. Remove the `#` before the last line to delete backups "
+   "that are at least seven full days old (`-mtime +6`).",
    follow=[("Wie lasse ich das jeden Tag automatisch laufen?", "How do I run it automatically every day?",
             r"""
 chmod +x ~/backup.sh
@@ -3554,7 +4184,7 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-apt update
+echo "«Läuft als root.§Running as root.»"
 """,
    "`$EUID` ist die effektive Benutzer-ID, root hat immer die 0. Ist sie nicht 0, gibt das Skript einen Hinweis auf "
    "stderr aus (`>&2`) und bricht mit Code 1 ab.",
@@ -4090,10 +4720,10 @@ done < hosts.txt
 
 _s("config_heredoc",
    ["Wie erzeuge ich in einem Skript eine Konfigurationsdatei mit Variablen?",
-    "heredoc mit variablen bash",
+    "heredoc mit variablen in eine datei schreiben",
     "config datei aus einem skript schreiben"],
    ["How do I generate a config file with variables in a script?",
-    "heredoc with variables bash",
+    "write a file with a heredoc and variables",
     "write a config file from a script"],
    r"""
 #!/bin/bash
@@ -4144,11 +4774,33 @@ done
 _s("find_loop",
    ["Wie verarbeite ich in einem Skript sicher alle von find gefundenen Dateien?",
     "find ergebnis in einer while schleife",
-    "dateinamen mit leerzeichen in einer find schleife",
-    "alte logdateien per skript komprimieren"],
+    "dateinamen mit leerzeichen in einer find schleife"],
    ["How do I safely process all files found by find in a script?",
     "find results in a while loop",
     "file names with spaces in a find loop"],
+   r"""
+#!/bin/bash
+set -euo pipefail
+
+find . -type f -name "*.log" -print0 |
+while IFS= read -r -d '' file; do
+    lines=$(wc -l < "$file")
+    echo "$file: $lines «Zeilen§lines»"
+done
+""",
+   "`-print0` trennt die Dateinamen mit Nullbytes, und `read -d ''` liest genau bis dorthin, so funktionieren auch "
+   "Leerzeichen und Sonderzeichen. Statt `wc -l` kannst du in der Schleife jeden anderen Befehl auf `\"$file\"` "
+   "anwenden.",
+   "`-print0` separates the file names with null bytes and `read -d ''` reads exactly up to them, so spaces and "
+   "special characters work too. Instead of `wc -l`, you can run any other command on `\"$file\"` inside the loop.")
+
+_s("compress_old_logs",
+   ["alte logdateien per skript komprimieren",
+    "skript: logs älter als einen tag mit gzip packen",
+    "Wie komprimiere ich alte Logs automatisch?"],
+   ["compress old log files with a script",
+    "script that gzips logs older than a day",
+    "How do I compress old logs automatically?"],
    r"""
 #!/bin/bash
 set -euo pipefail
@@ -4159,19 +4811,44 @@ while IFS= read -r -d '' file; do
     echo "«Komprimiert:§Compressed:» $file"
 done
 """,
-   "`-print0` trennt die Dateinamen mit Nullbytes, und `read -d ''` liest genau bis dorthin, so funktionieren auch "
-   "Leerzeichen und Sonderzeichen. Hier wird jede `.log`-Datei, die älter als 24 Stunden ist (`-mtime +0`), mit "
-   "gzip komprimiert.",
-   "`-print0` separates the file names with null bytes and `read -d ''` reads exactly up to them, so spaces and "
-   "special characters work too. Here every `.log` file older than 24 hours (`-mtime +0`) is compressed with gzip.")
+   "Das Skript sucht alle `.log`-Dateien, die älter als 24 Stunden sind (`-mtime +0`), und komprimiert jede mit "
+   "`gzip`; `-print0` und `read -d ''` schützen Namen mit Leerzeichen. Per Cron gestartet läuft das jeden Tag.",
+   "The script finds all `.log` files older than 24 hours (`-mtime +0`) and compresses each with `gzip`; `-print0` "
+   "and `read -d ''` protect names with spaces. Start it from cron to run it every day.")
 
 _s("confirm",
    ["Wie frage ich in einem Skript nach einer Bestätigung (j/n)?",
     "ja nein abfrage bash",
-    "sicherheitsabfrage vor dem löschen"],
+    "skript soll vor dem weitermachen nachfragen"],
    ["How do I ask for confirmation (y/n) in a script?",
     "yes no prompt bash",
-    "confirmation prompt before deleting"],
+    "make a script ask before continuing"],
+   r"""
+#!/bin/bash
+confirm() {
+    local answer
+    read -r -p "$1 «[j/N] §[y/N] »" answer
+    [[ $answer == [«jJ§yY»] ]]
+}
+
+if confirm "«Weitermachen?§Continue?»"; then
+    echo "«Weiter geht's.§Continuing.»"
+else
+    echo "«Abgebrochen.§Cancelled.»"
+fi
+""",
+   "`confirm` zeigt die Frage an und ist nur bei `j` oder `J` wahr, alles andere einschließlich Enter gilt als Nein. "
+   "Das großgeschriebene `N` in `[j/N]` zeigt dem Nutzer diesen Standard an.",
+   "`confirm` shows the question and is only true for `y` or `Y`; anything else, including just Enter, counts as "
+   "no. The capital `N` in `[y/N]` tells the user that this is the default.")
+
+_s("confirm_delete",
+   ["sicherheitsabfrage vor dem löschen",
+    "Wie frage ich im Skript nach, bevor Dateien gelöscht werden?",
+    "skript soll vor rm nachfragen"],
+   ["confirmation prompt before deleting",
+    "ask before a script deletes files",
+    "confirm before rm in bash"],
    r"""
 #!/bin/bash
 confirm() {
@@ -4187,10 +4864,10 @@ else
     echo "«Abgebrochen.§Cancelled.»"
 fi
 """,
-   "`confirm` zeigt die Frage an und ist nur bei `j` oder `J` wahr, alles andere einschließlich Enter gilt als Nein. "
-   "Das großgeschriebene `N` in `[j/N]` zeigt dem Nutzer diesen Standard an.",
-   "`confirm` shows the question and is only true for `y` or `Y`; anything else, including just Enter, counts as "
-   "no. The capital `N` in `[y/N]` tells the user that this is the default.")
+   "Gelöscht wird nur, wenn du mit `j` oder `J` antwortest; alles andere einschließlich Enter bricht ab. "
+   "`rm -f -- *.tmp` entfernt dann alle `.tmp`-Dateien im aktuellen Ordner.",
+   "Files are only deleted if you answer `y` or `Y`; anything else, including just Enter, cancels. "
+   "`rm -f -- *.tmp` then removes all `.tmp` files in the current folder.")
 
 _s("parse_config",
    ["Wie lese ich eine Konfigurationsdatei mit key=value in Bash ein?",
@@ -4298,14 +4975,14 @@ _s("seconds_timer",
 #!/bin/bash
 SECONDS=0
 
-tar -czf «archiv.tar.gz daten/§archive.tar.gz data/»
+sleep 2    # «hier steht dein Abschnitt, z. B. tar -czf archiv.tar.gz daten/§your work goes here, e.g. tar -czf archive.tar.gz data/»
 
 echo "«Dauer:§Duration:» $SECONDS «Sekunden§seconds»"
 """,
    "Bash zählt in `SECONDS` automatisch die Sekunden seit dem Start des Skripts oder seit dem letzten Setzen auf 0. "
-   "So misst du ohne externe Werkzeuge, wie lange z. B. das Packen gedauert hat.",
+   "Ersetze `sleep 2` durch deinen Abschnitt, so misst du ohne externe Werkzeuge, wie lange er dauert.",
    "Bash automatically counts the seconds since the script started, or since it was last set to 0, in `SECONDS`. "
-   "That way you can measure how long the packing took without any external tools.")
+   "Replace `sleep 2` with your own code to measure how long it takes without any external tools.")
 
 _s("fibonacci",
    ["Wie berechne ich die Fibonacci-Folge in Bash?",
