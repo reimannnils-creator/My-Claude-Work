@@ -29,7 +29,8 @@ Shards), ``domain`` (Mischungsdomäne), ``budget_tokens``, ``kind``:
                  (["humaneval", "mbpp"]: Kopien der Bewertungsaufgaben verwerfen),
                  ``python3_only`` (nur gültiger Python-3-Code), ``max_chars_per_file``,
                  ``text_field``, ``max_doc_chars``, ``long_docs`` ("truncate"|"skip").
-                 Alle Arten: ``batch_docs`` (Dokumente je Tokenizer-Auftrag, Standard 128;
+                 Alle Arten: ``curated`` (True: Jugendschutz-Filter kern.safety verwirft nur Eindeutiges; Standard streng),
+                 ``batch_docs`` (Dokumente je Tokenizer-Auftrag, Standard 128;
                  kleiner bei langen Dokumenten).
 ``iconify``      freie Iconify-Sets: ``licenses`` (SPDX), ``exclude_prefixes``,
                  ``max_published`` (ISO-Datum: npm-Stand vor diesem Tag),
@@ -73,6 +74,7 @@ from xml.etree import ElementTree
 import numpy as np
 
 from . import data as kd
+from .safety import unsafe_reason
 
 HF = "https://huggingface.co"
 NPM = "https://registry.npmjs.org"
@@ -1194,19 +1196,20 @@ def python3_ok(text: str) -> bool:
         return False
 
 
-def _encode_checked(texts: List[str], check: Optional[str] = None) -> Tuple[List[np.ndarray], int]:
-    """Tokenizer-Auftrag (im Arbeitsprozess): optional Prüfung ``check="python3"``, dann Token.
-    Rückgabe (Token-Arrays der behaltenen Dokumente, Zahl verworfener Dokumente)."""
-    if check == "python3":
-        keep = [t for t in texts if python3_ok(t)]
-        return kd._encode_docs(keep), len(texts) - len(keep)
-    return kd._encode_docs(texts), 0
+def _encode_checked(texts: List[str], check: Optional[str] = None,
+                    curated: bool = False) -> Tuple[List[np.ndarray], int, int]:
+    """Tokenizer-Auftrag (im Arbeitsprozess): Jugendschutz-Filter (kern.safety), optional ``check="python3"``, dann Token.
+    Rückgabe (Token-Arrays der behaltenen Dokumente, Zahl kein-Python-3, Zahl vom Jugendschutz verworfen)."""
+    safe = [t for t in texts if unsafe_reason(t, curated=curated) is None]
+    keep = [t for t in safe if python3_ok(t)] if check == "python3" else safe
+    return kd._encode_docs(keep), len(safe) - len(keep), len(texts) - len(safe)
 
 
 def run_source(pool, src: Dict, out_dir: str, shard_tokens: int, deadline: Optional[float], stop_all: threading.Event,
                attribution: List[Dict], prefix: str = "", log_every_s: float = 60.0, batch_docs: int = 128) -> Dict:
     name, domain, budget = src["name"], src["domain"], int(float(src["budget_tokens"]))
     check = "python3" if src.get("python3_only") else None
+    curated = bool(src.get("curated"))
     w = kd.ShardWriter(out_dir, prefix + name, domain, shard_tokens=shard_tokens)
     stats: Counter = Counter()
     q: "queue.Queue" = queue.Queue(maxsize=32)
@@ -1226,12 +1229,14 @@ def run_source(pool, src: Dict, out_dir: str, shard_tokens: int, deadline: Optio
         nonlocal docs, n_written, done_chars
         while pending and (force or pending[0][0].ready()):
             res, nch = pending.pop(0)
-            arrs, bad = res.get()
+            arrs, bad, unsafe = res.get()
             for a in arrs:
                 w.add(a)
                 docs += 1
             if bad:
                 stats["kein_python3"] += bad
+            if unsafe:
+                stats["jugendschutz"] += unsafe
             done_chars += nch
             if len(w.shards) > n_written:  # neuer Shard auf Platte -> Manifest sofort nachziehen
                 kd.write_manifest(out_dir, w.shards[n_written:])
@@ -1264,7 +1269,7 @@ def run_source(pool, src: Dict, out_dir: str, shard_tokens: int, deadline: Optio
                 if w.total >= budget:
                     reason = "Obergrenze erreicht"
                     break
-            pending.append((pool.apply_async(_encode_checked, (val, check)), sum(len(t) for t in val)))
+            pending.append((pool.apply_async(_encode_checked, (val, check, curated)), sum(len(t) for t in val)))
             if len(pending) > 12:
                 pending[0][0].wait()
             drain()
@@ -1425,12 +1430,12 @@ def code2_plan(shell: float, py2: float, se: float, svg: float, clipart: float) 
          "files": ["stack-edu-0086.json.gz", "stack-edu-0087.json.gz", "stack-edu-0088.json.gz"],
          "languages": ["Shell"], "stop_on_leave": True, "licenses": sorted(PERMISSIVE),
          "skip_chars": {"stack-edu-0087.json.gz": 80_000_000, "stack-edu-0088.json.gz": 80_000_000},
-         "max_doc_chars": 100_000, "long_docs": "skip", "budget_tokens": shell},
+         "max_doc_chars": 100_000, "long_docs": "skip", "curated": True, "budget_tokens": shell},
         {"name": "py2", "domain": "code_py2", "kind": "jsonl", "repo": EDU,
          "files": [f"stack-edu-{i:04d}.json.gz" for i in range(72, 85)],
          "languages": ["Python"], "stop_on_leave": True, "licenses": sorted(PERMISSIVE),
          "skip_chars": {"stack-edu-0075.json.gz": 95_000_000, "stack-edu-0084.json.gz": 95_000_000},
-         "decontaminate": ["humaneval", "mbpp"], "python3_only": True,
+         "decontaminate": ["humaneval", "mbpp"], "python3_only": True, "curated": True,
          "max_doc_chars": 100_000, "long_docs": "skip", "budget_tokens": py2},
     ]
 

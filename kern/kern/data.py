@@ -260,6 +260,13 @@ def _encode_docs(texts: List[str]) -> List[np.ndarray]:
     return out
 
 
+def _encode_safe(texts: List[str], curated: bool = False) -> Tuple[List[np.ndarray], int]:
+    """Wie ``_encode_docs``, aber ohne Dokumente, die kern.safety verwirft. Rückgabe (Arrays, Zahl verworfen)."""
+    from .safety import unsafe_reason
+    keep = [t for t in texts if unsafe_reason(t, curated=curated) is None]
+    return _encode_docs(keep), len(texts) - len(keep)
+
+
 def tokenize_source(tok_path: str, repo: str, files: Sequence[str], column: str, out_dir: str, name: str,
                     domain: str, token_budget: int, workers: int = 4, log_every_s: float = 60,
                     text_filter=None, shard_tokens: int = 250_000_000) -> List[Dict]:

@@ -32,7 +32,9 @@ sys.path.insert(0, HERE)
 import build_kernel  # noqa: E402
 import kapi  # noqa: E402
 
-DATA_KERNELS = ["kern-data-en", "kern-data-de", "kern-data-code", "kern-data-extra"]
+# Seit 28.12.2026 mit Jugendschutz-Filter gebaut (kaggle/build_data.py); "de_web" enthält jetzt Wikipedia und
+# Lehr-PDFs statt FineWeb2-HQ (dort Pornoseiten, auch mit Minderjährigen).
+DATA_KERNELS = ["aqua-data-en", "aqua-data-de", "aqua-data-code", "aqua-data-extra"]
 # Ab Sitzung 2: synthetische Lehrbücher (Cosmopedia, Mixtral) und gezielter Code (JS/TS/Shell/SQL/Markdown)
 MIX = {"en": 0.32, "syn_en": 0.08, "de_web": 0.24, "de_hq": 0.08, "code": 0.13, "code_x": 0.06, "code_web": 0.03,
        "math": 0.06}

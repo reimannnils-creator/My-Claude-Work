@@ -111,10 +111,14 @@ def run_source(pool, src):
     t0 = last = time.time()
     file_tokens = 0
     pending = []
+    dropped = 0
+    curated = bool(src.get("curated"))  # Jugendschutz-Filter (kern/safety.py); geprüfte Quellen: nur Eindeutiges
     def drain(force=False):
-        nonlocal file_tokens
+        nonlocal file_tokens, dropped
         while pending and (force or pending[0].ready()):
-            for a in pending.pop(0).get():
+            arrays, bad = pending.pop(0).get()
+            dropped += bad
+            for a in arrays:
                 w.add(a); file_tokens += a.size
     done = False
     while not done and w.total < budget:
@@ -126,7 +130,7 @@ def run_source(pool, src):
             file_tokens = 0
             print(f"[{name}] Datei {val[0]}", flush=True)
         elif kind == "texts":
-            pending.append(pool.apply_async(kd._encode_docs, (val,)))
+            pending.append(pool.apply_async(kd._encode_safe, (val, curated)))
             if len(pending) > 16:
                 pending[0].wait()
             drain()
@@ -137,7 +141,8 @@ def run_source(pool, src):
     stop.set()
     shards = w.close()
     write_manifest(OUT, shards, {"tokenizer_vocab": None})
-    print(f"[{name}] fertig: {w.total/1e6:.1f}M Token, {len(shards)} Shards, {time.time()-t0:.0f}s", flush=True)
+    print(f"[{name}] fertig: {w.total/1e6:.1f}M Token, {len(shards)} Shards, {time.time()-t0:.0f}s, "
+          f"Jugendschutz-Filter verwarf {dropped} Dokumente", flush=True)
     return w.total
 
 

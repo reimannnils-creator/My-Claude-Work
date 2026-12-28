@@ -148,10 +148,14 @@ def test_python3_filter():
     assert not dj.python3_ok("x = 1\x00\n")
     from kern import data as kd
     kd._init_worker(TOK)
-    arrs, bad = dj._encode_checked(["x = 1\n", "print 'a'\n", "y = 2\n"], "python3")
+    arrs, bad, _ = dj._encode_checked(["x = 1\n", "print 'a'\n", "y = 2\n"], "python3")
     assert bad == 1 and len(arrs) == 2 and all(a[-1] == kd._TOK.eot_id for a in arrs)
-    arrs, bad = dj._encode_checked(["print 'a'\n"])  # ohne Prüfung: alles bleibt
+    arrs, bad, _ = dj._encode_checked(["print 'a'\n"])  # ohne Prüfung: alles bleibt
     assert bad == 0 and len(arrs) == 1
+    arrs, bad, unsafe = dj._encode_checked(["Diese Seite zeigt Pornos.", "x = 1\n"])  # Jugendschutz-Filter
+    assert bad == 0 and unsafe == 1 and len(arrs) == 1
+    arrs, dropped = kd._encode_safe(["Diese Seite zeigt Pornos.", "Ein Satz über Bienen."])
+    assert dropped == 1 and len(arrs) == 1
 
 
 def test_iter_lines():
@@ -639,7 +643,7 @@ def test_job_builds():
     # eigener Bauweg: nur die nötigen Module, Vorgaben für den echten Lauf, Tokenizer-Prüfsumme gesetzt
     sys.path.insert(0, os.path.join(ROOT, "kaggle"))
     import build_data_code2 as b
-    assert b.needed_modules() == ["__init__", "data", "datajob", "tokenizer"], b.needed_modules()
+    assert b.needed_modules() == ["__init__", "data", "datajob", "safety", "tokenizer"], b.needed_modules()
     b.build(out)
     src = open(out, encoding="utf-8").read()
     compile(src, out, "exec")

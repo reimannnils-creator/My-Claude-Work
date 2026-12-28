@@ -98,10 +98,16 @@ es ab (`--acc gpu|tpu|cpu`), `kaggle/watch.py` zeigt das Live-Log. Die Modellgr�
 
 Vortraining (überwiegend von Menschen geschriebene Texte, dazu ein kleiner Anteil synthetischer englischer
 Lehrtexte aus Cosmopedia; beim Heilen 5 %, in der Abkühlmischung 8 %):
-FineWeb-Edu (ODC-By), FineWeb2-HQ Deutsch (ODC-By), FinePDFs-Edu Deutsch (ODC-By), deutsche Wikipedia
-über FineWiki (CC-BY-SA 4.0), Python-Edu (ODC-By), Stack-Edu aus Common Pile (nur Repos mit freien
-Lizenzen), OpenCoder-Code-Webseiten, FineMath (ODC-By), Cosmopedia v2 aus HuggingFaceTB/smollm-corpus
-(Lehrbücher, Blogbeiträge und Geschichten, erzeugt mit Mixtral-8x7B-Instruct-v0.1; ODC-By laut Datensatzkarte).
+FineWeb-Edu (ODC-By), FinePDFs-Edu Deutsch (ODC-By), deutsche Wikipedia über FineWiki (CC-BY-SA 4.0),
+Python-Edu (ODC-By), Stack-Edu aus Common Pile (nur Repos mit freien Lizenzen), OpenCoder-Code-Webseiten,
+FineMath (ODC-By), Cosmopedia v2 aus HuggingFaceTB/smollm-corpus (Lehrbücher, Blogbeiträge und Geschichten,
+erzeugt mit Mixtral-8x7B-Instruct-v0.1; ODC-By laut Datensatzkarte). Gebaut mit `kaggle/build_data.py`.
+
+**Jugendschutz-Filter** (`kern/safety.py`): Web-Korpora enthalten trotz Qualitätsfilter Pornoseiten, auch mit
+Minderjährigen. Die frühere deutsche Hauptquelle FineWeb2-HQ wird deshalb nicht mehr verwendet. Alle
+Vortrainings- und Chat-Daten laufen durch den Filter, der ganze Dokumente bzw. Gespräche verwirft: bei
+eindeutigem Vokabular immer, bei Sexuellem in der Nähe von Kindern oder gehäuft außer in redaktionell
+geprüften Quellen (Wikipedia, Lehr-PDFs, Code). Treffer werden nur gezählt, nie ausgegeben.
 
 Heil- und Zusatzdaten für Shell, Python, Technikfragen und SVG (Datenkernel `aqua-data-code2`, gebaut mit
 `kaggle/build_data_code2.py`, Job `kaggle/jobs/data_code2_job.py`, Plan und Filter in `kern/datajob.py`):
@@ -185,7 +191,7 @@ Namensnennung (CC BY 4.0, Änderungen: Daten in Frage-Antwort-Gespräche umgewan
   Grafiken neu formatiert (Einrückung, Kommentare und leere Gruppen entfernt).
 
 Weitere Hinweise: ARC (Allen Institute for AI) und die Wikipedia-Texte über FineWiki stehen unter CC BY-SA 4.0
-(© die jeweiligen Autorinnen und Autoren); FineWeb-Edu (Hugging Face), FineWeb2-HQ (EPFL) und
+(© die jeweiligen Autorinnen und Autoren); FineWeb-Edu (Hugging Face), FinePDFs-Edu (Hugging Face) und
 self-oss-instruct (BigCode) unter ODC-By. Die Icon-Sets bringen ihre Lizenztexte mit Rechteinhabern im
 jeweiligen npm-Paket mit (`LICENSE`: Lucide/Feather ISC bzw. MIT, Tabler Icons MIT, Bootstrap Icons MIT,
 Material Symbols Apache-2.0); die Icons wurden neu formatiert, unsichtbare Hilfsflächen entfernt, Material
@@ -229,7 +235,7 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
 
 1. **Startmodell** – `python3 kaggle/run_pretrain.py init --push` startet den CPU-Kernel `aqua-donor-init`
    (`kaggle/jobs/donor_init_job.py`, Internet an; Quellen: `kern-pretrain-2` als Hilfsmodell für OMP und die
-   Datenkernel `kern-data-*`). Er lädt Qwen3-4B-Base nach `/kaggle/tmp`, behält 32 der 36 Schichten (entfernt
+   Datenkernel `aqua-data-*`). Er lädt Qwen3-4B-Base nach `/kaggle/tmp`, behält 32 der 36 Schichten (entfernt
    wird der zusammenhängende Block mit dem kleinsten Winkelabstand, gemessen auf DE/EN/Code aus den
    Datenkerneln), überträgt Embeddings und LM-Kopf per OMP auf das eigene Vokabular und schreibt `out/model`:
    `params.npz` in bfloat16 (rund 7 GB; die Schichten des Spenders sind ohnehin bf16), `config.json`,
@@ -245,7 +251,7 @@ Gebaut wird mit `kaggle/run_pretrain.py` (aus `kern/` heraus); ohne `--push` ent
    die Schichten; die ersten 300 Schritte lernen nur Embeddings und Kopf (mit 3e-4, in einem eigenen, billigeren
    Schritt ohne Gewichtsgradienten der Schichten), danach lernen Embeddings und Kopf mit 1e-4 weiter;
    256 × 2048 Token je Schritt; Mischung `HEAL_MIX` (je rund ein Viertel Englisch und Deutsch, dazu Code, Shell,
-   Stack-Exchange-Fragen, SVG und Mathe) aus den Datenkerneln `kern-data-*` und `aqua-data-code2`. Jede weitere Sitzung
+   Stack-Exchange-Fragen, SVG und Mathe) aus den Datenkerneln `aqua-data-*`. Jede weitere Sitzung
    (`heal --session k --push`) setzt am Checkpoint der vorigen fort – findet sie keinen, bricht sie mit Code 5
    ab, statt still beim Startmodell neu zu beginnen. Das Token-Ziel ist nominal groß, die
    Lernrate bleibt also in der stabilen Phase; die letzte Sitzung bekommt `--total auto`: Ihr Ziel ist so

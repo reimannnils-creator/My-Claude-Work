@@ -57,8 +57,8 @@ Fortsetzen aus dem bisherigen `out/model`) ins neue Modellverzeichnis.
 ### Kaggle-Kette: Startmodell und Heilen (`kaggle/run_pretrain.py init|heal`)
 | Kernel | Job | Quellen | Ausgabe |
 |---|---|---|---|
-| `aqua-donor-init` (CPU, Internet) | `kaggle/jobs/donor_init_job.py` (`build_init`, `INIT_SETTINGS`) | `kern-pretrain-2`, `kern-data-*` | `out/model` (`params.npz` bf16, `config.json`, `tokenizer.json`, `donor_report.json`, `DONOR_LICENSE`, `NOTICE`), `out/init_eval.json` |
-| `aqua-heal-<k>` (TPU v5e-8) | `kaggle/jobs/pretrain_tpu_job.py` (`build_heal`, `HEAL_TRAIN`, Preset `auto`) | `kern-data-*`, `aqua-data-code2` (`HEAL_MIX`), `aqua-donor-init`, ab k = 2 `aqua-heal-<k-1>` | `out/checkpoint` (nur Gewichte, `params_file` → `../model/params.npz`), `out/model`, `metrics.jsonl` |
+| `aqua-donor-init` (CPU, Internet) | `kaggle/jobs/donor_init_job.py` (`build_init`, `INIT_SETTINGS`) | `kern-pretrain-2`, `aqua-data-*` | `out/model` (`params.npz` bf16, `config.json`, `tokenizer.json`, `donor_report.json`, `DONOR_LICENSE`, `NOTICE`), `out/init_eval.json` |
+| `aqua-heal-<k>` (TPU v5e-8) | `kaggle/jobs/pretrain_tpu_job.py` (`build_heal`, `HEAL_TRAIN`, Preset `auto`) | `aqua-data-de/-en/-code/-extra`, `aqua-data-code2` (`HEAL_MIX`), `aqua-donor-init`, ab k = 2 `aqua-heal-<k-1>` | `out/checkpoint` (nur Gewichte, `params_file` → `../model/params.npz`), `out/model`, `metrics.jsonl` |
 | `aqua-sft-tpu-<k>` (TPU) | `kaggle/jobs/sft_tpu_job.py` (`kaggle/run_sft_tpu.py`) | letzte Heil-Sitzung, SFT-Daten, `aqua-donor-init`, ab k = 2 die vorige SFT-Sitzung | `out/model` (SFT, bf16) |
 | `aqua-export-<n>` (CPU) | `kaggle/jobs/export_job.py` | die SFT-Sitzung | GGUF + Modelfile, `ERGEBNISSE.md` (große Modelle nur aus SFT-Stand mit `DONOR_LICENSE`) |
 
