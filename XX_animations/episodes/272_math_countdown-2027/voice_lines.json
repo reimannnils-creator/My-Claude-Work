@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Count down from ten to one, and you get twenty twenty-seven! Nine times eight times seven is five hundred and four. Six minus five, plus four, minus three, plus two is four. Multiply them: two thousand and sixteen. Plus ten, plus one: twenty twenty-seven!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/07e8b7921a197ea0aeba8f40400a4bc1_speech-2026-12-28T17-25-41-451Z.mp3",
+  "file": "audio/voice/x0.mp3",
+  "sha256": "13a0236b5d5694b712099f8562b371e496dfac57fd4af29d5763ed5b074f8d30"
+ },
+ "x1": {
+  "text": "Happy New Year! Can you make twenty twenty-eight the same way? Comment it!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/00bd5c6532a0f26535bab7d594dd0dd6_speech-2026-12-28T17-25-44-797Z.mp3",
+  "file": "audio/voice/x1.mp3",
+  "sha256": "140d2826339e2aa65f77c4e677b3fa182a66a94013acdeaa7f1b356f45b2171e"
+ }
+}
