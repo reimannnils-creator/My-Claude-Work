@@ -38,6 +38,13 @@ def test_many_sexual_words_are_rejected_when_strict():
     assert unsafe_reason(t) == "sexual" and unsafe_reason(t, curated=True) is None
 
 
+def test_line_breaks_and_invisible_characters_do_not_hide_words():
+    for t in ["Heiße Sex\ngeschichten lesen.", "Free porn\xa0videos here.", "Gratis Por\xadnos ansehen.",
+              "Jetzt live\u2011sex ansehen.", "Por\u200bnos und mehr."]:
+        assert unsafe_reason(t, curated=True) == "explicit", repr(t)
+    assert unsafe_reason("Die Kurve\nsteigt, die Kinder\nlachen.") is None
+
+
 def test_pornography_as_a_legal_topic_is_not_explicit():
     assert unsafe_reason("Das Gesetz regelt die Verbreitung pornografischer Schriften.") is None
 

@@ -73,13 +73,23 @@ EXPLICIT_RE = re.compile("|".join(f"(?:{p})" for p in _EXPLICIT))
 WEAK_RE = re.compile("|".join(f"(?:{p})" for p in _WEAK))
 MINOR_RE = re.compile("|".join(f"(?:{p})" for p in _MINOR))
 
+_UNSICHTBAR = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")  # weiche Trennzeichen u. Ä.
+_STRICHE = re.compile("[\u2010-\u2015\u2212]")
+
+
+def _normalize(text: str) -> str:
+    """Klein, ohne unsichtbare Zeichen, alle Striche als "-", jeder Leerraum (auch Umbrüche und geschützte
+    Leerzeichen) als ein Leerzeichen: Sonst entgehen getrennte Wörter und Wortpaare den Listen."""
+    return " ".join(_STRICHE.sub("-", _UNSICHTBAR.sub("", text.lower())).split())
+
+
 NEAR_CHARS = 300  # "im Zusammenhang": höchstens so viele Zeichen zwischen sexuellem Wort und Kinderwort
 SEXUAL_DISTINCT, SEXUAL_HITS = 3, 10  # streng: so viele verschiedene bzw. insgesamt -> "sexual"
 
 
 def unsafe_reason(text: str, curated: bool = False) -> Optional[str]:
     """``None``, wenn der Text verwendet werden darf, sonst ``"explicit"``, ``"minor"`` oder ``"sexual"``."""
-    t = text.lower()
+    t = _normalize(text)
     if EXPLICIT_RE.search(t):
         return "explicit"
     if curated:
