@@ -184,7 +184,7 @@ Namensnennung (CC BY 4.0, Änderungen: Daten in Frage-Antwort-Gespräche umgewan
   prompt, die einer Testaufgabe entsprechen (MBPP hat einige doppelt), fallen weg.
 * **CodeContests** – DeepMind, <https://huggingface.co/datasets/deepmind/code_contests>, CC BY 4.0. Die Aufgaben
   stammen ursprünglich von Programmierwettbewerben (u. a. Codeforces, AtCoder, CodeChef, Aizu, HackerEarth); je
-  Aufgabe wird eine kurze Python-3-Lösung verwendet.
+  Aufgabe wird eine mittellange, lesbare Python-3-Lösung verwendet.
 * **OpenCodeInstruct** – NVIDIA, <https://huggingface.co/datasets/nvidia/OpenCodeInstruct>, CC BY 4.0. Nur Zeilen,
   deren Unit-Tests alle bestanden.
 * **svg-sft-v1** – aixonlab, <https://huggingface.co/datasets/aixonlab/svg-sft-v1>. Zeilen mit CC BY 4.0 stammen
