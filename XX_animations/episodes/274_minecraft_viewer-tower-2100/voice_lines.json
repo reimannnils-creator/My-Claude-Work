@@ -1,0 +1,26 @@
+{
+ "u0": {
+  "text": "Every two new subscribers, I mine one block!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0ffee5a08a899a6430b2da58686c5e4a_speech-2026-12-28T17-30-00-871Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "606875d17e52aa7ba6d4e8d2d63171c74e0355a3b23107e2c1d34be0d2cdd1e3"
+ },
+ "u1": {
+  "text": "One hundred and eighty new subscribers since yesterday! We are over two thousand!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bef5197387aa5595d73d35a72ddcd066_speech-2026-12-28T17-30-03-846Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "6b19c81d14b72519091a93ee2b1d468bd78975770fc2d9ffc73f37a28b842bce"
+ },
+ "u2": {
+  "text": "Minecraft Pro, you're in the tower! Comment, and you're next!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f60ba3a94baf30b86e497420a48be42c_speech-2026-12-28T17-30-06-503Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "24cd5bc4b63fe13391724255aae69e4112628c63afb3c5b2642c460898d36f01"
+ }
+}
