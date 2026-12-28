@@ -201,13 +201,23 @@ def setup_llama():
                    "-DLLAMA_OPENSSL=OFF", "-DLLAMA_CURL=OFF"], left())
     # Nacheinander: llama-quantize (nötig für q4_k_m) soll nicht verloren gehen, wenn nur llama-server scheitert
     bin_dir = os.path.join(build, "bin")
-    for target in ("llama-quantize", "llama-server"):
-        if rc == 0:
-            rc, out = run(["cmake", "--build", build, "--target", target, "-j", str(os.cpu_count() or 4)], left())
+
+    def make(target):
+        return run(["cmake", "--build", build, "--target", target, "-j", str(os.cpu_count() or 4)], left())
+
+    if rc == 0:
+        rc, out = make("llama-quantize")
+    quantize_ok = rc == 0
+    if quantize_ok:
+        rc, out = make("llama-server")
     if rc:
         print("llama.cpp-Bau fehlgeschlagen:\n" + out)
-        if not os.path.isfile(os.path.join(bin_dir, "llama-quantize")):
+        if not quantize_ok:
             return "", gguf_py
+        try:
+            os.remove(os.path.join(bin_dir, "llama-server"))  # Rest eines abgebrochenen Linkens: nicht starten
+        except OSError:
+            pass
         print("llama-quantize ist gebaut und wird genutzt; ohne llama-server läuft die Vorführung mit PyTorch")
     else:
         print(f"llama.cpp gebaut ({time.time() - t:.0f} s)")

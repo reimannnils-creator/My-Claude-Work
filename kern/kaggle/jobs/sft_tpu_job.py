@@ -99,19 +99,23 @@ def find_base(pattern: str) -> str:
 
 def check_healed(base: str) -> None:
     """Vor dem Neubeginn des Chat-Trainings den Stand des Heilens prüfen (checkpoint/meta.json neben dem Modell). Auch
-    ein abgestürzter Heil-Lauf endet mit Code 0; brach er in der Einfrierphase ab, sind die übernommenen Schichten
-    noch gar nicht trainiert, und das Chat-Training darauf wäre verschwendete TPU-Zeit."""
+    ein abgestürzter Heil-Lauf endet mit Code 0; brach er in der Einfrierphase oder im Aufwärmen danach ab, sind die
+    übernommenen Schichten kaum trainiert, und das Chat-Training darauf wäre verschwendete TPU-Zeit."""
     m = _json(os.path.join(os.path.dirname(base), "checkpoint", "meta.json"))
     if not m:
         log("WARNUNG: kein Checkpoint beim Basismodell - der Stand des Heilens ist nicht prüfbar")
         return
     step, total, why = int(m.get("step", 0) or 0), int(m.get("total_steps", 0) or 0), m.get("reason")
-    freeze = int(((m.get("train") or {}).get("extra") or {}).get("freeze_backbone_steps", 0) or 0)
+    train = m.get("train") or {}
+    freeze = int((train.get("extra") or {}).get("freeze_backbone_steps", 0) or 0)
+    ramp = int(train.get("warmup_steps", 0) or 0)  # die Lernrate der Schichten wärmt erst nach dem Einfrieren auf
     log(f"Heil-Stand: Schritt {step} von {total or '?'}, zuletzt gespeichert: {why or '?'}")
-    if freeze and step <= freeze:
-        raise SystemExit(f"Der Heil-Stand liegt bei Schritt {step}, noch in der Einfrierphase (bis Schritt {freeze}): "
-                         "die übernommenen Schichten sind ungeheilt. Erst den Heil-Lauf fortsetzen "
-                         "(kaggle/run_pretrain.py heal mit der nächsten --session und --total auto).")
+    if freeze and step < freeze + max(1, ramp):
+        msg = (f"Der Heil-Stand liegt bei Schritt {step}, noch in der Einfrierphase (bis Schritt {freeze}) oder im "
+               f"Aufwärmen danach (bis {freeze + ramp}): die übernommenen Schichten sind kaum geheilt. Erst den Heil-Lauf "
+               "fortsetzen (kaggle/run_pretrain.py heal mit der nächsten --session und --total auto).")
+        log("FEHLER:", msg)
+        raise SystemExit(msg)
     if why == "periodisch":
         log("WARNUNG: der Heil-Lauf endete nicht regulär (Absturz oder Wächter) - bitte sein Log prüfen")
     elif total and step < total:

@@ -191,16 +191,18 @@ def test_check_healed():
     os.makedirs(ck)
 
     def check(**meta):
-        save_json(dict({"total_steps": 1183, "train": {"extra": {"freeze_backbone_steps": 300}}}, **meta),
+        save_json(dict({"total_steps": 1183, "train": {"warmup_steps": 100,
+                                                        "extra": {"freeze_backbone_steps": 300}}}, **meta),
                   os.path.join(ck, "meta.json"))
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             J.check_healed(model)
         return buf.getvalue()
 
-    for step, why in ((5, "periodisch"), (300, "periodisch"), (120, "zeitbudget")):  # Schichten noch ungeheilt
+    # Schichten noch (fast) ungeheilt: Einfrierphase und das Aufwärmen der Lernrate danach (bis Schritt 400)
+    for step, why in ((5, "periodisch"), (300, "periodisch"), (320, "zeitbudget"), (399, "periodisch")):
         assert "Einfrierphase" in _raises(SystemExit, check, step=step, reason=why)
-    assert "nicht regulär" in check(step=301, reason="periodisch")
+    assert "nicht regulär" in check(step=400, reason="periodisch")
     out_ = check(step=900, reason="zeitbudget")
     assert "nicht bis zum Ende (900 von 1183" in out_ and "WARNUNG" not in out_
     out_ = check(step=1183, reason="fertig")

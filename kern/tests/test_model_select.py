@@ -336,11 +336,11 @@ def test_export_job_keeps_quantize_when_server_build_fails():
     fake = os.path.join(_TMP, "fake_cmake")
     os.makedirs(fake, exist_ok=True)
     with open(os.path.join(fake, "cmake"), "w") as f:
-        # wie cmake: --build <dir> --target <Ziele ...> -j N; jedes Ziel außer $FAIL wird gebaut
+        # wie cmake: --build <dir> --target <Ziele ...> -j N; $FAIL scheitert beim Linken (Rest bleibt liegen)
         f.write('#!/bin/sh\n[ "$1" = --build ] || exit 0\ndir="$2"; shift 3; rc=0\n'
                 'for t in "$@"; do\n  [ "$t" = -j ] && break\n'
-                '  if [ "$t" = "$FAIL" ]; then echo "Fehler beim Bau von $t"; rc=1\n'
-                '  else mkdir -p "$dir/bin" && : > "$dir/bin/$t"; fi\ndone\nexit $rc\n')
+                '  mkdir -p "$dir/bin" && : > "$dir/bin/$t"\n'
+                '  if [ "$t" = "$FAIL" ]; then echo "Fehler beim Bau von $t"; rc=1; fi\ndone\nexit $rc\n')
     os.chmod(os.path.join(fake, "cmake"), 0o755)
     old = {k: os.environ.get(k) for k in ("PATH", "FAIL", "KERN_LLAMA_CPP_BIN")}
     os.environ["PATH"] = fake + os.pathsep + os.environ["PATH"]
@@ -358,6 +358,8 @@ def test_export_job_keeps_quantize_when_server_build_fails():
             assert bool(bin_dir) == usable and gguf_py.endswith("gguf-py"), (fail, bin_dir)
             if usable:
                 assert os.path.isfile(os.path.join(bin_dir, "llama-quantize"))
+                # ein halb gebauter llama-server wird nicht liegen gelassen (er würde sonst gestartet)
+                assert os.path.exists(os.path.join(bin_dir, "llama-server")) == (fail != "llama-server")
     finally:
         for k, v in old.items():
             if v is None:
