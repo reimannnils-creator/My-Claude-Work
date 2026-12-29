@@ -5,7 +5,7 @@ Zwei kleine KI-Modelle für SVGs, komplett von null: eigener Code, eigener Token
 - **alphart**: Text → SVG mit echten Ebenen, Grundformen und Bézierkurven (Skizzen, Icons, Logos, Monogramme, einfache Szenen)
 - **visot**: SVG → Beschreibung im Format `{main_object="…"; details="…"}`, auf Deutsch oder Englisch
 
-**Stand (28.12.2026):** Der Datensatz ist auf rund 12 Mio. unterschiedliche SVGs gewachsen und deutlich bunter. Das neue Training steht noch aus; die Messwerte unten stammen vom ersten Lauf am 27.12. (2,85 Stunden auf zwei T4-Karten). Damals: visot liefert oft brauchbare Beschreibungen, alphart ist untertrainiert. Die Gewichte liegen nicht im Repo.
+**Stand (28.12.2026):** Der Datensatz ist auf rund 12 Mio. unterschiedliche SVGs gewachsen und deutlich bunter. Das neue Training steht noch aus. Ein Kurztest in voller Größe (450 Schritte, gleiche Daten) ergab für alphart mit Muon 2,03 Prüfverlust gegenüber 2,43 mit AdamW. Die Messwerte unten stammen vom ersten Lauf am 27.12. (2,85 Stunden auf zwei T4-Karten). Damals: visot liefert oft brauchbare Beschreibungen, alphart ist untertrainiert. Die Gewichte liegen nicht im Repo.
 
 ## Messwerte (erster Lauf, alter Datensatz)
 

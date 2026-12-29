@@ -136,7 +136,7 @@ def schreibe(m, y, sprache, n):
 def main():
     p = argparse.ArgumentParser(); A = p.add_argument
     A('--modell', default='A'); A('--daten'); A('--aus'); A('--mischer'); A('--stunden', type=float, default=9); A('--budget', type=int, default=0); A('--lr', type=float, default=5e-4); A('--px', type=int, default=128)
-    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='adamw', choices=('muon', 'adamw')); A('--mu', type=float, default=1.0)
+    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='muon', choices=('muon', 'adamw')); A('--mu', type=float, default=4.0)
     a = p.parse_args(); a.mischer = a.mischer or a.daten + '/kurve-daten'; art = a.modell; a.budget = a.budget or (36000 if art == 'A' else 160)
     rang, welt = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1)); cuda = torch.cuda.is_available(); dev = torch.device(f"cuda:{os.environ.get('LOCAL_RANK', 0)}" if cuda else 'cpu')
     if welt > 1: dist.init_process_group('nccl' if cuda else 'gloo'); cuda and torch.cuda.set_device(dev)
