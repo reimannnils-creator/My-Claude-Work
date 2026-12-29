@@ -259,6 +259,20 @@ def copy_license(base: str, mdir: str) -> list:
         if src:
             shutil.copyfile(src, os.path.join(mdir, name))
             found.append(name)
+    # Die NOTICE des Startmodells sagt "wird danach weitertrainiert" - für das fertige Modell neu formulieren
+    bericht = os.path.join(mdir, "donor_report.json")
+    if os.path.isfile(bericht):
+        try:
+            from kern.export import donor_notice
+            with open(bericht, encoding="utf-8") as f:
+                text = donor_notice(json.load(f), with_license="DONOR_LICENSE" in found,
+                                    license_name="DONOR_LICENSE", trained=True)
+            with open(os.path.join(mdir, "NOTICE"), "w", encoding="utf-8") as f:
+                f.write(text.strip() + "\n")
+            if "NOTICE" not in found:
+                found.append("NOTICE")
+        except Exception as e:  # dann bleibt die kopierte NOTICE
+            log(f"WARNUNG: NOTICE nicht neu formuliert ({type(e).__name__}: {e})")
     if "DONOR_LICENSE" not in found:
         log("WARNUNG: DONOR_LICENSE nicht gefunden - den Kernel mit dem Startmodell als weitere Quelle anhängen "
             "(die Lizenz muss beim fertigen Modell liegen)")

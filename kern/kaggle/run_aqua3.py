@@ -30,8 +30,8 @@ TEXT_KERNELS = ["aqua-data-en", "aqua-data-de", "aqua-data-code", "aqua-data-ext
 # Text neben den ~190 Mio. Chat-Token: wie die Heil-Mischung, mit mehr Code/Shell/SVG (dort kostet der Schnitt
 # am meisten)
 TEXT_TOKENS = 7e7
-TEXT_MIX = {"en": 0.18, "syn_en": 0.05, "de_web": 0.14, "de_hq": 0.12, "code": 0.11, "code_py2": 0.11,
-            "code_x": 0.05, "code_web": 0.05, "shell": 0.07, "se_tech": 0.05, "svg": 0.04, "math": 0.03}
+TEXT_MIX = {"en": 0.13, "syn_en": 0.05, "de_web": 0.14, "de_hq": 0.12, "code": 0.11, "code_py2": 0.11,
+            "code_x": 0.05, "code_web": 0.05, "shell": 0.07, "se_tech": 0.05, "svg": 0.04, "math": 0.08}
 
 
 def einsetzen() -> dict:
@@ -62,19 +62,23 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--push", action="store_true", help="wirklich auf Kaggle hochladen und starten")
     ap.add_argument("--nur", choices=("init", "sft", "daten"), default="", help="nur diesen Schritt")
+    ap.add_argument("--bruecke", default="", help="nur mit --nur init: Kaggle-Datensatz mit bruecke.safetensors")
     a = ap.parse_args(argv)
     jobs = {"init": (INIT_SLUG, lambda: baue_init("/tmp/aqua3_init.py"), []),
             "sft": (SFT_SLUG, lambda: baue_sft("/tmp/aqua3_sft.py"), [INIT_SLUG]),
             "daten": (DATA_SLUG, lambda: baue_daten("/tmp/aqua3_data.py"), [SFT_SLUG] + TEXT_KERNELS)}
     if a.push and not a.nur:
         ap.error("Die Schritte bauen aufeinander auf: mit --push bitte einen Schritt mit --nur wählen")
+    if a.bruecke and a.nur != "init":
+        ap.error("--bruecke gehört zu --nur init")
     for name, (slug, baue, quellen) in jobs.items():
         if a.nur and a.nur != name:
             continue
         pfad = baue()
         print(f"gebaut: {pfad} ({os.path.getsize(pfad) / 1024:.0f} kB), Quellen {quellen}", flush=True)
         if a.push:
-            kapi.push(slug, pfad, acc="cpu", kernel_sources=quellen)
+            daten = [a.bruecke] if (a.bruecke and name == "init") else []
+            kapi.push(slug, pfad, acc="cpu", kernel_sources=quellen, dataset_sources=daten)
     return 0
 
 

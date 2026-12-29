@@ -137,6 +137,11 @@ def packe(beispiele, text_zeilen, L, pad, out_dir, seed=SEED, val_frac=0.005, fe
     return meta
 
 
+def treffer(*teile):
+    """Dateien unter INPUT, ohne Doppel (Kaggle kann dieselbe Kernel-Ausgabe unter zwei Pfaden einhängen)."""
+    return sorted({os.path.realpath(p): p for p in glob.glob(os.path.join(INPUT, "**", *teile), recursive=True)}.values())
+
+
 def main() -> int:
     global U
     t0 = time.time()
@@ -145,12 +150,14 @@ def main() -> int:
     from kern.aqua3 import Umsetzer, baue_tokenizer
     from kern.tokenizer import Tokenizer
 
-    sft = sorted(glob.glob(os.path.join(INPUT, "**", "sft", "rows.json"), recursive=True))
+    sft = treffer("sft", "rows.json")
     if len(sft) != 1:
         raise SystemExit(f"Genau eine Chat-Datenquelle erwartet, gefunden: {sft}")
     sft_dir = os.path.dirname(sft[0])
-    alt_toks = sorted(glob.glob(os.path.join(INPUT, "**", "data", "tokenizer.json"), recursive=True))
+    alt_toks = treffer("data", "tokenizer.json")
     # Wörterbuch der Textdaten (alt): das der Datenkernel, sonst das der Chat-Daten
+    if len({sha1(p) for p in alt_toks}) > 1:
+        raise SystemExit(f"Die Datenkernel nutzen verschiedene Wörterbücher: {alt_toks}")
     alt = Tokenizer.load(alt_toks[0] if alt_toks else os.path.join(sft_dir, "tokenizer.json"))
     orig_url = donor._hf_url
     donor._hf_url = lambda repo, fname, base_url=None, revision=REVISION: orig_url(repo, fname, base_url, revision)
@@ -199,7 +206,7 @@ def main() -> int:
                 raise SystemExit("Lernmasken stimmen nicht - Abbruch")
 
         shards = []
-        for man in sorted(glob.glob(os.path.join(INPUT, "**", "data", "manifest.json"), recursive=True)):
+        for man in treffer("data", "manifest.json"):
             d = os.path.dirname(man)
             with open(man) as f:
                 for s in json.load(f)["shards"]:
