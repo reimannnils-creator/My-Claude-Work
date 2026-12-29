@@ -1,0 +1,26 @@
+{
+ "u0": {
+  "text": "For every new subscriber, I mine one block!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f55f2b764f806d99923001ce1bc8238d_speech-2026-12-29T09-43-46-189Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "18b30cf847362816c942034b1a02837fc94ed6bd7f156af0e12db5c1fb3dafd2"
+ },
+ "u1": {
+  "text": "One hundred new subscribers since yesterday! Two thousand two hundred! Thank you!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb6912552c844b1e1af18a4471a579cf_speech-2026-12-29T09-43-48-727Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "bc5c2c39aed0770542ca06c64a7ab1d39a0d0ca94be539a9cd41169fe1acc63b"
+ },
+ "u2": {
+  "text": "Rashzain asks: me? Yes, you! You're in the tower! Comment, and you're next!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cab1804f1ca83b5eacda371d569294ce_speech-2026-12-29T09-43-51-348Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "6e2a74aafb34863986e202a8eacf07f088952deb4b58ae5d72f1fad9bdc56a6c"
+ }
+}
