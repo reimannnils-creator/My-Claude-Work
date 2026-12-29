@@ -1,8 +1,11 @@
 // Web Worker: haelt ein Modell und rechnet, ohne die Seite zu blockieren
-let modell = null, halt = false;
-onmessage = async e => {
+let modell = null, halt = false, kette = Promise.resolve();
+onmessage = e => {
   const d = e.data;
   if (d.typ === 'stopp') { halt = true; return; }
+  kette = kette.then(() => tu(d));   // nacheinander: die Engine haelt nur ein Bild auf einmal
+};
+async function tu(d) {
   try {
     if (d.typ === 'laden') {
       modell = null; modell = await Modell.lade(d.wasm, d.puffer);
@@ -17,6 +20,8 @@ onmessage = async e => {
       postMessage({ typ: 'ende' });
     } else if (d.typ === 'beschreibe') {
       postMessage({ typ: 'text', nr: d.nr, ...await modell.beschreibe(d.bild, d.sprache) });
+    } else if (d.typ === 'passt') {
+      postMessage({ typ: 'passt', i: d.i, lauf: d.lauf, ...await modell.passung(d.bild, d.prompt) });
     }
   } catch (x) { postMessage({ typ: 'fehler', text: String(x.message || x) }); }
-};
+}

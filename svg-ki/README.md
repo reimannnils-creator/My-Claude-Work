@@ -54,13 +54,13 @@ kurve-daten zaehle DS                                                           
 ## Aufbau
 
 - `daten/`: SVGs einlesen, in Ebenen und Kurven zerlegen, gegen das Original prüfen, mischen
-- `svgki/`: Tokensprache, Modelle (je rund 40 Mio. Parameter), Training, Zeichnen, Beschreiben
+- `svgki/`: Tokensprache, Modelle (je rund 40 Mio. Parameter), Training (Muon für die Matrizen, AdamW für den Rest), Zeichnen, Beschreiben
 - `kaggle/`: Training auf zwei T4-Karten, eine je Modell
 - `app/`: Browser-App mit eigener Rechen-Engine (WebAssembly)
 
 ## Im Browser benutzen
 
-`app/alphart-visot.html` öffnen und darin `alphart.bin` und `visot.bin` wählen. Alles rechnet lokal. Die `.bin`-Dateien entstehen aus den trainierten Modellen mit:
+`app/alphart-visot.html` öffnen und darin `alphart.bin` und `visot.bin` wählen. Alles rechnet lokal. Sind beide geladen, sortiert visot die Entwürfe von alphart: nach der Wahrscheinlichkeit, mit der es im Bild das gewünschte Motiv erkennt, und nach der gewünschten Farbe. Die `.bin`-Dateien entstehen aus den trainierten Modellen mit:
 
 ```bash
 python app/export.py modelle/alphart.pt modelle/alphart.bin

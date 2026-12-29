@@ -34,6 +34,7 @@ figure img, .vorschau { display:block; width:100%; aspect-ratio:1; object-fit:co
 .vorschau { max-width:260px; border:1px solid var(--linie); border-radius:6px; }
 figcaption { padding:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:.78rem; color:var(--leise); border-top:1px solid var(--linie); }
 figcaption span { flex:1 1 100%; }
+figure.beste { border:2px solid var(--akzent); }
 pre { white-space:pre-wrap; word-break:break-word; margin:0; font:14px/1.55 ui-monospace, Consolas, monospace; }
 [hidden] { display:none !important; }
 </style>
@@ -54,6 +55,7 @@ pre { white-space:pre-wrap; word-break:break-word; margin:0; font:14px/1.55 ui-m
       <label>Stil <select id="stil"><option value="">automatisch</option><option value="skizze">Skizze</option><option value="linie">Linien-Icon</option><option value="flaeche">Flächen-Icon</option><option value="duo">Zweiton</option><option value="farbe">bunt</option><option value="clipart">Clipart</option><option value="logo">Logo</option><option value="buchstabe">Buchstabe</option></select></label>
       <label>Anzahl <select id="anzahl"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
       <label>Freiheit <input type="range" id="temp" min="0.3" max="1.2" step="0.05" value="0.75"></label>
+      <span class="stand">Mit geladenem visot.bin (Reiter „Beschreiben“) werden die Entwürfe danach sortiert, wie gut sie zum Auftrag passen.</span>
     </div>
   </form>
   <div class="raster" id="bilder" aria-live="polite"></div>
@@ -83,7 +85,7 @@ const WASM = Uint8Array.from(atob('@@WASM@@'), c => c.charCodeAt(0));
 const $ = id => document.getElementById(id);
 const quelle = URL.createObjectURL(new Blob([$('motor').textContent], { type: 'text/javascript' }));
 const bereit = { alphart: false, visot: false };
-let laeuft = false, karten = [], nr = 0;
+let laeuft = false, karten = [], nr = 0, lauf = 0, auftrag = '';
 
 function arbeiter(art, empfang) {
   const w = new Worker(quelle);
@@ -100,11 +102,25 @@ function arbeiter(art, empfang) {
 const maler = arbeiter('alphart', d => {
   if (d.typ === 'stand' || d.typ === 'fertig') {
     const k = karten[d.i] || (karten[d.i] = karte()); k.zeige(d.svg);
-    if (d.typ === 'fertig') k.ende(d);
+    if (d.typ === 'fertig') { k.ende(d); pruefePassung(d.i, d.svg); }
   } else if (d.typ === 'ende') { laeuft = false; knoepfe(); }
   else if (d.typ === 'fehler') { $('g-alphart').textContent = 'Fehler: ' + d.text; laeuft = false; knoepfe(); }
 });
+async function pruefePassung(i, svg) {
+  if (!bereit.visot) return;
+  const meins = lauf;
+  try { const bild = await bildAus(svg); if (meins === lauf) leser.postMessage({ typ: 'passt', i, lauf: meins, bild, prompt: auftrag }); } catch (x) { console.warn(x); }
+}
+function sortiere() {
+  const mit = karten.filter(k => k && k.punkte !== undefined).sort((a, b) => b.punkte - a.punkte);
+  mit.forEach((k, r) => { k.f.style.order = r; k.f.classList.toggle('beste', r === 0 && mit.length > 1); });
+}
 const leser = arbeiter('visot', d => {
+  if (d.typ === 'passt') {
+    const k = d.lauf === lauf && karten[d.i];
+    if (k) { k.punkte = d.punkte; k.sieht(d.erkannt); sortiere(); }
+    return;
+  }
   if (d.typ === 'text' && d.nr === nr) {
     $('antwort').textContent = '{main_object=' + JSON.stringify(d.main_object) + '; details=' + JSON.stringify(d.details) + '}';
     $('sicher').textContent = 'Sicherheit beim Hauptobjekt: ' + Math.round(d.sicherheit * 100) + ' %';
@@ -130,10 +146,12 @@ function karte() {
   let svg = '';
   const knopf = (name, tu) => { const b = document.createElement('button'); b.className = 'klein'; b.textContent = name; b.onclick = tu; c.append(b); };
   return {
+    f,
     zeige(s) { svg = s; img.src = alsBild(s); },
+    sieht(w) { if (w) t.textContent = t.textContent.replace(/ · visot sieht: .*$/, '') + ' · visot sieht: ' + w; },
     ende(d) {
       t.textContent = d.tokens + ' Tokens · Sicherheit ' + d.sicherheit.toFixed(2) + (d.fertig ? '' : ' · abgebrochen');
-      f.style.order = d.fertig ? Math.round((1 - d.sicherheit) * 1000) : 2000;
+      f.style.order = d.fertig ? 100 + Math.round((1 - d.sicherheit) * 1000) : 2000;
       const name = ($('prompt').value.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'bild') + '-' + (d.i + 1) + '.svg';
       knopf('Speichern', () => speichern(svg, name));
       knopf('Code kopieren', () => navigator.clipboard.writeText(svg));
@@ -181,7 +199,7 @@ $('kopie').onclick = () => navigator.clipboard.writeText($('antwort').textConten
 $('halt').onclick = () => maler.postMessage({ typ: 'stopp' });
 $('auftrag').onsubmit = e => {
   e.preventDefault(); const prompt = $('prompt').value.trim(); if (!prompt || !bereit.alphart || laeuft) return;
-  laeuft = true; knoepfe(); karten = []; $('bilder').replaceChildren();
+  laeuft = true; knoepfe(); karten = []; lauf++; auftrag = prompt; $('bilder').replaceChildren();
   maler.postMessage({ typ: 'zeichne', prompt, stil: $('stil').value, anzahl: +$('anzahl').value, temp: +$('temp').value, seed: Math.floor(Math.random() * 1e9) });
 };
 if (location.protocol.startsWith('http')) for (const art of ['alphart', 'visot'])   // liegen die Gewichte daneben, laden wir sie gleich

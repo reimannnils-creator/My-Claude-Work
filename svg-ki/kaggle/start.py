@@ -14,8 +14,10 @@ os.chmod(DS + '/kurve-daten', 0o755)
 print(subprocess.run('nvidia-smi -L; nproc; free -g | head -2; ls -la /tmp/ds; python -c "import torch;print(torch.__version__)"', shell=True, capture_output=True, text=True).stdout, flush=True)
 def los(m, karte, budget, lr, rest):
     aus = f'{AUS}/{"alphart" if m == "A" else "visot"}'; os.makedirs(aus, exist_ok=True); c = [sys.executable, '-m', 'svgki.training', '--modell', m, '--daten', DS, '--aus', aus, '--stunden', f'{rest:.3f}', '--budget', str(budget), '--lr', str(lr), '--threads', '1', '--pruef', '1024', '--alle', '4000']
-    w = glob.glob(f'/kaggle/input/**/{os.path.basename(aus)}/weiter.pt', recursive=True)
-    if WEITER == 'ja' and w: c += ['--weiter', w[0]]
+    w = glob.glob(f'/kaggle/input/**/{os.path.basename(aus)}/weiter.pt', recursive=True) if WEITER == 'ja' else []
+    if os.path.exists(aus + '/weiter.pt'): w = [aus + '/weiter.pt']          # Neustart: dort weiter, nicht von vorn
+    elif os.path.exists(aus + '/modell.pt'): os.replace(aus + '/modell.pt', aus + '/modell_vor_neustart.pt')
+    if w: c += ['--weiter', w[0]]
     return subprocess.Popen(c, cwd=CD, env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(karte), OMP_NUM_THREADS='1', PYTORCH_CUDA_ALLOC_CONF='expandable_segments:True'), stdout=open(f'{aus}/ausgabe.txt', 'a'), stderr=subprocess.STDOUT)
 ziel = T0 + float(STUNDEN) * 3600; P = {'A': [0, 26000, 6e-4], 'B': [1, 96, 4e-4]}; L = {m: (los(m, *v, (ziel - time.time()) / 3600), time.time()) for m, v in P.items()}; versuche = {'A': 0, 'B': 0}; offen = set(P); z = 0
 while offen:
