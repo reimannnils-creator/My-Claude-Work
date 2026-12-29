@@ -149,7 +149,7 @@ def schreibe(m, y, sprache, n):
 def main():
     p = argparse.ArgumentParser(); A = p.add_argument
     A('--modell', default='A'); A('--daten'); A('--aus'); A('--mischer'); A('--stunden', type=float, default=9); A('--budget', type=int, default=0); A('--lr', type=float, default=5e-4); A('--px', type=int, default=128)
-    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='muon', choices=('muon', 'adamw')); A('--mu', type=float, default=4.0); A('--proben', help='Datei mit Auftraegen (einer je Zeile): bei jeder Pruefung Probebilder zeichnen, nur alphart')
+    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='muon', choices=('muon', 'adamw')); A('--mu', type=float, default=4.0); A('--voll', type=float, default=3600, help='Sekunden zwischen vollen Staenden (weiter.pt)'); A('--ab', type=float, default=0.0, help='schon erledigter Anteil des Zeitplans, beim Fortsetzen'); A('--proben', help='Datei mit Auftraegen (einer je Zeile): bei jeder Pruefung Probebilder zeichnen, nur alphart')
     a = p.parse_args(); a.mischer = a.mischer or a.daten + '/kurve-daten'; art = a.modell; a.budget = a.budget or (36000 if art == 'A' else 160)
     rang, welt = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1)); cuda = torch.cuda.is_available(); dev = torch.device(f"cuda:{os.environ.get('LOCAL_RANK', 0)}" if cuda else 'cpu')
     if welt > 1: dist.init_process_group('nccl' if cuda else 'gloo'); cuda and torch.cuda.set_device(dev)
@@ -175,7 +175,7 @@ def main():
         torch.save({'konfig': asdict(k), 'ema': {n: v.half().cpu() for n, v in ema.items()}, 'schritt': schr, 'text': tx.stuecke}, a.aus + '/modell.pt')
         if voll: torch.save({'modell': m.state_dict(), 'opts': [o.state_dict() for o in opts], 'ema': ema, 'schritt': schr, 'sk': sk.state_dict()}, a.aus + '/weiter.pt')
     while True:
-        s = q.get(timeout=900); f = min(1.0, (time.time() - t0) / ges); f = max(f, (schr - start) / a.schritte)
+        s = q.get(timeout=900); f = min(1.0, a.ab + (1 - a.ab) * (time.time() - t0) / ges); f = max(f, (schr - start) / a.schritte)
         lr = a.lr * min(1, (schr - start + 1) / a.warm) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * f)))
         for g in (g for o in opts for g in o.param_groups): g['lr'] = lr
         with torch.autocast(dev.type, torch.float16, enabled=cuda): l, n = verlust(D, s, art, dev, m if art == 'A' else None)
@@ -195,7 +195,7 @@ def main():
                     except Exception as f: print('Probebilder fehlgeschlagen:', str(f)[:200], flush=True)   # das Training laeuft weiter
                 m.train(); [q.data.copy_(merk[n]) for n, q in m.named_parameters()]
                 e.update(schritt=schr, train=letzt_l, min=round((time.time() - t0) / 60, 1)); log.write(json.dumps(e, ensure_ascii=False) + '\n'); log.flush(); print('PRUEFUNG', json.dumps({k: v for k, v in e.items() if k != 'beispiele'}), flush=True)
-                voll = ende or time.time() - letzte > 3600; sichere(voll); letzte = time.time() if voll else letzte
+                voll = ende or time.time() - letzte > a.voll; sichere(voll); letzte = time.time() if voll else letzte
             if welt > 1: dist.barrier()
             tl = time.time(); ntok = 0
         if ende: break
