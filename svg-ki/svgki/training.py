@@ -99,10 +99,23 @@ class MitBild(torch.nn.Module):  # DDP braucht einen einzigen forward
     def __init__(s, m): super().__init__(); s.m = m
     def forward(s, im, x, idx): return s.m(s.m.bild(im)[idx], x)
 
+def pruefdaten(a, art): return list(saetze(a, art, 7, (str(a.pruef), 'val')))
+
+def proben(a, m, tx, dev, schr):
+    """Probebilder zu festen Auftraegen (je zwei Entwuerfe, der sicherere zaehlt) nach aus/proben.jsonl"""
+    from .zeichne import zeichne, stil_aus_text
+    p = [z.strip() for z in open(a.proben, encoding='utf-8') if z.strip()]
+    with torch.autocast(dev.type, torch.float16, enabled=dev.type == 'cuda'):
+        r = zeichne(m, tx, [x for x in p for _ in range(2)], [stil_aus_text(x) for x in p for _ in range(2)], maxlen=700, seed=1, dev=dev)
+    with open(a.aus + '/proben.jsonl', 'a', encoding='utf-8') as f:
+        for i, q in enumerate(p):
+            t, l, fertig = max(r[2 * i:2 * i + 2], key=lambda x: (x[2], x[1]))
+            f.write(json.dumps({'schritt': schr, 'prompt': q, 'sicherheit': round(math.exp(l), 3), 'fertig': fertig, 'svg': G.to_svg(t)}, ensure_ascii=False) + '\n')
+
 @torch.no_grad()
-def pruefe(a, m, art, tx, dev):
+def pruefe(a, m, art, tx, dev, v=None):
     m.eval(); rng = random.Random(0); L, N = 0.0, 0
-    v = list(saetze(a, art, 7, (str(a.pruef), 'val'))); amp = torch.autocast(dev.type, torch.float16, enabled=dev.type == 'cuda')
+    v = v or pruefdaten(a, art); amp = torch.autocast(dev.type, torch.float16, enabled=dev.type == 'cuda')
     if art == 'A':
         p = sorted((bsp_a(b, tx, rng, 0) for b in v), key=lambda x: len(x[0])); r = {}
         for i in range(0, len(p), 32):
@@ -136,7 +149,7 @@ def schreibe(m, y, sprache, n):
 def main():
     p = argparse.ArgumentParser(); A = p.add_argument
     A('--modell', default='A'); A('--daten'); A('--aus'); A('--mischer'); A('--stunden', type=float, default=9); A('--budget', type=int, default=0); A('--lr', type=float, default=5e-4); A('--px', type=int, default=128)
-    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='muon', choices=('muon', 'adamw')); A('--mu', type=float, default=4.0)
+    A('--threads', type=int, default=2); A('--pruef', type=int, default=1536); A('--klein', action='store_true'); A('--kompiliere', action='store_true'); A('--weiter'); A('--alle', type=int, default=3000); A('--schritte', type=int, default=10**9); A('--warm', type=int, default=1500); A('--opt', default='muon', choices=('muon', 'adamw')); A('--mu', type=float, default=4.0); A('--proben', help='Datei mit Auftraegen (einer je Zeile): bei jeder Pruefung Probebilder zeichnen, nur alphart')
     a = p.parse_args(); a.mischer = a.mischer or a.daten + '/kurve-daten'; art = a.modell; a.budget = a.budget or (36000 if art == 'A' else 160)
     rang, welt = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1)); cuda = torch.cuda.is_available(); dev = torch.device(f"cuda:{os.environ.get('LOCAL_RANK', 0)}" if cuda else 'cpu')
     if welt > 1: dist.init_process_group('nccl' if cuda else 'gloo'); cuda and torch.cuda.set_device(dev)
@@ -155,6 +168,7 @@ def main():
     if rang == 0: print(json.dumps(asdict(k)), 'Parameter', sum(q.numel() for q in m.parameters()) / 1e6, 'Mio', flush=True)
     kern = m if art == 'A' else MitBild(m); D = torch.nn.parallel.DistributedDataParallel(kern, device_ids=[dev.index] if cuda else None) if welt > 1 else kern
     if a.kompiliere and cuda: D = torch.compile(D)
+    val = pruefdaten(a, art) if rang == 0 else None   # einmal vorab: spart bei jeder Pruefung einen zweiten Mischer (Arbeitsspeicher)
     ctx = mp.get_context('spawn'); q = ctx.Queue(24); lp = [ctx.Process(target=lader, args=(a, art, 1000 * (schr + 1) + 10 * rang + i, q), daemon=True) for i in range(1)]; [x.start() for x in lp]
     t0 = time.time(); ges = a.stunden * 3600; log = open(a.aus + '/log.jsonl', 'a') if rang == 0 else None; lauf = 0.0; ntok = 0; tl = t0; start = schr; letzte = t0; letzt_l = 0.0
     def sichere(voll):
@@ -175,7 +189,11 @@ def main():
         ende = (stop.item() > 0 and (schr % 20 == 0 or welt == 1)) or schr - start >= a.schritte
         if schr % a.alle == 0 or ende:
             if rang == 0:
-                merk = {n: q.detach().clone() for n, q in m.named_parameters()}; [q.data.copy_(ema[n]) for n, q in m.named_parameters()]; e = pruefe(a, m, art, tx, dev); m.train(); [q.data.copy_(merk[n]) for n, q in m.named_parameters()]
+                merk = {n: q.detach().clone() for n, q in m.named_parameters()}; [q.data.copy_(ema[n]) for n, q in m.named_parameters()]; e = pruefe(a, m, art, tx, dev, val)
+                if a.proben and art == 'A':
+                    try: proben(a, m, tx, dev, schr)
+                    except Exception as f: print('Probebilder fehlgeschlagen:', str(f)[:200], flush=True)   # das Training laeuft weiter
+                m.train(); [q.data.copy_(merk[n]) for n, q in m.named_parameters()]
                 e.update(schritt=schr, train=letzt_l, min=round((time.time() - t0) / 60, 1)); log.write(json.dumps(e, ensure_ascii=False) + '\n'); log.flush(); print('PRUEFUNG', json.dumps({k: v for k, v in e.items() if k != 'beispiele'}), flush=True)
                 voll = ende or time.time() - letzte > 3600; sichere(voll); letzte = time.time() if voll else letzte
             if welt > 1: dist.barrier()
