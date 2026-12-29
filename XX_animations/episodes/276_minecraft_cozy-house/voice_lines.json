@@ -1,0 +1,42 @@
+{
+ "a0": {
+  "text": "You asked for the coziest house!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1ed755369db14e63662f5f7f170b8390_speech-2026-12-29T07-32-22-276Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "eb66eb4a8543f69a58a93906af9bb723106972036bd6c617262f99b2a550849f"
+ },
+ "c1": {
+  "text": "Tanii writes: please add me, and build the coziest house! And Lavinia wants a cool house too. Okay, one house for both!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb0eb0f736614a474a9a7eaa1395b628_speech-2026-12-29T07-32-25-607Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "22a21f2c6ac738586f3504547e84fc391df12028f2e20bd3b942d81ee1d3ece1"
+ },
+ "f1": {
+  "text": "Brrr, still cold in here. Fire on!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7c10d5eee2760eec0d6266ab614a5d6f_speech-2026-12-29T07-32-28-188Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "2446b16b2af2a3b9de496ab19b7186150c7ab61d51e00478cfef6435d9d9218a"
+ },
+ "g1": {
+  "text": "Tanii, Lavinia, welcome home! One bed for you, one bed for you, and... wait. Where do I sleep?",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0a9de8554f0dd3e37b9344b47d64d798_speech-2026-12-29T07-32-31-697Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "13f17b4194268789ab210ea24e9e79e4f791b959a45d28e98eb1af02a4070cda"
+ },
+ "z0": {
+  "text": "Who moves in next? Write your name in the comments!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c47a47d5ecf2905fe40593a79a950d44_speech-2026-12-29T07-32-34-108Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "b106b2ab819488986f24452298546f78ec04fd811b73f36ef4e976423fe59e01"
+ }
+}

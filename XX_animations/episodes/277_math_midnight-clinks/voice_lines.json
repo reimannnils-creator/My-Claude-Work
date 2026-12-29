@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Ten friends at midnight! Everyone clinks glasses with everyone, once. How many clinks? The first friend clinks nine times. The next one only has eight new clinks. Then seven, six, five, four, three, two, one. Add them up: forty-five clinks!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6e1e06fbd31ecbfc59d370219fb2f4d2_speech-2026-12-29T07-32-38-403Z.mp3",
+  "file": "audio/voice/x0.mp3",
+  "sha256": "24f3e8476d2f4691d0d7569b0db57f55c758160384fa572b695553f80d57b286"
+ },
+ "x1": {
+  "text": "And with twenty friends? Comment your guess!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7c4734ef46348913abb851a8113dca48_speech-2026-12-29T07-32-40-634Z.mp3",
+  "file": "audio/voice/x1.mp3",
+  "sha256": "7af09dc7a69e9fb35ae3d4cd37a82efa56b1fa909dd7ad40a5bbef451250807b"
+ }
+}
