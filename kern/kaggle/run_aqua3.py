@@ -1,9 +1,10 @@
 """Aqua 2.0 mit dem größeren Wörterbuch (65.536 Token): Startmodell und Daten auf Kaggle (CPU) bauen.
 
-    cd kern && python3 kaggle/run_aqua3.py            # nur bauen (/tmp/aqua3_*.py), kein Upload
-    python3 kaggle/run_aqua3.py --push                # beide CPU-Kernel starten (kein TPU-Kontingent)
-
-Danach, wenn beide fertig sind, das TPU-Training:
+    cd kern && python3 kaggle/run_aqua3.py                    # nur bauen (/tmp/aqua3_*.py), kein Upload
+    python3 kaggle/run_aqua3.py --push --nur init             # 1. Startmodell (CPU)
+    python3 kaggle/run_aqua3.py --push --nur sft              # 2. Chat-Daten mit dem neuen Wörterbuch (CPU)
+    python3 kaggle/run_aqua3.py --push --nur daten            # 3. dazu Text, gemischt (CPU)
+Jeder Schritt braucht den vorigen; keiner kostet TPU-Kontingent. Danach das TPU-Training:
     python3 kaggle/run_sft_tpu.py --push --base-kernel aqua3-init --data-kernel aqua3-data --slug aqua3-sft \\
         --train-json '{"micro_batch_seqs": 8}' --epochs 1.5
 (Mikro-Batch 8: mit 65.536 Token passen 2 Sequenzen je Chip laut kern.tpu_plan nicht mehr in den Speicher.)
@@ -24,10 +25,9 @@ import build_kernel  # noqa: E402
 import kapi  # noqa: E402
 
 TOKENIZER_SHA1 = "84b2c7131f14bdfbc2dbfab89802119ab2e99cb5"   # tokenizer.json, wie lokal gebaut
-INIT_SLUG, DATA_SLUG = "aqua3-init", "aqua3-data"
-SFT_KERNEL = "aqua-sft-data-7"
+INIT_SLUG, SFT_SLUG, DATA_SLUG = "aqua3-init", "aqua3-sft-data", "aqua3-data"
 TEXT_KERNELS = ["aqua-data-en", "aqua-data-de", "aqua-data-code", "aqua-data-extra", "aqua-data-code2"]
-# Text neben den ~180 Mio. Chat-Token: wie die Heil-Mischung, mit mehr Code/Shell/SVG (dort kostet der Schnitt
+# Text neben den ~190 Mio. Chat-Token: wie die Heil-Mischung, mit mehr Code/Shell/SVG (dort kostet der Schnitt
 # am meisten)
 TEXT_TOKENS = 7e7
 TEXT_MIX = {"en": 0.18, "syn_en": 0.05, "de_web": 0.14, "de_hq": 0.12, "code": 0.11, "code_py2": 0.11,
@@ -47,6 +47,11 @@ def baue_init(out: str) -> str:
     return out
 
 
+def baue_sft(out: str) -> str:
+    build_kernel.build(os.path.join(HERE, "jobs", "sft_job.py"), out, {})
+    return out
+
+
 def baue_daten(out: str, text_tokens: float = TEXT_TOKENS) -> str:
     build_kernel.build(os.path.join(HERE, "jobs", "aqua3_data_job.py"), out,
                        dict(einsetzen(), TEXT_TOKENS=str(text_tokens), MIX=json.dumps(TEXT_MIX)))
@@ -56,10 +61,13 @@ def baue_daten(out: str, text_tokens: float = TEXT_TOKENS) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--push", action="store_true", help="wirklich auf Kaggle hochladen und starten")
-    ap.add_argument("--nur", choices=("init", "daten"), default="", help="nur einen der beiden")
+    ap.add_argument("--nur", choices=("init", "sft", "daten"), default="", help="nur diesen Schritt")
     a = ap.parse_args(argv)
     jobs = {"init": (INIT_SLUG, lambda: baue_init("/tmp/aqua3_init.py"), []),
-            "daten": (DATA_SLUG, lambda: baue_daten("/tmp/aqua3_data.py"), [SFT_KERNEL] + TEXT_KERNELS)}
+            "sft": (SFT_SLUG, lambda: baue_sft("/tmp/aqua3_sft.py"), [INIT_SLUG]),
+            "daten": (DATA_SLUG, lambda: baue_daten("/tmp/aqua3_data.py"), [SFT_SLUG] + TEXT_KERNELS)}
+    if a.push and not a.nur:
+        ap.error("Die Schritte bauen aufeinander auf: mit --push bitte einen Schritt mit --nur wählen")
     for name, (slug, baue, quellen) in jobs.items():
         if a.nur and a.nur != name:
             continue

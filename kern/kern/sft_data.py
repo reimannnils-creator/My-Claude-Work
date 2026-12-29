@@ -1647,12 +1647,12 @@ PLAN: Dict[str, object] = {
     # Identität (je 2.500 DE/EN) doppelt; Smalltalk: 7.000 verschiedene Gespräche doppelt
     "identity": {"limit": 5_000, "repeat": 2},
     "smalltalk": {"limit": 7_000, "repeat": 2},
-    # Python (~77k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
+    # Python (~103k): StarCoder2- und Qwen-Coder-Daten mit Testprüfung, MBPP und Wettbewerbslösungen von
     # Menschen, dazu die kuratierten Aufgaben (324 Aufgaben, 6.000 Gespräche x 2). self_oss_instruct (~13.600
     # Zeilen bestehen die statische Prüfung) bleibt klein, weil darin mehr falsche Lösungen stecken als in
     # OpenCodeInstruct (dort nur Antworten, die alle Tests bestehen).
     "self_oss_instruct": 6_000,
-    "opencodeinstruct": 54_000,
+    "opencodeinstruct": 80_000,  # alle Tests bestanden; Python ist im Fähigkeitstest die schwächste Stelle
     "mbpp": {"limit": 1_000, "repeat": 2},   # 474 Aufgaben (train+validation+prompt), 436 nach Filtern
     "code_contests_py": 4_000,
     "python_basics": {"limit": 6_000, "repeat": 2},
