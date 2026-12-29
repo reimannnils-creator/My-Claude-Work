@@ -1,6 +1,6 @@
 """Sparsame Kaggle-Steuerung (REST unter www.kaggle.com/api/v1) mit Rückoff bei HTTP 429.
 
-Funktionen: status, push, wait_done, log_text, output_files, download_output.
+Funktionen: status, push, upload_dataset, wait_done, log_text, output_files, download_output.
 Wichtig: Kaggle sperrt die Kernel-API bei zu vielen Anfragen für längere Zeit.
 Deshalb fragt `wait_done` nur alle `poll` Sekunden (Standard 10 min) und wartet
 bei 429 automatisch länger.
@@ -49,6 +49,36 @@ def _req(path: str, body: Optional[Dict] = None, method: Optional[str] = None, t
 
 def quota() -> Dict:
     return _req("/kernels.KernelsApiService/GetAcceleratorQuotaStatistics", {})
+
+
+def upload_dataset(slug: str, path: str, license_name: str = "apache-2.0", poll: float = 20,
+                   timeout_s: float = 1800) -> str:
+    """Eine Datei als neuen privaten Datensatz hochladen und warten, bis er bereit ist. Gibt "<nutzer>/<slug>"
+    zurück (als dataset_sources für push)."""
+    size = os.path.getsize(path)
+    blob = _req("/blobs.BlobApiService/StartBlobUpload",
+                {"type": "DATASET", "name": os.path.basename(path), "contentLength": size,
+                 "lastModifiedEpochSeconds": int(os.path.getmtime(path))})
+    with open(path, "rb") as f:  # Datei wird gestreamt; die Ziel-URL trägt ihre Berechtigung selbst
+        req = urllib.request.Request(blob["createUrl"], data=f, method="PUT",
+                                     headers={"Content-Length": str(size), "Content-Type": "application/octet-stream"})
+        with urllib.request.urlopen(req, timeout=3600) as r:
+            r.read()
+    _log(f"hochgeladen: {path} ({size / 1e6:.0f} MB)")
+    res = _req("/datasets.DatasetApiService/CreateDataset",
+               {"ownerSlug": USER, "slug": slug, "title": slug, "licenseName": license_name, "isPrivate": True,
+                "files": [{"token": blob["token"]}]})
+    if res.get("error"):
+        raise RuntimeError(f"Datensatz nicht angelegt: {res}")
+    t0 = time.time()
+    while True:
+        st = _req("/datasets.DatasetApiService/GetDatasetStatus", {"ownerSlug": USER, "datasetSlug": slug})
+        if str(st.get("status", "")).lower() == "ready":
+            _log(f"Datensatz bereit: {USER}/{slug}")
+            return f"{USER}/{slug}"
+        if time.time() - t0 > timeout_s:
+            raise RuntimeError(f"Datensatz {slug} nicht bereit: {st}")
+        time.sleep(poll)
 
 
 def status(slug: str) -> Dict:

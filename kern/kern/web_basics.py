@@ -133,10 +133,10 @@ GENERIC_FOLLOW: Dict[str, List[Tuple[List[str], str, List[str], str]]] = {
     ],
     "head": [
         (["Wo füge ich das ein?", "Gehört das in den body?"],
-         "Nein, diese Zeilen gehören in den `<head>` der Seite, also zwischen `<head>` und `</head>`. Dort stehen "
+         "Diese Zeilen gehören in den `<head>` der Seite, also zwischen `<head>` und `</head>`, nicht in den `<body>`. Dort stehen "
          "Angaben über die Seite, die nicht direkt sichtbar sind.",
          ["Where do I put this?", "Does this go in the body?"],
-         "No, these lines belong in the page's `<head>`, between `<head>` and `</head>`. That is where information "
+         "These lines belong in the page's `<head>`, between `<head>` and `</head>`, not in the `<body>`. That is where information "
          "about the page goes that is not shown directly."),
     ],
     "css": [

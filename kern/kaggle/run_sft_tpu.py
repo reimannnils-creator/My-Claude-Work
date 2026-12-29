@@ -25,7 +25,7 @@ JOB = os.path.join(HERE, "jobs", "sft_tpu_job.py")
 PKG = os.path.join(os.path.dirname(HERE), "kern")
 # Einstiegsmodule; eingebettet wird nur, was sie (auch indirekt) aus dem Paket importieren. Das ganze Paket
 # (mit den großen Datenerzeugern) wäre als Kernel-Skript rund 1 MB groß.
-ROOTS = ("__init__", "train", "tpu_plan", "tokenizer", "config")
+ROOTS = ("__init__", "train", "tpu_plan", "tokenizer", "config", "export")  # export: donor_notice für die NOTICE-Datei (sft_tpu_job.copy_license)
 
 # Training (Begründung):
 # * AdamW, Schicht-Matrizen und Normen 1,5e-5 (üblicher SFT-Bereich 1-2e-5); Embeddings + LM-Kopf 5e-5: Sie

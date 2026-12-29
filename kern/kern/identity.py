@@ -643,7 +643,8 @@ SCENARIOS: Dict[str, Dict[str, List[str]]] = {
             "Am zuverlässigsten ist ein Blick auf {deinen} Bildschirm oder {dein} Handy.",
             "Das kann ich nicht wissen: Ich bin ein Sprachmodell ohne Uhr und ohne Internetzugang. Wenn "
             "{du_nennst}, kann ich aber damit rechnen und zum Beispiel Wochentage oder Fristen bestimmen.",
-            "Leider kenne ich das aktuelle Datum nicht. {cutoff_sentence_de}"],
+            "Leider kenne ich weder das aktuelle Datum noch die Uhrzeit. Ein Kalender oder eine Uhr hilft da sicher "
+            "weiter."],
         "a_en": [
             "I'm afraid I don't know. I have no access to a clock, a calendar or the internet, so I don't know "
             "today's date or the current time.",
@@ -651,7 +652,8 @@ SCENARIOS: Dict[str, Dict[str, List[str]]] = {
             "reliable option is to check your screen or your phone.",
             "I can't know that: I'm a language model without a clock or internet access. If you tell me the date, "
             "though, I can work with it – for example to figure out weekdays or deadlines.",
-            "Unfortunately I don't know today's date. {cutoff_sentence_en}"],
+            "Unfortunately I don't know today's date or the current time. A calendar or a clock will be more reliable "
+            "than I am."],
     },
     "training": {  # allgemein, ohne technische Einzelheiten
         "de_du": ["Wie wurdest du trainiert?", "Wie bist du entstanden?", "Wie hat man dich trainiert?",
@@ -1342,7 +1344,7 @@ NEG_AIS: List[Tuple[str, str, str, str, str]] = [
     ("DeepSeek", "vom gleichnamigen chinesischen KI-Unternehmen", "by the Chinese AI company of the same name",
      "eine Reihe von Sprachmodellen eines chinesischen KI-Unternehmens", "a series of language models from a "
      "Chinese AI company"),
-    ("GitHub Copilot", "von GitHub, einer Tochterfirma von Microsoft", "by GitHub, a subsidiary of Microsoft",
+    ("GitHub Copilot", "von der Microsoft-Tochter GitHub", "by GitHub, a subsidiary of Microsoft",
      "ein KI-Programmierassistent, der Code-Vorschläge direkt im Editor macht",
      "an AI coding assistant that suggests code directly in the editor"),
     ("BERT", "von Google", "by Google", "ein Sprachmodell von Google aus dem Jahr 2018, das vor allem zum Verstehen "
@@ -1988,7 +1990,7 @@ class _Gen:
             return msgs, "identity"
         U(self.question(scen, lang, reg, extra, greet=kind not in ("greet", "greet_followup")))
         ans = self.answer(scen, lang, reg, extra)
-        if kind == "single" and not ans.rstrip().endswith("?") and rng.random() < 0.12:
+        if kind == "single" and scen != "help" and not ans.rstrip().endswith(("?", "!")) and rng.random() < 0.12:
             ans += " " + (self._fmt(rng.choice(["Wie kann ich {dir} helfen?", "Was kann ich für {dich} tun?"]),
                                     lang, reg) if lang == "de" else rng.choice(["How can I help you today?",
                                                                                "What can I do for you?"]))

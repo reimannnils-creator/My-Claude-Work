@@ -4446,6 +4446,7 @@ _c("bulk_rename_numbered",
     "rename photos with a counter and leading zeros"],
    r"""
 n=1
+shopt -s nullglob
 for f in *.jpg; do
     new=$(printf '«urlaub§holiday»_%03d.jpg' "$n")
     echo mv -n -- "$f" "$new"
@@ -4467,6 +4468,7 @@ _c("images_convert",
     "imagemagick png to jpg for all files",
     "batch resize png images to 50 percent"],
    r"""
+shopt -s nullglob
 for f in *.png; do
     convert "$f" -resize 50% -quality 85 "${f%.png}.jpg"
 done
