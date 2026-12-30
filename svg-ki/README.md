@@ -54,7 +54,7 @@ kurve-daten zaehle DS                                                           
 ## Aufbau
 
 - `daten/`: SVGs einlesen, in Ebenen und Kurven zerlegen, gegen das Original prüfen, mischen
-- `svgki/`: Tokensprache, Modelle (je rund 40 Mio. Parameter), Training (Muon für die Matrizen, AdamW für den Rest), Zeichnen, Beschreiben
+- `svgki/`: Tokensprache, Modelle (je rund 40 Mio. Parameter), Training (Muon für die Matrizen, AdamW für den Rest; im Kaggle-Lauf nimmt alphart vorerst nur AdamW, weil es mit Muon nach 3 Stunden schlechter war als das erste Modell), Zeichnen, Beschreiben
 - `kaggle/`: Training auf zwei T4-Karten, eine je Modell
 - `app/`: Browser-App mit eigener Rechen-Engine (WebAssembly)
 
