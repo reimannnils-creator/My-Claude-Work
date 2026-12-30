@@ -1,0 +1,18 @@
+{
+ "m0": {
+  "text": "Dots on a circle, all joined. Count the pieces! Two dots: two. Three dots: four. Four dots: eight. Five dots: sixteen. So six dots make thirty-two?",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0e09a9c59e565202e3bcf146c10b4c43_speech-2026-12-30T20-02-29-390Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "cf99e132f5d268618578f7130b92105351057497980cc21db3312477efc85904"
+ },
+ "m1": {
+  "text": "No! Only thirty-one! And with seven dots? Comment!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3d40ddfc77583aa1bd5f483beb9391db_speech-2026-12-30T20-02-32-484Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "7b80e02e25b5d7b9b5381222dbf831feec3fa411ef8f6b6068b2b684cfb7fe90"
+ }
+}
