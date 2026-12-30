@@ -1,0 +1,27 @@
+{
+ "u1": {
+  "text": "Seventy new subscribers since yesterday! Two thousand two hundred seventy! Thank you!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/84546e283d9dcb5b30d3d8b0d3827979_speech-2026-12-30T15-54-07-881Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "11ced1c3c35c9faf0c19d1959baddc4df970776a020cd76884e67a06cc148881"
+ },
+ "u2": {
+  "text": "Vule says hi! Hi Vule, you are in the tower! Comment, and you are next!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5689d8fdb7e98bfc579b8132920d363f_speech-2026-12-30T15-54-10-601Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "85ff72b94988eaae291ce0b4be9f8ee14ee22efe7403bca8d6837218b4ce4864"
+ },
+ "u0": {
+  "text": "For every new subscriber, I mine one block!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f55f2b764f806d99923001ce1bc8238d_speech-2026-12-29T09-43-46-189Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "18b30cf847362816c942034b1a02837fc94ed6bd7f156af0e12db5c1fb3dafd2",
+  "copy_from": "episodes/280_minecraft_viewer-tower-2200/audio/voice/u0.mp3"
+ }
+}
