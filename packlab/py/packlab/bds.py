@@ -44,6 +44,19 @@ if sys.argv[1] == "1":
             fcntl.ioctl(s, 0x8914, struct.pack("16sH14x", b"lo", flags | 1))
     except OSError:
         pass
+    if os.environ.get("PACKLAB_LINK"):  # network clients need an address beside loopback; a veth pair inside this namespace leads nowhere
+        def attr(kind, data):
+            return struct.pack("HH", 4 + len(data), kind) + data + b"\\0" * (-len(data) % 4)
+        body = struct.pack("BxHiII", 0, 0, 0, 1, 1) + attr(3, b"pl0\\0") + attr(18, attr(1, b"veth"))
+        with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0) as n:
+            n.send(struct.pack("IHHII", 16 + len(body), 16, 0x605, 1, 0) + body)
+            n.recv(4096)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            for op, ip in ((0x8916, "10.77.0.1"), (0x891c, "255.255.255.0")):
+                fcntl.ioctl(s, op, struct.pack("16sH2x4s8x", b"pl0", socket.AF_INET, socket.inet_aton(ip)))
+            for link in (b"pl0", b"veth0"):  # carrier needs both ends up
+                flags = struct.unpack("16sH14x", fcntl.ioctl(s, 0x8913, struct.pack("16sH14x", link, 0)))[1]
+                fcntl.ioctl(s, 0x8914, struct.pack("16sH14x", link, flags | 1))
 cpu = int(sys.argv[2])
 for res, value in ((resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 1 << 30),
                    (resource.RLIMIT_CPU, cpu)):
@@ -146,7 +159,7 @@ def _load_json(path):
     return json.loads(text)
 
 
-def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None):
+def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None, players=1):
     """Lay out a fresh server directory; big read-only content is symlinked."""
     linked = {"behavior_packs", "resource_packs", "definitions"}
     skipped = {"worlds", "development_behavior_packs", "development_resource_packs",
@@ -185,7 +198,7 @@ def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None):
     nbt.write_level_dat(world / "level.dat", LEVEL, list(experiments), flat=seed is None,
                         seed=1 if seed is None else seed)
     (world / "levelname.txt").write_text(LEVEL)
-    _write_properties(root / "server.properties", flat=seed is None)
+    return _write_properties(root / "server.properties", flat=seed is None, players=players)
 
 
 def _free_port(family):
@@ -194,7 +207,7 @@ def _free_port(family):
         return s.getsockname()[1]
 
 
-def _write_properties(path, flat=True):
+def _write_properties(path, flat=True, players=1):
     props = {}
     if path.is_file():
         for line in path.read_text(errors="replace").splitlines():
@@ -209,13 +222,14 @@ def _write_properties(path, flat=True):
     props.update({
         "server-name": "PackLab", "level-name": LEVEL, "level-type": "FLAT" if flat else "DEFAULT",
         "gamemode": "creative", "online-mode": "false", "allow-cheats": "true",
-        "allow-list": "false", "max-players": "1", "view-distance": "5", "tick-distance": "4",
+        "allow-list": "false", "max-players": str(players), "view-distance": "5", "tick-distance": "4",
         "server-port": str(port), "server-portv6": str(port6),
         "content-log-file-enabled": "true", "content-log-console-output-enabled": "true",
         "content-log-level": "verbose", "emit-server-telemetry": "false",
         "enable-lan-visibility": "false",
     })
     path.write_text("".join(f"{k}={v}\n" for k, v in props.items()))
+    return port
 
 
 def _kill_group(process):
@@ -241,10 +255,12 @@ def _merge(stdout_text, log_text):
 
 
 def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), log_cb=None,
-        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None, after=None):
+        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None, after=None, clients=None, players=1):
     """until: stop early as soon as this text (or one of several) appears in the output (at the latest after `seconds`).
     seed: real terrain instead of the flat test world. reply: line -> console command or None.
-    after: called with the folder of the saved world once the server has stopped, before everything is deleted."""
+    after: called with the folder of the saved world once the server has stopped, before everything is deleted.
+    clients: called once the server runs with (address, command prefix, send console line); the server stops when it returns.
+    players: how many may join."""
     server = Path(server_dir) if server_dir else installed_dir()
     if server is None or not (server / BINARY).is_file():
         raise FileNotFoundError("Kein Bedrock-Server installiert. Bitte zuerst: "
@@ -259,10 +275,10 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
 
     with tempfile.TemporaryDirectory(prefix="packlab-bds-") as tmp:
         root = Path(tmp)
-        _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed)
+        port = _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed, players)
         # Add-ons are untrusted: no inherited environment (secrets, proxies).
         env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "TMPDIR": str(root),
-               "LANG": "C.UTF-8", "LD_LIBRARY_PATH": str(root)}
+               "LANG": "C.UTF-8", "LD_LIBRARY_PATH": str(root), **({"PACKLAB_LINK": "1"} if clients else {})}
         cpu = int((startup_timeout + seconds + stop_timeout + 60) * (os.cpu_count() or 1))
         command = [sys.executable, "-I", "-c", _LAUNCHER, str(int(isolated)), str(cpu),
                    str(root / BINARY)]
@@ -325,7 +341,11 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
                         break
                     send(text.strip().removeprefix("/"))
                     running = alive_after(command_delay)
-                if running and linger():
+                if running and clients:  # network clients live in the server's own network namespace
+                    enter = ["nsenter", "--preserve-credentials", "-U", "-n", "-t", str(process.pid)] if isolated else []
+                    clients(f"{'10.77.0.1' if isolated else '127.0.0.1'}:{port}", enter, send)
+                    running = alive_after(1)
+                if running and (clients or linger()):
                     send("stop")
                     if alive_after(stop_timeout):
                         problems.append(("warning", "Server reagierte nicht auf 'stop' "

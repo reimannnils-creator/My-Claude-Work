@@ -294,6 +294,9 @@ def main(argv=None):
     c.add_argument("--daytime", type=float, help="Tageszeit der Welt dahinter: 0 Mittag, 0.25 Sonnenuntergang")
     c.add_argument("--setting", action="append", default=[], metavar="NAME=WERT", help="Pack-Einstellung aus dem Manifest (mehrfach)")
     c.add_argument("--tree", action="store_true", help="Elementbaum mit Positionen ausgeben")
+    c = common(sub.add_parser("forms", help="Bot-Spieler öffnen und beantworten die Formulare eines Add-ons im Mojang-Server"), render=False)
+    c.add_argument("--script", required=True, help="Ablauf als JSON: players und console (siehe docs/forms.md)")
+    c.add_argument("-o", "--out", default="formulare.json")
     c = common(sub.add_parser("uiplay", help="Formular eines Packs von mehreren Spielern bedienen lassen (Maus, Touch, Controller), als MP4"))
     c.add_argument("--script", required=True, help="Ablauf als JSON: form und players (siehe docs/uiplay.md)")
     c = look(common(sub.add_parser("film", help="Kamerafahrt als MP4")))
@@ -334,6 +337,18 @@ def main(argv=None):
             while True:
                 time.sleep(3600)
         s = app.add(a.pack, subpack=a.subpack, under=a.under or ())
+        if a.cmd == "forms":
+            from . import forms
+            r = forms.run(s.base + s.packs, json.loads(Path(a.script).read_text("utf-8")))
+            Path(a.out).write_text(json.dumps(r, ensure_ascii=False, indent=1), "utf-8")
+            for x in r["events"]:
+                if x["event"] in ("sent", "error", "kicked"):
+                    print(f"    {x['player']}: {x.get('cancel') or x.get('data') or x.get('message')}")
+            for x in r["log"][:40]:
+                if x["raw"].startswith("["):
+                    print(f"    Log: {x['message']}")
+            print(f"✓ {a.out}")
+            return int(any(x["event"] in ("error", "kicked") for x in r["events"]))
         if a.cmd == "uiplay":
             from . import uiplay
             script = json.loads(Path(a.script).read_text("utf-8"))

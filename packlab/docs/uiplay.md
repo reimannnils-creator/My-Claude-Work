@@ -17,7 +17,7 @@ packlab/packlab uiplay MeinAddon.mcaddon --script spiel.json -o ausgabe
 
 ## Was PackLab dabei nicht kann
 
-- Mojangs Testspieler bedienen keine Menüs. `form.show()` an sie bekommt im Test weder Antwort noch Abbruch. Die Wahl im Server läuft deshalb über einen Testbefehl des Add-ons, der dieselbe Funktion aufruft. Der Antwort-Teil des Formulars (`.then`) bleibt ungetestet.
+- `uiplay` zeichnet nur. Echte Formular-Antworten an das Add-on schicken die Bot-Spieler aus [forms.md](forms.md).
 - Die UI-Bilder und die Server-Welt laufen getrennt. `form`, `choice`, `at` und `results` schreibt man selbst, PackLab liest sie nicht aus dem Server.
 - Maus, Touch und Controller sind nachgestellt. Fokus: nächster Button in Richtung, `$focus_override_*` wird nicht beachtet. Keine Scroll-Gesten, keine Tastatur, keine Vibration, keine Sicherheitsränder des iPads.
 - Gezeichnet wird von PackLabs JSON-UI-Nachbau, nicht vom Spiel. Vor der Veröffentlichung auf echten Geräten prüfen.
