@@ -127,6 +127,8 @@ function ownView(scene, sc, o) {
 export async function picture(scene, ui, o, w, h, behind = {}) {
   const sc = await ui.build(o, w, h), out = new OffscreenCanvas(w, h), x = out.getContext('2d', { willReadFrequently: true }), world = o.scene || (!o.background && !MENU.test(sc.ref) && ownView(scene, sc, o));
   if (world) { const key = `${ui.base}|${w}x${h}|${JSON.stringify(world)}`, c = scene.canvas; if (key !== behind.key) { c.width = w; c.height = h; const go = async () => { await scene.build(world); await scene.frame(world.t || 0); }; await (world.first_person && !scene.stack.own('entity').includes('minecraft:player') ? calmly(scene.stack, go) : go()); behind.img = await createImageBitmap(c); behind.key = key; } x.drawImage(behind.img, 0, 0); } else if (o.background) { x.fillStyle = o.background; x.fillRect(0, 0, w, h); }
-  return { canvas: out, report: await ui.paint(x) };
+  const report = await ui.paint(x);
+  if (o.buttons) report.buttons = sc.root.all().filter(c => c.on && c.rect && (c.type === 'button' || c.type === 'toggle')).map(c => ({ name: c.name, coll: c.coll?.name, index: c.coll?.index ?? null, rect: [c.rect.x, c.rect.y, c.rect.w, c.rect.h].map(v => Math.round(v * report.scale)), enabled: c.enabled, from: [].concat(c.p.button_mappings || []).filter(m => m && m.to_button_id && m.mapping_type !== 'global').map(m => m.from_button_id) }));
+  return { canvas: out, report };
 }
 export { SCREENS, durability };

@@ -77,7 +77,7 @@ def render(app, s, jobs, say=print):
 
 
 UI_FIRST = ("start", "hud", "inventar", "truhe", "pause", "chat")  # shown first when a pack changes many screens
-DEVICES = {"desktop": (1920, 1080), "ipad": (2360, 1640), "handy": (2400, 1080)}
+DEVICES = {"desktop": (1920, 1080), "ipad": (2360, 1640), "handy": (2400, 1080), "konsole": (1920, 1080)}
 
 
 def ui_jobs(s, out, screens=None, devices=("desktop",), size=None, state=None, **opts):

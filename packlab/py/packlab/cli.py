@@ -294,6 +294,8 @@ def main(argv=None):
     c.add_argument("--daytime", type=float, help="Tageszeit der Welt dahinter: 0 Mittag, 0.25 Sonnenuntergang")
     c.add_argument("--setting", action="append", default=[], metavar="NAME=WERT", help="Pack-Einstellung aus dem Manifest (mehrfach)")
     c.add_argument("--tree", action="store_true", help="Elementbaum mit Positionen ausgeben")
+    c = common(sub.add_parser("uiplay", help="Formular eines Packs von mehreren Spielern bedienen lassen (Maus, Touch, Controller), als MP4"))
+    c.add_argument("--script", required=True, help="Ablauf als JSON: form und players (siehe docs/uiplay.md)")
     c = look(common(sub.add_parser("film", help="Kamerafahrt als MP4")))
     c.add_argument("--move", choices=["orbit", "push", "rise", "flyby", "follow"], help="fertige Fahrt (Standard orbit)")
     c.add_argument("--path", help="eigene Fahrt: JSON-Liste aus {t, pos, at|rot, fov, ease}")
@@ -332,7 +334,14 @@ def main(argv=None):
             while True:
                 time.sleep(3600)
         s = app.add(a.pack, subpack=a.subpack, under=a.under or ())
-        if a.cmd == "scenes":
+        if a.cmd == "uiplay":
+            from . import uiplay
+            script = json.loads(Path(a.script).read_text("utf-8"))
+            if script.get("world"):
+                script["world"] = str((Path(a.script).parent / script["world"]).resolve())
+            r = uiplay.run(app, s, script, a.out)
+            print(f"✓ {r['video']}: {r['frames']} Bilder")
+        elif a.cmd == "scenes":
             print("\n".join(api.auto_objects(s)))
         elif a.cmd == "ui" and a.list:
             r = api.ui_check(s)

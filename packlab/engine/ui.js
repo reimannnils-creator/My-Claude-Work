@@ -259,7 +259,7 @@ export class Screen {
     else for (const k of on) this.place(k, r, c.z);
   }
   offset(c, P) {
-    let o = c.bag['#offset'] ?? c.p.offset; if (typeof o === 'string') o = [0, 0]; if (!Array.isArray(o)) o = [0, 0]; const save = c.memo, own = truthy(c.p.use_anchored_offset); return [0, 1].map(a => { const n = own ? c.bag['#anchored_offset_value_' + 'xy'[a]] : undefined; if (n !== undefined) return num(n); const v = typeof o[a] === 'string' && o[a][0] === '#' ? c.bag[o[a]] ?? 0 : o[a]; return typeof v === 'number' ? v : v === undefined ? 0 : this.measure(c, a, String(v).replace(/default/g, '0px')); });
+    let o = c.bag['#offset'] ?? c.p.offset; if (typeof o === 'string') o = o[0] === '@' ? this.anim(c, 'offset', o) : [0, 0]; if (!Array.isArray(o)) o = [0, 0]; const save = c.memo, own = truthy(c.p.use_anchored_offset); return [0, 1].map(a => { const n = own ? c.bag['#anchored_offset_value_' + 'xy'[a]] : undefined; if (n !== undefined) return num(n); const v = typeof o[a] === 'string' && o[a][0] === '#' ? c.bag[o[a]] ?? 0 : o[a]; return typeof v === 'number' ? v : v === undefined ? 0 : this.measure(c, a, String(v).replace(/default/g, '0px')); });
   }
   up(c, n) { for (let k = c; k; k = k.parent) if (k.bag[n] !== undefined) return k.bag[n]; return this.data.globals?.[n]; } // screens made by a factory pass their values down
   text(c) { let t = c.bag['#text'] ?? c.p.text; if (typeof t === 'string' && t[0] === '#' && c.bag['#text'] === undefined) t = /^#\w+$/.test(t) ? this.up(c, t) ?? '' : t; t = text(t); return c.p.localize === false || c.p.localize === undefined && !this.data.lang?.[t] ? t : this.translate(t); }
