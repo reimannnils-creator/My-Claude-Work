@@ -1794,5 +1794,12 @@
   "scheduledFor": "2026-12-30T19:30:00",
   "visibility": "public",
   "at": "2026-12-30T16:05:38"
+ },
+ "285_math_kaprekar-6174": {
+  "via": "zernio",
+  "postId": "6b356560b0a4d9e9f4584daa",
+  "scheduledFor": "2026-12-30T21:45:00",
+  "visibility": "public",
+  "at": "2026-12-30T20:11:14"
  }
 }
