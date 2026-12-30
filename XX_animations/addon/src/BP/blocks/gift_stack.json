@@ -1,0 +1,64 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "xx:gift_stack",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.xx_gift_stack",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "xx_stack_paper_red",
+          "render_method": "opaque"
+        },
+        "paper_red": {
+          "texture": "xx_stack_paper_red",
+          "render_method": "opaque"
+        },
+        "paper_green": {
+          "texture": "xx_stack_paper_green",
+          "render_method": "opaque"
+        },
+        "paper_blue": {
+          "texture": "xx_stack_paper_blue",
+          "render_method": "opaque"
+        },
+        "ribbon": {
+          "texture": "xx_present_ribbon",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -6,
+          0,
+          -6
+        ],
+        "size": [
+          12,
+          15,
+          12
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -6,
+          0,
+          -6
+        ],
+        "size": [
+          12,
+          16,
+          12
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.6
+      },
+      "minecraft:light_dampening": 0
+    }
+  }
+}

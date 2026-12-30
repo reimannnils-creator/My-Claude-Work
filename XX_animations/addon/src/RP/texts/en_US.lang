@@ -7,3 +7,4 @@ action.interact.xx_santa=Get a present
 xx.santa.good=§aYou were good: a diamond for you!
 xx.santa.naughty=§cSomeone was naughty: coal for you!
 xx.santa.wait=Santa: come back tomorrow!
+tile.xx:gift_stack.name=Gift Stack

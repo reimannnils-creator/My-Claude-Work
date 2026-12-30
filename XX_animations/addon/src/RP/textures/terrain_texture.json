@@ -21,6 +21,15 @@
     },
     "xx_present_ribbon": {
       "textures": "textures/blocks/xx_present_ribbon"
+    },
+    "xx_stack_paper_red": {
+      "textures": "textures/blocks/xx_stack_paper_red"
+    },
+    "xx_stack_paper_green": {
+      "textures": "textures/blocks/xx_stack_paper_green"
+    },
+    "xx_stack_paper_blue": {
+      "textures": "textures/blocks/xx_stack_paper_blue"
     }
   }
 }

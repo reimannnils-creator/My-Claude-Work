@@ -1,7 +1,7 @@
 # XX Viewer Addon ("ihr entscheidet, was reinkommt")
 
 Teile: verschneite Mini-Tanne, Überraschungsgeschenk (70 % Geschenk, 30 % Knall), Weihnachtsmann-Dorfbewohner
-(brav: Diamant, unartig: Kohle; einmal pro Minecraft-Tag) und Weihnachtsmann-Mütze.
+(brav: Diamant, unartig: Kohle; einmal pro Minecraft-Tag) und Weihnachtsmann-Mütze. Teil 4: Geschenkstapel (part4.py, nur Bedrock).
 
 * Eine Quelle für beide Editionen: `gen.py` + `part3.py` + `javagen.py`
   (`python3 gen.py <Ordner mit Vanilla-Vorlagen>`, Vorlagen aus Mojang/bedrock-samples, nicht im Repo).

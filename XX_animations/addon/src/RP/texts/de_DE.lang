@@ -7,3 +7,4 @@ action.interact.xx_santa=Geschenk abholen
 xx.santa.good=§aDu warst brav: ein Diamant für dich!
 xx.santa.naughty=§cDa war jemand unartig: Kohle für dich!
 xx.santa.wait=Weihnachtsmann: Komm morgen wieder!
+tile.xx:gift_stack.name=Geschenkstapel

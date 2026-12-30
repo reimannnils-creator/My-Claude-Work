@@ -5,5 +5,8 @@
   },
   "xx:mystery_present": {
     "sound": "cloth"
+  },
+  "xx:gift_stack": {
+    "sound": "cloth"
   }
 }
