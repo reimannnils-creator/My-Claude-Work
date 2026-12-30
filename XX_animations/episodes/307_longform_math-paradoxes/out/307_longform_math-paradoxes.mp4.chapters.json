@@ -1,0 +1,67 @@
+[
+ {
+  "start": 0.0,
+  "ep": "272_math_countdown-2027",
+  "dur": 19.7
+ },
+ {
+  "start": 19.7,
+  "ep": "242_math_card-shuffle",
+  "dur": 19.6
+ },
+ {
+  "start": 39.3,
+  "ep": "238_math_trillion-seconds",
+  "dur": 14.43
+ },
+ {
+  "start": 53.73,
+  "ep": "239_math_birthday-paradox",
+  "dur": 15.63
+ },
+ {
+  "start": 69.37,
+  "ep": "144_math_monty-hall-stay-or-switch",
+  "dur": 21.37
+ },
+ {
+  "start": 90.73,
+  "ep": "150_math_monty-hall-answer",
+  "dur": 31.37
+ },
+ {
+  "start": 122.1,
+  "ep": "137_math_zero-point-nine-repeating",
+  "dur": 26.83
+ },
+ {
+  "start": 148.93,
+  "ep": "193_math_collatz",
+  "dur": 8.9
+ },
+ {
+  "start": 157.83,
+  "ep": "187_math_benford",
+  "dur": 9.87
+ },
+ {
+  "start": 167.7,
+  "ep": "171_math_perfect-numbers",
+  "dur": 26.87
+ },
+ {
+  "start": 194.57,
+  "ep": "180_math_fibonacci",
+  "dur": 21.57
+ },
+ {
+  "start": 216.13,
+  "ep": "190_math_pigeonhole",
+  "dur": 11.37
+ },
+ {
+  "start": 227.5,
+  "ep": "266_math_prime-years",
+  "dur": 20.17
+ }
+]
