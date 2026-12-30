@@ -389,6 +389,7 @@ function ideas3d(cfg) {
       else { const k = ease.outBack(prog(a, .1, .4)); ctx.save(); ctx.translate(540, 560); ctx.scale(k, k); mcText('BOOOM!', 0, 0, { k: 14, color: '#ffffff', outline: true }); ctx.restore(); }
     },
   };
+  if (cfg.gags) Object.assign(GAGS, cfg.gags({ cube, world3, shadow, man, pose, mixPose, walk, talk, drops, sweat, tag, limb }));
   // ---------------------------------------------------------------- frame
   const caps = buildCaptions([...cfg.ideas.map(x => ({ cue: x.react, text: cfg.captions[x.react], color: '#ffe14d' })), { cue: 'z0', text: cfg.captions.z0 }]);
   const card = (u, name, text, col) => {

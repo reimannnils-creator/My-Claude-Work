@@ -125,3 +125,8 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * **Longform = Zusammenschnitt fertiger, veröffentlichter Shorts.** Ungekürzt aneinanderhängen, Seiten unscharf (`pipeline/compile_long.py`), nichts neu bauen, keine Seitenleisten, keine herausgeschnittenen Intros. Neueste/beste Folge zuerst, jeden Tag ein anderes Thema.
 * Texte: `episodes/<folge>/meta.json` anlegen, dann `python3 pipeline/long_meta.py <folge>` (schreibt `UPLOAD.md` mit Kapitelzeiten und `plan.csv`), danach `youtube/check_longform.py`. Vorbild: 303, 304.
 * Termin: 20:00 Uhr (15:00–19:30 gehört den Shorts). MP4 unter 100 MB halten (GitHub). Themen: `LONGFORM_PLAN.md`.
+
+## Mathe, Ideen und Add-on (Inhaber 30.12.2026)
+* **4 Mathe-Shorts pro Produktionstag** (ersetzt „2 Mathe + 2 Minecraft“).
+* „Animating your Minecraft ideas“ weiterführen, nicht einschlafen lassen.
+* Am Add-on (`addon/`) weiter programmieren.
