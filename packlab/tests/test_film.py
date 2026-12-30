@@ -31,6 +31,18 @@ def small_take(ticks=60):
             "events": [], "notes": [], "time": .1, "weather": "clear"}
 
 
+class Players(unittest.TestCase):
+    def test_names_are_checked_before_the_server_starts(self):
+        for bad in ([{"name": "A"}, {"name": "A"}], [{"name": "viel_zu_langer_name_x"}], [{}, {}]):
+            with self.assertRaises(packs.PackError):
+                take.record(packs.Stack([]), {"players": bad}, 1)
+
+    def test_assemble_keeps_player_names(self):
+        raw = {"who": {0: {"type": "minecraft:player", "name": "Alex"}}, "traits": [], "events": [], "pal": {}, "rows": [], "notes": [],
+               "set": {"size": [1, 1, 1], "origin": [0, 0, 0], "center": [0, 0, 0], "biomes": {}}, "frames": [[0, [0, 0, 0, 0, 0, 0, 0, 1]]]}
+        self.assertEqual(take.assemble(raw)["cast"][0]["name"], "Alex")
+
+
 def setUpModule():
     subprocess.run([sys.executable, str(ROOT / "demo/make_demo.py"), str(DEMO)], check=True)
     global APP, S

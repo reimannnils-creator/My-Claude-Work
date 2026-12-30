@@ -35,12 +35,12 @@ function load() { // a ticking area holds 100 chunks, so a large set needs sever
 const top = (x, z) => quiet(() => { const b = dim.getTopmostBlock({ x: Math.floor(x), z: Math.floor(z) }); return b && b.typeId && (b.y < dim.heightRange.max - 1 || b.typeId === 'minecraft:bedrock') ? b : undefined; });
 const ground = (x, z) => { let b = top(x, z); while (b && /leaves|_log$|_wood$|vine|mushroom_block/.test(b.typeId)) b = quiet(() => b.below()); return b; };
 
-const cast = new Map(); let count = 0, on = false, t = 0, frames = [], hero = null;
+const cast = new Map(); let count = 0, on = false, t = 0, frames = [], heroes = [];
 const COMP = ['variant', 'mark_variant', 'skin_id', 'color', 'scale'], FLAG = ['is_baby', 'is_sheared', 'is_tamed', 'is_saddled', 'is_charged', 'is_chested', 'is_ignited', 'is_stunned', 'is_shaking', 'is_illager_captain', 'onfire'];
 function traits(e) { const p = {}; for (const c of COMP) { const v = quiet(() => e.getComponent('minecraft:' + c)?.value); if (v !== undefined) p[c] = v; } for (const c of FLAG) if (quiet(() => e.getComponent('minecraft:' + c))) p[c] = 1; const h = quiet(() => e.getComponent('minecraft:health')); if (h) { p.health = Math.round(h.currentValue); p.max_health = Math.round(h.effectiveMax); }
   const ride = quiet(() => e.getComponent('minecraft:riding')?.entityRidingOn); if (ride) p.riding = who(ride); if (e.nameTag) p.name = e.nameTag; for (const k of C.properties?.[e.typeId] || []) { const v = quiet(() => e.getProperty(k)); if (v !== undefined) (p.properties ||= {})[k] = v; }
   const it = quiet(() => e.getComponent('minecraft:item')?.itemStack); if (it) p.item = it.typeId; const q = quiet(() => e.getComponent('minecraft:equippable')); if (q) for (const s of ['Mainhand', 'Offhand', 'Head', 'Chest', 'Legs', 'Feet']) { const i = quiet(() => q.getEquipment(s)); if (i) (p.equipment ||= {})[s.toLowerCase()] = i.typeId; } return p; }
-function who(e) { let c = cast.get(e.id); if (!c) { c = { n: count++, last: '' }; cast.set(e.id, c); say('WHO', { n: c.n, type: e.typeId, t }); } return c.n; }
+function who(e) { let c = cast.get(e.id); if (!c) { c = { n: count++, last: '' }; cast.set(e.id, c); say('WHO', { n: c.n, type: e.typeId, t, name: e.typeId === 'minecraft:player' ? e.name : undefined }); } return c.n; }
 
 function stage() {
   let r = C.seed_mobs ?? 7; const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
@@ -50,7 +50,7 @@ function stage() {
     quiet(() => e.setRotation({ x: 0, y: m.yaw ?? rnd() * 360 - 180 })); for (const c of m.trigger ? [].concat(m.trigger) : []) quiet(() => e.triggerEvent(c)); if (m.tag) e.addTag(m.tag); if (m.name) e.nameTag = m.name; who(e); break;
   }
   const o = { x: X, y: (ground(X, Z)?.y ?? 63) + 1, z: Z }; for (const c of C.commands || []) { try { dim.runCommand(`execute positioned ${o.x} ${o.y} ${o.z} run ${c.replace(/^\//, '')}`); } catch (e) { say('NOTE', `Befehl "${c}": ${e.message || e}`); } }
-  if (C.player) try { hero = enter(C.player, { dim, origin: { x: X, y: o.y, z: Z }, ground: (x, z) => ground(x, z), note: x => say('NOTE', x), swing: () => on && say('EVENT', { t, type: 'swing', n: who(hero.e) }) }); } catch (e) { say('NOTE', `Spieler: ${e.message || e}`); }
+  for (const P of C.players || []) try { let h; h = enter(P, { dim, origin: { x: X, y: o.y, z: Z }, ground: (x, z) => ground(x, z), note: x => say('NOTE', x), swing: () => on && say('EVENT', { t, type: 'swing', n: who(h.e) }), said: m => on && say('EVENT', { t, type: 'chat', n: who(h.e), text: m }), player: n => heroes.find(q => q.name === n)?.e }); heroes.push(h); } catch (e) { say('NOTE', `Spieler ${P.name || ''}: ${e.message || e}`); }
   system.runTimeout(survey, C.warmup ?? 60);
 }
 function survey() { // terrain: from below the lowest surface to above the highest leaf, chunk by chunk
@@ -74,10 +74,10 @@ world.afterEvents.projectileHitBlock.subscribe(e => { if (on) say('EVENT', { t, 
 
 system.runInterval(() => {
   if (!on) return; const [ax, az] = area(), row = [t], seen = new Set();
-  for (const zone of C.route ? follow() : [{ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } }]) for (const e of quiet(() => dim.getEntities(zone)) || []) { if (seen.has(e.id)) continue; seen.add(e.id); const me = hero && e.id === hero.e.id; if (e.typeId === 'minecraft:player' && !me) continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), L = me && hero.look(), v = me ? { x: -Math.sin(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180), y: -Math.sin(L[1] * Math.PI / 180), z: Math.cos(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180) } : e.getViewDirection(), b = me ? { y: L[0] } : e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
+  for (const zone of C.route ? follow() : [{ location: { x: ax, y: dim.heightRange.min, z: az }, volume: { x: SX, y: 500, z: SZ } }]) for (const e of quiet(() => dim.getEntities(zone)) || []) { if (seen.has(e.id)) continue; seen.add(e.id); const me = heroes.find(h => h.e.id === e.id); if (e.typeId === 'minecraft:player' && !me) continue; const p = quiet(() => e.location); if (!p) continue; const n = who(e), L = me && me.look(), v = me ? { x: -Math.sin(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180), y: -Math.sin(L[1] * Math.PI / 180), z: Math.cos(L[0] * Math.PI / 180) * Math.cos(L[1] * Math.PI / 180) } : e.getViewDirection(), b = me ? { y: L[0] } : e.getRotation(), f = [e.isOnGround, e.isInWater, e.isSneaking, e.isSprinting, e.isSwimming, e.isSleeping, e.isClimbing, e.isFalling, !!quiet(() => e.target)].reduce((s, x, i) => s | (x ? 1 << i : 0), 0);
     row.push([n, r3(p.x), r3(p.y), r3(p.z), Math.round(b.y * 10) / 10, Math.round(Math.atan2(-v.x, v.z) * 572.96) / 10, Math.round(-Math.asin(Math.max(-1, Math.min(1, v.y))) * 572.96) / 10, f]); const c = cast.get(e.id), s = JSON.stringify(traits(e)); if (s !== c.last) { c.last = s; say('TRAIT', [t, n, JSON.parse(s)]); } }
   frames.push(row); if (frames.length >= 5) { say('TICKS', frames); frames = []; }
-  if (hero) try { hero.tick(); } catch (e) { say('NOTE', `Spieler: ${e.message || e}`); hero.tick = () => {}; }
+  for (const h of heroes) try { h.tick(); } catch (e) { say('NOTE', `Spieler ${h.name}: ${e.message || e}`); h.tick = () => {}; }
   const cue = (C.cues || []).filter(q => q.tick === t); for (const q of cue) { const o = { x: X, y: (ground(X, Z)?.y ?? 63) + 1, z: Z }; try { dim.runCommand(`execute positioned ${o.x} ${o.y} ${o.z} run ${q.command.replace(/^\//, '')}`); } catch (e) { say('NOTE', `Befehl "${q.command}": ${e.message || e}`); } }
   if (++t > C.ticks) { on = false; if (frames.length) say('TICKS', frames); say('DONE', { t }); }
 }, 1);

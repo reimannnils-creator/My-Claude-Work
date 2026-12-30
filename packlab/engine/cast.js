@@ -14,7 +14,7 @@ export class Cast {
   async open() { for (const c of this.take.cast) { const a = new Actor(this, c); if (await a.open()) this.actors.push(a); } return this; }
   /** Everything visible at a time of the take, around the centre of the take: [{id, n, pos, yaw, roll, scale, parts, hurt, flash}]. */
   /** A mob by number or kind ("cow", "pack:name"); of several the one nearest to the centre. */
-  find(w) { const L = this.actors; if (typeof w === 'number' || /^\d+$/.test(w)) return L.find(a => a.c.n === +w); const id = w.includes(':') ? w : 'minecraft:' + w, k = a => { const p = a.spot(a.from); return Math.hypot(p[0], p[2]); }; return L.filter(a => a.id === id || a.traits.name === w).sort((a, b) => k(a) - k(b))[0]; }
+  find(w) { const L = this.actors; if (typeof w === 'number' || /^\d+$/.test(w)) return L.find(a => a.c.n === +w); const id = w.includes(':') ? w : 'minecraft:' + w, k = a => { const p = a.spot(a.from); return Math.hypot(p[0], p[2]); }; return L.filter(a => a.id === id || a.traits.name === w || a.c.name === w).sort((a, b) => k(a) - k(b))[0]; }
   async at(t) { const out = []; for (const a of this.actors) { if (a === this.hidden) continue; const x = await a.at(t); if (x) out.push(x); } return out; }
 }
 class Actor {

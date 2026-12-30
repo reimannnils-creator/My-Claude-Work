@@ -5,10 +5,11 @@ import * as gametest from '@minecraft/server-gametest';
 const RAD = Math.PI / 180, wrap = a => ((a + 180) % 360 + 360) % 360 - 180, quiet = f => { try { return f(); } catch { return undefined; } };
 const PASS = /^minecraft:(air|.*(grass|fern|flower|sapling|rail|torch|carpet|sign|button|pressure_plate|tulip|orchid|allium|bluet|daisy|poppy|dandelion|cornflower|lily_of_the_valley|bush|vine|snow_layer|wheat|carrots|potatoes|beetroot))$/;
 
-/** o: {at, yaw, held, armor, way}; env: {dim, origin: {x, y, z}, ground(x, z), note(text), swing()}. Returns {e, look(): [yaw, pitch], tick()}. */
+/** o: {name, at, yaw, held, armor, mode, way}; env: {dim, origin: {x, y, z}, ground(x, z), note(text), swing(), player(name)}. Returns {e, name, look(): [yaw, pitch], tick()}.
+ * Way step: {to, sprint, sneak, look, held, jump, swing, wait, command, chat, attack, use}. command runs as this player, attack takes a player name or an entity id. */
 export function enter(o, env) {
-  const { dim, origin: C } = env, spot = (x, z, y) => ({ x: C.x + x + .5, y: y ?? (env.ground(C.x + x, C.z + z)?.y ?? C.y - 1) + 1, z: C.z + z + .5 }), start = spot(...(o.at || [0, 0]));
-  const p = gametest.spawnSimulatedPlayer({ dimension: dim, ...start }, 'Steve', GameMode[o.mode || 'Survival'] ?? GameMode.Survival), full = i => i.includes(':') ? i : 'minecraft:' + i;
+  const { dim, origin: C } = env, spot = (x, z, y) => ({ x: C.x + x + .5, y: y ?? (env.ground(C.x + x, C.z + z)?.y ?? C.y - 1) + 1, z: C.z + z + .5 }), start = spot(...(o.at || [0, 0])), name = o.name || 'Steve';
+  const p = gametest.spawnSimulatedPlayer({ dimension: dim, ...start }, name, GameMode[o.mode || 'Survival'] ?? GameMode.Survival), full = i => i.includes(':') ? i : 'minecraft:' + i;
   if (o.held) try { p.setItem(new ItemStack(full(o.held), 1), 0, true); } catch (e) { env.note(`Hand "${o.held}": ${e.message || e}`); }
   const eq = quiet(() => p.getComponent('minecraft:equippable')); ['Head', 'Chest', 'Legs', 'Feet'].forEach((s, i) => { const a = o.armor?.[i]?.item || o.armor?.[i]; if (a) try { eq.setEquipment(s, new ItemStack(full(a), 1)); } catch (e) { env.note(`Rüstung "${a}": ${e.message || e}`); } });
   let yaw = o.yaw ?? 0, pitch = o.pitch ?? 8, vy = 0, vp = 0, wish = [yaw, pitch], step = 0, wait = 0, path = null, sprint = false, stuck = 0, last = null, goal = null, watch = null; const way = o.way || [];
@@ -37,7 +38,11 @@ export function enter(o, env) {
   function next() { // one entry of the way after the other
     if (step >= way.length) { p.stopMoving(); path = null; return false; } const w = Array.isArray(way[step]) ? { to: way[step] } : way[step]; step++;
     if (w.sneak !== undefined) p.isSneaking = !!w.sneak; if (w.look !== undefined) watch = w.look; if (w.held) quiet(() => p.setItem(new ItemStack(full(w.held), 1), 0, true)); if (w.jump) p.jump(); if (w.swing) { p.attack(); env.swing(); }
-    if (w.to) { path = route(goal = spot(...w.to)); sprint = !!w.sprint; stuck = 0; } else { path = null; p.stopMoving(); p.isSprinting = false; } wait = Math.round((w.wait ?? (w.to ? 0 : w.jump ? .7 : w.swing ? .3 : 0)) * 20); return true;
+    if (w.command) try { p.runCommand(w.command.replace(/^\//, '')); } catch (e) { env.note(`${name}: Befehl "${w.command}": ${e.message || e}`); }
+    if (w.chat) try { p.chat(w.chat); env.said(w.chat); } catch (e) { env.note(`${name}: Chat: ${e.message || e}`); }
+    if (w.attack) { const m = env.player(w.attack) || quiet(() => dim.getEntities({ type: full(w.attack), location: p.location, closest: 1 })[0]); if (m) { try { p.attackEntity(m); env.swing(); } catch (e) { env.note(`${name}: Angriff: ${e.message || e}`); } } else env.note(`${name}: kein Ziel "${w.attack}"`); }
+    if (w.use) try { p.useItemInSlot(p.selectedSlotIndex ?? 0); env.swing(); } catch (e) { env.note(`${name}: Benutzen: ${e.message || e}`); }
+    if (w.to) { path = route(goal = spot(...w.to)); sprint = !!w.sprint; stuck = 0; } else { path = null; p.stopMoving(); p.isSprinting = false; } wait = Math.round((w.wait ?? (w.to ? 0 : w.jump ? .7 : w.swing || w.attack || w.use ? .3 : 0)) * 20); return true;
   }
   function tick() {
     const l = p.location; if (path) {
@@ -49,8 +54,8 @@ export function enter(o, env) {
       }
     }
     if (!path) { if (wait > 0) wait--; else while (next() && !path && !wait); }
-    if (watch) { if (typeof watch === 'string') { const m = quiet(() => dim.getEntities({ type: full(watch), location: l, closest: 1 })[0]); if (m) wish = aim({ ...m.location, y: m.location.y + .8 }); } else if (watch.length === 2) wish = watch; else wish = aim({ x: C.x + watch[0], y: C.y + watch[1], z: C.z + watch[2] }); }
+    if (watch) { if (typeof watch === 'string') { const m = env.player(watch) || quiet(() => dim.getEntities({ type: full(watch), location: l, closest: 1 })[0]); if (m) wish = aim({ ...m.location, y: m.location.y + .8 }); } else if (watch.length === 2) wish = watch; else wish = aim({ x: C.x + watch[0], y: C.y + watch[1], z: C.z + watch[2] }); }
     const h = 1 / 20, k = 34, c = 11; vy += (wrap(wish[0] - yaw) * k - vy * c) * h; vp += ((wish[1] - pitch) * k - vp * c) * h; yaw = wrap(yaw + vy * h); pitch = Math.max(-89, Math.min(89, pitch + vp * h)); quiet(() => p.setBodyRotation(yaw)); last = { ...l };
   }
-  return { e: p, look: () => [yaw, pitch], tick };
+  return { e: p, name, look: () => [yaw, pitch], tick };
 }

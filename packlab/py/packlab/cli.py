@@ -261,6 +261,7 @@ def main(argv=None):
     c.add_argument("--time", type=float, default=.1)
     c.add_argument("--weather", choices=api.film.take.WEATHER, default="clear")
     c.add_argument("--command", action="append", default=[], help="Befehl beim Start; mit t=2.5 davor erst nach 2,5 s (mehrfach)")
+    c.add_argument("--players", metavar="DATEI", help="simulierte Spieler: JSON-Liste mit name, at, yaw, held, armor, mode, way (siehe docs/film.md)")
 
     def look(c):
         c.add_argument("--take", help="Aufnahme aus packlab record")
@@ -371,12 +372,16 @@ def main(argv=None):
             for c in a.command:
                 m = re.match(r"t=([\d.]+)\s+(.*)$", c)
                 spec.setdefault("cues" if m else "commands", []).append({"t": float(m[1]), "command": m[2]} if m else c)
+            if a.players:
+                spec["players"] = json.loads(Path(a.players).read_text("utf-8"))
             t = api.film.take.record(s.stack, spec, a.seconds, own=s.base + s.packs)
             api.film.take.save(t, a.out)
             kinds = {}
             for x in t["cast"]:
                 kinds[x["type"].replace("minecraft:", "")] = kinds.get(x["type"].replace("minecraft:", ""), 0) + 1
             print(f"✓ {a.out}: {t['ticks'] / t['tps']:.1f} s bei {t['center']}, " + (", ".join(f"{n}× {k}" for k, n in sorted(kinds.items())) or "keine Mobs"))
+            if names := [x["name"] for x in t["cast"] if x.get("name")]:
+                print("    Spieler: " + ", ".join(names))
             for n in [*t["notes"], *(e["raw"].rstrip() for e in t["entries"][:20])]:
                 print("    " + str(n))
         else:

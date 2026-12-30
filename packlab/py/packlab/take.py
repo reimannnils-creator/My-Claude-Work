@@ -47,7 +47,12 @@ def record(stack, spec, seconds, own=(), log=None):
         if spec.get(k):
             spec[k] = full(re.sub(r"^(?:minecraft:)?village_\w+$", "village", spec[k]))  # Bedrock knows only one name for all villages
     ticks = max(1, round(seconds * TPS)) + 2
-    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "player", "route") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": spec.get("clock", clock(spec.get("time", .1))),
+    if spec.get("player"):  # one player is the short form of a list of one
+        spec = {**spec, "players": [spec["player"], *spec.get("players", [])]}
+    names = [p.get("name") or "Steve" for p in spec.get("players") or []]
+    if len(set(names)) != len(names) or any(not re.fullmatch(r"[\w ]{1,16}", n) for n in names):
+        raise packs.PackError(f"Spielernamen müssen verschieden sein, 1 bis 16 Buchstaben, Ziffern, _ oder Leerzeichen: {names}")
+    cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "players", "route") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": spec.get("clock", clock(spec.get("time", .1))),
            "weather": spec.get("weather", "clear"), "cues": [{"tick": round(c["t"] * TPS), "command": c["command"]} for c in spec.get("cues") or []], "properties": properties(stack)}
     raw = {"who": {}, "traits": [], "events": [], "pal": {}, "rows": [], "frames": [], "notes": []}
     state = {"asked": False}
@@ -96,7 +101,7 @@ def record(stack, spec, seconds, own=(), log=None):
         d = Path(tmp) / "rec"
         shutil.copytree(RECORDER, d)
         (d / "scripts/config.js").write_text("export const config = " + json.dumps(cfg) + ";", "utf-8")
-        if spec.get("player"):  # the simulated player needs the test module, which only comes with the beta of the script API
+        if spec.get("players"):  # the simulated player needs the test module, which only comes with the beta of the script API
             m = json.loads((d / "manifest.json").read_text("utf-8"))
             m["dependencies"] = [{"module_name": f"@minecraft/{n}", "version": "beta"} for n in ("server", "server-gametest")]
             (d / "manifest.json").write_text(json.dumps(m), "utf-8")
@@ -124,7 +129,7 @@ def assemble(raw, version=""):
     cast = {}
     for t, *row in raw["frames"]:
         for n, *v in row:
-            c = cast.setdefault(n, {"n": n, "type": raw["who"].get(n, {}).get("type", "minecraft:pig"), "from": t, "track": []})
+            c = cast.setdefault(n, {"n": n, "type": raw["who"].get(n, {}).get("type", "minecraft:pig"), **({"name": raw["who"][n]["name"]} if raw["who"].get(n, {}).get("name") else {}), "from": t, "track": []})
             while len(c["track"]) < t - c["from"]:  # a tick without the mob, e.g. outside the set for a moment
                 c["track"].append(c["track"][-1])
             c["track"].append(v)

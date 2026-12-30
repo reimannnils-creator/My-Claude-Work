@@ -67,7 +67,7 @@ Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaub
 | `"yaw": [20, 80]` | schwenkt von – bis. Geht auch mit `pitch` und `distance` (1 = ganze Szene im Bild) |
 | `"path"` | eigene Punkte `{t, pos, at, fov, ease}`. `rot: [neigung, drehung]` statt `at` wie bei `/camera` |
 | `"pos"`, `"at"`, `"fov"` | feste Kamera |
-| `"player"` | Sicht des aufgenommenen Spielers: `first`, `third` von hinten, `front` von vorn. `distance` (Vorgabe 4), `"bob": false` schaltet das Wippen ab, `"widen": false` das weitere Sichtfeld beim Sprinten |
+| `"player"` | Sicht eines aufgenommenen Spielers (bei mehreren mit `"of": "Name"`): `first`, `third` von hinten, `front` von vorn. `distance` (Vorgabe 4), `"bob": false` schaltet das Wippen ab, `"widen": false` das weitere Sichtfeld beim Sprinten |
 
 - `pos` zählt bei Aufnahmen ab der Mitte. `"+3"` als Höhe heißt drei Blöcke über dem Boden.
 - `at` und `target` nehmen auch einen Mob, z. B. `"cow"`.
@@ -90,6 +90,24 @@ Ein echter Spieler läuft durch die Welt. Laufen, Sprinten, Springen und Fallen 
 - `at` und `way` zählen ab der Mitte der Welt. Um Hindernisse findet der Spieler selbst herum.
 - Schritte in `way`: `[x, z]` oder `{"to": [x, z]}` mit `sprint` und `jump`, dazu `wait`, `jump`, `swing` (zuschlagen), `sneak`, `look` (`[x, y, z]`, `[drehung, neigung]` oder ein Mob) und `held`.
 - Wippen der Sicht, Hand und Beine folgen Mojangs Animationsdateien und dem Spiel. In der Ich-Sicht zeigt PackLab, was der Spieler in der Aufnahme hält.
+
+## Mehrere Spieler
+
+Bis zu einigen simulierten Spielern laufen gleichzeitig in einem Server, so lassen sich Add-ons für mehrere prüfen. In der Welt steht dann statt `player` eine Liste `players`, jeder mit eigenem `name`:
+
+```json
+"world": {"flat": true, "players": [
+  {"name": "Alex", "at": [-4, 0], "way": [{"chat": "hallo"}, {"to": [2, 0]}, {"attack": "Bob"}, {"command": "tag @s add fertig"}]},
+  {"name": "Bob", "at": [4, 0], "yaw": 90, "way": [{"look": "Alex"}, {"wait": 1}, {"jump": true}]}]},
+"camera": {"player": "third", "of": "Bob"}
+```
+
+- Namen: 1 bis 16 Zeichen, alle verschieden.
+- Zusätzliche Schritte in `way`: `command` (läuft als dieser Spieler), `chat`, `attack` (Spielername oder Mob-Art), `use` (Gegenstand in der Hand benutzen).
+- `attack`, `chat`, `hurt` und `die` stehen mit Zeit und Spieler in den `events` der Aufnahme. Der Content-Log des Servers steht in `entries`.
+- Ohne Film: `packlab record MeinAddon.mcaddon --flat --players spieler.json -o test.json` (die Datei enthält die Liste).
+- Alle Spieler tragen die normale Steve-Haut und haben keine Namensschilder. Zum Unterscheiden `held` je Spieler setzen. `armor` kommt in die Aufnahme und gilt im Spiel, sichtbar ist es bisher nur in der Ich-Sicht.
+- Es sind Mojangs Testspieler (GameTest), keine echten Clients: Menüs und Formulare eines Add-ons beantwortet niemand, und Skripte sehen sie nicht bei jeder Gelegenheit wie echte Spieler.
 
 ## Fernsicht
 

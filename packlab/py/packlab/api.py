@@ -217,7 +217,7 @@ def handle(h, method, parts, q):
                              sound=bool(body["sound"]) if "sound" in body else None, **({"look": "shader", "shader": {k: sh[k] for k in ("profile", "options") if k in sh}} if isinstance(sh, dict) else {}))
         return h.send({**render(app, s, jobs)[0], "out": out.name})
     if parts == ["record"] and method == "POST":
-        spec = {k: v for k, v in (body.get("spec") or {}).items() if k in ("seed", "at", "biome", "structure", "size", "mobs", "flat", "time", "weather")}
+        spec = {k: v for k, v in (body.get("spec") or {}).items() if k in ("seed", "at", "biome", "structure", "size", "mobs", "flat", "time", "weather", "players", "commands")}
         t = film.take.record(s.stack, spec, min(60, max(1, float(body.get("seconds", 10)))) + .5, own=s.base + s.packs)
         return h.send({k: v for k, v in t.items() if k != "entries"})
     if parts[0] == "result" and len(parts) == 2 and (s.out / parts[1]).name == parts[1] and (s.out / parts[1]).is_file():
