@@ -1,0 +1,37 @@
+{
+ "k0": {
+  "text": "An ender chest! I'm taking it home!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k0.mp3"
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k1.mp3"
+ },
+ "k2": {
+  "text": "Obsidian?! Where is my chest?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k2.mp3"
+ },
+ "k3": {
+  "text": "Without Silk Touch, it breaks into eight obsidian.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k3.mp3"
+ },
+ "k4": {
+  "text": "Hit like, and he gets Silk Touch.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k4.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k5.mp3"
+ },
+ "k6": {
+  "text": "What should he mine next? Comment below!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "file": "audio/voice/k6.mp3"
+ }
+}

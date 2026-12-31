@@ -1,0 +1,35 @@
+{
+ "c1": {
+  "text": "How many squares are on a chessboard? Sixty-four, right?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c37a0c98eed27afd4721",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4bdf689e18c489973b53d951aeedf01_speech-2026-12-07T14-32-25-458Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "3554e4be712ddf9984a810fab98909f09ac9ed5eed83dda0929d8173820c0b54",
+  "seconds": 3.291
+ },
+ "c2": {
+  "text": "Wait. Look at this one. And this one. Those are squares too!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c37d11272c77fa6e60c3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/94b594147c6fbcf9e722776c2b9275d2_speech-2026-12-07T14-32-28-425Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "50870340e5692fe2b9a5fa27557c8ed1635ff81b778ea03541d13c6aed6696b1",
+  "seconds": 4.493
+ },
+ "c3": {
+  "text": "So how many are there in total? Comment your number. The answer comes in the next video!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c380b229953e08871296",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8181ad20e7cbb7ba514cd447768c2514_speech-2026-12-07T14-32-31-699Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "3f932cd05d6406763e6b86c31494cfc812a49108c6ca4c5c2606e204f84a6030",
+  "seconds": 5.512
+ }
+}

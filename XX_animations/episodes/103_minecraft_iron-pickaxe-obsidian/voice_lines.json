@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Iron pickaxe! Now I can mine anything!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d734c593d39d0a1105cf",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e61215e83dab3b59b6a54a2eedecaf32_speech-2026-11-26T06-52-35-093Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "7c6335210f6680f6f35626f0cd336a19aef7bd0ec4a004f518dcf7d996bbaaa6",
+  "seconds": 2.351
+ },
+ "k1": {
+  "text": "Way too long later...",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d7365e82ea5cfa365b27",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9c565ed6dc21d75258f48461272febe8_speech-2026-11-26T06-52-37-529Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "fc947d0eadfea8bf89514f7d2d50c9b2d2016ea1c6d636b9b1cdfcefb0692b7c",
+  "seconds": 1.384
+ },
+ "k2": {
+  "text": "Where is my obsidian?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d7382204e99571992abc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/95fbbdcd40313e1e44e8c3cb6688b380_speech-2026-11-26T06-52-39-668Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "510c875cb21f74e9098fd12eb0354104cc53490e461069661733295066dfd9f4",
+  "seconds": 1.515
+ },
+ "k3": {
+  "text": "Obsidian needs a diamond pickaxe. Iron drops nothing.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d73b5b5852ad986cdc54",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4d9506af01d044ecb513a613871fde06_speech-2026-11-26T06-52-41-975Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "8d7f76f7792a435cf8b975b5affd8bf2aa52a3fcae8d04f2d4d129fbcef6e9f0",
+  "seconds": 3.422
+ },
+ "k4": {
+  "text": "Subscribe, and he gets a diamond pickaxe.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d73e203ad9a67f57d243",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e71dd71ed4b513c4981b652dd7175874_speech-2026-11-26T06-52-45-329Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "75547d5fca94ad5cc52ffa67b88449afdd8a086b4e90be088c5e12b902b8ecaa",
+  "seconds": 2.351
+ },
+ "k5": {
+  "text": "Ow! Not again!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d7403cb1f2295f3add95",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/63310702d3fdaf882df5188db9ea8b78_speech-2026-11-26T06-52-47-435Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "0a369bdf29576bc84ec75986f69cb2db8bde3abd20b20878eeba1397f76c1e90",
+  "seconds": 1.384
+ },
+ "k6": {
+  "text": "Should he build a Nether portal next? Comment, and subscribe for part three!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d7421e8e7e2dbf132332",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9fe3df9363381ca0f75a0b836e9cbd68_speech-2026-11-26T06-52-49-735Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "b089216323f121a5ea6fc96e3219004585fcc8cb93a450ab6841b76b2f0af7b3",
+  "seconds": 4.258
+ }
+}

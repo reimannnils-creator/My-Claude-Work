@@ -1,0 +1,57 @@
+{
+ "c1": {
+  "text": "Draw an equilateral triangle. Cut each side into three, and build a smaller triangle on the middle third.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ac966c259164b40afa6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9b4688998_speech-2026-10-29T15-48-23-801Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "b1049cb7d0d35a93967ef38cfd8487362bb772e357e60cb9880e42504ee2ab22",
+  "seconds": 6.4
+ },
+ "c2": {
+  "text": "Repeat that, again and again. Every step makes the border one third longer.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36acca870e611a45cff00",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b88aae116_speech-2026-10-29T15-48-27-288Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "0f8fc9690aff457be5f5a085fb3a6cb1f6c58cbd37351e634d4d9f06d7b338d2",
+  "seconds": 5.094
+ },
+ "c3": {
+  "text": "After thirty steps, the border is more than five thousand times as long as at the start, and it never stops growing.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ad0a8bd285b6e03b4b8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/067b42c10_speech-2026-10-29T15-48-30-450Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "7cdfc9b187d038a3bd924b8c051754939b7df4bb38f5d68175370585328bc9c5",
+  "seconds": 6.034
+ },
+ "c4": {
+  "text": "But the area stays small. It never exceeds one point six times the original triangle. The whole snowflake fits inside a circle.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ad296a4435100e9833e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cf8b5c026_speech-2026-10-29T15-48-33-852Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "4f021ffb06ae620a5d75b7c61ae9b29aea0bd329c7a5c4fb0281f322f723c135",
+  "seconds": 7.784
+ },
+ "c5": {
+  "text": "An endless border around a finite area. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ad54d1eb953378cc5a6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7cb674e30_speech-2026-10-29T15-48-36-683Z.mp3",
+  "file": "audio/voice/c5.mp3",
+  "sha256": "9af8bfee637027abf648a738b27b80ce909eb002f9d0209969e91f2448e85056",
+  "seconds": 3.239
+ }
+}

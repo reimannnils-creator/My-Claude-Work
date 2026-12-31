@@ -1,0 +1,101 @@
+{
+ "k1": {
+  "text": "Soul Sand Valley. Nothing here but sand, and silence.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fbd57253d35c66e4371",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7607a4c60_speech-2026-10-29T17-17-48-065Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "066f44e21c063a0c852780c15732ef7098d09077050518a1a6fe706e9bc8a0a8",
+  "seconds": 4.608
+ },
+ "k2": {
+  "text": "Wait. What is that?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fc0c430c5943bb90f35",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f403069d2_speech-2026-10-29T17-17-51-007Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "f68d8f7105020fa6cb606fcf913b1f8ea2f220d56de6c3176f8bf50f744d41a6",
+  "seconds": 2.16
+ },
+ "k3": {
+  "text": "A dried ghast. Poor little guy. Come with me.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fc37d58b924b0eee0d1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f600f5a39_speech-2026-10-29T17-17-54-473Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "642fe55fbb9a6f572003c0fbc785c784d570ebd2f3556ba6938ac7127ae23b0b",
+  "seconds": 4.416
+ },
+ "k4": {
+  "text": "Water. Please work.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fca80eef0db59f9fa0a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/51b1f7626_speech-2026-10-29T17-17-57-530Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "ea3e0dffda4d28bf420b882b7ceea9da2cb94bcb147e540be36b41b11c729391",
+  "seconds": 2.064
+ },
+ "k5": {
+  "text": "It's hatching!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fcd72263b30ad0c9ca4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/08b2f521f_speech-2026-10-29T17-18-04-587Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "6baa287857c92415b27c9e58dcb747cc58caa09cd4ec78e0dfc22f853d7a4a0c",
+  "seconds": 1.416
+ },
+ "k6": {
+  "text": "Hello, little one.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fd03ba1abf0cd3b566b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b0732c004_speech-2026-10-29T17-18-07-676Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "0b1a97a01dd5c73a31e38f6db94fd6241851844040b4757eff56fb83a815ca50",
+  "seconds": 1.8
+ },
+ "k7": {
+  "text": "Look at you grow!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fd3a96253bcf0528105",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/73001e071_speech-2026-10-29T17-18-10-594Z.mp3",
+  "file": "audio/voice/k7.mp3",
+  "sha256": "586f49e39ded765dd6959a5588d26bdf3c58f87a7557f8dd870650766b3ad961",
+  "seconds": 1.368
+ },
+ "k8": {
+  "text": "Ready for a ride?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fd655698ebde6b0c713",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8e80171bd_speech-2026-10-29T17-18-13-540Z.mp3",
+  "file": "audio/voice/k8.mp3",
+  "sha256": "8caad16ae2f54b74da4820e14e089bd36cea624172a38501944df53fe39705ce",
+  "seconds": 1.368
+ },
+ "k9": {
+  "text": "Thanks, GardoGang! Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37fda485466ad7987fb7b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0c140b668_speech-2026-10-29T17-18-17-656Z.mp3",
+  "file": "audio/voice/k9.mp3",
+  "sha256": "512dcfc4871293b787553005c0495300aa67ccc800ea8efff694b9b8d099407a",
+  "seconds": 3.12
+ }
+}

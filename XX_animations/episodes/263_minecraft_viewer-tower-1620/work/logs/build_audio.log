@@ -1,0 +1,4 @@
+  u0       loudest sfx vs voice:  -27.8 dB at   0.40s
+  u1       loudest sfx vs voice:   -7.4 dB at   7.41s  <-- masks the voice
+  u2       loudest sfx vs voice:  -99.0 dB at   0.00s
+total 16.82s, audio ok

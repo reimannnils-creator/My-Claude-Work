@@ -1,0 +1,57 @@
+{
+ "p1": {
+  "text": "How many pieces can you cut a pizza into with only four straight cuts?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e3be018b6ad852a6c27",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/24ed79650_speech-2026-11-16T14-07-54-721Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "7293dd1ac25f258c2b6dd5bbecef532bf856bf510c6c08bdea9e835c902e09dd",
+  "seconds": 3.709
+ },
+ "p2": {
+  "text": "No cuts: one piece. One cut: two. Two cuts: four.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e3d205afab889a63cfc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/46576c15d_speech-2026-11-16T14-07-57-072Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "b1d6876c0799d340e84e5901bebd3c89476bb83f2a5e282147e6f041ef703333",
+  "seconds": 3.37
+ },
+ "p3": {
+  "text": "Three cuts: seven. Four cuts: eleven.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e40c58ac5b029088527",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1dab3866c_speech-2026-11-16T14-07-59-264Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "0008c46187a0b0b24ca7aa028dda5a78ad9ae4e89cea42ce5dc3ea6d3a992bf7",
+  "seconds": 2.456
+ },
+ "p4": {
+  "text": "Why? Each new cut crosses all the old ones. The fourth cut crosses three lines, so it adds four pieces.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e438c16a4f09e9e92d0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af99858ff_speech-2026-11-16T14-08-01-996Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "b77fd47ca76e97731ef996a5c837aa495abe80b0c4a2172f849b76dfd8a488c1",
+  "seconds": 5.747
+ },
+ "p5": {
+  "text": "The formula: n times n plus one, divided by two, plus one. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e45d24b3cfeb6a94e59",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/48f461971_speech-2026-11-16T14-08-04-788Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "28f5f425441db847a4edd4d76ad2cb3dcaa0483b64fae724db21784c935c485f",
+  "seconds": 4.624
+ }
+}

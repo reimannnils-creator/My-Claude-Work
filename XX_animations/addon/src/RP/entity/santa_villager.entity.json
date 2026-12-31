@@ -1,0 +1,38 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "xx:santa_villager",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/xx_santa_villager"
+      },
+      "geometry": {
+        "default": "geometry.xx_santa_villager"
+      },
+      "animations": {
+        "general": "animation.villager.general",
+        "look": "animation.common.look_at_target",
+        "move": "animation.villager.move"
+      },
+      "scripts": {
+        "animate": [
+          "general",
+          "look",
+          {
+            "move": "query.modified_move_speed"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "spawn_egg": {
+        "texture": "xx_santa_egg",
+        "texture_index": 0
+      }
+    }
+  }
+}

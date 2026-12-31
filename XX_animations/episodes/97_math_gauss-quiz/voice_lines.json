@@ -1,0 +1,79 @@
+{
+ "z0": {
+  "text": "Add up all numbers from one to one hundred. Five seconds. Go!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce881076988bcd243ddd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9d64a83cab2ed6dbe9065ce0736e4261_speech-2026-11-25T12-03-19-876Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "4ae9608f7cc9755359aea278895a7680e798d2be496e7b37709d8c06f1819916",
+  "seconds": 3.344
+ },
+ "z1": {
+  "text": "Legend says young Gauss did it in seconds. Here is his trick.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce8bf879ae373db552ea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9cc4ebe0637acf0368e4281b3f9fdff8_speech-2026-11-25T12-03-22-338Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "0667d330672585521355ea7a36cb8987c0b98d8e274cbe9a475f4537ccf6ae12",
+  "seconds": 3.187
+ },
+ "z2": {
+  "text": "Pair the first and the last: one plus one hundred is one hundred one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce8e75dab3fe5a23ab44",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5a6397a018e2d7b68bda6eda215139f8_speech-2026-11-25T12-03-25-510Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "87542f263f80912822b571ba652452e8c52521e66c498eaec838df5e93288648",
+  "seconds": 3.944
+ },
+ "z3": {
+  "text": "Two plus ninety-nine: one hundred one again. Every pair makes one hundred one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce91c5be3c340af60745",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/78407542c69f1f7f17d1c9833d45e5f1_speech-2026-11-25T12-03-28-344Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "ef85a4b6b9c2afdad2db3eef75405a4eb223dfb82bd7face5469d6deb5957a45",
+  "seconds": 4.493
+ },
+ "z4": {
+  "text": "Fifty pairs times one hundred one is five thousand fifty.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce9433d99835c47fc890",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/74f89052df3eab6481c2b7367fda22a5_speech-2026-11-25T12-03-30-606Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "c521e4a02958eaa42ec34e778bd18353f43140cf34baa07f453d626d8ceaafcd",
+  "seconds": 3.187
+ },
+ "z5": {
+  "text": "Did you get it in five seconds? Comment your answer!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce96f694ce22c99fa7f8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8b940ce9bd069a13bb8d3144e7cd9254_speech-2026-11-25T12-03-33-352Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "43ac130e146cbbcca9b8f12aa0e0239404e80693a19ae41f52a5904d0341cf49",
+  "seconds": 2.769
+ },
+ "z6": {
+  "text": "Like if you knew the trick, and subscribe for a new puzzle every day!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ceb6d7c98129340eadbc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8e0a8cd7a35eb6d7287ac9c9f0cd400_speech-2026-11-25T12-04-05-556Z.mp3",
+  "file": "audio/voice/z6.mp3",
+  "sha256": "4c64e1a4d14b4cc08e28551914b56b45708965e00de48327b8b2b3ec66769c59",
+  "seconds": 3.605
+ }
+}

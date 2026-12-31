@@ -1,0 +1,35 @@
+{
+ "e0": {
+  "text": "This is an elytra. Wings for Minecraft.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c384ed5e89909ef49068",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f61156b91ce32dbe58b7fa86688bab41_speech-2026-12-07T14-32-35-297Z.mp3",
+  "file": "audio/voice/e0.mp3",
+  "sha256": "3bc13ef6804223ae165e3eb5e9c1a60a6413e755998be5c8e3b94517bf0ecb23",
+  "seconds": 2.743
+ },
+ "e1": {
+  "text": "I want them! I want them now!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c386ef62e3e16ccc9cde",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f62dfe3ff6090a3744d109ac764a85c5_speech-2026-12-07T14-32-37-685Z.mp3",
+  "file": "audio/voice/e1.mp3",
+  "sha256": "515a50c02929fd6481f55baa073464062cc48e532746fce2d40481b0b46517b6",
+  "seconds": 1.698
+ },
+ "e2": {
+  "text": "But they are locked. At five hundred fifty subscribers, the elytra special unlocks. Subscribe, and he flies!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c3890bd7a5f19712142e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/92a3728069037d970544c94a1b50e507_speech-2026-12-07T14-32-40-537Z.mp3",
+  "file": "audio/voice/e2.mp3",
+  "sha256": "184ca4a7abe151b563f90bb35b7029cf3980818ff9fd65f5c20d5d790f04962a",
+  "seconds": 8.202
+ }
+}

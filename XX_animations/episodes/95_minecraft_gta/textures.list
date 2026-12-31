@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_side.png
+dirt       block/dirt.png
+planks     block/oak_planks.png
+log        block/oak_log.png
+cobble     block/cobblestone.png
+glass      block/glass.png
+hay        block/hay_block_side.png
+bread      item/bread.png
+emerald    item/emerald.png
+font       font/ascii.png

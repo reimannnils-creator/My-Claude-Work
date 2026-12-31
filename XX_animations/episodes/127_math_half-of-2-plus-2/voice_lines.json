@@ -1,0 +1,57 @@
+{
+ "h0": {
+  "text": "What is half of two plus two? Solve it in three seconds!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d28e632237d3bbede5a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c48cd480827246ffe76e4a9db21b134d_speech-2026-12-03T15-39-19-637Z.mp3",
+  "file": "audio/voice/h0.mp3",
+  "sha256": "52366a3edeeca70bae72c1cc001d98b5316d8fd1ed879b971d1dc2014cc57af2",
+  "seconds": 3.997
+ },
+ "h1": {
+  "text": "Team three: half of two is one, and one plus two is three.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d2b315fcd252575695c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d3f53a3e591147f84db311d3c9b2454b_speech-2026-12-03T15-39-22-384Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "ff422929f66089e1277e0c91570fdbc519135a24bafe765c2a1561856d92f751",
+  "seconds": 5.198
+ },
+ "h2": {
+  "text": "Team two: first two plus two is four, and half of four is two.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d2ebaf4b965d3188255",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cc3b30df6cf0f2e5bd922d5c80527e60_speech-2026-12-03T15-39-25-862Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "1d5595930099f2173f9e6b3d8d9507ce5292163673add313b82191a9cc2cdb55",
+  "seconds": 5.016
+ },
+ "h3": {
+  "text": "Strict order of operations says three. But the wording is so unclear that many people hear half of four.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d322550e3586647be67",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7691e29f327b999b918701cdcd4501e2_speech-2026-12-03T15-39-29-009Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "9a744c4d1670d0a307a491d261e5d6f9d0de335d1fe19836f5d62f96aba2a121",
+  "seconds": 7.184
+ },
+ "h4": {
+  "text": "Three or two? Comment your team, and subscribe for more!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d35436285f7a0195f27",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cd3c508ce65c934b8e3cf82ccd7723e9_speech-2026-12-03T15-39-32-593Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "a600bb0fddfc88b9eb000086d240912f13c512c85618d9d5a8c5faf1a3426bb7",
+  "seconds": 4.18
+ }
+}

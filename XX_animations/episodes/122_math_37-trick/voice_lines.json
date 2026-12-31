@@ -1,0 +1,68 @@
+{
+ "t0": {
+  "text": "Pick a number with three equal digits, like two hundred twenty-two.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e3b4e712a36a0361b9a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2fc8b235cb38d87d1c56e6d8367edb09_speech-2026-12-02T13-33-46-708Z.mp3",
+  "file": "audio/voice/t0.mp3",
+  "sha256": "2dac5f40cd982219f8728edce5c750a3a8dc1daded38524fccd76ad1a21a6c93",
+  "seconds": 3.997
+ },
+ "t1": {
+  "text": "Add up its digits: two plus two plus two is six.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e3edbfa3838cb1d8562",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1d108aaa4e0d48abd8ca8dd60a4edbf2_speech-2026-12-02T13-33-49-302Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "f34dd6df20149e65f966ce362575043b5feda65647a0c6cf62dab8d7cc186efa",
+  "seconds": 3.527
+ },
+ "t2": {
+  "text": "Now divide the number by that sum: two hundred twenty-two divided by six is thirty-seven.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e411db97152b94cadeb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/38b5097ab3c3cd0c1ee5fed6dc7c4c86_speech-2026-12-02T13-33-52-059Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "d319a14584f9f8234d591379f7c18c2ff05d516df56fc5e16b4fb9af1f52d590",
+  "seconds": 5.616
+ },
+ "t3": {
+  "text": "Try five five five: five hundred fifty-five divided by fifteen is thirty-seven again!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e43e6009ac79f1eb009",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/250165102b6debdabab66dc087df4750_speech-2026-12-02T13-33-54-597Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "400b4e04879e4492e524b3c3eee0d316fdb8f6ffb992e7c6f1618fc4615644f7",
+  "seconds": 5.669
+ },
+ "t4": {
+  "text": "The secret: such a number is the digit times one hundred eleven, and one hundred eleven is three times thirty-seven.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e47b87767507813acd5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/369b5572549e6f156db285c0d5496564_speech-2026-12-02T13-33-57-945Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "3890c6e0316ce182940dab43487e3817a92aac4d9d534f3d8e919e3947950585",
+  "seconds": 7.837
+ },
+ "t5": {
+  "text": "Did it work for your number? Comment it, and subscribe for more tricks!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e49c0d2602041878f80",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f72f1d81d2ddb6b6b47ed211feb67b57_speech-2026-12-02T13-34-00-599Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "fb519530abef0169e5ec59b9e5848fe3c1ed112ecfb4e02b22a6b2e900abfc75",
+  "seconds": 4.362
+ }
+}

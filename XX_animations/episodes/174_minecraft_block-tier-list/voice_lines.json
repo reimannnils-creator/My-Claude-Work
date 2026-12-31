@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every building block, from S to F.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c499be462530dacc2ea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/28fd77fe5dee3202c47f3a3f14e601c7_speech-2026-12-11T06-46-32-188Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "441ef038954cf61ad04de60a6e47abceb22b554ff212f103710c632106f92a24",
+  "seconds": 2.638
+ },
+ "f1": {
+  "text": "Stone bricks: strong and clean. S tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c4d90e6987049934dfd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fd9e630cb475a3c9a9ee8f5bcc62fed3_speech-2026-12-11T06-46-36-411Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "fff9398328d6aed7d23145fb86387662231071e28135b61f0f9219ec1400b7b1",
+  "seconds": 2.926
+ },
+ "f2": {
+  "text": "Oak planks: easy to get and easy to use. A tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c50b49e0deba9990dc2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/50802501212346ce61de4f0c705f03c4_speech-2026-12-11T06-46-39-175Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "ffee51ed4f0e1ebbd00460d3119a894c36aa51cccf83143c4a3568ba0b55d919",
+  "seconds": 3.997
+ },
+ "f3": {
+  "text": "Glass is B. Cobblestone is C. Dirt is D.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c5559b8247f064477d1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5ffa7bbd100cecc99318ff569448211f_speech-2026-12-11T06-46-43-867Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "bd8efa4bd7b45679ccbaa6b503055ee2c1924be698d93a226f80a5aae38e87f0",
+  "seconds": 3.997
+ },
+ "f4": {
+  "text": "Sand: it falls down! F tier!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c5913fafb4807a71726",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e247805ca99b44ce555c4a6d4262fae1_speech-2026-12-11T06-46-47-802Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "43a59293b558a1dd68484ad882b7b54fb1888af52f85448322737b40fc98f362",
+  "seconds": 3.056
+ },
+ "f5": {
+  "text": "But I make glass!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c5c8a96cac460755f13",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8e0b21921235f0b48fb7d7ca890d01e8_speech-2026-12-11T06-46-51-174Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "fc25d1c6b487393be0220fd9eb64db13ffc432068c88b01e276895c2ed6329c0",
+  "seconds": 1.254
+ },
+ "f6": {
+  "text": "Agree? Hit like. Which block is S for you? Comment it, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c607c4dc03cf83e7ea4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6fb1c50f73b4346f224fe56ce89898ce_speech-2026-12-11T06-46-54-979Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "d802bedcb0a2ded3f1c6d6ac736ca08b7d7735e1718adc1a71c0593ee767003d",
+  "seconds": 6.949
+ }
+}

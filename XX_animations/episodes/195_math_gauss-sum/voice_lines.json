@@ -1,0 +1,18 @@
+{
+ "g0": {
+  "text": "Add one to one hundred. Pair the ends: one hundred one, fifty times!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/g0.mp3",
+  "seconds": 3.808
+ },
+ "g1": {
+  "text": "What is one to two hundred? Comment your answer!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/g1.mp3",
+  "seconds": 2.786
+ }
+}

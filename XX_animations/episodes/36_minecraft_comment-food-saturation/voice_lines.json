@@ -1,0 +1,68 @@
+{
+ "f1": {
+  "text": "A viewer asked: how much hunger and saturation does food give?",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33dc0d446ebac663d4c5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cae0ebd93_speech-2026-11-03T19-19-54-849Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "2a7f51ccefc3733ea5897a21046fd2773b3a50db82c58fbc7138a4020f9af6c9",
+  "seconds": 3.944
+ },
+ "f2": {
+  "text": "Steak and cooked porkchop. Four drumsticks, twelve point eight saturation.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33debc01b0b16af4d1a0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bea1ecde3_speech-2026-11-03T19-19-57-675Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "8ee6ca096d639a02cfa0c13bc190b33b7ddc1722ac77482a6e15041922698250",
+  "seconds": 4.676
+ },
+ "f3": {
+  "text": "Golden apple. Two drumsticks, nine point six saturation.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33e16116f8ebe75d5582",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/12cd17dbe_speech-2026-11-03T19-20-00-789Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "917db20bc7f44956724bcadf82be28a974dd5727b1a24098a4646ff630b4d34c",
+  "seconds": 4.127
+ },
+ "f4": {
+  "text": "Bread. Two and a half drumsticks, six saturation.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33e5a656bdefcf41ec1e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d371d06f4_speech-2026-11-03T19-20-03-401Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "a74c89d2721b353372bae0bb10c3de7cccdf177ac75e01aa1e1cc01b632a3e1d",
+  "seconds": 3.788
+ },
+ "f5": {
+  "text": "Apple. Two drumsticks, two point four saturation.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33e724eae7de81ce1b5a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/86ebced46_speech-2026-11-03T19-20-06-857Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "f6b5bf53e913ae88166a581f90d053049c062528e4e66a65a3fede17599bd366",
+  "seconds": 3.579
+ },
+ "f6": {
+  "text": "Melon slice. One drumstick, one point two. Follow for more.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33ea957ce6e4039591dc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3d44e2358_speech-2026-11-03T19-20-09-793Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "5dbe82664231facf9f759af0365756df827a0fbcc7ace940e520b8b236f7df91",
+  "seconds": 4.415
+ }
+}

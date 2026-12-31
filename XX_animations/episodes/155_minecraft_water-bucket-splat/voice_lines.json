@@ -1,0 +1,35 @@
+{
+ "p0": {
+  "text": "The goal was missed. So time starts again, with no water.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c517d8da6862272af7fc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb4d4a4a4f9d4b379e4d086590618904_speech-2026-12-07T14-39-17-915Z.mp3",
+  "file": "audio/voice/p0.mp3",
+  "sha256": "b926bf3bc93bf460c49a59e2016fe995c05990607840a0d88a4ec4df14e92f3b",
+  "seconds": 3.579
+ },
+ "p1": {
+  "text": "Oh no. I waited too long!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5199743e65d7ea21884",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ab0f125ae61cfa85768ebf332f471168_speech-2026-12-07T14-39-20-695Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "3f8a39e0cf98cc6c9547b1d571bccc0951e5dbeb51810093a6428b454c823d1c",
+  "seconds": 1.62
+ },
+ "p2": {
+  "text": "Splat. Next time, hit the like goal, and he lives!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c51c8e578aaec0815b47",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/abfd419cbdac2ee8c04406c8c1d62992_speech-2026-12-07T14-39-23-551Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "b0d629285b36aaa261c56615e2eea465fb23df5e7f9b74cc9c7d99c694cf6650",
+  "seconds": 3.527
+ }
+}

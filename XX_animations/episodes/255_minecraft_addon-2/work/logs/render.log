@@ -1,0 +1,14 @@
+[page] [.WebGL-0x396c0037e400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x396c0037e400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+frame 0/792  5s
+[page] [.WebGL-0x396c0037e400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x396c0037e400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/792  53s
+frame 180/792  98s
+frame 270/792  139s
+frame 360/792  157s
+frame 450/792  195s
+frame 540/792  242s
+frame 630/792  287s
+frame 720/792  329s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/255_minecraft_addon-2/out/255_minecraft_addon-2.mp4 (366s)

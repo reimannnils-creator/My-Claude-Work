@@ -1,0 +1,57 @@
+{
+ "m1": {
+  "text": "Three doors. A car hides behind one, goats behind the other two. You pick door one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3784a316614e50eed7c94",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e731c2978_speech-2026-10-29T16-46-01-168Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "d716e0d0f0787595e48eab3a01ba063b73dd099f79b98d86a9a4e7d667e014bc",
+  "seconds": 4.833
+ },
+ "m2": {
+  "text": "The host knows where the car is. He opens a door with a goat. Do you stay, or switch?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3784dc8dabed475607b7d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a794b448a_speech-2026-10-29T16-46-03-882Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "65dd7e304f3dfe91c826317ab22c93d94aaaf103ab12d394b492a3999a8fc360",
+  "seconds": 4.545
+ },
+ "m3": {
+  "text": "Switch. Your first pick was right one time in three, and that never changes. The other two thirds are now stacked on one door.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37850e3867b4358282a76",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4021e2d72_speech-2026-10-29T16-46-07-530Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "ae350cb000c2e002378225ea21612bea467a8e2f5a2a182c5b5a2491775535a7",
+  "seconds": 7.654
+ },
+ "m4": {
+  "text": "Let's play a thousand games. Always stay, and you win about one third. Always switch, and you win about two thirds.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37853c6561cafad60c818",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/014d16b12_speech-2026-10-29T16-46-10-322Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "9d7c45be2506aa61d50501514f1fb21722bdee2a3c9ee9f88e226fc00f30642c",
+  "seconds": 6.583
+ },
+ "m5": {
+  "text": "The host's choice is information. Switching doubles your chances. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3785609f6537ce6d289fe",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0dfceebfa_speech-2026-10-29T16-46-13-675Z.mp3",
+  "file": "audio/voice/m5.mp3",
+  "sha256": "4cd98d13bee3847ea24512e5416539d4e80c5a1a5a8ae1776dd79e043841b255",
+  "seconds": 4.911
+ }
+}

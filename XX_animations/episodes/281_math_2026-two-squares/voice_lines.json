@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Goodbye, twenty twenty-six! Look what this year is made of. A square of dots, forty-five by forty-five. That makes two thousand twenty-five: last year. Now add just one more dot. And there it is: this year!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/592305aa00f3c29eeb8253d87a02dc59_speech-2026-12-30T15-48-39-847Z.mp3",
+  "file": "audio/voice/x0.mp3",
+  "sha256": "33f14b0fa06621b7b5e9b20e2dcb5aa94d6fe72f1ce76ca639d6365866407882"
+ },
+ "x1": {
+  "text": "Can you make twenty twenty-seven from two squares? Comment your answer!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e0ab1dfb9868318e129a94a1c51dab10_speech-2026-12-30T15-48-42-895Z.mp3",
+  "file": "audio/voice/x1.mp3",
+  "sha256": "aeed271e7fbb206699ae29731fe75b409cd21a1f57fde793611b65cf199eee58"
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "f0": {
+  "text": "Minecraft myths, round four. True or false?",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76a1b902f71252020562",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/67d9fde51efaffe6fee7d6a6ec9d5674_speech-2026-12-12T16-30-24-450Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "8499b111ec3da496542613385d79641fb441db396a3246534736c2f7f8dff861",
+  "seconds": 3.056
+ },
+ "f1": {
+  "text": "Creepers are afraid of cats. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76a458f4d45c12f1f42c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0dd99dbbddf67578e7ccbacecddc5910_speech-2026-12-12T16-30-27-384Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "2c0fc61401f784fd6c92734242ab668e7e3a845a32e1c479646d5ab79ba66ac0",
+  "seconds": 2.508
+ },
+ "f2": {
+  "text": "You can sleep during a thunderstorm. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76a7540504afb70cb80d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3bceae7ec0f3d4c32b18239f73b1b5e8_speech-2026-12-12T16-30-30-659Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "e8944625ef46f9b7fc10d1da644cc86ec4bf65597a12362ade1e1dbe915455b9",
+  "seconds": 2.769
+ },
+ "f3": {
+  "text": "You can ride a pig without a saddle. False! You need a saddle.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76aa41caa8070f6b7fd6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/87991f2ef04d3f200f57829cceaed1e1_speech-2026-12-12T16-30-33-144Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "339a166f51a0fdad60f1edbff608a1ca89ddca2792530423c5d4df1d61221375",
+  "seconds": 4.206
+ },
+ "f4": {
+  "text": "Cows only drop leather. False! They also drop beef.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76addf8bc69812fb0f3a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a2b4db5e0a1469e0f6f847acd15cad33_speech-2026-12-12T16-30-35-761Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "06d70cdc0b542ddcf72ae5e81f01a38a397febb0b4063e899e2a58d86e8e3016",
+  "seconds": 3.579
+ },
+ "f5": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bc79b58351ca1cca28b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/49d4924e3e7093a6c341150343513ec7_speech-2026-12-11T06-44-22-526Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d71e00c248764f3274c36c0b94c1e2cca7f9cf4fb5ee040f8b9eae09c258ce76",
+  "seconds": 2.769
+ }
+}

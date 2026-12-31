@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Times eleven trick: add the two digits and put the sum in the middle. Thirty-five times eleven is three, eight, five!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 9.326
+ },
+ "x1": {
+  "text": "What is forty-seven times eleven? Comment your number!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 3.527
+ }
+}

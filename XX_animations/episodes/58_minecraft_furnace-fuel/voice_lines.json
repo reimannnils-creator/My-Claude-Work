@@ -1,0 +1,68 @@
+{
+ "u1": {
+  "text": "How many items can each fuel smelt in a furnace?",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc799b483bd049fe721f61",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a16550588_speech-2026-11-17T15-58-18-373Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "2a83eaec07db0ae24d24dacfa4d388a8b7d35114b489ecbf6dbe1f605574d790",
+  "seconds": 2.769
+ },
+ "u2": {
+  "text": "A wooden plank: one and a half. Coal: eight.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc799ea7668f82702e28de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6b5fbd70f_speech-2026-11-17T15-58-20-959Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "690c7cf461d674c1163b4b26770a74e3f0e90dfe18fbc364901e96a2fc8a908f",
+  "seconds": 2.691
+ },
+ "u3": {
+  "text": "A blaze rod: twelve. A block of dried kelp: twenty.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79a0a97678c1e93133c8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/10f4288d7_speech-2026-11-17T15-58-23-810Z.mp3",
+  "file": "audio/voice/u3.mp3",
+  "sha256": "5af05910aea1ec181ebb9286f07e769d7d4d95ed46e198e237fa56a9929cd125",
+  "seconds": 3.056
+ },
+ "u4": {
+  "text": "And a bucket of lava: one hundred!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79a3a24e65799763f927",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c13f9bd93_speech-2026-11-17T15-58-26-498Z.mp3",
+  "file": "audio/voice/u4.mp3",
+  "sha256": "a13b1ed830e703309ee2c2448506c71f46c0eaa44b68a8510f1dc6945d1b4cda",
+  "seconds": 2.168
+ },
+ "u5": {
+  "text": "Lava it is!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79a69da7689d77aecad7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/64882f2e1_speech-2026-11-17T15-58-28-981Z.mp3",
+  "file": "audio/voice/u5.mp3",
+  "sha256": "11fe1e9753a9eacbd5f8c87f45cea2b7759dfb5aca9fbb76a58724f46d79ff56",
+  "seconds": 1.149
+ },
+ "u6": {
+  "text": "Smelting takes ten seconds per item. Follow for more!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79aa2069b541a18aa201",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bca877b31_speech-2026-11-17T15-58-31-980Z.mp3",
+  "file": "audio/voice/u6.mp3",
+  "sha256": "0f2eae541dcb4f02223c0032a10d011660a63f2fe8e3172d2a2cc23e70d906f0",
+  "seconds": 3.344
+ }
+}

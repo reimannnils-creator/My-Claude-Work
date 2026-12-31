@@ -1,0 +1,18 @@
+{
+ "d0": {
+  "text": "Alternate plus and minus the digits. Zero? Divisible by eleven!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/d0.mp3",
+  "seconds": 5.198
+ },
+ "d1": {
+  "text": "Is nine one eight zero eight two divisible by eleven? Comment yes or no!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/d1.mp3",
+  "seconds": 5.982
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "v1": {
+  "text": "A viewer asked for a video about never hitting villagers.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992a62b6b38108465a4c6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3227f6f1_speech-2026-11-15T11-08-21-897Z.mp3",
+  "file": "audio/voice/v1.mp3",
+  "sha256": "308d662a4f300b569a6e1b2c60154590cd70be5a11ed9667e4a114bf5b4471f8",
+  "seconds": 3.187
+ },
+ "v2": {
+  "text": "Take that!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992a9aba4fb11ea6177f8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd16ccc62_speech-2026-11-15T11-08-23-992Z.mp3",
+  "file": "audio/voice/v2.mp3",
+  "sha256": "54def739d9845978c1ef4e677c132c31083ff9f764cd93092be6c450d9cc0fd8",
+  "seconds": 0.836
+ },
+ "v3": {
+  "text": "The villager is not happy. But someone else saw it.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992abae9cd661a86cb975",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3cd18811f_speech-2026-11-15T11-08-26-541Z.mp3",
+  "file": "audio/voice/v3.mp3",
+  "sha256": "6bb3032d3fa7ce6f535a3042c3bb10a56f0de82657459117a22e8afb67638f77",
+  "seconds": 3.109
+ },
+ "v4": {
+  "text": "Uh oh.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992ad119b6febf9c00176",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bccaeb57f_speech-2026-11-15T11-08-28-639Z.mp3",
+  "file": "audio/voice/v4.mp3",
+  "sha256": "107c3a31e4db7ffd93746b36ecfa8016756e79716cff48d19d97348d07e025d9",
+  "seconds": 0.862
+ },
+ "v5": {
+  "text": "One swing from the iron golem, and he flies straight up.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992af6c24112bae8c2309",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0998c8f1e_speech-2026-11-15T11-08-30-877Z.mp3",
+  "file": "audio/voice/v5.mp3",
+  "sha256": "8ff09d3347f67563526f9296153b12ca2683abac9bf2e28ae9d50c552c1deb22",
+  "seconds": 3.109
+ },
+ "v6": {
+  "text": "Never hit villagers. Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992b2233a446a09c3e0ee",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a019df278_speech-2026-11-15T11-08-33-075Z.mp3",
+  "file": "audio/voice/v6.mp3",
+  "sha256": "3b7179b35023e5b90f5f05289bfcc1ec098feb2417ed147c9fdccf030e3afb0d",
+  "seconds": 2.22
+ }
+}

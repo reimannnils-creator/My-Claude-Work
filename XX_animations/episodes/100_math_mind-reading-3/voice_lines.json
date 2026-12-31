@@ -1,0 +1,90 @@
+{
+ "r0": {
+  "text": "Think of any number. Don't tell me.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2e94545f3d3712521fb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3234640f4d37501a6f032cc1b5efae48_speech-2026-11-25T12-22-00-621Z.mp3",
+  "file": "audio/voice/r0.mp3",
+  "sha256": "8edc5433cd910bbf91d9ca979c67b4de91d03eba854dcdb1afd65ea33dc44d48",
+  "seconds": 2.116
+ },
+ "r1": {
+  "text": "Double it.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2ecd6453f74141c335f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/087ef662881e97eca6170ebb1861322b_speech-2026-11-25T12-22-03-175Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "3d6e67059e0049f8878d7543610ea77fc2ec59553d121a0a167c636662ddfd68",
+  "seconds": 0.731
+ },
+ "r2": {
+  "text": "Add six.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2ef64d5b80522221a70",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/729b25ee5f261ab871aba7f05bd83d6f_speech-2026-11-25T12-22-06-472Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "2d3eb537199f357f5bf21e8bd792212b927843282dcc3c01ca2def3018443bd2",
+  "seconds": 0.914
+ },
+ "r3": {
+  "text": "Divide by two.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2f2d819bce2a8d89889",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/76d3e1f2be8a375019d1593627c7427a_speech-2026-11-25T12-22-09-254Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "a1deb29802d428374ab26ae576f31cb40858edc83d4e34ce832c25bec3ae70d4",
+  "seconds": 1.149
+ },
+ "r4": {
+  "text": "Now subtract the number you started with.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2f42c8fda38a41c3406",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/717769a5ad9ecafe72746b1cef73c58e_speech-2026-11-25T12-22-11-623Z.mp3",
+  "file": "audio/voice/r4.mp3",
+  "sha256": "af45d48b4a6f039d5b8d45be337379ee2c94cc2e008d1f46d556bbbdb04a00ab",
+  "seconds": 2.038
+ },
+ "r5": {
+  "text": "You got three. Right? If it worked, hit like!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2f7123f95a17fcaa858",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3744e44a73f255838e1b8f0af4065d68_speech-2026-11-25T12-22-14-092Z.mp3",
+  "file": "audio/voice/r5.mp3",
+  "sha256": "43eea8711e36f84f71d5c94a442535e15055f94f233ed6abe5e747a7cab8c9b7",
+  "seconds": 2.873
+ },
+ "r6": {
+  "text": "Your number always cancels out. Two x plus six, halved, minus x, is always three.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2f9a3618c592a7a7897",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7d5ad5431d98b8b7faa72adb75d94adb_speech-2026-11-25T12-22-16-575Z.mp3",
+  "file": "audio/voice/r6.mp3",
+  "sha256": "a7b9ac6d0eda8c64b4e6a99c3423e518260b0d3446da92b95732e53211ba8b93",
+  "seconds": 5.146
+ },
+ "r7": {
+  "text": "Which number did you pick? Comment it, and subscribe for more tricks!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2fc17863206a8633444",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ecf6c9070f549c5bcf3e910b478e3ea3_speech-2026-11-25T12-22-19-072Z.mp3",
+  "file": "audio/voice/r7.mp3",
+  "sha256": "f5ff7d013f064552ea404233e1cda1f5066a05067bbffacdc83b589593dd6d87",
+  "seconds": 3.762
+ }
+}

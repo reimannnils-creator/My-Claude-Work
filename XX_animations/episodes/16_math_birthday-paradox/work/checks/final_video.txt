@@ -1,0 +1,13 @@
+== 16_math_birthday-paradox.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=33.666667
+size=3791112
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.6 LUFS
+    LRA:         2.3 LU
+    Peak:       -1.7 dBFS

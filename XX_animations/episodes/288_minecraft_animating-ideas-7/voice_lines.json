@@ -1,0 +1,50 @@
+{
+ "a0": {
+  "text": "Animating your Minecraft ideas, part seven!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/90c2b671e28de3e9d6e0c282564aae58_speech-2026-12-30T20-13-00-498Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "5089219df5c67a2483432420081f16483db024f2bba5e53ad4eeb1c297443267"
+ },
+ "r1": {
+  "text": "Best milkshake ever!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f292e5ce5bfdd0b6346899c4166ccfed_speech-2026-12-30T20-13-03-445Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "41f3efaae21b8b5b9a4e125ed879d3582899fa403ad921db8682e40b60e5ad51"
+ },
+ "r2": {
+  "text": "So cozy... and way too hot!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3d9c33e09fac11850a0cbaae43b8c10d_speech-2026-12-30T20-13-05-899Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "b8e73d5f3aa23f2111b95c7b3de9982f90327cc3043b9ff190109f6efae6db69"
+ },
+ "r3": {
+  "text": "Fresh bread! One emerald, please!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/241b6422d5619a1783bcdb7885b19b59_speech-2026-12-30T20-13-08-914Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "f28c273be87c29032534e88f931fa6deb7de092794483d090bdeb08b427759c7"
+ },
+ "r4": {
+  "text": "Boom! Happy New Year!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fc79a7a6d42d15f1abeb7f3cd2b16cb5_speech-2026-12-30T20-13-11-359Z.mp3",
+  "file": "audio/voice/r4.mp3",
+  "sha256": "6c24811fbf013ddc3256b831f0897321cfb6032178621e950aaea40b1be7d60d"
+ },
+ "z0": {
+  "text": "What is your idea for part eight? Comment it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b211dc8f6be996d7d851f2b1d7b591a1_speech-2026-12-30T20-13-14-582Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "9da31f33ae63ba06d72e569a613df62d78eecf6d11e7ac58e38caf24a6da96e8"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "o1": {
+  "text": "A new math trick every day. Subscribe, so you don't miss it!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d600c9237ef067685ff8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/be74476962bd50d1873ca2d6c9842eeb_speech-2026-11-26T06-47-27-264Z.mp3",
+  "file": "audio/voice/o1.mp3",
+  "sha256": "bb8345d71f12cad6a186573f352abfac93490a289c6d88ee56f0f57e0bbc2222",
+  "seconds": 3.422
+ }
+}

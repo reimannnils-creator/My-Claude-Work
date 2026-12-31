@@ -1,0 +1,13 @@
+== 42_minecraft_diamond-level.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=21.666667
+size=16703761
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.3 LUFS
+    LRA:         3.0 LU
+    Peak:       -1.9 dBFS

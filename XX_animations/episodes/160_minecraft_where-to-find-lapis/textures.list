@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+deepslate  block/deepslate.png
+bedrock    block/bedrock.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+dore       block/lapis_ore.png
+dsore      block/deepslate_lapis_ore.png
+lava       block/lava_still.png
+gold       item/lapis_lazuli.png
+font       font/ascii.png

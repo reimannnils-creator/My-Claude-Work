@@ -1,0 +1,35 @@
+{
+ "j1": {
+  "text": "Animating your",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b12d4186a54a1798c8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a8ac0c14_speech-2026-11-01T16-32-48-673Z.mp3",
+  "file": "audio/voice/j1.mp3",
+  "sha256": "c794d8c95b6767c933eb7fc38d8d85f1224432cddeacc99113db516c818ffc01",
+  "seconds": 1.097
+ },
+ "j2": {
+  "text": "strange",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b5acb368df2b009443",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4b0f49b9b_speech-2026-11-01T16-32-52-667Z.mp3",
+  "file": "audio/voice/j2.mp3",
+  "sha256": "31f25c2c7d00f0249b9d87add395e9662928ad6dda6e829d30c5efd46dee7897",
+  "seconds": 0.914
+ },
+ "j3": {
+  "text": "comments.",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b9993e24679d179b14",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a696aa7f_speech-2026-11-01T16-32-55-980Z.mp3",
+  "file": "audio/voice/j3.mp3",
+  "sha256": "73e2a98697dd771fdc7b215c388489aa26ed9b27c7f683099450792e671cf13b",
+  "seconds": 0.862
+ }
+}

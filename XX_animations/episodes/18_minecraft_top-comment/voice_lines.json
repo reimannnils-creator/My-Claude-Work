@@ -1,0 +1,57 @@
+{
+ "h1": {
+  "text": "Hey! I'm new at YouTube, and I don't know what to do...",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae37277d5d8a8e37511c3bc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b34e564ca_speech-2026-10-29T16-21-10-329Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "7e73f47fa120faaa86d8c11195d2107ed3631303124a8dddc9a6cacc50336086",
+  "seconds": 4.416
+ },
+ "h2": {
+  "text": "So I animated what the top comment says!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae3727b1f733c07cd209ee0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ae070a0da_speech-2026-10-29T16-21-13-908Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "77122d8ec9b9be03d8fef67702277ed82b5ef0479a52f858b6c20caa3bd92e7c",
+  "seconds": 3.216
+ },
+ "h3": {
+  "text": "Make him fight a creeper with only a wooden sword. Okay!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae3727f82ea7ec09ab82cea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/28c0d675c_speech-2026-10-29T16-21-17-772Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "ebf7352eeed863f4cc603205bd1ed1f5b5c78d8e01a919e326f87bfad7227e5e",
+  "seconds": 3.6
+ },
+ "h4": {
+  "text": "Wait... did that actually work?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae3728247915492deabbd88",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a268dbe6c_speech-2026-10-29T16-21-21-533Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "5c0e7c97600abab060c7d75c81460c90c428680340c46b047f9882ef4d8e7bb9",
+  "seconds": 2.808
+ },
+ "h5": {
+  "text": "Write the next idea in the comments, and follow for more!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae3728624304e4a2acea29e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c02a9532a_speech-2026-10-29T16-21-25-129Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "b8575efb928dfa4ff8d56473c1ae7e7ae972955b74b7096517a8c33723a0193e",
+  "seconds": 3.168
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Creative mode! Bedrock, you're mine!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1530fae03c270598f11b1c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e137d1bb85745c3b498bb4ed8c08cae0_speech-2026-12-06T09-55-05-663Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "2c65ec8a1a73ce8ac9ae691de57cd90ead1024f691bd46e5b29dc553d89ecec8",
+  "seconds": 2.743
+ },
+ "k1": {
+  "text": "One swing, and the bedrock is gone. Instantly.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1530fdfba2877d0c412bec",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/81191e632eae786431186b7f0bb9da6e_speech-2026-12-06T09-55-07-976Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "590c0e0daad266bbdc1ad549395aa2484f2b4629307202ffb58b4487304ab140",
+  "seconds": 2.873
+ },
+ "k2": {
+  "text": "Wait... where is my bedrock?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1530ff16c78d5cf5a98ece",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a438066db4eeb88e749323afbfee7dcd_speech-2026-12-06T09-55-10-720Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "0a4f6ca60f85e1fdf41f6334c60cbfe37c73042ba4acbb222d58f3b883208fb4",
+  "seconds": 1.933
+ },
+ "k3": {
+  "text": "In creative, bedrock breaks instantly. But creative never drops blocks.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531039e8f9c8892997a83",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7dff02ef3850dd208fa8c47abd53066a_speech-2026-12-06T09-55-13-693Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "b3253dd4adedaee5d22aafdb4efc0762af43210979e21cc9e4cef0d10be954d1",
+  "seconds": 4.728
+ },
+ "k4": {
+  "text": "Hit like, and the bedrock lands in his hands.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153105ba6ce4763153f7f3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6fb1209bc16a53c9befdfd9cdb454d6e_speech-2026-12-06T09-55-16-432Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "d36983c8ee8dfe08a19ada4353bae1b230f8b2f178c500e30245670da8eaa6ff",
+  "seconds": 2.926
+ },
+ "k6": {
+  "text": "He finally has one! What should he break next? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531075f5994b0972077d8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cac7adf904f104bf4bc005616a84d50b_speech-2026-12-06T09-55-18-765Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "267eca352ee7cf31725fdd4fe7ff43747be751faa0dc6f3aeb411deb76176d27",
+  "seconds": 3.892
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

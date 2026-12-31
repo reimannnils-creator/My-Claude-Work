@@ -1,0 +1,62 @@
+{
+ "k0": {
+  "text": "Ice! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/81d4b180ea70b13bcad0fd10dca433e4_speech-2026-12-30T15-53-54-666Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "783e5ddb2ac558a62bda087105f631e5623041984c36a60f7d89fbc9fa20b06c"
+ },
+ "k2": {
+  "text": "Where is my ice?! It is just water!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1d91bddf631b0ce939cab7b4f08d9c08_speech-2026-12-30T15-53-57-602Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "cc6dc80770f6c2c7438f73182bc2e0eb2c36e5ef8da9f49f51157a480576d449"
+ },
+ "k3": {
+  "text": "Ice needs silk touch. Without it, you only get water.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/807eebe0fbef4a8a9f05ab4aabe3e13f_speech-2026-12-30T15-54-00-121Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "dd00be57af6a8b883254cd605dea37fb1f86f5b741a5be10aa531656605fe0f9"
+ },
+ "k4": {
+  "text": "Hit like, and I get silk touch!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2fc402a9b2bbe58b012b90fadb83b6f_speech-2026-12-30T15-54-02-388Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "d366183f930667c3cb0c2aefaef00622b651522ed562041baa8eee2c06e9ce24"
+ },
+ "k6": {
+  "text": "What next: a magma block or blue ice? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fb1c820a90594cd2e0c008ec19bbfc47_speech-2026-12-30T15-54-05-199Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "8aa5425710bd0d05a5cda41a13a3b3b89a67c51f852f14224e2fce42d5fbabdc"
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f393dd60c9a66e66f89438f80a4e8be_speech-2026-12-27T12-55-33-168Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "d71fca928d6ed1f3045f9c78ddbea0979d89b58e6d77227c0b975ce27f5ed41c",
+  "seconds": 3.504,
+  "copy_from": "episodes/278_minecraft_gold-ore-stone-pickaxe/audio/voice/k1.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ae10e130cfc3e2a8b6a8c3b0aabfb0_speech-2026-12-27T12-55-35-633Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8dd9a0350b45337e0c9c58728f9165773e9e1c841719941a46c396e8fd14ac3f",
+  "seconds": 2.448,
+  "copy_from": "episodes/278_minecraft_gold-ore-stone-pickaxe/audio/voice/k5.mp3"
+ }
+}

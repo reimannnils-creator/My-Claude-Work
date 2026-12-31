@@ -1,0 +1,20 @@
+{
+ "x0": {
+  "text": "Only two years in the twenty twenties are prime! Cross out all even years. Twenty twenty-one is forty-three times forty-seven. Twenty twenty-three is seven times seventeen squared. Twenty twenty-five is forty-five squared. Left over: twenty twenty-seven and twenty twenty-nine!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5197fb29f2f2b68bba80fc0463979fd5_speech-2026-12-27T12-54-41-918Z.mp3",
+  "file": "audio/voice/x0.mp3",
+  "sha256": "3a7d376cc88d7663cf48cfedd02cf3c97fd9a5b4192b11f979292ede30954f9a",
+  "seconds": 18.264
+ },
+ "x1": {
+  "text": "So what is the next prime year after twenty twenty-nine? Comment it!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d1056d598fda5788596a93a7cdb23f02_speech-2026-12-27T12-54-44-523Z.mp3",
+  "file": "audio/voice/x1.mp3",
+  "sha256": "bb8cc37a418c65b597fca559812d3d51c1b0603212169a6930d0949611ada412",
+  "seconds": 5.568
+ }
+}

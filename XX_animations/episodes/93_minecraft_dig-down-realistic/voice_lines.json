@@ -1,0 +1,90 @@
+{
+ "d0": {
+  "text": "You said: who finds diamonds right under the dirt? Fine. Realistic edition.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b3563b4676f8122e780",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4c85db612a642b1eb21ad6282c7074b_speech-2026-11-23T14-18-28-753Z.mp3",
+  "file": "audio/voice/d0.mp3",
+  "sha256": "4bb6b3b528b8d2bdcd41bc0209813d0c6a115325307939118f83fa841a6e34df",
+  "seconds": 4.598
+ },
+ "s1": {
+  "text": "Never dig straight down? I'll be careful.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b385e2381d7f3b67384",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3406b50d7747f608477403c567c36b9_speech-2026-11-23T14-18-31-144Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "89cf2492ac8ba3336d19b7270589244347b2157e93d20e924f8ec39481789258",
+  "seconds": 2.508
+ },
+ "d1": {
+  "text": "Stone. Stone. More stone.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b3a8a369d2c16bc29de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bc582e426ec488a92594c8ae0200d24c_speech-2026-11-23T14-18-33-477Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "3b00b76f51a8dd28937413d065b7fc87f70372ddfc85c1c648f3b9af7b51b8e7",
+  "seconds": 1.985
+ },
+ "d2": {
+  "text": "Twenty minutes later: deepslate. Mining gets slower.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b3d188d25d11af52cd8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7e3984e487916d8cc6e36125ac46efb2_speech-2026-11-23T14-18-36-081Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "a4b3d9d3ccbe1798aa53f0192fbc6773dfda2c77455d3544c23646ba634a07e9",
+  "seconds": 3.239
+ },
+ "s2": {
+  "text": "Diamonds! Finally!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b3ff9df2df7eb61dc5c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e089484f7015ec0a2915a2d4450d0667_speech-2026-11-23T14-18-38-361Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "b22e0819feb3e19ddb55ec7ba08043113be220616544aedd185b9f2c23113687",
+  "seconds": 1.28
+ },
+ "d3": {
+  "text": "And right under the diamonds...",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b449238e27a83712203",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8065fb5c7197439fb0923d1ab10644bf_speech-2026-11-23T14-18-43-471Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "58e10793f7ef1532c333846bf26ba74d0ed00c7a0e3e24873107cedf8df5897a",
+  "seconds": 1.515
+ },
+ "s3": {
+  "text": "Lava. Of course.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b471a2448a9a466e507",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/36117ed3368d3c94463c51fbbe75383b_speech-2026-11-23T14-18-46-267Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "f99f0ef69879d3248c96a0d72e38cfb9552447a7fc3987da5c705c09a00f90cc",
+  "seconds": 1.489
+ },
+ "d4": {
+  "text": "Now that's realistic. Follow for part three!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b49e00f19d0c071af00",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b762075e79deece61535a8568427961c_speech-2026-11-23T14-18-48-978Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "deed338a923d5c6c944d617492a161d5fd9e4e4a01559a8fdf34d21ae4f6471b",
+  "seconds": 2.586
+ }
+}

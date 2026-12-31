@@ -1,0 +1,67 @@
+[
+ {
+  "start": 0.0,
+  "ep": "167_minecraft_where-to-find-diamonds",
+  "dur": 18.2
+ },
+ {
+  "start": 18.2,
+  "ep": "139_minecraft_where-to-find-gold",
+  "dur": 18.37
+ },
+ {
+  "start": 36.57,
+  "ep": "160_minecraft_where-to-find-lapis",
+  "dur": 18.6
+ },
+ {
+  "start": 55.17,
+  "ep": "145_minecraft_where-to-find-iron",
+  "dur": 16.83
+ },
+ {
+  "start": 72.0,
+  "ep": "157_minecraft_emerald-level",
+  "dur": 14.23
+ },
+ {
+  "start": 86.23,
+  "ep": "151_minecraft_copper-level",
+  "dur": 14.93
+ },
+ {
+  "start": 101.17,
+  "ep": "161_minecraft_ore-tier-list",
+  "dur": 28.97
+ },
+ {
+  "start": 130.13,
+  "ep": "168_minecraft_pickaxe-tier-list",
+  "dur": 29.3
+ },
+ {
+  "start": 159.43,
+  "ep": "120_minecraft_sword-tier-list",
+  "dur": 29.33
+ },
+ {
+  "start": 188.77,
+  "ep": "186_minecraft_axe-tier-list",
+  "dur": 29.2
+ },
+ {
+  "start": 217.97,
+  "ep": "125_minecraft_armor-tier-list",
+  "dur": 29.23
+ },
+ {
+  "start": 247.2,
+  "ep": "116_minecraft_food-tier-list",
+  "dur": 32.73
+ },
+ {
+  "start": 279.93,
+  "ep": "174_minecraft_block-tier-list",
+  "dur": 27.33
+ }
+]

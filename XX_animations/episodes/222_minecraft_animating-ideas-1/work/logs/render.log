@@ -1,0 +1,30 @@
+[page] [.WebGL-0x18dc003b9e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+frame 0/2211  0s
+[page] [.WebGL-0x18dc003b9e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x18dc003b9e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x18dc003b9e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/2211  7s
+frame 180/2211  13s
+frame 270/2211  16s
+frame 360/2211  20s
+frame 450/2211  26s
+frame 540/2211  34s
+frame 630/2211  40s
+frame 720/2211  48s
+frame 810/2211  55s
+frame 900/2211  61s
+frame 990/2211  64s
+frame 1080/2211  67s
+frame 1170/2211  70s
+frame 1260/2211  76s
+frame 1350/2211  83s
+frame 1440/2211  91s
+frame 1530/2211  97s
+frame 1620/2211  104s
+frame 1710/2211  109s
+frame 1800/2211  112s
+frame 1890/2211  115s
+frame 1980/2211  118s
+frame 2070/2211  121s
+frame 2160/2211  123s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/222_minecraft_animating-ideas-1/out/222_minecraft_animating-ideas-1.mp4 (125s)

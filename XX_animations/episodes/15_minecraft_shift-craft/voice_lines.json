@@ -1,0 +1,57 @@
+{
+ "s1": {
+  "text": "Crafting diamond tools in Minecraft.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36a92b4640ae62af86079",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5b04af795_speech-2026-10-29T15-47-29-270Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "da98b844426a4a3c3d326925160fa94ed9ac10713f444d73bdb563aeb1cac0ff",
+  "seconds": 2.325
+ },
+ "s2": {
+  "text": "Sword. Axe. Shovel. Hoe.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36a95e7840db216d7b9ac",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/539ce54a7_speech-2026-10-29T15-47-31-943Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "6ed4a99553c5b43b65d42c1d7e6a9523f2ec913b57046d7f2a6d1a54a81f0bef",
+  "seconds": 1.698
+ },
+ "s3": {
+  "text": "And now the pickaxe. Shift-click!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36a99f1d717e4695ff329",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1368427df_speech-2026-10-29T15-47-36-828Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "9568be0915dd3088adf9d9b70b3bb4a9e3a76fe12343b16b2ab70f007ab88730",
+  "seconds": 2.038
+ },
+ "s4": {
+  "text": "Wait... where did all my diamonds go?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36a9d80d6c36aba3c2ac5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/970eacaa1_speech-2026-10-29T15-47-39-786Z.mp3",
+  "file": "audio/voice/s4.mp3",
+  "sha256": "743d36c70241f43d76ef0602d7ae39bba1f60b4f02320ea2fc56fe33f3ca60dd",
+  "seconds": 2.09
+ },
+ "s5": {
+  "text": "Shift-click crafts everything you can. Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36a9f8bf78d3d2f204bd6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4794c63c_speech-2026-10-29T15-47-42-644Z.mp3",
+  "file": "audio/voice/s5.mp3",
+  "sha256": "29cf238e5d393a7c610a1a343c23dd46f8a1387b55d68952a9f244bb5c0074fc",
+  "seconds": 3.37
+ }
+}

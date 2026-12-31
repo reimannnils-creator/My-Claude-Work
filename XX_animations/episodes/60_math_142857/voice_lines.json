@@ -1,0 +1,57 @@
+{
+ "k1": {
+  "text": "One divided by seven is zero point one four two eight five seven, repeating.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79bcfece8dcd779a0b63",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/93ae16ecb_speech-2026-11-17T15-58-51-288Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "47820f125b50583c1362c77e3580bd23cfcb9369af8d30832ecace2b6121231a",
+  "seconds": 4.493
+ },
+ "k2": {
+  "text": "Now multiply one four two eight five seven by two, three, four, five, and six.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79c01b1ca6aaa657d8d3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9445b69ef_speech-2026-11-17T15-58-55-466Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "32d9b96ab15b427ddbaa8ee0b714c700a9eb6e4ef2019573b4db28b118cb8335",
+  "seconds": 5.094
+ },
+ "k3": {
+  "text": "The same six digits come back, just rotated.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79c41d49c65192d48678",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fc02d2916_speech-2026-11-17T15-58-59-161Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "720e7d8c275b8b8db27a9b2dc39258d3aabaaea1d35a548fbaecb38db41157fd",
+  "seconds": 2.456
+ },
+ "k4": {
+  "text": "But multiply by seven, and you get nine nine nine nine nine nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79c7fb3e17a8b81b300f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5b5ee3a40_speech-2026-11-17T15-59-02-090Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "f3df6c54b90e51f639ccbc7c8b094f88c6b47709eed93a08ea9c7f0936d426d3",
+  "seconds": 3.579
+ },
+ "k5": {
+  "text": "That is why one over seven repeats: seven times one four two eight five seven is one million minus one. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79ca48f32df6b8775c0f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/48093a9a4_speech-2026-11-17T15-59-05-314Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "bd0856095cc73ec1a06bccd8b2bd707f459ea70a52961c5fd1fbfd90dbe54f7e",
+  "seconds": 7.706
+ }
+}

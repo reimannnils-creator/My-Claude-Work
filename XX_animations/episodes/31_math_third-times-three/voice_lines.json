@@ -1,0 +1,79 @@
+{
+ "t1": {
+  "text": "Is zero point nine nine nine, forever, really the same as one?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60b9d35b975201737f065",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/811be7956_speech-2026-10-31T15-39-08-060Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "6fd136fe302997cc3ea2d1328ee9a05a8bc5a719850a457e5ae2b9c3902ae113",
+  "seconds": 3.605
+ },
+ "t2": {
+  "text": "Let's see. One third plus one third plus one third makes one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60b9f8701c3566337ff78",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/51048a952_speech-2026-10-31T15-39-10-591Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "489cb4ea22c7cbff274df140b6e75c93fe4e1188dc5fbb702ebd64acd178dfad",
+  "seconds": 3.422
+ },
+ "t3": {
+  "text": "But one third is zero point three three three, forever. So three of them make zero point nine nine nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60ba2dabcdc23dbc1b8ca",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7aee40223_speech-2026-10-31T15-39-13-334Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "ab8a919154a5cb25e74e6a7dd8f682418ddf9595135946de99efb6627e983906",
+  "seconds": 6.4
+ },
+ "t4": {
+  "text": "So which one is right? Divide one by three. The remainder is always one, so the threes never stop.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60ba79c7c75ba60296ce4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/57df3b2f2_speech-2026-10-31T15-39-18-719Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "bb3f51b656e317aabd5eb38a9c787ca7057b28885e3770cc9a78321084be99a1",
+  "seconds": 5.747
+ },
+ "t5": {
+  "text": "Cut it off anywhere, and it falls short: by one tenth, one hundredth, one thousandth.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60baa56e8b9e159e4f3d7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e21384b1b_speech-2026-10-31T15-39-21-277Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "bccf8877a342a06b7d0b9c708b362bc5b3f1b3e75fb84727d6693bf68ad58c76",
+  "seconds": 4.676
+ },
+ "t6": {
+  "text": "But the nines never stop. There is no gap left. Zero point nine nine nine, forever, is exactly one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60bac0f7f05247823851b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b212ad8d2_speech-2026-10-31T15-39-23-880Z.mp3",
+  "file": "audio/voice/t6.mp3",
+  "sha256": "ae929c2fc6c9305f4b3dcb176b365383a74ff1c3f2c867f428a23842e93f3965",
+  "seconds": 6.504
+ },
+ "t7": {
+  "text": "Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae60baeef13d1a53e51c2f5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/02bdfe2f8_speech-2026-10-31T15-39-25-983Z.mp3",
+  "file": "audio/voice/t7.mp3",
+  "sha256": "6ad8f46d5cf41c7cd326c64c64c4b6102882c58f56c65832f7a9ff95b2a43e0d",
+  "seconds": 1.254
+ }
+}

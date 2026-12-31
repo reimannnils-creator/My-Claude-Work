@@ -1,0 +1,35 @@
+{
+  "resource_pack_name": "xx",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "xx_fir_needles": {
+      "textures": "textures/blocks/xx_fir_needles"
+    },
+    "xx_fir_log": {
+      "textures": "textures/blocks/xx_fir_log"
+    },
+    "xx_fir_snow": {
+      "textures": "textures/blocks/xx_fir_snow"
+    },
+    "xx_present_paper": {
+      "textures": "textures/blocks/xx_present_paper"
+    },
+    "xx_present_lid": {
+      "textures": "textures/blocks/xx_present_lid"
+    },
+    "xx_present_ribbon": {
+      "textures": "textures/blocks/xx_present_ribbon"
+    },
+    "xx_stack_paper_red": {
+      "textures": "textures/blocks/xx_stack_paper_red"
+    },
+    "xx_stack_paper_green": {
+      "textures": "textures/blocks/xx_stack_paper_green"
+    },
+    "xx_stack_paper_blue": {
+      "textures": "textures/blocks/xx_stack_paper_blue"
+    }
+  }
+}

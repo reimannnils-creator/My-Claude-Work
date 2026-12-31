@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "xx",
+	"version": "${version}",
+	"name": "XX Viewer Addon",
+	"description": "You decide what goes in. Snowy little fir, mystery present, Santa villager and Santa hat.",
+	"authors": ["xx_animations"],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/xx/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["de.xx.addon.XXAddon"],
+		"client": ["de.xx.addon.client.XXAddonClient"]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

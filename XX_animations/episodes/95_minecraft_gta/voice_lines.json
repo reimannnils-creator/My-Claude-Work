@@ -1,0 +1,68 @@
+{
+ "g0": {
+  "text": "Minecraft, but it's GTA.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f3f2cd9238b5e18d168",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7e6939862af14d9a97c7aba29296e628_speech-2026-11-24T14-29-18-375Z.mp3",
+  "file": "audio/voice/g0.mp3",
+  "sha256": "1492a47cdca3cc7f03ed3fdb017539dc87f94922351a51e80de2839745a906e0",
+  "seconds": 1.62
+ },
+ "g1": {
+  "text": "Sorry, buddy. I need your bread!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f410715a4f8f7e26ef0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b511939b91b163ea65fd85aee6cc2420_speech-2026-11-24T14-29-20-750Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "1d708b4243d915680f8a31900ac3010c9a3e0a4c11f9182f176b86fd5abae9ae",
+  "seconds": 1.933
+ },
+ "g2": {
+  "text": "One star. Two stars. The village called the iron police.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f44f3670da1fd28c53e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1ec63abd4f03db6e87fad727adb6cf0d_speech-2026-11-24T14-29-23-588Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "4bcfdd715774b67e626a58f94c1c775863ea86a420ad40cf6d91739584bb97bf",
+  "seconds": 3.422
+ },
+ "g3": {
+  "text": "Not the iron police!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f478092b814ac5f1009",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/323eeeb853f642c1bfa3c2d217d19aa5_speech-2026-11-24T14-29-26-432Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "b4a421d9bbd3c3b3cfb611e683ee14dad1803d2189ce2b55ab7609055be3ac01",
+  "seconds": 1.489
+ },
+ "g4": {
+  "text": "Five stars. He escaped... but villagers never forget.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f49e9b1404c53b8de34",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34fc930f5e95a70d09f69d7d22c742c0_speech-2026-11-24T14-29-28-805Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "06afff73a6073161ae401c599da176edf135a1f4e24e06f3597092c44c8a1f18",
+  "seconds": 3.762
+ },
+ "g5": {
+  "text": "Now his bread costs sixty-four emeralds. Follow for part two!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f4ca73873bd8b159c82",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fa0c0bcc8ec4cdcd9001fffd45886b33_speech-2026-11-24T14-29-31-230Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "4dbf2ecc4bad7253e8ef7fa58f2bed2732890a2e272eedd7b4bd72bd60b4ea96",
+  "seconds": 3.788
+ }
+}

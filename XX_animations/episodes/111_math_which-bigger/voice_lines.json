@@ -1,0 +1,90 @@
+{
+ "w0": {
+  "text": "Which is bigger? Three seconds each. Go!",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc03d7c4b4b4ce41c796b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fe592a0f859a59d8791fbbccae968ae6_speech-2026-11-30T18-28-12-282Z.mp3",
+  "file": "audio/voice/w0.mp3",
+  "sha256": "cdbb737e66a4af47fedb0009ee8e463273198dc458aa9dd03e6fefe613560152",
+  "seconds": 3.239
+ },
+ "w1": {
+  "text": "Three to the power of four, or four to the power of three?",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc040f1802dae55be811b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/21fe934ecfefe002906333e88098bc80_speech-2026-11-30T18-28-15-230Z.mp3",
+  "file": "audio/voice/w1.mp3",
+  "sha256": "c74972561c1947907be776fbc0161867356a91141774d8054151b04980bd631c",
+  "seconds": 4.127
+ },
+ "w2": {
+  "text": "Eighty-one beats sixty-four.",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc0437b105ff4212b0398",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8e98775ead49f2c40449ddb2afeba342_speech-2026-11-30T18-28-18-225Z.mp3",
+  "file": "audio/voice/w2.mp3",
+  "sha256": "86df5294064355d6155280ea4af306f44076ec79bd87e8fae8d24b9bca3d5219",
+  "seconds": 2.09
+ },
+ "w3": {
+  "text": "Next: two to the power of one hundred, or one hundred to the power of ten?",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc047f4363dd0dbe0aed3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0016da8b6fb278ee5d9b4b5e7d31b4c1_speech-2026-11-30T18-28-21-689Z.mp3",
+  "file": "audio/voice/w3.mp3",
+  "sha256": "df14298223edec8217635a3d9066e3ec96696a7774f01d197186c462b615f63d",
+  "seconds": 6.348
+ },
+ "w4": {
+  "text": "Two to the hundred wins, by more than ten billion times.",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc0492b7942d1e178c3f6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9eb3bc3241d5525d24249f5aaf849842_speech-2026-11-30T18-28-24-480Z.mp3",
+  "file": "audio/voice/w4.mp3",
+  "sha256": "90a6bf8e7b007c2358d60465579205dc0ee7257dd35214f91c9b66359557e842",
+  "seconds": 4.258
+ },
+ "w5": {
+  "text": "Last one: e to the power of pi, or pi to the power of e?",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc04d19e661fb5fc3ce06",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e5a3ca884632fa98127446f63c8cd596_speech-2026-11-30T18-28-27-768Z.mp3",
+  "file": "audio/voice/w5.mp3",
+  "sha256": "84a2b4105995ba5218c8bcfd2eb810737371e0be4acabb57787317cc844fb694",
+  "seconds": 5.669
+ },
+ "w6": {
+  "text": "E to the pi is twenty-three point one four. Pi to the e is only twenty-two point four six.",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc050a363324567d6da7d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3010c222a5f3ec52228552ff7867e82_speech-2026-11-30T18-28-31-433Z.mp3",
+  "file": "audio/voice/w6.mp3",
+  "sha256": "a2c4eba12e903f3496e0a26773adcfcb12c74b6e9e51854287f3e22fbfc5a34d",
+  "seconds": 7.367
+ },
+ "w7": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "storm",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc053b17bd87017a3f36e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b63da03b0c81e948d129978792584151_speech-2026-11-30T18-28-34-035Z.mp3",
+  "file": "audio/voice/w7.mp3",
+  "sha256": "5d1d5ca2045396f6b8014128f06f6177052f9a55b42ed66d12021d443bc76a34",
+  "seconds": 3.056
+ }
+}

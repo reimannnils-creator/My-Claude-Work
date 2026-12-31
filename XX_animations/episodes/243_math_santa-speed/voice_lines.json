@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "If Santa visits four hundred million homes in thirty-two hours, that is about three and a half thousand homes every single second!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 7.848
+ },
+ "x1": {
+  "text": "So how long does each home get? Comment your guess!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 4.368
+ }
+}

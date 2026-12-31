@@ -1,0 +1,68 @@
+{
+ "b0": {
+  "text": "Last time he slept in the Nether. Now: the End.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce9992a2826dfd9f5e49",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d3408db34a4bbd8eb52d692f18354f36_speech-2026-11-25T12-03-36-284Z.mp3",
+  "file": "audio/voice/b0.mp3",
+  "sha256": "59934bf7d345fd48884a0939e1c11c2b0bbce20a2096afbf0af36cf5a2b687da",
+  "seconds": 2.926
+ },
+ "b1": {
+  "text": "No monsters, no lava. Time to sleep!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce9be74774651d518052",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/defac3ca1bafa4943b5de912ce22c7d4_speech-2026-11-25T12-03-38-933Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "0e53042b4e0bb0d59f8d15fff1d2c93bf9158f30850867947ee99e88e391ea22",
+  "seconds": 2.351
+ },
+ "b2": {
+  "text": "Beds explode in the End too.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ce9ee075ea15a1d79aba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d770aabe7221d2bf7ac8c3bc509e97d4_speech-2026-11-25T12-03-41-186Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "471e2edf4ac0180079837baaa1130bcf2638e2ac84329eafe892d5bf8076b24c",
+  "seconds": 1.62
+ },
+ "b3": {
+  "text": "Why does nobody tell me these things?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06cea170ded571afbebab1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8784c925eae0c4df2164c2364fea1405_speech-2026-11-25T12-03-44-544Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "4083c2b64e40de94d3c2a6f78b2586f82794b66df0b18cbed3c1fdf1a33f4b08",
+  "seconds": 2.22
+ },
+ "b4": {
+  "text": "And the void is right below.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06ceb9af407ba1ac22f2b4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d5f201195780e29d2f56ccecc9ca78f1_speech-2026-11-25T12-04-07-775Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "e6dbb01140098d71b75a0d971e7228951e9385a4dd4981cbfd6ae525d3fdfe54",
+  "seconds": 1.567
+ },
+ "b5": {
+  "text": "Should he try again? Like for part three, and subscribe so you don't miss it!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06cebbd3531d2eb129782a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/557bf3ed19de71f17f26633e541750a1_speech-2026-11-25T12-04-10-614Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "2308018a71ba02db66717c12190759520e88790860f0887258297d967d0627ae",
+  "seconds": 4.493
+ }
+}

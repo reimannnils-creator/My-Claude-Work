@@ -1,0 +1,12 @@
+{
+  "format_version": "1.19.30",
+  "xx:snowy_fir": {
+    "sound": "grass"
+  },
+  "xx:mystery_present": {
+    "sound": "cloth"
+  },
+  "xx:gift_stack": {
+    "sound": "cloth"
+  }
+}

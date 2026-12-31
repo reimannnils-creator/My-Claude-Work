@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+zombie     entity/zombie/zombie.png
+font       font/ascii.png
+wsword     item/wooden_sword.png
+gsword     item/golden_sword.png
+ssword     item/stone_sword.png
+isword     item/iron_sword.png
+dsword     item/diamond_sword.png
+nsword     item/netherite_sword.png

@@ -1,0 +1,83 @@
+{
+ "a0": {
+  "text": "I read your comments! Let's go!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/00124c8cb071835e24c023dcd129287d_speech-2026-12-27T12-54-46-612Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "d8113d4ac943393765ceb584cec6f2e276e4e964932d8390f21c518bd1434972",
+  "seconds": 2.952
+ },
+ "c1": {
+  "text": "AlphaRex asks: how the heck did he find my iron block? Is he X-ray? Me? No way! Okay... maybe a tiny bit.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c24ee49bc17c36b69739ccc42f600b23_speech-2026-12-27T12-54-50-282Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "b299e48b50d417ae1e632b01582a0b2601eab4efdc579ee31baa6d51b0c1041d",
+  "seconds": 9.264
+ },
+ "r1": {
+  "text": "Whoa! There is a diamond right under my feet!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/16ff75aade194c9d6f7560f0b7acec85_speech-2026-12-27T12-54-52-665Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "7e5b51c09bdcdd4f3ccb217fc624b3077196324eb778efbf8b6534c4234d08e3",
+  "seconds": 3.912
+ },
+ "c2": {
+  "text": "Gallery on Broadway says: do bedrock, and go to creative mode. Okay! Pickaxe first... nothing. Creative mode... boom!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8cd2b2b107d84d070ed05eebe30a2ad8_speech-2026-12-27T12-54-56-260Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "9716cbc98c56cb1a3877c470072edf0478429143fa0e8b598cbe827469e0f6e1",
+  "seconds": 9.864
+ },
+ "r2": {
+  "text": "Uh oh. There is nothing under bedrock!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/56a3f995225245b232ee80d57d253624_speech-2026-12-27T12-54-59-036Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "f84a8f3f232c35da9561b1be093ff868d2b020722efa6f4aa68f829c7127019b",
+  "seconds": 3.168
+ },
+ "c3": {
+  "text": "Andrea writes: present piles make good decorations. Challenge accepted! One, two, three!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1198977b2e9ee266de41987272521bd1_speech-2026-12-27T12-55-01-846Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "b5645a018656db9f4f2d1dab7faa736a510c356f2da6e266323632378f3e29ef",
+  "seconds": 6.816
+ },
+ "r3": {
+  "text": "Okay, that looks really cozy. Should it go into the add-on?",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/da3702f5d58abe7b43e65ee649188195_speech-2026-12-27T12-55-04-728Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "c48b466c5aa2fd5b69fb76a32c2f586ea34e09857e480c6a6cffcb3600830681",
+  "seconds": 4.752
+ },
+ "c4": {
+  "text": "Halloween Maisie asks: can I be in the next tower? I subscribed! Of course you can! It's up today, go check!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9f04bba519ef4b2ec6e17ff1c2eb14b2_speech-2026-12-27T12-55-08-027Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "dc473d03829f3842733977c013d764345e104758ffba9d6ccb82f53e2303012c",
+  "seconds": 8.4
+ },
+ "z0": {
+  "text": "Write your comment, and I'll read it in the next one!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/848539c7a99ffdcc66258f55876596e6_speech-2026-12-27T12-55-10-310Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "2ec99ad0fefdfd01d6929e24b6ab2f78b8c74272bbad6927d6c2d1221b916a62",
+  "seconds": 3.312
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "c0": {
+  "text": "Why does learning feel slower over time?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f895b10e1c2f1cdd4bb7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/24883bf806093819a2e1ef5fe5a7c510_speech-2026-12-04T17-29-56-185Z.mp3",
+  "file": "audio/voice/c0.mp3",
+  "sha256": "2c92fc2717996727b61677c9f5c532615f22d5cd2c09566bead90accc0aaef74",
+  "seconds": 2.638
+ },
+ "c1": {
+  "text": "At the start, every hour of practice adds a lot.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f897007f5d4f0d2147e1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7516a862abc3f5906b9ae599a2c6358_speech-2026-12-04T17-29-58-672Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "fccda5004b69ae74adfae8b818eebe978e492c2b560b25844f231c55c9ff577f",
+  "seconds": 3.527
+ },
+ "c2": {
+  "text": "Later, the same hour adds only a little. The curve flattens.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f89a8b1ae30485a2bcbb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/858430ff2e57ecdf04fc4789eccc1605_speech-2026-12-04T17-30-01-617Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "140a04da409ef93d242ce1bd5dc9fccc97d10b532cfc22e4fcf92f4480749297",
+  "seconds": 4.728
+ },
+ "c3": {
+  "text": "But a logarithm never stops rising. It has no ceiling.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f89df438c77e00a54a81",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af7263021cf7e7d72073c8ff2f2ee61e_speech-2026-12-04T17-30-04-465Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "a59ff1d3ac158f997af3f84e99a959c66baafbc801467ac649d8b905c3d4301e",
+  "seconds": 3.657
+ },
+ "c4": {
+  "text": "You are not slowing down. Progress just gets harder to see.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f8a014d8b711536ddbb9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6aa84f2ce5892a19001e2ab99c313cbc_speech-2026-12-04T17-30-07-389Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "a57a9093b103f03a72e1409d8aef64a0cf0a9e62ca9ee8a279bb5ee9b7a642ba",
+  "seconds": 4.258
+ }
+}

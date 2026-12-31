@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "This snowflake never stops growing. Every step adds tiny triangles, and the edge gets one third longer.",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 8.616
+ },
+ "x1": {
+  "text": "After infinite steps the edge is infinitely long, but the snowflake still fits inside a circle! Comment if your brain just broke!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 9.864
+ }
+}

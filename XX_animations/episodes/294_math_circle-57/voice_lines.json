@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "Six dots on a circle made only thirty-one pieces. And seven dots? Count: twenty-one lines, plus thirty-five crossings, plus one. Fifty-seven pieces!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f2584f06a8144a30675489cb014e8282_speech-2026-12-31T09-56-09-586Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "03ddfe591733e94e5a183e7bdfadb9ad574628ba31c70bbc41bb2ab3cc5049bc",
+  "seconds": 11.616
+ },
+ "m1": {
+  "text": "And eight dots? Comment your answer!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/241ba583ed1abdbc250f68dce0b84abb_speech-2026-12-31T09-56-12-067Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "e8c9f43072de1aae5f41cd43fabbd5bb49e162b13e20ab668bb63976a9ae37de",
+  "seconds": 3.36
+ }
+}

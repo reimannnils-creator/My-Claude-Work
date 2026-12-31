@@ -1,0 +1,10 @@
+# 67_longform_math-paradoxes - 10 math paradoxes that melt your brain (longform, 16:9, 7:15)
+
+Second longform video (idea 2 of `LONGFORM_IDEAS.md`, shortened from 12 to 10 paradoxes). Math Bites look (black background, neon yellow / green / red / blue) on a landscape stage. For every paradox the narrator (`river`) asks a question, a 3-2-1 "GUESS!" countdown runs, then the answer is shown with a picture; the Stick (`honey`) reacts in the corner and a BRAIN MELT meter in the HUD fills by 10 % per paradox. Halftime card after paradox 5 (comment your score), comment question + subscribe at the end, 18 s end screen.
+1. one 18-inch pizza vs two 12-inch pizzas (254 vs 226 square inches) - 2. dried watermelons (100 kg at 99 % water -> 50 kg at 98 %) - 3. socks in the dark (3 socks, pigeonhole principle) - 4. Monty Hall (switching wins 2/3, simulated with 1,000 games) - 5. birthday paradox (23 people = 253 pairs = 50.7 %) - 6. 0.999... = 1 - 7. a rope around the Earth (+1 m = 15.9 cm gap, for every circle) - 8. Hilbert's hotel (n -> n+1, n -> 2n) - 9. rice on a chessboard (2^63 on the last square, 2^64 - 1 in total) - 10. why manhole covers are round (square diagonal 1.414).
+Realistic photo cut-outs (pizza, watermelon, socks, manhole covers) were generated with Claude Hub and cut out with `assets_custom/cutout.py` (rights: channel owner).
+
+Final video: `out/67_longform_math-paradoxes.mp4` (1920x1080, 30 fps, 435.87 s = 7:15, -14.7 LUFS, peak -1.5 dBFS, 47 MB), thumbnail `out/thumbnail.png` (1280x720), upload text `UPLOAD.md`.
+
+Files: `script_plan.py` (+ generated `script.md`), `voice_map.txt` + `voice_lines.json` + `audio/voice/*.mp3` (voices `river` narrator + `honey` Stick), `build_audio.py` (facts, timeline, events, sound), `format.json`, `images.js` + `assets/photos/*.png` (packed with `pipeline/pack_photos.py`), `scene.html` + `scene_a.js` / `scene_b.js` / `scene_c.js`, `work/`, `out/`.
+Rebuild: `cd XX_animations && ./make.sh 67_longform_math-paradoxes` (about 13 minutes on the cloud container).

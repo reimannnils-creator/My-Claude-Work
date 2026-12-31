@@ -1,0 +1,18 @@
+{
+ "y0": {
+  "text": "Pick any four digits. Say three, five, two, four. Biggest order minus smallest order. Do it again. And again. Six thousand one hundred seventy-four!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8cae919dcafb89ecbd318d366734f602_speech-2026-12-30T20-02-22-099Z.mp3",
+  "file": "audio/voice/y0.mp3",
+  "sha256": "04845fd64a102f7f8c01aad27d4e53e8923badf640c77cbdc203c1711eedb47d"
+ },
+ "y1": {
+  "text": "Almost every number ends there. Try yours and comment!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7194cc1695cf3131d2f8f270e0cba74c_speech-2026-12-30T20-02-25-006Z.mp3",
+  "file": "audio/voice/y1.mp3",
+  "sha256": "b728d0da84306e6fca6aaecd8de96da4c54b8ab4c4ec7e385a21f7b6a66d9657"
+ }
+}

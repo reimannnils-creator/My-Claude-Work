@@ -1,0 +1,79 @@
+{
+ "b0": {
+  "text": "Which grows faster: x squared, or two to the x?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153388df21658793074120",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1055580be93d0f9cb49a19c52247c308_speech-2026-12-06T10-05-59-976Z.mp3",
+  "file": "audio/voice/b0.mp3",
+  "sha256": "6b3f7d295b3c8c3f2bcc93e860470a237edf7975dbf157effedcd5a36e9769be",
+  "seconds": 4.31
+ },
+ "b2": {
+  "text": "At one: one versus two. Two to the x leads.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153347de9daa231fdaa06d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ece02c6336a2b85aa9804257d2106ea5_speech-2026-12-06T10-04-55-004Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "aac356ce0c04c28d543be3ab31acb14b644e096189d89e2eb86995b58f67fb46",
+  "seconds": 4.493
+ },
+ "b3": {
+  "text": "At two: four and four. A tie!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15334aa6a2b6d70ee7cfba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/737e345329524d16287a2995dd4f9be7_speech-2026-12-06T10-04-57-748Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "dac8bc73c5581606411f87f241fc6e4d9a708685bc3a6603ead4d59c157faacc",
+  "seconds": 2.821
+ },
+ "b4": {
+  "text": "At three: nine versus eight. Now x squared wins!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15334d26477ba88dd87250",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5ce365a1e1a21f0848160aade1b5febe_speech-2026-12-06T10-05-00-424Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "4ac64648147339ed3667b8f705800310c746b28ce4f72fb76a25d246f01c595a",
+  "seconds": 4.493
+ },
+ "b5": {
+  "text": "At four: sixteen and sixteen. Another tie!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15334fdbf9274db2e7642e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cfeec75ff54d00964ac6921e6c85b5d7_speech-2026-12-06T10-05-02-764Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "f11b6c329224ce7d2e373f31d86affce498d52fdd8fac6dc2e00ee65a4588bd4",
+  "seconds": 3.709
+ },
+ "b6": {
+  "text": "At five: twenty-five versus thirty-two. Two to the x wins forever.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15338cc0d43e5b28f38818",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d68b728c90be666850cb3caec9d87bf3_speech-2026-12-06T10-06-02-763Z.mp3",
+  "file": "audio/voice/b6.mp3",
+  "sha256": "17a82c0f510c21ec24fe87b6060193851204d5c94eb7c1c12c97ee50d0cecd06",
+  "seconds": 6.034
+ },
+ "b7": {
+  "text": "They cross twice! Did you know that? Comment below!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1533550f51ee43739ed9fe",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/22c2d078ed4fc0deb38a92156581d587_speech-2026-12-06T10-05-08-600Z.mp3",
+  "file": "audio/voice/b7.mp3",
+  "sha256": "98526a3c9c0dc84d29f7f223c65ef19d534a6b32d5dc83136ecea853d4ddcadc",
+  "seconds": 3.788
+ }
+}

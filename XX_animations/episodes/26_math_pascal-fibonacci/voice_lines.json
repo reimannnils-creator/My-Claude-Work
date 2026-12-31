@@ -1,0 +1,57 @@
+{
+ "p1": {
+  "text": "Pascal's triangle. Every number is the sum of the two above it.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aa1770571f2fb3c00a7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ddf9865e3_speech-2026-10-29T18-04-16-395Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "9f5c38816666d10eb24324efe39d153e2e1a705f1ac1f0c3a981ee329c51be04",
+  "seconds": 3.709
+ },
+ "p2": {
+  "text": "Now add the numbers along the slanted lines.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aa55ed6b35615fbaa31",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c26e83c6b_speech-2026-10-29T18-04-19-992Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "5070c72bbb98232de8fa469a665c1e99628ec8444cf748d9a2718f2d0006e3cb",
+  "seconds": 2.351
+ },
+ "p3": {
+  "text": "One. One. Two. Three. Five. Eight. Thirteen. The Fibonacci numbers.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aa8de2ce2c2edac0dae",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/78ad66649_speech-2026-10-29T18-04-23-674Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "16b530160c7b763f1270a6287135a3a877f75e53996fe77c2d45ef75b294fe9d",
+  "seconds": 4.075
+ },
+ "p4": {
+  "text": "Each slanted line adds up to the two lines before it. That is exactly the Fibonacci rule.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aac683760e80b3e49a6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6dfe6ac00_speech-2026-10-29T18-04-26-834Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "0942dacee41b40c0c434daaf055250f3c5f7590317ce9cdb5cd90bebe601f508",
+  "seconds": 5.251
+ },
+ "p5": {
+  "text": "Two famous patterns, hiding in one triangle. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aafe534a5f9d5f5dae2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f6678e09e_speech-2026-10-29T18-04-30-062Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "1abe420f634124694c71595012c4dc0b9df637fc497b9e2ecdf9ef02bb15e371",
+  "seconds": 3.579
+ }
+}

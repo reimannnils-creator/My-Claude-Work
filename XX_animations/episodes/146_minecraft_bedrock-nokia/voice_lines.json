@@ -1,0 +1,57 @@
+{
+ "n0": {
+  "text": "You asked for it: bedrock versus a Nokia pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c0bf48df7e9c74295a7c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/37da0c3d4930f9b7061fe76ac81c0325_speech-2026-12-07T14-20-46-732Z.mp3",
+  "file": "audio/voice/n0.mp3",
+  "sha256": "0bd101454fd83c417de55db1d37a621e5560b4135014137259394a5f3d3832b1",
+  "seconds": 3.527
+ },
+ "n1": {
+  "text": "Nothing can stop a Nokia! Hyah!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c0c3519f580dedf2f6ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/92f28fee9989a11e732df3e912c9be3a_speech-2026-12-07T14-20-50-009Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "bbd4f57df7abc5b3517139c16e0df1628a2024827b807391247814ae53c30721",
+  "seconds": 1.907
+ },
+ "n2": {
+  "text": "In survival, nothing can break bedrock. Not even a Nokia.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c0c5cdafa9389bfa5183",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/59289c3db9abd162c9895d42f0bfd395_speech-2026-12-07T14-20-52-900Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "dbd49dc482d322a095f32a2e991a035bf0892351b90755a9b38b5238c3091843",
+  "seconds": 3.605
+ },
+ "n3": {
+  "text": "Well... at least my Nokia is unbreakable too.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c0c88c9983101839cf12",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/828893bcf3d2d338d3483c69992f257b_speech-2026-12-07T14-20-55-450Z.mp3",
+  "file": "audio/voice/n3.mp3",
+  "sha256": "f1f2423142281cd707f99926fc009be06d6056500c6ea3654b421819456726bf",
+  "seconds": 2.743
+ },
+ "n4": {
+  "text": "What should he try next? Comment TNT or diamond pickaxe. The winner plays next.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c0cc74caaccb78f2ae19",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4bd071f76acf6dbaf32b46a60c8f3ba4_speech-2026-12-07T14-20-58-823Z.mp3",
+  "file": "audio/voice/n4.mp3",
+  "sha256": "ca0e1315d45b0f01ad01b5f8b6276b2770a9c22d1dfb8b1e45c1ae0fb55b0c5e",
+  "seconds": 6.531
+ }
+}

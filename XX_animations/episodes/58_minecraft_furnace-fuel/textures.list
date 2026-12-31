@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+font       font/ascii.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+planks     block/oak_planks.png
+coal       item/coal.png
+blaze      item/blaze_rod.png
+kelp       block/dried_kelp_side.png
+lava       item/lava_bucket.png
+furnace    block/furnace_front.png
+furnaceon  block/furnace_front_on.png

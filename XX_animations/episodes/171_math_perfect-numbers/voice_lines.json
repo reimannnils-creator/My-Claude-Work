@@ -1,0 +1,79 @@
+{
+ "p0": {
+  "text": "Six is a perfect number. Why?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bfb580d958dc445ffa5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ff6d7b0e20a360deedde010de769f94a_speech-2026-12-11T06-45-14-417Z.mp3",
+  "file": "audio/voice/p0.mp3",
+  "sha256": "ceb4608be00a5924002cb206b7fad13b77cd213d1ee2c76295568535b10d1f07",
+  "seconds": 2.038
+ },
+ "p1": {
+  "text": "Its divisors are one, two, and three.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bfe5bf3f39497dd0123",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b6b9d1f75008bbc4c094b1e102a9a36e_speech-2026-12-11T06-45-17-045Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "34eb267dc1070e58fe2e770a740481ba2ec0dfa55293f1f53f68ad6a462c1691",
+  "seconds": 2.743
+ },
+ "p2": {
+  "text": "Add them: one plus two plus three is six!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c02967923fcb0894637",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af519ef5cbbb33315bdd796026a9b947_speech-2026-12-11T06-45-21-147Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "2fd838bf0ccf53b586a8b5dfc6d55f4b19a1be9ceca7024877765e958d77f0b8",
+  "seconds": 2.952
+ },
+ "p3": {
+  "text": "The next perfect number is twenty-eight.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c0c936ce832bd9648bc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/82032940c38e0479a3d00931b25756e1_speech-2026-12-11T06-45-24-941Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "2296ae41886c4ba1c39224dbd8e7ddfb470d7cdbf4dc6333a4943812f4e55ed4",
+  "seconds": 2.351
+ },
+ "p4": {
+  "text": "One, two, four, seven, fourteen. They add up to twenty-eight!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c1172f5a6151063d08c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7de142fdfdd409bac3a9cd770d04709_speech-2026-12-11T06-45-36-350Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "205b36f3957ffbb727aeab796658e5590101a79957ef2299abd531ee94e8fdea",
+  "seconds": 4.127
+ },
+ "p5": {
+  "text": "Then come four hundred ninety-six, and eight thousand one hundred twenty-eight.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c18aca8f9303d694554",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c067d97bf6d02c911634ca673647a98e_speech-2026-12-11T06-45-41-894Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "cfaaed4dfe8594f5407a71d96a260065086cad4a8f368d9702885d280d0b40b4",
+  "seconds": 4.78
+ },
+ "p6": {
+  "text": "Is twelve a perfect number? Comment yes or no!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c1dac1c571807beecd6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/56c2958bcbc22df9edc04e9ce205c8b1_speech-2026-12-11T06-45-47-550Z.mp3",
+  "file": "audio/voice/p6.mp3",
+  "sha256": "aa6165af3bbdaf4da3e99836b501295379d4608f61bd74115fcfd21f6a8b8f22",
+  "seconds": 3.239
+ }
+}

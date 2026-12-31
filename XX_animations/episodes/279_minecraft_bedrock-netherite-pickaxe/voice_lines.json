@@ -1,0 +1,62 @@
+{
+ "k0": {
+  "text": "Bedrock! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/77bdd00417a5cae288e80bc657623174_speech-2026-12-29T09-43-33-490Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "5f5fc76d70dbc900be5fe90edfa02958f56ea7f9a1d3204a3f27467deb79e510"
+ },
+ "k2": {
+  "text": "No! My netherite pickaxe broke!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0be1c76bf70337adcd6aeb27499a2417_speech-2026-12-29T09-43-36-152Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "fdd7a16581c8a7da89b125151981818ef0e261896069602efd9e68099faa5656"
+ },
+ "k3": {
+  "text": "In survival, bedrock never breaks. Not even with netherite.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8c246f00acffa8808b309b4684a3632e_speech-2026-12-29T09-43-38-722Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "0b32105a2634d282de68f3585ff21765314325baf4f3781e0198ec37e1db9c7c"
+ },
+ "k4": {
+  "text": "Hit like, and I get creative mode!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cc90386a0c96539e067d85a80e8ba53e_speech-2026-12-29T09-43-41-096Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "f025f874547b1df04368610cae7bdb0f77cc62da0dbe965c59c01abf57cd63cc"
+ },
+ "k6": {
+  "text": "What next: a spawner or ice? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1357e7644e3fa0236853aadf9dee70d6_speech-2026-12-29T09-43-43-612Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "6dc239a82bd0ba3161d0c5e28a15e946cd78076fd3d76cb1e2b0b77613502a89"
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f393dd60c9a66e66f89438f80a4e8be_speech-2026-12-27T12-55-33-168Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "d71fca928d6ed1f3045f9c78ddbea0979d89b58e6d77227c0b975ce27f5ed41c",
+  "seconds": 3.504,
+  "copy_from": "episodes/273_minecraft_diamond-block-stone-pickaxe/audio/voice/k1.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ae10e130cfc3e2a8b6a8c3b0aabfb0_speech-2026-12-27T12-55-35-633Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8dd9a0350b45337e0c9c58728f9165773e9e1c841719941a46c396e8fd14ac3f",
+  "seconds": 2.448,
+  "copy_from": "episodes/273_minecraft_diamond-block-stone-pickaxe/audio/voice/k5.mp3"
+ }
+}

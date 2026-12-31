@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+planks     block/oak_planks.png
+redwool    block/red_wool.png
+whitewool  block/white_wool.png
+stone      block/stone.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+zombie     entity/zombie/zombie.png
+font       font/ascii.png

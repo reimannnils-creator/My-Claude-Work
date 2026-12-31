@@ -1,0 +1,57 @@
+[
+ {
+  "start": 0.0,
+  "ep": "259_minecraft_gold-block-stone-pickaxe",
+  "dur": 21.5
+ },
+ {
+  "start": 21.5,
+  "ep": "248_minecraft_netherite-iron-pickaxe",
+  "dur": 19.73
+ },
+ {
+  "start": 41.23,
+  "ep": "262_minecraft_iron-block-wood-pickaxe",
+  "dur": 21.33
+ },
+ {
+  "start": 62.57,
+  "ep": "267_minecraft_emerald-block-stone-pickaxe",
+  "dur": 21.57
+ },
+ {
+  "start": 84.13,
+  "ep": "269_minecraft_obsidian-iron-pickaxe",
+  "dur": 21.5
+ },
+ {
+  "start": 105.63,
+  "ep": "268_minecraft_lapis-block-wood-pickaxe",
+  "dur": 20.43
+ },
+ {
+  "start": 126.07,
+  "ep": "253_minecraft_copper-gold-pickaxe",
+  "dur": 21.63
+ },
+ {
+  "start": 147.7,
+  "ep": "256_minecraft_ender-chest",
+  "dur": 20.93
+ },
+ {
+  "start": 168.63,
+  "ep": "244_minecraft_snow-diamond-pickaxe",
+  "dur": 23.23
+ },
+ {
+  "start": 191.87,
+  "ep": "236_minecraft_lapis-wood-pickaxe",
+  "dur": 18.5
+ },
+ {
+  "start": 210.37,
+  "ep": "241_minecraft_coal-stick",
+  "dur": 18.8
+ }
+]

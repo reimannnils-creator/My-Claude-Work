@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+nchest     item/netherite_pickaxe.png
+dchest     item/diamond_pickaxe.png
+ichest     item/iron_pickaxe.png
+cchest     item/stone_pickaxe.png
+gchest     item/golden_pickaxe.png
+lchest     item/wooden_pickaxe.png
+font       font/ascii.png

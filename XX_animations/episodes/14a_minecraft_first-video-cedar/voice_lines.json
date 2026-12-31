@@ -1,0 +1,46 @@
+{
+ "a1": {
+  "text": "Hi! This is my first video!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae34b214248bd4290156943",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5a60bd757_speech-2026-10-29T13-33-19-767Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "907babfe5e89d1950a6a4636ca1930182086ece12f1f2928eb444351bbf0b631",
+  "seconds": 2.808
+ },
+ "a2": {
+  "text": "Hmm. What do I have to say?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae34b24eb18779bdf05e57e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/db8ee9c9f_speech-2026-10-29T13-33-23-011Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "2a4cb3e26b73724aec4e62e990c2979c191fee7c2fd38cf7c99e84da1892108b",
+  "seconds": 2.904
+ },
+ "a3": {
+  "text": "Uh... follow for more?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae34b2abbef58f40542dc1a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bce86f975_speech-2026-10-29T13-33-26-439Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "cb928cae5c9ffa065ead657569d28cea0252b95a5ef3b57a440a7d098a6e8fb0",
+  "seconds": 3.0
+ },
+ "a4": {
+  "text": "Pleeeease leave a like and a sub!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae34b2df13f10a60cf7ce58",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/538fe9f64_speech-2026-10-29T13-33-32-169Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "0ac85b4292e92bb401e6276ea126a2f9bb59c379b87051bf0ed7bc83e782aef9",
+  "seconds": 2.448
+ }
+}

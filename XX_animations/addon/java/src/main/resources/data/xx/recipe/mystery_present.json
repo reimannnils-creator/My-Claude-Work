@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:red_dye",
+    "minecraft:tnt"
+  ],
+  "result": {
+    "count": 1,
+    "id": "xx:mystery_present"
+  }
+}

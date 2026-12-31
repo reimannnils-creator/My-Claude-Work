@@ -1,0 +1,64 @@
+{
+ "k0": {
+  "text": "Aww, why is this obsidian crying?",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/61beb200e43ebd0e15ba09d3d801527f_speech-2026-12-28T17-29-49-905Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "7765a049fbbd088f3b083bef5554e3ef5519f237f17add3d81df082e97f2afeb"
+ },
+ "k2": {
+  "text": "It dropped nothing! Now I'm crying too!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ef7ed9bdacfc3be85c43f2a882a9d6ae_speech-2026-12-28T17-29-52-511Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "2e9cc4deb05cbed0e154d35c3d651a9f9d7c6699339d76269f39f90b25fbb798"
+ },
+ "k3": {
+  "text": "Crying obsidian needs a diamond pickaxe. Iron drops nothing.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a3298d97ff5efefca7ccf8c5ec8886cb_speech-2026-12-28T17-29-55-204Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "e23c4bc11c97bb913abca9fd1470333bbef6acf6eb60d5151214898e94c32980"
+ },
+ "k6": {
+  "text": "What next: ancient debris or a netherite block? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5714041f98010dcb7fa4bb3d6897a0c9_speech-2026-12-28T17-29-58-231Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "292c84bdfd7de990ce3d14939dadb3e8ad9a1d85a1d6caa9d21ef2b92cf83f74"
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f393dd60c9a66e66f89438f80a4e8be_speech-2026-12-27T12-55-33-168Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "d71fca928d6ed1f3045f9c78ddbea0979d89b58e6d77227c0b975ce27f5ed41c",
+  "seconds": 3.504,
+  "copy_from": "episodes/269_minecraft_obsidian-iron-pickaxe/audio/voice/k1.mp3"
+ },
+ "k4": {
+  "text": "Hit like, and I get a diamond pickaxe.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/80a048af50d34fe312d3a18ea5e4a527_speech-2026-12-27T12-56-12-330Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "1a8627a36b738a7c949427be1092b2b59df13bac210120a0740a429f6e748603",
+  "seconds": 3.312,
+  "copy_from": "episodes/269_minecraft_obsidian-iron-pickaxe/audio/voice/k4.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ae10e130cfc3e2a8b6a8c3b0aabfb0_speech-2026-12-27T12-55-35-633Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8dd9a0350b45337e0c9c58728f9165773e9e1c841719941a46c396e8fd14ac3f",
+  "seconds": 2.448,
+  "copy_from": "episodes/269_minecraft_obsidian-iron-pickaxe/audio/voice/k5.mp3"
+ }
+}

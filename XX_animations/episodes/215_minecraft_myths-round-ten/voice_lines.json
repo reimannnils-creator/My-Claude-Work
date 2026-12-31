@@ -1,0 +1,26 @@
+{
+ "f0": {
+  "text": "Myths, round ten. True or false?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f0.mp3",
+  "seconds": 2.926
+ },
+ "f1": {
+  "text": "Snow golems melt in the Nether. True!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f1.mp3",
+  "seconds": 2.743
+ },
+ "f2": {
+  "text": "Villagers trade forever. False!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f2.mp3",
+  "seconds": 2.403
+ }
+}

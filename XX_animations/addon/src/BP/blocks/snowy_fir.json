@@ -1,0 +1,69 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "xx:snowy_fir",
+      "menu_category": {
+        "category": "nature"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.xx_snowy_fir",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "xx_fir_needles",
+          "render_method": "alpha_test"
+        },
+        "needles": {
+          "texture": "xx_fir_needles",
+          "render_method": "alpha_test"
+        },
+        "log": {
+          "texture": "xx_fir_log",
+          "render_method": "alpha_test"
+        },
+        "snow": {
+          "texture": "xx_fir_snow",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
+          6,
+          16,
+          6
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -7,
+          0,
+          -7
+        ],
+        "size": [
+          14,
+          16,
+          14
+        ]
+      },
+      "minecraft:placement_filter": {
+        "conditions": [
+          {
+            "allowed_faces": [
+              "up"
+            ]
+          }
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.4
+      },
+      "minecraft:light_dampening": 0
+    }
+  }
+}

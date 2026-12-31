@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Squaring a number that ends in five: thirty-five squared. Three times four is twelve, then add twenty-five: twelve twenty-five!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 7.848
+ },
+ "x1": {
+  "text": "Your turn: seventy-five squared. Comment your number!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 4.056
+ }
+}

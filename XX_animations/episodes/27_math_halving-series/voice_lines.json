@@ -1,0 +1,68 @@
+{
+ "s1": {
+  "text": "What is one half, plus one quarter, plus one eighth, going on forever?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38ab2683760e80b3e4a10",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8cc818b46_speech-2026-10-29T18-04-32-998Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "83f675571d466d465f013efe99ec1dd93d7822513eaadf68e43a1194233a20fe",
+  "seconds": 4.258
+ },
+ "s2": {
+  "text": "Take a square. Fill half of it. Then half of what is left. Then half again.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38abcd6fdb5b3fef77f61",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ed6262788_speech-2026-10-29T18-04-42-457Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "a9d54de970f771d2b59cd1e9283b2228b1bfa07adc21f6bb28321341f3654b6d",
+  "seconds": 4.545
+ },
+ "s3": {
+  "text": "The pieces never overlap, and they never leave the square.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38abf2ad17b2d241c7003",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/72924d7d5_speech-2026-10-29T18-04-45-989Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "ddcb7bed2e553865d3f17628afc6f754b58adbcb285e8fd3220598a5d18afb59",
+  "seconds": 2.821
+ },
+ "s4": {
+  "text": "So the whole sum is exactly one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38ac16c4a0dcea09f0f47",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5b44dbf2e_speech-2026-10-29T18-04-48-485Z.mp3",
+  "file": "audio/voice/s4.mp3",
+  "sha256": "d6940d45445be65fcd798bfa1b30aa4441aed26037fd7cdf1223472ed15a08d7",
+  "seconds": 2.09
+ },
+ "s5": {
+  "text": "Start with an extra one, and one plus one half plus one quarter, and so on, is exactly two.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38ac51924c854d690b70a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c73dcef7a_speech-2026-10-29T18-04-52-449Z.mp3",
+  "file": "audio/voice/s5.mp3",
+  "sha256": "31aa7f2ab12be289f5054e80fc1830fc772f7421772afc7f6ba2a64bc4c780cb",
+  "seconds": 5.381
+ },
+ "s6": {
+  "text": "Infinitely many steps. A finite answer. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38ac8e0b52194b82ff8ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2a420aa74_speech-2026-10-29T18-04-55-344Z.mp3",
+  "file": "audio/voice/s6.mp3",
+  "sha256": "39a72403e5895ca3a130dce2f45d696da8d1fd3ef1b9874aae4388014056b555",
+  "seconds": 3.84
+ }
+}

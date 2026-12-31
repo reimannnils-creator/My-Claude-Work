@@ -1,0 +1,57 @@
+{
+ "b1": {
+  "text": "Eleven times eleven is one hundred twenty-one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c90feeb5fe1fe47b1082",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6e671c589_speech-2026-11-15T15-00-30-986Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "e4d1f232d2cee3e46c875e9490dc11c187670d2b0961f1b0e14e7aec6e9b550a",
+  "seconds": 2.873
+ },
+ "b2": {
+  "text": "One hundred eleven times one hundred eleven is twelve thousand three hundred twenty-one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c9134fa3e79e4209cb7d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/70e371a7e_speech-2026-11-15T15-00-33-611Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "4ff61e947c48c7f830b2c770c6dfcd7f284b4cfc5ad0555efffafb4ae7e488bc",
+  "seconds": 4.624
+ },
+ "b3": {
+  "text": "Keep adding ones, and the digits climb up and back down.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c915116ffedff5811881",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3142c01d7_speech-2026-11-15T15-00-36-447Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "8123a611bd4f027e097004b45be2c228e72336adda88dd9acfa2353aab1fa5db",
+  "seconds": 3.004
+ },
+ "b4": {
+  "text": "With nine ones, you get one, two, three, four, five, six, seven, eight, nine, and back down to one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c918fbfb2409f9b7ebea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d058c0904_speech-2026-11-15T15-00-39-207Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "1651ed9dccc87f31fbf8794b01b05c7e0ce26999138685fe1e47f1d9b0259d10",
+  "seconds": 5.433
+ },
+ "b5": {
+  "text": "Why? Each digit counts how many ones line up in that column. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c91a38898185a2065340",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2d001f31c_speech-2026-11-15T15-00-41-831Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "bead701d8d8eaad8ea3f47e99d2a95462429ec34d3f4a6f18a13a529c75ae1b2",
+  "seconds": 4.911
+ }
+}

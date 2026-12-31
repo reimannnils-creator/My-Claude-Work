@@ -1,0 +1,26 @@
+{
+ "u0": {
+  "text": "Every ten likes build a gold block.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u0.mp3",
+  "seconds": 2.043
+ },
+ "u1": {
+  "text": "Two hundred seven likes in twelve videos!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u1.mp3",
+  "seconds": 2.368
+ },
+ "u2": {
+  "text": "Follow and comment to be in the next tower.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u2.mp3",
+  "seconds": 2.229
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "A bookshelf! I'll build a library!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea37be8dbb026da99c8d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/56d643c0561483c1910525df7918ddd8_speech-2026-12-01T15-39-33-597Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "8d4047a17af40c33355abbf3afb8b1ca870b93172f5e1cfb5b60e86f3332bd9c",
+  "seconds": 2.325
+ },
+ "k1": {
+  "text": "He mines it with an axe.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea3a6148f1f4c510f61f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/42ea6a2793887aa9439384f4b670cef6_speech-2026-12-01T15-39-37-290Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "8b702d7004f6b5934b8e55989b8fad7a231e3852a5f57a8fc4faf5d34e55123e",
+  "seconds": 1.698
+ },
+ "k2": {
+  "text": "Why are there only books?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea3c539775e9d5eb674e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c5668941545925cfea3ca6851cc3c704_speech-2026-12-01T15-39-39-849Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "21572d414f05f6bb2740056fffb887119ba2667b684bfa64fe985d6ed269b184",
+  "seconds": 1.515
+ },
+ "k3": {
+  "text": "A bookshelf drops three books. To keep the shelf, you need Silk Touch.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea3f79147612e528aae2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/41d02f441e65958cb9588cb099ec6c18_speech-2026-12-01T15-39-42-264Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "3add1febc4ad89a88c2e6f968fb9a15f1b0c90ed19e6a5af3dc03c7efcf19e8b",
+  "seconds": 4.676
+ },
+ "k4": {
+  "text": "Hit like, and he gets Silk Touch.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc166dfa383330f8a3784",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a23ab2c01feb8aed5c8c6d565ca6a733_speech-2026-11-30T18-33-09-682Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "aa608545634acf15027b9c3543e62442a3e8336b83528dd15be7aa88324446dd",
+  "seconds": 2.508
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/20e18e4ceb548a5a434868fa7633deb4_speech-2026-11-29T16-17-25-231Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ },
+ "k6": {
+  "text": "Library complete. Which block should he mine next? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea4210d76ec5d8078ac7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d9c3e81b5926521ca6bda3b63401f34d_speech-2026-12-01T15-39-45-089Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "2b9585aed4eb650087503bd3d9081ecf6942732f1621c973960df59515b80f95",
+  "seconds": 4.78
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every sword, from S to F.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e2a94e0ce56a72ffe8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9bdb7a61261f19e80f6ced7f4cf7a723_speech-2026-12-02T13-33-28-986Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "f24b3dcf68d82b47074370eaab89540f820f881c03ab2a9c43ba4a63c4601622",
+  "seconds": 2.743
+ },
+ "f1": {
+  "text": "Netherite: eight damage. S tier.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e2cd7f9bdd0681ac45d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f0d13165e45dbc3eab5d8f6c3abb926_speech-2026-12-02T13-33-31-557Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "f67651c3daef6b377a2038b51e201aef1a6d124073ce62b368c365717af53eba",
+  "seconds": 2.769
+ },
+ "f2": {
+  "text": "Diamond: seven damage. A tier.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e2f56654777d2d66767",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/07607366c6f939ac97410359eea9840d_speech-2026-12-02T13-33-33-772Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "39ddb7d3a2f9fca62d6e1701000c258d1e051070e935e9ed5980a4a84b4cc1ae",
+  "seconds": 3.579
+ },
+ "f3": {
+  "text": "Iron: six damage. B tier. Stone is C, and wood is D.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e33ac4a78735909e677",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/30c669aa394abe3c8af1161685e11adf_speech-2026-12-02T13-33-38-082Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "fd59ca2b159d8352b4d699232b2d805936ce671c1dd438836eb4bf0a727af2c8",
+  "seconds": 5.016
+ },
+ "f4": {
+  "text": "Gold hits as weak as wood, and it breaks after thirty-two hits. F tier!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e3691e477deb1e991eb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a21d268ce309ea8d74092aa75a39c83a_speech-2026-12-02T13-33-40-872Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "fa998a1ec6370bee799432fd31933045753aa832c8e9fdc33b9d7a699448d49f",
+  "seconds": 5.277
+ },
+ "f5": {
+  "text": "But gold looks so cool!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e3819d0b62cde87d705",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3cde64ed2a49c50dd0a4d4251451bee8_speech-2026-12-02T13-33-43-595Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "a7b1b5331912e0ae8202e0dd59b2fff49ed0e896d73d454647ec8749398f68a2",
+  "seconds": 1.515
+ },
+ "f6": {
+  "text": "Agree? Hit like. Disagree? Comment your own tier list, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc03a778b7e126044ddf4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/333b86476fe79226f0859f45beb08452_speech-2026-11-30T18-28-09-820Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "447346929044e03d1b1a0297b1d458901b2ca465f81f601da0f5be8b85230914",
+  "seconds": 5.878
+ }
+}

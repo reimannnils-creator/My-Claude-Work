@@ -1,0 +1,46 @@
+{
+ "i1": {
+  "text": "Where do you find iron? In two places.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c25ed04ac24e5868a752",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1cf241f980be8d2f5fc981e144abe28f_speech-2026-12-07T14-27-41-654Z.mp3",
+  "file": "audio/voice/i1.mp3",
+  "sha256": "8e6cb0031340d2af27c1bd04ceff909bf322df5b809e42acb10c2d67e41a58aa",
+  "seconds": 2.691
+ },
+ "i2": {
+  "text": "On mountains, the best level is y two hundred thirty-two.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c2611b866ee6ff4e519b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0f69ba2d341c597aaaaea6ff73e24cc8_speech-2026-12-07T14-27-43-964Z.mp3",
+  "file": "audio/voice/i2.mp3",
+  "sha256": "79e386c8e5b6ec7bd9cec85e1ae6bbd0e6ee1689cb13605760182e76edec1329",
+  "seconds": 3.004
+ },
+ "i3": {
+  "text": "Underground, it is y sixteen. Bring a stone pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c263caf4a57bf656a365",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/88ba76f4ed36c762b99f977bf905cd05_speech-2026-12-07T14-27-46-475Z.mp3",
+  "file": "audio/voice/i3.mp3",
+  "sha256": "98510c875dde628b4339de9cea16f9327b3a4768a5015e5bba8116a4d884aa1b",
+  "seconds": 3.474
+ },
+ "i4": {
+  "text": "Which ore is next? Comment copper or emerald. The winner comes next!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c2669898bdbb6467af19",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9820eb29537a7cb9ed26cd60c638ff76_speech-2026-12-07T14-27-49-320Z.mp3",
+  "file": "audio/voice/i4.mp3",
+  "sha256": "11dd43d0d00dabb722f74b2cda42b3f81e9e41847c4a8e579b9d57891a242d40",
+  "seconds": 4.598
+ }
+}

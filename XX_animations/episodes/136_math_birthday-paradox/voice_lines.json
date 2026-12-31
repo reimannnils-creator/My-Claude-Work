@@ -1,0 +1,68 @@
+{
+ "b0": {
+  "text": "How many people do you need for a fifty-fifty chance of a shared birthday?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14178ba7bb05572457012b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/503c1a1d3da1d5526d40e72f58b3f489_speech-2026-12-05T13-54-18-540Z.mp3",
+  "file": "audio/voice/b0.mp3",
+  "sha256": "c7824d9c3126300f53f926d94c01be3a0a947b405abf21baaf77876037a5eef0",
+  "seconds": 4.859
+ },
+ "b1": {
+  "text": "Most people guess one hundred eighty-three. Half of three hundred sixty-five.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14178eae800f22ae579cb7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0d4faace7abf160f63944fd8c01c86e3_speech-2026-12-05T13-54-21-318Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "63a5021932b3be24ad2eb1eb898186c6084c3219c640d76f7f96902e95d08f6c",
+  "seconds": 5.251
+ },
+ "b2": {
+  "text": "The answer is only twenty-three.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b141791cdd751bf2b78e4d9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/384c7efbae6c26c1267ca38d991796dc_speech-2026-12-05T13-54-24-069Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "5129a8f9fe10fc01586813fcbc4079b1008a6792bcf04e9e261b2a9c6d4d1b3b",
+  "seconds": 2.168
+ },
+ "b3": {
+  "text": "Every pair of people is one chance for a match. Twenty-three people make two hundred fifty-three pairs.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14179368ab5b38a29189dc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6f20480ac1f9541431d91895ff85daee_speech-2026-12-05T13-54-26-643Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "5d5cdab39f210e2b58f2c60f0dfdadc85c57b7048b36d2c9fcca570d4afe6000",
+  "seconds": 7.367
+ },
+ "b4": {
+  "text": "With fifty-seven people, it is already ninety-nine percent.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b141796fbc8a24e9c281ce9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/656e4fff85e42e4f3b9882939c7243b5_speech-2026-12-05T13-54-28-942Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "3613d2c92983c11bd78920e3b57a53d1ff2dae5dcb478047609c943e69f2f0d0",
+  "seconds": 3.997
+ },
+ "b5": {
+  "text": "Did you guess right? Comment your number!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1417989ab39493d1da3d4d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4691a5064c37bfaa409bc63eb044e514_speech-2026-12-05T13-54-31-196Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "ce5bfc07536eab91cebd0712010288ee1d28cfc4457f64a83dc6b4b98abbbbc7",
+  "seconds": 2.534
+ }
+}

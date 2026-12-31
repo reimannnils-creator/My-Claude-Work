@@ -1,0 +1,57 @@
+{
+ "t0": {
+  "text": "You voted for TNT! Let's blow up the bedrock.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c9297822a43493f54069",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af627c76329cdbd6e2e17c5befdb7630_speech-2026-12-07T14-56-40-107Z.mp3",
+  "file": "audio/voice/t0.mp3",
+  "sha256": "7383b0e955733e332200f546f25051b106d005b7a55d80fd407f32779337bede",
+  "seconds": 2.403
+ },
+ "t1": {
+  "text": "Light it up! Everybody run!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c92bcd10a69682579d18",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6d6994b61a44478cc3b8ddaf9d08241d_speech-2026-12-07T14-56-42-486Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "ddc54f0dab7f90f91e5d6026bb86358cae8e4f20ad809b3e60fbd50a02c56285",
+  "seconds": 1.62
+ },
+ "t2": {
+  "text": "Boom! But bedrock is immune to explosions. Not even a crack.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c92e6740eef86e6232a4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b161b86240c4283c69ad589cccb5f49b_speech-2026-12-07T14-56-44-996Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "9dc5693aa9510b90d9cc12c2bf1f4bca9e30b76d2ee63d9d9bc2598c32ef8bcb",
+  "seconds": 3.605
+ },
+ "t3": {
+  "text": "Well... at least it looked cool.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c930537042eb59035155",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/585c12d2d79eb0747b69180e119c8d42_speech-2026-12-07T14-56-47-505Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "97ab168076b3cf76ad1d795c12e3a46bb1a4910ab8060647b2eadf7e5a79687b",
+  "seconds": 1.933
+ },
+ "t4": {
+  "text": "You decide what comes next. Follow, and keep voting!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c71daff6b8ea1e0ef8c3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34935e22ac43207c8b122f8d5c7ba9ac_speech-2026-12-07T14-47-56-191Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "0f5216e10445d041cb04ff59454688c56ed2b3a043d41632d9c3ec0c9ae824a8",
+  "seconds": 3.474
+ }
+}

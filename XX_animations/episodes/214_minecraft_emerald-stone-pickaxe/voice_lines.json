@@ -1,0 +1,58 @@
+{
+ "k0": {
+  "text": "Emerald! Time to trade!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k0.mp3",
+  "seconds": 1.855
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k1.mp3",
+  "seconds": 2.456
+ },
+ "k2": {
+  "text": "Where is my emerald?!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k2.mp3",
+  "seconds": 1.384
+ },
+ "k3": {
+  "text": "Emerald needs an iron pickaxe. Stone drops nothing.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k3.mp3",
+  "seconds": 3.344
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k4.mp3",
+  "seconds": 2.952
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k5.mp3",
+  "seconds": 1.019
+ },
+ "k6": {
+  "text": "Which ore next: coal or copper? Comment A or B!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k6.mp3",
+  "seconds": 4.728
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:spruce_sapling",
+    "minecraft:snowball"
+  ],
+  "result": {
+    "count": 1,
+    "id": "xx:snowy_fir"
+  }
+}

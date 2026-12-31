@@ -1,0 +1,68 @@
+{
+ "u1": {
+  "text": "In nineteen sixty-three, a mathematician got bored in a meeting, and started doodling.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aea05cb2911402125ea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8c907cc77_speech-2026-10-29T18-05-28-822Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "8fd2c1f5b9610e6158e87840a2ae64a01a1ca16b97a3550619ee03fe24731629",
+  "seconds": 4.676
+ },
+ "u2": {
+  "text": "He wrote the numbers in a square spiral, and circled every prime.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38aec1edd315c412404e4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0135f631d_speech-2026-10-29T18-05-31-788Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "47adba3b7f9d87e9d0e0ed690eda5c7c84d00067e0a4494489d58dd8caae80c8",
+  "seconds": 3.788
+ },
+ "u3": {
+  "text": "Primes should look random. But they line up along diagonals.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38af05d4bdd72f1bc4d96",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0fcddf4f2_speech-2026-10-29T18-05-35-123Z.mp3",
+  "file": "audio/voice/u3.mp3",
+  "sha256": "967a78da8be883d586656e5faf20bf83da357c06437fbd3098ba454d0d1b509e",
+  "seconds": 3.239
+ },
+ "u4": {
+  "text": "Euler found that n squared plus n plus forty-one gives primes for forty numbers in a row.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38af3226b1ed92430ed4d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3e1964bb3_speech-2026-10-29T18-05-38-224Z.mp3",
+  "file": "audio/voice/u4.mp3",
+  "sha256": "a8d85936760a719bac410b33d1c283346831e369df04adb61df5a9e43cdfa0e0",
+  "seconds": 5.277
+ },
+ "u5": {
+  "text": "Why some diagonals are so rich in primes is still only partly understood.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38af6ef61963988fa4189",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/431c750c9_speech-2026-10-29T18-05-41-222Z.mp3",
+  "file": "audio/voice/u5.mp3",
+  "sha256": "770cccf85d5772d2e1bb2ad4ad24872cf3b21d3019cfff93c8937cf70e962e52",
+  "seconds": 4.493
+ },
+ "u6": {
+  "text": "Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae38af9c945568933d4ff55",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bb8391d93_speech-2026-10-29T18-05-44-044Z.mp3",
+  "file": "audio/voice/u6.mp3",
+  "sha256": "8f35d79d9f2cccfe68a21225dc44c314da6a6bd56d88217647ede0684cca01ac",
+  "seconds": 1.202
+ }
+}

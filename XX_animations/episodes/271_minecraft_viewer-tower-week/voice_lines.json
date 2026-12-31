@@ -1,0 +1,29 @@
+{
+ "u0": {
+  "text": "Every ten new subscribers, I mine one block!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f29c7a4754d1539425bc527f363bd542_speech-2026-12-27T12-56-17-444Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "409b9756c2d5c83e57e8a1288f772a08514fd97f18dddf6683c31b6dac17e14d",
+  "seconds": 4.32
+ },
+ "u1": {
+  "text": "Seven hundred and seventy new subscribers in one week! You are amazing!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0bc0e336f4096d3d8f86122134539f06_speech-2026-12-27T12-56-20-423Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "69db43e7305b9e8c38064e1f23d76c45b40ba5fd7e7179e3fbcee70d3752c752",
+  "seconds": 6.264
+ },
+ "u2": {
+  "text": "Halloween Maisie, you're in the tower! Comment, and you're next!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb5e8fddb422c8f6650db9f9b7a591a0_speech-2026-12-27T12-56-23-259Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "266ff10bcdba3ec6a6bae3e281566ee22f97a48b89c3a1b0166ae10d6593d529",
+  "seconds": 5.112
+ }
+}

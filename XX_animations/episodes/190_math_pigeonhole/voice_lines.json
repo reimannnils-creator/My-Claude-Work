@@ -1,0 +1,26 @@
+{
+ "g0": {
+  "text": "Thirteen people. Two share a birth month. Always!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/g0.mp3",
+  "seconds": 3.204
+ },
+ "g1": {
+  "text": "Only twelve months!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/g1.mp3",
+  "seconds": 1.347
+ },
+ "g2": {
+  "text": "Five sock colors: how many socks make a pair? Comment your number!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/g2.mp3",
+  "seconds": 3.483
+ }
+}

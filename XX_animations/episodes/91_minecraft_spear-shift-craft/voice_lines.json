@@ -1,0 +1,68 @@
+{
+ "n1": {
+  "text": "You said I forgot the spear. It costs one diamond and two sticks.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044ad89accfcaca94ca8b6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/885b1bacc87108197d98715b6aafb80e_speech-2026-11-23T14-16-55-256Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "fde6154fcd6274bf60dd3db43fabd1acd34e66aabe9ef93f0b99519396fe4412",
+  "seconds": 3.762
+ },
+ "s1": {
+  "text": "Just one spear. No shift-click this time!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044adaa84d66bfd4ae4067",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1a99e74686803983b032fbd3901cacec_speech-2026-11-23T14-16-57-719Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "1cf9626c30a133d1eb09ceef4ba7f519db1e2914dfcf4310a680c35c5225624c",
+  "seconds": 2.534
+ },
+ "s2": {
+  "text": "Okay... maybe one more.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044ae1ba4bb4aa5e559b06",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bf04d44753fb9c31ef3fca180e32d5bb_speech-2026-11-23T14-17-04-672Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "24a14b2112ba8e13098365453dc7abb4ad9403617949e5a8d6eb30cfdc6f4814",
+  "seconds": 1.62
+ },
+ "n2": {
+  "text": "He pressed shift. Again.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044ae4e81d102d3c32ac43",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6835395a5c43e2abbfaf87d7d73a1713_speech-2026-11-23T14-17-07-258Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "d934575561bb417de7907f2fecf231e5eadef912dcf149ccc4e67b9e7264b8b0",
+  "seconds": 1.75
+ },
+ "s3": {
+  "text": "Thirty-two spears?! Why do I keep doing this?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044ae62fa5407b7ab00977",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/09391ddde9d7d9c8b01fc50dcd1b44f2_speech-2026-11-23T14-17-09-714Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "571b4a9703a1767803ce832d31d88eef154bf993c59cd60299630cc9136b1907",
+  "seconds": 2.743
+ },
+ "n3": {
+  "text": "Shift-click crafts until the sticks run out. Follow for part three!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044ae9adc32fefa2978ccc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1dde85b589427bb12b98296659a972c9_speech-2026-11-23T14-17-12-073Z.mp3",
+  "file": "audio/voice/n3.mp3",
+  "sha256": "1c5b2797ce4cacd9ddf4f75b75403cc9671b1473f0570819761d5ef74b5baf11",
+  "seconds": 3.762
+ }
+}

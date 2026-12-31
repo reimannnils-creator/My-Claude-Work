@@ -1,0 +1,26 @@
+{
+ "b0": {
+  "text": "Which digit do numbers start with most often?",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/b0.mp3",
+  "seconds": 2.461
+ },
+ "b1": {
+  "text": "It is one! About thirty percent.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/b1.mp3",
+  "seconds": 1.904
+ },
+ "b2": {
+  "text": "Second most common? Comment your digit!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/b2.mp3",
+  "seconds": 2.276
+ }
+}

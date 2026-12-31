@@ -1,0 +1,79 @@
+{
+ "z0": {
+  "text": "Walk to the wall: first half of the way, then half of the rest.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b09148c6ad2480edd3583",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6d70b7ebd1516311a363b6020a990cad_speech-2026-12-10T20-18-26-846Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "ee34d4e4ed24557496a4e2d3f61d94f5c1288b730dea3ef357e7021eb4b320ce",
+  "seconds": 4.127
+ },
+ "z1": {
+  "text": "One half. Then one quarter.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b09170c9e9a0b4be6f3b3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5566a581559b8fe174d3fbc8488fdfec_speech-2026-12-10T20-18-29-906Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "75159a3fd18227686b1bbcc9321e61d0b7d1e4829fe4151a630b3081974fcc7e",
+  "seconds": 2.116
+ },
+ "z2": {
+  "text": "Then one eighth, one sixteenth, and so on.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0919613db104d0bf8e97",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/124a6b60a8dc7cb57944ce155bb263c5_speech-2026-12-10T20-18-32-976Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "4f479299952a65f0f8d5a233c8aa1c2939818c45a6f5854df308ecfe0caa1c90",
+  "seconds": 3.291
+ },
+ "z3": {
+  "text": "You never stop adding, but the pieces get tiny.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b091d7130d1e92871ee82",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/60fa96358a2290c8a3dfd475f5556d61_speech-2026-12-10T20-18-36-117Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "e0740384a8803ea9b023103657cfe324d97787ecc51eec4ad1becf0195ab4aab",
+  "seconds": 3.187
+ },
+ "z4": {
+  "text": "Together they fill the whole square. Forever, the sum is exactly one!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b091f48627e283fbdb992",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cd96b5bcb2536bc93587cf5e2ac7d117_speech-2026-12-10T20-18-38-893Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "378cb596f03beec6cfdcee5a2c08a72128248ad0e1d4595aa7867d0bde896c27",
+  "seconds": 6.504
+ },
+ "z5": {
+  "text": "So infinitely many numbers can add up to a finite number.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0922b6609899c4237568",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a085437c54b94d9d8c8c807ac6149d84_speech-2026-12-10T20-18-41-770Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "1a0c95cae1ee176901b3ce3f5ddc9bf60eeb66ab20de78ddd264ca316c2a604d",
+  "seconds": 4.075
+ },
+ "z6": {
+  "text": "Does one half plus one third plus one quarter, forever, also stop? Comment yes or no!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b092540621a9fd1ad82bb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ded5a5888119794e965138352c49669c_speech-2026-12-10T20-18-44-813Z.mp3",
+  "file": "audio/voice/z6.mp3",
+  "sha256": "ce79a4273ef9958219d4708ab07e03672db2bd4c7482d410d82032be6be65592",
+  "seconds": 7.001
+ }
+}

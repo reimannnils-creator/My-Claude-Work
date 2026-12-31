@@ -1,0 +1,13 @@
+== 130_math_function-sounds.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=29.100000
+size=12364378
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.0 LUFS
+    LRA:         7.0 LU
+    Peak:       -3.0 dBFS

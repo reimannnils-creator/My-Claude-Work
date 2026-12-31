@@ -1,0 +1,57 @@
+{
+ "g1": {
+  "text": "Challenge! How far can I fall and still survive?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae3789d165590bc272fd554",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2ac191237_speech-2026-10-29T16-47-24-491Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "9b9b4fd2d0ad610057669d90cc98a049aa93cb1fe9e3a09212100f9a4f6305b2",
+  "seconds": 4.248
+ },
+ "g2": {
+  "text": "Three blocks? Free. Ten blocks? Ouch. Twenty-two blocks? Half a heart!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378a1f47b56383a34148c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/25d14dd17_speech-2026-10-29T16-47-28-339Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "bbc41c979f78d4f9df24d5dbf8a9daa8ac5787378ae2fd06039344c296fb99ad",
+  "seconds": 6.768
+ },
+ "g3": {
+  "text": "Twenty-three blocks... Well. That's the limit.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378a4ce40a93029c8f6c6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3d2b1c51c_speech-2026-10-29T16-47-31-532Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "5663f375740a369048c5ff14379a77194c942173db56f05b8aa45231f9210ea8",
+  "seconds": 3.72
+ },
+ "g4": {
+  "text": "New plan! One water bucket, from a hundred blocks up.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378a8d93e03229db7e44c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/96d92a5c1_speech-2026-10-29T16-47-35-017Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "d9aee164d1032d64aaf906fee1227c94667cea8165229bbfd8ef28b21d6993b3",
+  "seconds": 3.768
+ },
+ "g5": {
+  "text": "Zero damage! Water, hay, or slime. Follow for more!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378ac83956f94b2c58e3b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a04f0fa7_speech-2026-10-29T16-47-38-857Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "d8eb41f013fc9d8ed084f7a7d7585f2b037715f02d7989c6adfcbf34a37ee784",
+  "seconds": 4.656
+ }
+}

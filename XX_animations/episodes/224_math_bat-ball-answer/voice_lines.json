@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Bat and ball: the ball costs five cents, not ten. Ten cents would make the total one dollar twenty.",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 8.202
+ },
+ "x1": {
+  "text": "New one: a pen and a cap cost three thirty. The pen costs three dollars more. How much is the cap? Comment your number!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 10.397
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Nine times seven on your fingers! Fold down the seventh finger: six on the left, three on the right. Sixty-three!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 8.256
+ },
+ "x1": {
+  "text": "Your turn: nine times four. Comment your number!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 3.648
+ }
+}

@@ -1,0 +1,14 @@
+[page] [.WebGL-0x2d24003be000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2d24003be000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+frame 0/739  1s
+[page] [.WebGL-0x2d24003be000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2d24003be000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/739  44s
+frame 180/739  90s
+frame 270/739  135s
+frame 360/739  184s
+frame 450/739  234s
+frame 540/739  279s
+frame 630/739  318s
+frame 720/739  358s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/260_minecraft_powder-snow-frostbite/out/260_minecraft_powder-snow-frostbite.mp4 (368s)

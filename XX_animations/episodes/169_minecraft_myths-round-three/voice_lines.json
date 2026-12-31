@@ -1,0 +1,68 @@
+{
+ "f0": {
+  "text": "Minecraft myths, round three. True or false?",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bb9e5f4a4836ed9df27",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2c441c6da7beca00c91f7d9a2d4b006f_speech-2026-12-11T06-44-07-879Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "cb10be59914e40ff73612e3c3bf5c14156f189dd64319cf1a9ac82f51b30ed04",
+  "seconds": 3.161
+ },
+ "f1": {
+  "text": "Diamonds are the rarest ore. False! Emeralds are rarer.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bbb93e2f474f475a0c0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/227985a1af039419179979d694940e1b_speech-2026-12-11T06-44-10-737Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "a80d919a8b6a8abb0a49c087a0fbe780c70d01cf2df0dafa6aa8cd9bee68d079",
+  "seconds": 5.042
+ },
+ "f2": {
+  "text": "A bucket of milk cures all potion effects. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bbe07a37bc1d1c6bbd5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/99528dec4800731ad29219c2e925bfac_speech-2026-12-11T06-44-13-739Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "a3a7a25a7930f668a58bdbbb98f2e705edc1bbf388138af74cf3a85e99a641ca",
+  "seconds": 3.37
+ },
+ "f3": {
+  "text": "A golden apple can cure a zombie villager. True! But you also need a weakness potion.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bc2f1574a8b42d23242",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f5c72ecdb979fa5d27ce74b5e56e4aaa_speech-2026-12-11T06-44-16-983Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "67f476f1d80f2463531e98ed71bab688abb1b156cd3406182b17e70ae155eee0",
+  "seconds": 5.433
+ },
+ "f4": {
+  "text": "Snow golems are safe in the rain. False! Rain hurts them.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bc42a32adfd0db7a444",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5b6727c8d972004bba339fc272e0d11a_speech-2026-12-11T06-44-19-806Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "c92ab50f533a223c48a5a72608ee1e0ab02edb16ba2bb85c649ad270630429d5",
+  "seconds": 3.709
+ },
+ "f5": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bc79b58351ca1cca28b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/49d4924e3e7093a6c341150343513ec7_speech-2026-12-11T06-44-22-526Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d71e00c248764f3274c36c0b94c1e2cca7f9cf4fb5ee040f8b9eae09c258ce76",
+  "seconds": 2.769
+ }
+}

@@ -1,0 +1,83 @@
+{
+ "a0": {
+  "text": "Erice writes: add little Christmas trees, a Santa villager that gives coal if you're bad and diamonds if you're good, and Santa hats. Okay, challenge accepted!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/348957a029620128e2fbdcbaa9cb8dfe_speech-2026-12-26T15-34-26-506Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "f902ae1ff62be2a427cd227b698738ba6c5988562318e017fcb7a769a960e79f",
+  "seconds": 11.4
+ },
+ "code": {
+  "text": "So I coded him. Hurt a villager, and the game remembers it.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/307181e91117366fd0045be1c503c14e_speech-2026-12-26T15-34-29-283Z.mp3",
+  "file": "audio/voice/code.mp3",
+  "sha256": "f996b89c1cd24be5c59fbce5d3dcd8f34dff9ab06778e25c02e7515226d11674",
+  "seconds": 4.848
+ },
+ "t1a": {
+  "text": "Test one. I was super nice all day...",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ae4a48aebb5f355ade4c650a75178394_speech-2026-12-26T15-34-31-674Z.mp3",
+  "file": "audio/voice/t1a.mp3",
+  "sha256": "368b4098102efb008c67046807c424fca59eec6977b9a6c76866aad414fdd94b",
+  "seconds": 4.056
+ },
+ "t1b": {
+  "text": "Yes! A diamond! It actually works!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7e7d27f4b4f1ec654d9c4db41fe635cb_speech-2026-12-26T15-34-34-221Z.mp3",
+  "file": "audio/voice/t1b.mp3",
+  "sha256": "3ddf42ebeb9ac4d32177eba394dcbec4d1634b8a9bb9d074117c8955eead06bb",
+  "seconds": 4.416
+ },
+ "t2a": {
+  "text": "Test two. One tiny punch. For science.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3c468d90cd18253483365a26b7909a18_speech-2026-12-26T15-34-36-863Z.mp3",
+  "file": "audio/voice/t2a.mp3",
+  "sha256": "c49ef59e79bc342d38c241ef49ae91e3e6f42cad7db2bcce06919ba0babf22bd",
+  "seconds": 4.8
+ },
+ "t2b": {
+  "text": "Coal?! On my head? Okay... I deserved that.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8ce9e9db75117fa01a7025da5011fe5b_speech-2026-12-26T15-34-39-555Z.mp3",
+  "file": "audio/voice/t2b.mp3",
+  "sha256": "a212b21a8ef352291435ec4ea5f805daf9c97b8a066b19a92200bff8c67db497",
+  "seconds": 4.248
+ },
+ "hat": {
+  "text": "And the hat: three red wool and one snowball.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/12d6c5bd9eff06ae3167dfbb15f3cbde_speech-2026-12-26T15-34-42-293Z.mp3",
+  "file": "audio/voice/hat.mp3",
+  "sha256": "c09f89988cb0b64b1052476a56acc9c3f082f7c9733a5687707da9e25d0784f5",
+  "seconds": 4.464
+ },
+ "look": {
+  "text": "How do I look?",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d8299f451e691c019889977dd2fb54d1_speech-2026-12-26T15-34-44-672Z.mp3",
+  "file": "audio/voice/look.mp3",
+  "sha256": "51a25f37121b9cbb23e9761f1c7cc2a820fc1d7a71ba1a7a40deec9aac71b76f",
+  "seconds": 2.904
+ },
+ "vnext": {
+  "text": "What should part four add? Comment it, and I'll actually build it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/694b062885bbda3fad5ad1391085b1a1_speech-2026-12-26T15-34-47-364Z.mp3",
+  "file": "audio/voice/vnext.mp3",
+  "sha256": "6dec88878501088cad71670d2b372f8fcd0db7ecf96b411e6eb1a1eb816a48da",
+  "seconds": 4.416
+ }
+}

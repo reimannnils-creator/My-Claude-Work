@@ -1,0 +1,40 @@
+thickness after n folds
+  n= 0                     0.1 mm   shown as: 0.1 mm
+  n= 1                     0.2 mm   shown as: 0.2 mm
+  n= 2                     0.4 mm   shown as: 0.4 mm
+  n= 3                     0.8 mm   shown as: 0.8 mm
+  n= 7                    12.8 mm   shown as: 12.8 mm
+  n=10                   102.4 mm   shown as: 102.4 mm
+  n=23               838,860.8 mm   shown as: 838.9 m
+  n=29            53,687,091.2 mm   shown as: 53.7 km
+  n=30           107,374,182.4 mm   shown as: 107.4 km
+  n=40       109,951,162,777.6 mm   shown as: 109,951 km
+  n=41       219,902,325,555.2 mm   shown as: 219,902 km
+  n=42       439,804,651,110.4 mm   shown as: 439,805 km
+
+[OK ] p1 doubling 0.1 -> 0.2 -> 0.4 -> 0.8 mm ['0.1 mm', '0.2 mm', '0.4 mm', '0.8 mm']
+[OK ] n=7 notebook 12.8 mm 
+[OK ] n=10 hand 102.4 mm 
+[OK ] n=23 taller than the Burj Khalifa (838.9 m > 828 m), n=22 is not 838.9 m vs 419.4 m
+[OK ] n=30 above the edge of space (107.4 km > 100 km), n=29 is not 107.4 km vs 53.7 km
+[OK ] n=41 still below the Moon (219,902 km < 384,400 km) 219,902 km
+[OK ] n=42 past the Moon (439,805 km > 384,400 km) 439,805 km, +55,405 km, x1.144
+[OK ] 42 is the FIRST n beyond the Moon 
+[OK ] first n above Burj / edge of space = 23 / 30 
+
+log-axis crossing points (fractional fold counts): Burj 22.98, space 29.90, Moon 41.81
+
+each fold adds as much as the whole stack before it (p3 panel)
+[OK ] fold 30 adds 53.7 km = the stack after 29 folds 53.7 km vs 53.7 km
+[OK ] ... and the stack after 29 folds = original sheet + every earlier fold 
+
+linear bar chart folds 1..30 (520 px for fold 30): bars under one pixel
+  last fold with a bar under 1 px: 20  (h=0.51 px; fold 21: 1.02 px)
+[OK ] folds 1..20 under 1 px 
+
+p5 card
+[OK ] 2^42 = 4,398,046,511,104 4,398,046,511,104
+[OK ] 2^42 is about 4.4 trillion 4.398 trillion
+[OK ] 0.1 mm x 2^42 = 439,805 km 439,804.65 km
+[OK ] linear intuition 42 x 0.1 mm = 4.2 mm 
+  reality / intuition = 104,715,393,122  (about 1.05e+11)

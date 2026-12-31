@@ -1,0 +1,14 @@
+# name     path (relative to assets/minecraft/textures)
+heart_c    gui/sprites/hud/heart/container.png
+heart_f    gui/sprites/hud/heart/full.png
+heart_h    gui/sprites/hud/heart/half.png
+bucket     item/water_bucket.png
+hay_s      block/hay_block_side.png
+hay_t      block/hay_block_top.png
+slime      block/slime_block.png
+bricks     block/stone_bricks.png
+gtop       block/grass_block_top.png
+dirt       block/dirt.png
+water      block/water_still.png
+craft      block/crafting_table_front.png
+font       font/ascii.png

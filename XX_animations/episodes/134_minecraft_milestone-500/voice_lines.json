@@ -1,0 +1,57 @@
+{
+ "x0": {
+  "text": "We just hit five hundred subscribers!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1417670f80536860d0ebf3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ecff071fe9a282857b8cc475114f2340_speech-2026-12-05T13-53-42-861Z.mp3",
+  "file": "audio/voice/x0.mp3",
+  "sha256": "d27074ec9fcdf6e3eb7f3b9409210c609f7c48599b8b3d32ef4e841d8326ea19",
+  "seconds": 2.116
+ },
+ "x1": {
+  "text": "Two weeks ago it was three hundred thirty-seven. Thank you!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14176a000ca181343c5b3c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6ee4c52a6658cb3a391bbf6e91079c5b_speech-2026-12-05T13-53-45-179Z.mp3",
+  "file": "audio/voice/x1.mp3",
+  "sha256": "6b79f3db9d8d4d0b274b85323752e1bb6c06723b16719066efbb08cf532d550e",
+  "seconds": 3.004
+ },
+ "x2": {
+  "text": "And a promise is a promise.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14176c42cb60b3cbbc5223",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ad5c08d71c671f3ab5dd2cf7802e1a4f_speech-2026-12-05T13-53-47-259Z.mp3",
+  "file": "audio/voice/x2.mp3",
+  "sha256": "250e9b642456660e58df5de00f23009f4aa6e02d2e910f172fad2a09ae253e90",
+  "seconds": 1.62
+ },
+ "x3": {
+  "text": "My netherite pickaxe! Finally!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14176e2006c3ae3dba4b93",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4caaff839961688331a2f1b11b33f7c8_speech-2026-12-05T13-53-49-396Z.mp3",
+  "file": "audio/voice/x3.mp3",
+  "sha256": "da09890ae3dcf960f43493cba483d406ee383717458016aafba50965eb38a988",
+  "seconds": 2.09
+ },
+ "x4": {
+  "text": "Next goal: six hundred. Subscribe and help him get there!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14177075f24ad167d56d49",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c09ca16f26658f7723bfde38dcd95fec_speech-2026-12-05T13-53-51-687Z.mp3",
+  "file": "audio/voice/x4.mp3",
+  "sha256": "a8f943ffe56a77feeee9035625174445d342b443615149833a7941f67790b06a",
+  "seconds": 3.788
+ }
+}

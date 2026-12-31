@@ -1,0 +1,18 @@
+{
+ "h0": {
+  "text": "Ten people shake hands. Everyone with everyone.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/h0.mp3",
+  "seconds": 2.74
+ },
+ "h1": {
+  "text": "Forty-five handshakes! Twenty people? Comment your number!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/h1.mp3",
+  "seconds": 3.297
+ }
+}

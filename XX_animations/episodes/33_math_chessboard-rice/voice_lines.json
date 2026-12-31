@@ -1,0 +1,68 @@
+{
+ "r1": {
+  "text": "A chessboard has sixty-four squares. One grain of rice on the first, two on the second, four on the third.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcb65b29cadb286e7196",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/df6889bd1_speech-2026-10-30T20-23-17-040Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "9d9afc96ee0abb5b27bd6ee7140c5b0a0c21c189c6bf8f5bc4514407087a0945",
+  "seconds": 5.93
+ },
+ "r2": {
+  "text": "Keep doubling on every square.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcb86531c3d1920b66ee",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a2e473167_speech-2026-10-30T20-23-19-400Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "45564c0824cec56a98d75c97b1b8001b1e3788e33a6f3a12280f8dd486b80985",
+  "seconds": 1.698
+ },
+ "r3": {
+  "text": "The last square alone holds more than nine quintillion grains.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcbab3a55b90b16205da",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5c2ba5f68_speech-2026-10-30T20-23-21-740Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "55b65c414425dd12723688c61c024d9f5b47b2c04f15d914c97bc9702017d315",
+  "seconds": 3.579
+ },
+ "r4": {
+  "text": "In total, two to the sixty-fourth minus one. More than eighteen quintillion grains.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcbd616dbbee41f7a656",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d90cb220b_speech-2026-10-30T20-23-24-208Z.mp3",
+  "file": "audio/voice/r4.mp3",
+  "sha256": "5725f5c9a5c1612aa9b7f533079fb2b7e87b94a6cd86c2cdb0a028a4e07bea0c",
+  "seconds": 4.598
+ },
+ "r5": {
+  "text": "That is hundreds of years of the entire world's rice harvest.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcbf7823460231e744f5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/da4e0bd5c_speech-2026-10-30T20-23-26-496Z.mp3",
+  "file": "audio/voice/r5.mp3",
+  "sha256": "2cf6e5e788be2cefa821b8c90d3428262ac1fb0dec5f24824949e54028df1102",
+  "seconds": 3.37
+ },
+ "r6": {
+  "text": "Doubling beats everything. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcc1b8ce6bb9364b66aa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4b26f44fb_speech-2026-10-30T20-23-28-772Z.mp3",
+  "file": "audio/voice/r6.mp3",
+  "sha256": "eba40d69cce1eddfe3ce77b8e03e174a0268968e2a7f32c5a44460018123265c",
+  "seconds": 2.534
+ }
+}

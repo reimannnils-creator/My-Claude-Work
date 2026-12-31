@@ -1,0 +1,269 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>XX_animations branding</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="textures.js"></script>
+<script>
+// Channel branding: banner (2560x1440, safe area 1546x423 in the centre) and profile picture (800x800).
+// Everything is drawn in code (deterministic, seeded); only the Minecraft textures are originals.
+const MODE = new URLSearchParams(location.search).get('m') || 'banner';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = MODE === 'banner' ? 2560 : 800, H = MODE === 'banner' ? 1440 : 800;   // modes: banner | profile | profilemath
+const K = +(new URLSearchParams(location.search).get('k') || 1);   // render scale: K=4 gives 4x the pixels, same picture
+cv.width = W * K; cv.height = H * K; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.scale(K, K);
+const IMG = {}, FONT_W = {};
+const rad = d => d * Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function silhouette(c, color) { const o = mk(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return o; }
+const dim = hex => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * .3).toString(16).padStart(2, '0')).join('');
+let FONT; const _atlas = {};
+function mcWidth(s, k) { let w = 0; for (const ch of s) w += FONT_W[ch.charCodeAt(0)] ?? 6; return w * k; }
+function mcText(s, x, y, o = {}) {
+  const k = o.k || 6, col = o.color || '#fff', atlas = c => _atlas[c] || (_atlas[c] = silhouette(FONT, c));
+  const w = mcWidth(s, k), px = o.align === 'left' ? x : x - w / 2, py = y - 4 * k;
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const pass = (a, dx, dy) => { let cx = px; for (const ch of s) { const c = ch.charCodeAt(0); if (c !== 32) ctx.drawImage(a, (c % 16) * 8, Math.floor(c / 16) * 8, 8, 8, cx + dx, py + dy, 8 * k, 8 * k); cx += (FONT_W[c] ?? 6) * k; } };
+  if (o.outline) for (let a = 0; a < 16; a++) pass(atlas('#000'), Math.cos(a / 16 * 6.283) * k * 1.1, Math.sin(a / 16 * 6.283) * k * 1.1);
+  pass(atlas(o.shadow || dim(col)), k * 1.2, k * 1.2); pass(atlas(col), 0, 0);
+  ctx.restore();
+}
+function tile(name, x, y, size) { ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG[name], x, y, size, size); }
+
+// ---------------------------------------------------------------- helpers
+function sparkle(x, y, r, a = 1) {   // four-pointed concave star (Gemini style)
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function stars(n, seed, rect, avoid) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const x = rect[0] + r() * rect[2], y = rect[1] + r() * rect[3], big = r();
+    const rr = big > .94 ? 34 + r() * 18 : big > .7 ? 14 + r() * 10 : 5 + r() * 6;
+    if (avoid && avoid(x, y, rr)) continue;
+    sparkle(x, y, rr, .55 + r() * .45);
+  }
+}
+function ik(a, b, l1, l2, bend) {
+  const dx = b[0] - a[0], dy = b[1] - a[1]; let d = Math.hypot(dx, dy); d = Math.min(d, l1 + l2 - .01);
+  const ang = Math.atan2(dy, dx), A = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  return [a[0] + Math.cos(ang + bend * A) * l1, a[1] + Math.sin(ang + bend * A) * l1];
+}
+function limb(pts, lw) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); };
+  ctx.strokeStyle = '#000'; ctx.lineWidth = lw * 1.5; path(); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; path(); ctx.restore();
+}
+// --- the sword as a small 3D voxel model (each texel is an extruded block), slanted towards the viewer
+const POSE3D = { yaw: -30, pitch: -12, thick: 2.4 };
+const FACES = [
+  [[0, 0, 1], [[-.5, -.5, .5], [.5, -.5, .5], [.5, .5, .5], [-.5, .5, .5]]], [[0, 0, -1], [[-.5, -.5, -.5], [-.5, .5, -.5], [.5, .5, -.5], [.5, -.5, -.5]]],
+  [[1, 0, 0], [[.5, -.5, -.5], [.5, .5, -.5], [.5, .5, .5], [.5, -.5, .5]]], [[-1, 0, 0], [[-.5, -.5, -.5], [-.5, -.5, .5], [-.5, .5, .5], [-.5, .5, -.5]]],
+  [[0, 1, 0], [[-.5, .5, -.5], [-.5, .5, .5], [.5, .5, .5], [.5, .5, -.5]]], [[0, -1, 0], [[-.5, -.5, -.5], [.5, -.5, -.5], [.5, -.5, .5], [-.5, -.5, .5]]],
+];
+function rot3(p, roll, yaw, pitch) {
+  let [x, y, z] = p, c = Math.cos(roll), s = Math.sin(roll); [x, y] = [x * c - y * s, x * s + y * c];
+  c = Math.cos(yaw); s = Math.sin(yaw); [x, z] = [x * c + z * s, -x * s + z * c];
+  c = Math.cos(pitch); s = Math.sin(pitch); [y, z] = [y * c - z * s, y * s + z * c];
+  return [x, y, z];
+}
+const _sw = {};
+function sword3d(ang, len) {
+  const key = ang + '|' + len; if (_sw[key]) return _sw[key];
+  const u = len / 17.7, roll = rad(45 - ang), yaw = rad(POSE3D.yaw), pitch = rad(POSE3D.pitch), zt = POSE3D.thick;
+  const t = mk(16, 16), tg = t.getContext('2d'); tg.drawImage(IMG.sword, 0, 0); const d = tg.getImageData(0, 0, 16, 16).data;
+  const solid = (c, r) => c >= 0 && c < 16 && r >= 0 && r < 16 && d[(r * 16 + c) * 4 + 3] > 40;
+  const L = [-.45, -.65, .6], ln = Math.hypot(...L); L.forEach((v, i) => L[i] = v / ln);
+  const faces = [];
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+    if (!solid(c, r)) continue;
+    const col = [d[(r * 16 + c) * 4], d[(r * 16 + c) * 4 + 1], d[(r * 16 + c) * 4 + 2]];
+    for (const [n, cs] of FACES) {
+      const nb = [c + n[0], r + n[1]]; if (n[2] === 0 && solid(nb[0], nb[1])) continue;
+      const rn = rot3(n, roll, yaw, pitch); if (rn[2] <= 0.02) continue;
+      const ctr = rot3([c - 2, r - 13, 0], roll, yaw, pitch);
+      const shade = .66 + .62 * Math.max(0, rn[0] * L[0] + rn[1] * L[1] + rn[2] * L[2]);
+      faces.push({ z: ctr[2] + rn[2] * .1, col, shade: Math.min(1.12, shade), pts: cs.map(q => rot3([(c - 2) + q[0], (r - 13) + q[1], q[2] * zt], roll, yaw, pitch)) });
+    }
+  }
+  faces.sort((a, b) => a.z - b.z);
+  const S = Math.ceil(len * 2.4), cv2 = mk(S, S), g = cv2.getContext('2d'), o = S / 2;
+  g.lineJoin = 'round';
+  for (const f of faces) {
+    const col = `rgb(${Math.min(255, f.col[0] * f.shade) | 0},${Math.min(255, f.col[1] * f.shade) | 0},${Math.min(255, f.col[2] * f.shade) | 0})`;
+    g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath();
+    f.pts.forEach((p, i) => i ? g.lineTo(o + p[0] * u, o + p[1] * u) : g.moveTo(o + p[0] * u, o + p[1] * u)); g.closePath(); g.fill(); g.stroke();
+  }
+  const tipP = rot3([12, -13, 0], roll, yaw, pitch);
+  return (_sw[key] = { cv: cv2, o, tip: [tipP[0] * u, tipP[1] * u] });
+}
+function drawSword(hand, ang, len) {
+  const m = sword3d(ang, len * K), out = silhouette(m.cv, '#000'), t = Math.max(4, len / 60) * K;
+  ctx.save(); ctx.translate(hand[0], hand[1]); ctx.scale(1 / K, 1 / K); ctx.translate(-m.o, -m.o);
+  ctx.save();
+  for (let a = 0; a < 14; a++) ctx.drawImage(out, Math.cos(a / 14 * 6.283) * t * 1.5, Math.sin(a / 14 * 6.283) * t * 1.5);
+  ctx.restore();
+  ctx.drawImage(m.cv, 0, 0); ctx.restore();
+}
+function tipOf(hand, ang, len) { const m = sword3d(ang, len * K); return [hand[0] + m.tip[0] / K, hand[1] + m.tip[1] / K]; }
+function face(hd, r) {   // front-facing, determined
+  const k = r / 49;
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = 7 * k;
+  ctx.beginPath(); ctx.moveTo(hd[0] - 31 * k, hd[1] - 17 * k); ctx.lineTo(hd[0] - 8 * k, hd[1] - 6 * k); ctx.moveTo(hd[0] + 31 * k, hd[1] - 17 * k); ctx.lineTo(hd[0] + 8 * k, hd[1] - 6 * k); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(hd[0] - 17 * k, hd[1] + 4 * k, 6.5 * k, 9 * k, 0, 0, 7); ctx.ellipse(hd[0] + 17 * k, hd[1] + 4 * k, 6.5 * k, 9 * k, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(hd[0] - 14 * k, hd[1] + 28 * k); ctx.lineTo(hd[0] + 14 * k, hd[1] + 28 * k); ctx.stroke(); ctx.restore();
+}
+// obsidian skyline: blocky buildings tiled with the original texture
+function skyline(base, x0, x1, seed, minH, maxH, T = 64, shade = .0) {
+  const r = rng(seed);
+  for (let x = x0; x < x1;) {
+    const w = (2 + Math.floor(r() * 3)) * T, h = (Math.floor(minH / T) + Math.floor(r() * ((maxH - minH) / T + 1))) * T;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, base - h, w, h + 2); ctx.clip();
+    for (let yy = base - h; yy < base; yy += T) for (let xx = x; xx < x + w; xx += T) tile('obsidian', xx, yy, T);
+    ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fillRect(x, base - h, w, h);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(190,150,255,.30)'; ctx.fillRect(x, base - h, w, 4); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + w - 3, base - h, 3, h);
+    if (r() < .5) { const tw = T, th = (1 + Math.floor(r() * 2)) * T; ctx.save(); ctx.beginPath(); ctx.rect(x + T / 2, base - h - th, tw, th); ctx.clip(); for (let yy = base - h - th; yy < base - h; yy += T) tile('obsidian', x + T / 2, yy, T); ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fillRect(x + T / 2, base - h - th, tw, th); ctx.restore(); ctx.fillStyle = 'rgba(190,150,255,.30)'; ctx.fillRect(x + T / 2, base - h - th, tw, 4); }
+    x += w;
+  }
+}
+function fighter(cx, G, s, swordAng, swordLen) {   // front-facing battle stance, sword in the viewer's right hand
+  const L = { thigh: 76 * s, shin: 76 * s, torso: 140 * s, up: 65 * s, fore: 61 * s, head: 49 * s, lw: 20 * s };
+  const pelvis = [cx, G - 90 * s], sh = [cx, pelvis[1] - L.torso], hd = [cx, sh[1] - 12 * s - L.head];
+  const footL = [cx - 100 * s, G], footR = [cx + 100 * s, G];
+  const kneeL = ik(pelvis, footL, L.thigh, L.shin, 1), kneeR = ik(pelvis, footR, L.thigh, L.shin, -1);
+  const handR = [sh[0] + 128 * s, sh[1] + 30 * s], elbR = ik(sh, handR, L.up, L.fore, 1);
+  const handL = [sh[0] - 80 * s, sh[1] - 4 * s], elbL = ik(sh, handL, L.up, L.fore, -1);
+  limb([pelvis, kneeL, footL], L.lw); limb([pelvis, kneeR, footR], L.lw);
+  for (const f of [footL, footR]) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(f[0], f[1] + 3 * s, 28 * s, 10 * s, 0, 0, 7); ctx.fill(); }
+  limb([pelvis, sh], L.lw); limb([handL, elbL, sh], L.lw);
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head + L.lw * .3, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, L.head);
+  ctx.beginPath(); ctx.arc(handL[0], handL[1], L.lw * .72, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = L.lw * .3; ctx.fill(); ctx.stroke();
+  limb([handR, elbR, sh], L.lw);
+  drawSword(handR, swordAng, swordLen);
+  ctx.beginPath(); ctx.arc(handR[0], handR[1], L.lw * .72, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = L.lw * .3; ctx.fill(); ctx.stroke();
+  return { hd, handR };
+}
+
+// ---------------------------------------------------------------- banner (safe area 1546x423 around the centre)
+function banner() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const G = 930, cx = W / 2;
+  stars(120, 7, [0, 0, W, G - 120], (x, y, r) => (x > 1080 && x < 1480 && y > 480));
+  skyline(G, 0, W, 11, 128, 384, 64, .18);
+  // ground: obsidian floor
+  for (let y = G; y < H; y += 64) for (let x = 0; x < W; x += 64) tile('obsidian', x, y, 64);
+  const fade = ctx.createLinearGradient(0, G, 0, H); fade.addColorStop(0, 'rgba(0,0,0,.15)'); fade.addColorStop(1, 'rgba(0,0,0,.85)'); ctx.fillStyle = fade; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = 'rgba(190,150,255,.4)'; ctx.fillRect(0, G, W, 4);
+  fighter(cx, G, 1.22, 36, 330);
+}
+
+// ---------------------------------------------------------------- profile picture (circle-safe)
+function profile() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  stars(26, 3, [0, 0, W, 520], (x, y, r) => Math.hypot(x - 400, y - 330) < 250);
+  skyline(800, 0, W, 5, 96, 224, 64, .2);
+  const hd = [400, 340], R = 175;
+  // sword behind the head on the viewer's right
+  const hand = [535, 770]; drawSword(hand, 66, 520);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(60, 820); ctx.lineTo(215, 610); ctx.lineTo(585, 610); ctx.lineTo(740, 820); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 26; ctx.fill(); ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R + 16, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, R);
+  { const tp = tipOf([535, 770], 66, 520); sparkle(tp[0] + 6, tp[1] - 6, 42); }
+}
+
+
+// ---------------------------------------------------------------- profile picture, maths edition
+function glyph(t, x, y, size, col, alpha = 1, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rad(rot)); ctx.globalAlpha = alpha; ctx.font = `bold ${size}px "DejaVu Sans","Liberation Sans",Arial,sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = col; ctx.shadowBlur = size * .22; ctx.fillStyle = col; ctx.fillText(t, 0, 0); ctx.restore();
+}
+
+// Minecraft glass block as a small 3D render (orthographic, slanted): back faces seen through the glass, front faces on top
+const GLASS_FACES = [
+  { n: [0, 0, 1], o: [-.5, -.5, .5], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], o: [.5, -.5, -.5], u: [-1, 0, 0], v: [0, 1, 0] },
+  { n: [1, 0, 0], o: [.5, -.5, .5], u: [0, 0, -1], v: [0, 1, 0] }, { n: [-1, 0, 0], o: [-.5, -.5, -.5], u: [0, 0, 1], v: [0, 1, 0] },
+  { n: [0, -1, 0], o: [-.5, -.5, -.5], u: [1, 0, 0], v: [0, 0, 1] }, { n: [0, 1, 0], o: [-.5, .5, .5], u: [1, 0, 0], v: [0, 0, -1] },
+];
+function glassCube(cx, cy, S, yawDeg = -32, pitchDeg = -24) {
+  const yaw = rad(yawDeg), pitch = rad(pitchDeg), L = [-.45, -.7, .55], ln = Math.hypot(...L); L.forEach((v, i) => L[i] = v / ln);
+  const faces = GLASS_FACES.map(f => {
+    const rn = rot3(f.n, 0, yaw, pitch), c = rot3([f.n[0] / 2, f.n[1] / 2, f.n[2] / 2], 0, yaw, pitch);
+    return { f, rn, z: c[2] };
+  }).sort((a, b) => a.z - b.z);
+  ctx.save();
+  const gl = ctx.createRadialGradient(cx, cy, 10, cx, cy, S * .9); gl.addColorStop(0, 'rgba(150,230,255,.28)'); gl.addColorStop(1, 'rgba(150,230,255,0)');
+  ctx.fillStyle = gl; ctx.fillRect(cx - S, cy - S, 2 * S, 2 * S);
+  for (const { f, rn } of faces) {
+    const front = rn[2] > 0, P = rot3(f.o, 0, yaw, pitch), U = rot3(f.u, 0, yaw, pitch), V = rot3(f.v, 0, yaw, pitch);
+    const o = [cx + P[0] * S, cy + P[1] * S], ux = U[0] * S, uy = U[1] * S, vx = V[0] * S, vy = V[1] * S;
+    const shade = front ? .72 + .5 * Math.max(0, rn[0] * L[0] + rn[1] * L[1] + rn[2] * L[2]) : .55;
+    const sh = mk(16, 16), g = sh.getContext('2d'); g.drawImage(IMG.glass, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${shade > 1 ? 255 : 0},${shade > 1 ? 255 : 0},${shade > 1 ? 255 : 0},${Math.abs(1 - shade).toFixed(2)})`; g.fillRect(0, 0, 16, 16);
+    ctx.save(); ctx.globalAlpha = front ? .95 : .5; ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = front ? 'rgba(170,235,255,.16)' : 'rgba(170,235,255,.08)'; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + ux, o[1] + uy); ctx.lineTo(o[0] + ux + vx, o[1] + uy + vy); ctx.lineTo(o[0] + vx, o[1] + vy); ctx.closePath(); ctx.fill();
+    ctx.transform(ux / 16, uy / 16, vx / 16, vy / 16, o[0], o[1]); ctx.drawImage(sh, 0, 0);
+    ctx.restore();
+    ctx.save(); ctx.strokeStyle = front ? 'rgba(230,250,255,.9)' : 'rgba(200,240,255,.35)'; ctx.lineWidth = front ? 3 : 2; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + ux, o[1] + uy); ctx.lineTo(o[0] + ux + vx, o[1] + uy + vy); ctx.lineTo(o[0] + vx, o[1] + vy); ctx.closePath(); ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+
+function grassCube(cx, cy, S, yawDeg = -32, pitchDeg = -24) {
+  const yaw = rad(yawDeg), pitch = rad(pitchDeg), L = [-.45, -.7, .55], ln = Math.hypot(...L); L.forEach((v, i) => L[i] = v / ln);
+  const tint = (img, col) => { const c = mk(16, 16), g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, 16, 16); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0); return c; };
+  const topT = tint(IMG.gtop, '#79C05A'), sideT = mk(16, 16); { const g = sideT.getContext('2d'); g.drawImage(IMG.gside, 0, 0); g.drawImage(tint(IMG.gover, '#79C05A'), 0, 0); }
+  const faces = GLASS_FACES.map(f => ({ f, rn: rot3(f.n, 0, yaw, pitch), z: rot3(f.n.map(v => v / 2), 0, yaw, pitch)[2] })).filter(x => x.rn[2] > 0).sort((a, b) => a.z - b.z);
+  const gl = ctx.createRadialGradient(cx, cy, 10, cx, cy, S * .9); gl.addColorStop(0, 'rgba(124,255,107,.22)'); gl.addColorStop(1, 'rgba(124,255,107,0)'); ctx.fillStyle = gl; ctx.fillRect(cx - S, cy - S, 2 * S, 2 * S);
+  for (const { f, rn } of faces) {
+    const P = rot3(f.o, 0, yaw, pitch), U = rot3(f.u, 0, yaw, pitch), V = rot3(f.v, 0, yaw, pitch);
+    const o = [cx + P[0] * S, cy + P[1] * S], ux = U[0] * S, uy = U[1] * S, vx = V[0] * S, vy = V[1] * S;
+    const shade = .62 + .55 * Math.max(0, rn[0] * L[0] + rn[1] * L[1] + rn[2] * L[2]);
+    const base = f.n[1] === -1 ? topT : f.n[1] === 1 ? IMG.dirt : sideT;
+    const sh = mk(16, 16), g = sh.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = shade > 1 ? `rgba(255,255,255,${(shade - 1).toFixed(2)})` : `rgba(0,0,0,${(1 - shade).toFixed(2)})`; g.fillRect(0, 0, 16, 16);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.transform(ux / 16, uy / 16, vx / 16, vy / 16, o[0], o[1]); ctx.drawImage(sh, 0, 0); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + ux, o[1] + uy); ctx.lineTo(o[0] + ux + vx, o[1] + uy + vy); ctx.lineTo(o[0] + vx, o[1] + vy); ctx.closePath(); ctx.stroke(); ctx.restore();
+  }
+}
+function profilemath() {   // maths + animation only: golden-angle spiral, unit circle with sine wave, big pi
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H / 2, GA = Math.PI * (3 - Math.sqrt(5));
+  // phyllotaxis background (golden angle), green -> yellow, fading outwards
+  for (let n = 1; n < 900; n++) {
+    const r = 13.2 * Math.sqrt(n), a = n * GA, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    const t = n / 900, rr = 2.2 + 4.2 * t; ctx.globalAlpha = .18 + .55 * (1 - Math.abs(t - .55)); ctx.fillStyle = t < .5 ? '#7CFF6B' : '#FFD60A';
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.beginPath(); ctx.arc(cx, cy, 250, 0, 7); ctx.fill();         // calm centre for the pi
+  // unit circle with a moving point and the sine wave it draws
+  ctx.save(); ctx.strokeStyle = '#3EA6FF'; ctx.lineWidth = 7; ctx.shadowColor = '#3EA6FF'; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.arc(cx, cy, 230, 0, 7); ctx.stroke();
+  ctx.shadowBlur = 14; ctx.lineWidth = 6; ctx.beginPath();
+  for (let x = 0; x <= W; x += 4) { const y = cy + 245 - Math.sin((x - cx) / W * Math.PI * 3.2 + 0.8) * 62; x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+  ctx.restore();
+  const ang = -0.9, px = cx + Math.cos(ang) * 230, py = cy + Math.sin(ang) * 230;
+  ctx.save(); ctx.strokeStyle = 'rgba(255,59,48,.9)'; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.fillStyle = '#FF3B30'; ctx.shadowColor = '#FF3B30'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(px, py, 20, 0, 7); ctx.fill(); ctx.restore();
+  // motion trail behind the point (animation feel)
+  for (let i = 1; i <= 7; i++) { const a2 = ang + i * .13; ctx.globalAlpha = .55 - i * .07; ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * 230, cy + Math.sin(a2) * 230, 18 - i * 1.8, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // the big pi
+  grassCube(cx, cy + 4, 205);
+  // small play triangle = animation, plus sparkles
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(cx + 262, cy - 292); ctx.lineTo(cx + 262, cy - 232); ctx.lineTo(cx + 314, cy - 262); ctx.closePath(); ctx.fill(); ctx.restore();
+  sparkle(110, 130, 36); sparkle(690, 700, 30); sparkle(70, 650, 20); sparkle(720, 120, 22); sparkle(160, 720, 14);
+}
+
+// ---------------------------------------------------------------- load + render
+Promise.all(Object.entries(window.MC_TEX).map(([k, src]) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = rej; im.src = src; }))).then(() => {
+  FONT = mk(128, 128); const fg = FONT.getContext('2d'); fg.drawImage(IMG.font, 0, 0);
+  const d = fg.getImageData(0, 0, 128, 128).data;
+  for (let code = 32; code < 127; code++) { const cx = (code % 16) * 8, cy = Math.floor(code / 16) * 8; let w = 0; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if (d[((cy + y) * 128 + cx + x) * 4 + 3] > 0) w = Math.max(w, x + 1); FONT_W[code] = code === 32 ? 4 : w + 1; }
+  ctx.imageSmoothingEnabled = true;
+  if (MODE === 'banner') banner(); else if (MODE === 'profilemath') profilemath(); else profile();
+  window.__ready = true;
+});
+</script></body></html>

@@ -1,0 +1,18 @@
+{
+ "n0": {
+  "text": "Add up cubes: one cubed, two cubed, three cubed, four cubed. They fit into one perfect square! Ten by ten. And ten is one plus two plus three plus four.",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8d2be7a836df7d48f72f98e4f537c2cc_speech-2026-12-30T20-02-36-656Z.mp3",
+  "file": "audio/voice/n0.mp3",
+  "sha256": "50912cb2521d53d0b643145801213ab025b64ade5869355ca6640cae3acad34b"
+ },
+ "n1": {
+  "text": "What do you get up to ten cubed? Comment your answer!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b06269dee6354bed9160930d5012216a_speech-2026-12-30T20-02-40-007Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "d6303cc9bf5984ab5676b563185e337f2047b53379adf2e318076bdadc0be13d"
+ }
+}

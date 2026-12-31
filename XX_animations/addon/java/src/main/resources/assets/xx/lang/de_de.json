@@ -1,0 +1,10 @@
+{
+  "block.xx.snowy_fir": "Verschneite Mini-Tanne",
+  "block.xx.mystery_present": "Überraschungsgeschenk",
+  "item.xx.santa_hat": "Weihnachtsmann-Mütze",
+  "item.xx.santa_villager_spawn_egg": "Weihnachtsmann-Spawn-Ei",
+  "entity.xx.santa_villager": "Weihnachtsmann-Dorfbewohner",
+  "xx.santa.good": "§aDu warst brav: ein Diamant für dich!",
+  "xx.santa.naughty": "§cDa war jemand unartig: Kohle für dich!",
+  "xx.santa.wait": "Weihnachtsmann: Komm morgen wieder!"
+}

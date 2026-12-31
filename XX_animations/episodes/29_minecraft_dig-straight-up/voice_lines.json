@@ -1,0 +1,68 @@
+{
+ "a1": {
+  "text": "Never dig straight up. You never know what's above you.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b89edf6eca0cf809def",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/602e59258_speech-2026-10-31T15-38-48-192Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "abc50b844b2929f6686fff082734a18e2c364bf81cedb0ec4c05047bb2150612",
+  "seconds": 3.864
+ },
+ "a2": {
+  "text": "Easy. One block at a time.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b8c7c29a362b1c4175b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/025f2d010_speech-2026-10-31T15-38-51-228Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "3ca64b078500c4dc3fb62340d7915181de2afe5dd871676749f00eb244d8dabf",
+  "seconds": 2.664
+ },
+ "a3": {
+  "text": "Last one... Lava! Lava!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b903bbe8547538d7eb9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/330858260_speech-2026-10-31T15-38-54-235Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "374109383c6ed9412470fe58c7820f63a68fc19cfc6d3bba05bc40cc768a55b0",
+  "seconds": 3.0
+ },
+ "a4": {
+  "text": "Quick, block it!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b943b99e2455f8983a2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/99753f71e_speech-2026-10-31T15-38-59-235Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "1532ba8abc4b971919f68c298d21cf87ef9960068f5773a078fa1b29beda3028",
+  "seconds": 1.416
+ },
+ "a5": {
+  "text": "Phew. That was close.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b9740c9ddac07efaf0a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8aee2e91b_speech-2026-10-31T15-39-02-248Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "e7e35a6688b7d275c3ca6ec6034ca4fd8b18aaedd3e1a47e9ced38a6bb27ba66",
+  "seconds": 3.6
+ },
+ "a6": {
+  "text": "Always dig stairs instead. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae60b9a54fc967c16e07d70",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e8ea3c575_speech-2026-10-31T15-39-05-507Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "05e539e7f961fc2206b5b7585a9c119b72e1e50966d307cad01375456c07dc16",
+  "seconds": 3.816
+ }
+}

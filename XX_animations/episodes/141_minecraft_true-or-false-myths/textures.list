@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+cod        item/cod.png
+wbucket    item/water_bucket.png
+netherrack block/netherrack.png
+ghelm      item/golden_helmet.png
+gold       item/gold_ingot.png
+tnt        block/tnt_side.png
+font       font/ascii.png

@@ -1,0 +1,53 @@
+{
+ "k0": {
+  "text": "Gold block! I am rich!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k0.mp3"
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k1.mp3",
+  "seconds": 1.933
+ },
+ "k2": {
+  "text": "Where is my gold?!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k2.mp3"
+ },
+ "k3": {
+  "text": "A gold block needs an iron pickaxe. Stone drops nothing.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k3.mp3"
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k4.mp3"
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k5.mp3",
+  "seconds": 0.914
+ },
+ "k6": {
+  "text": "Which block next: emerald or lapis? Comment A or B!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k6.mp3"
+ }
+}

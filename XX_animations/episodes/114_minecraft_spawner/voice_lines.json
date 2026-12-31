@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "A spawner! Free loot incoming!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea22232069358da50756",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4aaa0933e9515badb95f42e1c2c03165_speech-2026-12-01T15-39-13-272Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "efdd62466dbb025c91903cbfdf3bdfce5e1cb6c5c72e5d40917e45aa8b0d984b",
+  "seconds": 1.933
+ },
+ "k1": {
+  "text": "He mines it with a diamond pickaxe.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea24b34613e1ac4b5cbd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/df580bbdab1bacfe364a6bd127a8cf07_speech-2026-12-01T15-39-15-860Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "6a4bac4abcc1f641756aaea768514be916cf5f0ac9aea7b5a969ae7bf466320f",
+  "seconds": 2.168
+ },
+ "k2": {
+  "text": "Where is my spawner?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea27ba651d0ad1ba1022",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f17c64eb156661453b50d3b2ecf7822e_speech-2026-12-01T15-39-18-858Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "f31d46218ea24ff0262bbeb2df419a9248a927afdaab95a7068f72782cf91971",
+  "seconds": 1.515
+ },
+ "k3": {
+  "text": "A spawner never drops. Not even with Silk Touch. Only experience.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea2a07158d837fbfa600",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/22dd218eca49b5ca29cd710f2240a28c_speech-2026-12-01T15-39-21-498Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "a9a66e44ac1750919ade26713492949334fc02aad86381bea6fd098ec634fdf2",
+  "seconds": 5.277
+ },
+ "k4": {
+  "text": "Subscribe, and he gets Silk Touch.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea2ddb1ea86410819b83",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/abb37a90e19b799ca3c509c89a8fce3d_speech-2026-12-01T15-39-24-720Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "8ad63dd6ab6ad92fabd76cbb76f26fa8a2e303f45427d23f11fca69950494333",
+  "seconds": 2.508
+ },
+ "k5": {
+  "text": "Ow! ...Still nothing?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea314ab8ebe46531c78b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/71100651877e29305c5e27102bf7d5a7_speech-2026-12-01T15-39-27-811Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "9db94b4ef0dde3ad622b2e30707ae7741da8e962aa4c8f446ed17080556fc0f2",
+  "seconds": 1.515
+ },
+ "k6": {
+  "text": "What should he mine next? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea3313cc6242e0d8bd8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cfc8da47e6ebffb11753f4cf848e9b94_speech-2026-12-01T15-39-30-839Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "58f78012ef2964fd51b44590b877693b3082c67845405cb2f3969caae4c370d7",
+  "seconds": 2.769
+ }
+}

@@ -1,0 +1,17 @@
+# name     path (relative to assets/minecraft/textures)
+font       font/ascii.png
+obsidian   block/obsidian.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+dpick      item/diamond_pickaxe.png
+npick      item/netherite_pickaxe.png
+crack0     block/destroy_stage_0.png
+crack1     block/destroy_stage_1.png
+crack2     block/destroy_stage_2.png
+crack3     block/destroy_stage_3.png
+crack4     block/destroy_stage_4.png
+crack5     block/destroy_stage_5.png
+crack6     block/destroy_stage_6.png
+crack7     block/destroy_stage_7.png
+crack8     block/destroy_stage_8.png
+crack9     block/destroy_stage_9.png

@@ -1,0 +1,65 @@
+{
+ "k0": {
+  "text": "Blue ice! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/761147aa306f22ad8736eccb50b90e31_speech-2026-12-31T09-56-20-725Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "6f95c67d875e226705b0bd9b7af8b0bdb6eb0022d85b5294386e18213156a370",
+  "seconds": 2.448
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e52c84d78763ab5ab3ba94b2a1590c49_speech-2026-12-31T09-56-23-132Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "319073d4c81ee00372b199fd36bbbe3a0830065e07ab9b579648c906e3463486",
+  "seconds": 3.504
+ },
+ "k2": {
+  "text": "Where is my blue ice?! Nothing at all!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4e30a9b149b4239b15888f7782cb4097_speech-2026-12-31T09-56-25-686Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "220421d8c1331d36a989845e3fd22e201a6af20d40716810c8a6f2df25f94acc",
+  "seconds": 3.264
+ },
+ "k3": {
+  "text": "Blue ice needs silk touch. Without it, you get nothing. Not even water.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af2925d1fa17e259a313463ba860adb2_speech-2026-12-31T09-56-28-775Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "0ca76952369b03097a79245cedcf0c283109bf1c7bcf86e8ede7d60a7d1dd4a9",
+  "seconds": 5.16
+ },
+ "k4": {
+  "text": "Hit like, and I get silk touch!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cb2fcbb1a3c428bf5bb415e266b89b5a_speech-2026-12-31T09-56-31-444Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "e7921582878c3d3a24f90da9557cb050fbb5adcb6b4ebe78091a9b698e1aa798",
+  "seconds": 3.216
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/70486616e06562417c90f2e768922531_speech-2026-12-31T09-56-33-737Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "ccfeb1f977400b293cda4a8041d190a278067d55f9cbab6a5074abfbe967968c",
+  "seconds": 2.712
+ },
+ "k6": {
+  "text": "What next: glowstone or a sea lantern? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b365cbbe9a4f8fe5c9b5c16b3385ba1c_speech-2026-12-31T09-56-36-515Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "6b11ef5907ea371d6d37eff20394b6e0d506113b6e2f266d81f563d2dbb09d27",
+  "seconds": 6.12
+ }
+}

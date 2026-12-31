@@ -1,0 +1,89 @@
+{
+ "f0": {
+  "text": "Fishing in Minecraft. So relaxing.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc553122668b541a65c5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/88253df51_speech-2026-10-27T14-59-32-518Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "c362e57e9d865a53bfa79ec43e0f605eeb9f620beff2607ca410bce315f1038f",
+  "seconds": 2.325
+ },
+ "fb1": {
+  "text": "Boots.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc5899b0a00d00453380",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a85ccac98_speech-2026-10-27T14-59-34-981Z.mp3",
+  "file": "audio/voice/fb1.mp3",
+  "sha256": "69c858c665912864d0416dd24f703278e95e003bf1fba92d7445565b76309d3d",
+  "seconds": 0.862
+ },
+ "fb2": {
+  "text": "Boots again.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc5b08fda0e843048349",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3ad15df1c_speech-2026-10-27T14-59-37-944Z.mp3",
+  "file": "audio/voice/fb2.mp3",
+  "sha256": "8568962aaf742e692b398530465b3fea2ef90c5b41d40e17eaa1f7ebf89b8ff1",
+  "seconds": 1.019
+ },
+ "fb3": {
+  "text": "Seriously? Boots?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc5ddc349a9a4b5db68d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a6ffb7ab3_speech-2026-10-27T14-59-40-472Z.mp3",
+  "file": "audio/voice/fb3.mp3",
+  "sha256": "5c8d228a699f8ed92ecf50978dd2dc017555ff676a715da30c200a807afa991f",
+  "seconds": 1.489
+ },
+ "fb4": {
+  "text": "More boots.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc60e104d76dd248ab5b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/99cd69360_speech-2026-10-27T14-59-42-870Z.mp3",
+  "file": "audio/voice/fb4.mp3",
+  "sha256": "9dc1367381850619fb193589b7ed02301f41eab4b7fef7e5115fe755a8a0a125",
+  "seconds": 1.097
+ },
+ "fl": {
+  "text": "Two hours later.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc628570f6ba7af4d950",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6c7a2f451_speech-2026-10-27T14-59-45-625Z.mp3",
+  "file": "audio/voice/fl.mp3",
+  "sha256": "c65c85d38d2037906ce432099a8bf844a7b83a9b154a45ca62a70305f23ac6a7",
+  "seconds": 1.254
+ },
+ "fe": {
+  "text": "Maybe I should just buy a fish.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc6577534cd89f2c0935",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5d5b6fbaf_speech-2026-10-27T14-59-48-097Z.mp3",
+  "file": "audio/voice/fe.mp3",
+  "sha256": "0ff8332fd94ded2c2364c96e5d23572dd3602d06674bf9b92c18fa449afc7ce8",
+  "seconds": 1.933
+ },
+ "fol": {
+  "text": "Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "copy_from": "episodes/05_minecraft_java-vs-bedrock/audio/voice/pf.mp3",
+  "file": "audio/voice/fol.mp3",
+  "sha256": "f82da9fbd1660e35bfc46e8bab2e330a0a90e1b8cb21982f37c407d17512e85f",
+  "seconds": 1.019
+ }
+}

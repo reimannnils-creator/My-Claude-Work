@@ -1,0 +1,792 @@
+{
+ "in1": {
+  "text": "Minecraft Hardcore. One life. If he dies, the world is lost.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d3211baed_speech-2026-11-18T07-33-45-753Z.mp3",
+  "file": "audio/voice/in1.mp3",
+  "sha256": "49c0b6841473cf901508a4ff70767d93243bbdbbd483b8d78fd213f65e07c6fa",
+  "seconds": 3.84
+ },
+ "in2": {
+  "text": "Our stickman has one hundred days to survive. This is his story, in ten chapters.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7178528a7_speech-2026-11-18T07-33-53-186Z.mp3",
+  "file": "audio/voice/in2.mp3",
+  "sha256": "4277f4996c5ce4da5b4ae179785fc2e01392982f10c855506e994d4b753091a2",
+  "seconds": 4.963
+ },
+ "in3": {
+  "text": "What could possibly go wrong?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/107359d1a_speech-2026-11-18T07-33-56-456Z.mp3",
+  "file": "audio/voice/in3.mp3",
+  "sha256": "63c2a865e0aeca95857fa495937274dc98e41fbbb926f7841a220dc58e054fa7",
+  "seconds": 1.75
+ },
+ "in4": {
+  "text": "Everything. Let's go.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e4738ffbe_speech-2026-11-18T07-33-58-508Z.mp3",
+  "file": "audio/voice/in4.mp3",
+  "sha256": "5f18ec885639b595b494afb7e0191ef1d700d5b4ae403e21b923b31505409d15",
+  "seconds": 1.489
+ },
+ "a1": {
+  "text": "Day one. Punching a tree takes three seconds. One log makes four planks, and four planks make a crafting table.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e6f3cac2a_speech-2026-11-18T07-34-00-911Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "810e65322641058bf61d76dfdae89523b23a51ab2ad3ba268d0b51d2cb6b2d82",
+  "seconds": 6.766
+ },
+ "a2": {
+  "text": "I am basically a professional.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e81def282_speech-2026-11-18T07-34-03-001Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "b17163cdea052767bb2b33a6b9ebd12ab136ba52857bb1d09172c53b6d5c6ea8",
+  "seconds": 1.75
+ },
+ "a3": {
+  "text": "Then the sun goes down. Zombies spawn in the dark, so he digs into a hill and seals the entrance.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/59f542f5f_speech-2026-11-18T07-34-05-546Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "9ca4bb9ab02b858b60eb5732ae00a01d518d96e66aad71066432b18147a63961",
+  "seconds": 5.747
+ },
+ "a4": {
+  "text": "Nobody can get in here.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/18620a420_speech-2026-11-18T07-34-07-646Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "266d9c48c2a676382f44686ac70d2bb4ce489131fffc37e509e8f02939dade3b",
+  "seconds": 1.515
+ },
+ "a5": {
+  "text": "But a zombie waits right outside the door, groaning, all night long.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5b1fdeb42_speech-2026-11-18T07-34-10-118Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "f07dc8132a0e1babc73d4725d74e01b09c6f6f6f574ec50bc28004e15aec1121",
+  "seconds": 4.023
+ },
+ "a6": {
+  "text": "Of course there is a zombie.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1372e0315_speech-2026-11-18T07-34-12-640Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "14cc5a545e3491d7ee143e50deb64ee1185fcd1f1a820727be8a69e00a42e652",
+  "seconds": 1.515
+ },
+ "a7": {
+  "text": "Day two. The sun rises, the zombie burns, and he is still alive. In Hardcore, that already counts as a win.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d25570ad9_speech-2026-11-18T07-34-15-469Z.mp3",
+  "file": "audio/voice/a7.mp3",
+  "sha256": "356d28487c7ce7439e12e74839a4eed6d103b0d3907c4091e00b2cba2081c04e",
+  "seconds": 6.922
+ },
+ "b1": {
+  "text": "Day four. Time to mine. Rule number one of Hardcore: never dig straight down.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/379105255_speech-2026-11-18T07-34-18-139Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "cba6f2ed6f3024005b8031f9df5b5728b17d1c2bd01b29b898de1ccf0001275d",
+  "seconds": 4.911
+ },
+ "b2": {
+  "text": "Below level minus fifty-four, whole lakes of lava are waiting. One wrong block, and the world is lost.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/55c1aca8a_speech-2026-11-18T07-34-23-049Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "1b6e896f4b80e76ab420dc97442ece9cc07b03e1976bf1e238fb57a8f9d9b061",
+  "seconds": 6.296
+ },
+ "b3": {
+  "text": "I watched a video about this.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a739b88e_speech-2026-11-18T07-34-25-411Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "38d75284a5636740763bb11a4a4aa3463aa781522104147040ba55ec2eb0d8c4",
+  "seconds": 1.672
+ },
+ "b4": {
+  "text": "So he digs a staircase instead. It is slow, it is safe, and it is boring.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2d7c3c9e4_speech-2026-11-18T07-34-27-863Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "11c54ac3b01be5425f3f99dca2dc101ab498a5166c0fe396ac14d4a07ffbdace",
+  "seconds": 4.833
+ },
+ "b5": {
+  "text": "Boring is exactly how you survive.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/56e6b8b32_speech-2026-11-18T07-34-30-115Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "00198db28ed0e281cfc83dde07e6f8d2854cb8552623241de308ac66bbf1f79c",
+  "seconds": 2.325
+ },
+ "b6": {
+  "text": "Iron! Finally!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2158295f7_speech-2026-11-18T07-34-32-304Z.mp3",
+  "file": "audio/voice/b6.mp3",
+  "sha256": "69eaa20a7148c33d7f722fc9ef4bf3c046456adf2c14a2690f28aac430394f4e",
+  "seconds": 1.437
+ },
+ "c1": {
+  "text": "Day nine. The food is running out, so he goes fishing.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e4be46af0_speech-2026-11-18T07-34-34-658Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "47c85ff90e8ce9cadab4bc37ba69ff018aae3ad774cacafce4bf6284b789dbbe",
+  "seconds": 3.422
+ },
+ "c2": {
+  "text": "Boots.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/84480935c_speech-2026-11-18T07-34-36-937Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "9d16e94bf9db6e7ce9e54ca61c2163b0ba1bf1281f11e0716436dc133cf63e7a",
+  "seconds": 0.784
+ },
+ "c3": {
+  "text": "Boots again.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d51567691_speech-2026-11-18T07-34-40-443Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "9e3194f68ce441d90ad745a365792d041407738433fc339ec41381535c2e5b33",
+  "seconds": 1.071
+ },
+ "c4": {
+  "text": "Most casts give fish. Leather boots are junk, and they show up in only one percent of all casts.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ab2009bc1_speech-2026-11-18T07-34-42-597Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "bc5edb429c3c8115f00e96c9d385201a10ff7b95854ff997e922d13f2f0a1967",
+  "seconds": 5.878
+ },
+ "c5": {
+  "text": "Boots. Seven times in a row!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/050491c4e_speech-2026-11-18T07-34-44-737Z.mp3",
+  "file": "audio/voice/c5.mp3",
+  "sha256": "dde1a28cf460e1ed57b35a0d57b6f87adc06ea0bfffcb56235a2de6e5e21cdf2",
+  "seconds": 1.75
+ },
+ "c6": {
+  "text": "The chance of that is one in a hundred trillion. He is the unluckiest stickman alive.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8d82f5c95_speech-2026-11-18T07-34-47-144Z.mp3",
+  "file": "audio/voice/c6.mp3",
+  "sha256": "717c101724841c13c82152738e50c5293d29b24b030d1c50a1d34be7840ce59e",
+  "seconds": 4.78
+ },
+ "c7": {
+  "text": "Or the luckiest. I am keeping them.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/31ce29d4b_speech-2026-11-18T07-35-14-585Z.mp3",
+  "file": "audio/voice/c7.mp3",
+  "sha256": "3a552776ed383d37a27dfc55669c4e0d5916476896505176b518f659cb291ba4",
+  "seconds": 2.116
+ },
+ "c8": {
+  "text": "Famous last words. He keeps them anyway.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d974b292c_speech-2026-11-18T07-35-17-473Z.mp3",
+  "file": "audio/voice/c8.mp3",
+  "sha256": "5dcf1d95129ad5bde6945329f8d0d9aca48153743195f5df762468908031fbd8",
+  "seconds": 2.325
+ },
+ "d1": {
+  "text": "Day seventeen. A creeper. Its fuse lasts one and a half seconds, and on Hard difficulty, one blast at close range is lethal.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bbd1096c2_speech-2026-11-18T07-35-20-138Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "6de720e1771c3a06d3847a687b8c8cf3aa2f255751d78a8ed664f5bbb16b4f02",
+  "seconds": 7.837
+ },
+ "d2": {
+  "text": "Maybe it just needs a hug.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f20ce258e_speech-2026-11-18T07-35-22-345Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "958a0342b8cc10352ac9d81f1068143dbd1f9083dad85745060751e2539aa1a1",
+  "seconds": 1.515
+ },
+ "d3": {
+  "text": "No. We tried that once. It did not go well.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a13120091_speech-2026-11-18T07-35-24-735Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "1db257c66cbffa09b299e3bd1115478c52ac96d68b1a25d96760c40eba862bd0",
+  "seconds": 2.769
+ },
+ "d4": {
+  "text": "Right. Noted. Never hugging again.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ac30aa45b_speech-2026-11-18T07-35-27-247Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "0b979d76c1083ea03f3179fd88a71ba09e940136cf176939ea56c25a8c9c500e",
+  "seconds": 2.638
+ },
+ "d5": {
+  "text": "So he hits it with a sprint attack. The knockback throws it back before the fuse runs out.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1cd87c095_speech-2026-11-18T07-35-29-824Z.mp3",
+  "file": "audio/voice/d5.mp3",
+  "sha256": "20e5cea3392e92a64f169ec9dee55326077b297182befc2efe873eca084c247f",
+  "seconds": 4.545
+ },
+ "d6": {
+  "text": "That was close.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2fa31d341_speech-2026-11-18T07-35-31-843Z.mp3",
+  "file": "audio/voice/d6.mp3",
+  "sha256": "98cac773baf78f67d1354585f2bc911bd2be69279405c122ec56bf7eb1e52960",
+  "seconds": 1.254
+ },
+ "d7": {
+  "text": "The creeper explodes anyway, but far away from him. That is the best kind of creeper.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f979abecd_speech-2026-11-18T07-35-34-256Z.mp3",
+  "file": "audio/voice/d7.mp3",
+  "sha256": "50af5fa10cf2ca8ced128d0802724e226708ab2bc1b1bd4db5c0523bb2148003",
+  "seconds": 4.833
+ },
+ "e1": {
+  "text": "Day twenty-five. A snowy mountain. The snow looks harmless.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c601bcf2d_speech-2026-11-18T07-35-36-722Z.mp3",
+  "file": "audio/voice/e1.mp3",
+  "sha256": "e8ca0b739c3695167829a8144cfd6f10d8c7d3b1152ecf93c24d0d1bfb6ab718",
+  "seconds": 3.527
+ },
+ "e2": {
+  "text": "But powder snow is a trap. You sink in, and you start to freeze.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b96026e22_speech-2026-11-18T07-35-39-444Z.mp3",
+  "file": "audio/voice/e2.mp3",
+  "sha256": "7216131f8ebbc1d207314c583ab2d5f5386c6466ed79d88c9c614ee0001ed2eb",
+  "seconds": 4.075
+ },
+ "e3": {
+  "text": "Why is it so cold? My hearts turned blue!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dde25998c_speech-2026-11-18T07-35-41-680Z.mp3",
+  "file": "audio/voice/e3.mp3",
+  "sha256": "89b0e4b880f631e1d30b43aec503cf006e5b2a29369c5b772266c2c57ab71f6f",
+  "seconds": 2.743
+ },
+ "e4": {
+  "text": "After seven seconds, the freezing begins, and every two seconds, it hurts.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ca3a46d49_speech-2026-11-18T07-35-45-988Z.mp3",
+  "file": "audio/voice/e4.mp3",
+  "sha256": "da18719bf54e4afd7b7a7f06a8e75b8ee7f2d7aec2644311b7a1ed6ed29e581a",
+  "seconds": 4.441
+ },
+ "e5": {
+  "text": "The boots! I kept the boots!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4e13a8d73_speech-2026-11-18T07-35-48-004Z.mp3",
+  "file": "audio/voice/e5.mp3",
+  "sha256": "99314eb186a7d243e48a33c57d3d01e1f33104106bb5364b90fc96314b058d88",
+  "seconds": 1.62
+ },
+ "e6": {
+  "text": "Leather boots let you stand on top of powder snow. After all those casts, the boots finally have a purpose.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/985d24195_speech-2026-11-18T07-35-51-178Z.mp3",
+  "file": "audio/voice/e6.mp3",
+  "sha256": "4a61a62108817d4134248a88306d98f3bd731782e274a1fe702f6571576058b7",
+  "seconds": 6.165
+ },
+ "e7": {
+  "text": "I told you. Boots are valuable.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8999d88c9_speech-2026-11-18T07-35-53-404Z.mp3",
+  "file": "audio/voice/e7.mp3",
+  "sha256": "76e85628f3b2688ef4592d631bea3f2ab1adb6cf7b22dc96a14dfe64dbaf1988",
+  "seconds": 1.75
+ },
+ "f1": {
+  "text": "Day thirty-three. The Nether. A portal needs ten obsidian blocks, and each one takes nine point four seconds with a diamond pickaxe.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2b0459ffc_speech-2026-11-18T07-35-56-093Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "d80c475045370ca6c9a300258b74c48ce74dcac2b7d322baef2bd1d0c4314342",
+  "seconds": 7.706
+ },
+ "f2": {
+  "text": "Rule number two: never sleep in the Nether. Beds explode there.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/caefdb84b_speech-2026-11-18T07-35-58-577Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "3e6d6a40e2737c5a510819a2c084d8d02ee87ed5d54cf4d3515c4d87ea1ad160",
+  "seconds": 3.709
+ },
+ "f3": {
+  "text": "Not even a tiny nap?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/48ea72df9_speech-2026-11-18T07-36-00-900Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "16c9fa199630cae0ea77849134b4cb809b7e2267928e7b11e945d61fe3c0fb9c",
+  "seconds": 1.437
+ },
+ "f4": {
+  "text": "Not even a tiny nap. And then a ghast appears, and it shoots.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c21475b16_speech-2026-11-18T07-36-06-134Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "01047fcea338d251bcadb8798f58a8b9a45dcba8238233b3d05ab3f7e276cf76",
+  "seconds": 3.474
+ },
+ "f5": {
+  "text": "Return to sender!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5979ae2c2_speech-2026-11-18T07-36-08-426Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d8e3f8ab4de47fe65039091e85bb939878d9c74f0e51c780868c7dd9de9d8c2a",
+  "seconds": 1.332
+ },
+ "f6": {
+  "text": "He punches the fireball back, and the ghast is gone. The game even gives him an advancement: Return to Sender.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e7d57f132_speech-2026-11-18T07-36-11-717Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "408baf3bcb89fc061e880d96260d42eb47179f2ac6b8c5dc45e34819f01a781f",
+  "seconds": 6.713
+ },
+ "g1": {
+  "text": "Day forty-seven. Diamonds. The best level is minus fifty-nine, right above the bedrock.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/37aaf7747_speech-2026-11-18T07-36-40-528Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "479ac44adae17d710aa7df0aed65073fe95fa418c7344afcd07f0d614b9322fc",
+  "seconds": 5.329
+ },
+ "g2": {
+  "text": "He digs one long tunnel, and after a few hours, the wall sparkles.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/95a441788_speech-2026-11-18T07-36-42-865Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "c293ea1758d3d8430f428ede7ab474eefcf1e321e211c3704b2b70b0c4d37118",
+  "seconds": 4.31
+ },
+ "g3": {
+  "text": "I am rich!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/adb9112fe_speech-2026-11-18T07-36-45-128Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "c3aaf6af4426c5adc0086b46dda50766c9bd81d1f44c03864da7776c90a65910",
+  "seconds": 1.149
+ },
+ "g4": {
+  "text": "But right behind the next block, lava is waiting. He places a block, just in time.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b9efed9cb_speech-2026-11-18T07-36-47-707Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "dfe0c28da08370048d042e8fba69530fdffe4605c48db5647ae660a677ddac45",
+  "seconds": 4.78
+ },
+ "g5": {
+  "text": "Diamonds are great. Being alive is better.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1a793b85a_speech-2026-11-18T07-36-49-920Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "beaa20f7f8a8e645b2cb2cb1560f604d145d673450e7689d91f1bb7a2c5192ad",
+  "seconds": 2.351
+ },
+ "h1": {
+  "text": "Day sixty. A tall mountain, a steep edge, and a very bad idea.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb39854f0_speech-2026-11-18T07-36-52-439Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "f3a7949ce92038d9ca53f1876eeb95923a9df1f54d6ad24e2a3e65873272aef6",
+  "seconds": 4.127
+ },
+ "h2": {
+  "text": "A fall of twenty-three blocks is lethal, even with full health.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a0526dcfc_speech-2026-11-18T07-36-54-744Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "648f55ccc547bc9bcd94dc11013ac0612fd9039512d81306b68e7a66415fe7c2",
+  "seconds": 3.657
+ },
+ "h3": {
+  "text": "Water bucket!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4be4bfd7_speech-2026-11-18T07-36-57-031Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "fbf73e64efc0d82fcfbfa9c9c6da083ef3a4ba7e98b005d6a0361a847ac04686",
+  "seconds": 1.071
+ },
+ "h4": {
+  "text": "He places the water right before he lands. Water cancels all fall damage, even from a thousand blocks.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f8017b02_speech-2026-11-18T07-36-59-232Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "d1900a9ca33b4bb7712b204ea5ca75fe3ef8fec2fdaf0f43992f084f71dfcebb",
+  "seconds": 5.982
+ },
+ "h5": {
+  "text": "I meant to do that.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/80744ff16_speech-2026-11-18T07-37-01-494Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "a3cb89db6542d8b6e0839d187f763e930ebf205fbf79ec3a0c4fac9a392c1b42",
+  "seconds": 1.384
+ },
+ "i1": {
+  "text": "Day seventy-five. Remember the enchanted book he fished up and threw onto the pile of boots?",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/373bd706c_speech-2026-11-18T07-37-03-923Z.mp3",
+  "file": "audio/voice/i1.mp3",
+  "sha256": "44b29c6f84efa8e10134ee2115dc068d161680252c26e227957949c771e17cab",
+  "seconds": 4.911
+ },
+ "i2": {
+  "text": "I never found it again.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a1d5ea721_speech-2026-11-18T07-37-06-469Z.mp3",
+  "file": "audio/voice/i2.mp3",
+  "sha256": "4583d2dde6b3d78784ee5c555c957a702373b48c25d158416733fdbda448c553",
+  "seconds": 1.489
+ },
+ "i3": {
+  "text": "So he digs through the pile. Boots. Boots. More boots. And there it is.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7cc89067_speech-2026-11-18T07-37-09-097Z.mp3",
+  "file": "audio/voice/i3.mp3",
+  "sha256": "c25b603d057679c3e6ea739b6846cf3997da0c1e0ff5881ad4864e6939d09c84",
+  "seconds": 4.728
+ },
+ "i4": {
+  "text": "Mending!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5645c261c_speech-2026-11-18T07-37-11-598Z.mp3",
+  "file": "audio/voice/i4.mp3",
+  "sha256": "c624fc820df0289f2d0ec9f8dd643db5c547dfe45c5e2a5d07b9554b4b36bb62",
+  "seconds": 1.019
+ },
+ "i5": {
+  "text": "Mending repairs your tools with experience. A diamond pickaxe that fixes itself is worth every boot.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/08b376c83_speech-2026-11-18T07-37-14-227Z.mp3",
+  "file": "audio/voice/i5.mp3",
+  "sha256": "e6dc7b364e6c858d766a7d9b03cd59cff324ee1e2e23bcf154b855492248c870",
+  "seconds": 6.348
+ },
+ "i6": {
+  "text": "Seventy-five days for one book.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2678749c3_speech-2026-11-18T07-37-16-411Z.mp3",
+  "file": "audio/voice/i6.mp3",
+  "sha256": "1278cad5c1194d0cd7d235adbb2e9b50bb1ae8ed7f58b73da014729ed4bcc823",
+  "seconds": 1.907
+ },
+ "j1": {
+  "text": "Day one hundred. The End. The Ender Dragon has two hundred health. That is one hundred hearts.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4fe67d101_speech-2026-11-18T07-37-18-968Z.mp3",
+  "file": "audio/voice/j1.mp3",
+  "sha256": "4a550fe907c686c1f36ef058a9cbeb2132c814ee9d6f39a10bccde0ddc3bc25c",
+  "seconds": 5.329
+ },
+ "j2": {
+  "text": "He has a plan: beds. In the End, beds explode, just like in the Nether.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/83103def9_speech-2026-11-18T07-37-21-571Z.mp3",
+  "file": "audio/voice/j2.mp3",
+  "sha256": "bfc264607692ccfc83c918d8c0f36082a17fd0e775126b0d4346ab2f6b03907b",
+  "seconds": 4.676
+ },
+ "j3": {
+  "text": "Bed. Bed. Bed. Run!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/76d477387_speech-2026-11-18T07-37-23-805Z.mp3",
+  "file": "audio/voice/j3.mp3",
+  "sha256": "c5220e87677948d5a92f6641ceead100bf9cbbf9f49efa5dc1288f185d12b8be",
+  "seconds": 1.567
+ },
+ "j4": {
+  "text": "Boom after boom. The dragon takes the hits, and it takes revenge.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/197059eff_speech-2026-11-18T07-37-26-366Z.mp3",
+  "file": "audio/voice/j4.mp3",
+  "sha256": "ba4137eb82d8676af0a627d2197d52b2e0d8c5f333d42686d2fc2520d8aa69f3",
+  "seconds": 4.31
+ },
+ "o1": {
+  "text": "Day one hundred. The dragon has twenty hearts left. The stickman has half a heart.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/10843a8db_speech-2026-11-18T07-37-28-876Z.mp3",
+  "file": "audio/voice/o1.mp3",
+  "sha256": "f879b0e7ef7396f71b341e6dbd617865608216f16bb890466b4e8b8d6ab901d3",
+  "seconds": 4.833
+ },
+ "o2": {
+  "text": "Is it too late to buy a fish?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f6802c296_speech-2026-11-18T07-37-31-250Z.mp3",
+  "file": "audio/voice/o2.mp3",
+  "sha256": "f52a531c234f5cc052d694e265a2bf4e1256b98e0a24d567eb8a55a790c0b8c7",
+  "seconds": 1.62
+ },
+ "o3": {
+  "text": "Part two is up to you. Should he finish the dragon with beds, or with a bow? Write A or B in the comments, and subscribe, so you do not miss his next hundred days.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/36f498109_speech-2026-11-18T07-37-36-042Z.mp3",
+  "file": "audio/voice/o3.mp3",
+  "sha256": "006a5ab7629a9452118f6c9de2cb8e7f31b33f4a8e6f361fe31751239ed7f2ad",
+  "seconds": 10.031
+ },
+ "o4": {
+  "text": "And bring more boots!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d99d90326_speech-2026-11-18T07-37-38-386Z.mp3",
+  "file": "audio/voice/o4.mp3",
+  "sha256": "2658fbafc8014f922ccb0d25a15dba0c410e5c1696f206f20d66c357b519c4ed",
+  "seconds": 1.28
+ },
+ "in1b": {
+  "text": "The difficulty is locked to Hard. And when you die, you can only spectate your world, or delete it.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a702e40b_speech-2026-11-18T07-39-08-966Z.mp3",
+  "file": "audio/voice/in1b.mp3",
+  "sha256": "09f0738df102991c77442eb4f084acce9f4a3981daae0e513b98eb4df560d534",
+  "seconds": 5.669
+ },
+ "b5b": {
+  "text": "Iron is most common around level sixteen, so that is where he stops and digs sideways.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5182fa4e1_speech-2026-11-18T07-39-11-556Z.mp3",
+  "file": "audio/voice/b5b.mp3",
+  "sha256": "d9954f9b455c59caa1106632f54b16e04e4daf87f582b9c65df5d9a218e7d932",
+  "seconds": 5.277
+ },
+ "d8": {
+  "text": "Then a thunderstorm rolls in. Lightning turns the next creeper into a charged one, with twice the blast power.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a1a08fdb2_speech-2026-11-18T07-39-14-287Z.mp3",
+  "file": "audio/voice/d8.mp3",
+  "sha256": "e0c512dfea25333b8234c39244dbdd2ff9bd22a1c2b5a7bb10c7a6c498c06d17",
+  "seconds": 6.165
+ },
+ "d9": {
+  "text": "I will be inside my hut. A very deep hut.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f95d25b8_speech-2026-11-18T07-39-17-004Z.mp3",
+  "file": "audio/voice/d9.mp3",
+  "sha256": "94a4987ae2addc6e44438adef2636d0f1409114e53aafa0ec02f41d655535c4a",
+  "seconds": 2.769
+ },
+ "d10": {
+  "text": "Wise choice. Hardcore is not about fighting. It is about not being there when things explode.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5eb37a315_speech-2026-11-18T07-39-19-353Z.mp3",
+  "file": "audio/voice/d10.mp3",
+  "sha256": "8628e3aa30228bcbefc01da49ffa2cb544ce4b2c64904d9769afca30f9090ed6",
+  "seconds": 5.616
+ },
+ "f1b": {
+  "text": "A fun fact: one block in the Nether equals eight blocks in the Overworld. That is why everybody travels through it.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/37d8a464c_speech-2026-11-18T07-39-21-928Z.mp3",
+  "file": "audio/voice/f1b.mp3",
+  "sha256": "c75f786becb88855ee2805a8c07cd256323385fc818f5415f53c5e61d34535e0",
+  "seconds": 6.504
+ },
+ "h2b": {
+  "text": "The first three blocks are free, and every block after that costs half a heart.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e4fb38737_speech-2026-11-18T07-39-24-232Z.mp3",
+  "file": "audio/voice/h2b.mp3",
+  "sha256": "c2c402d18d24417340b2083ec13fd7c99476ab212baafd2d154d45e5042e3175",
+  "seconds": 4.441
+ },
+ "i5b": {
+  "text": "It is a treasure enchantment, so it only comes from fishing, villagers, or loot chests.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6e10927ca_speech-2026-11-18T07-39-26-674Z.mp3",
+  "file": "audio/voice/i5b.mp3",
+  "sha256": "2872e9a0c63e4b408d7568d74e91ba01c5d343e092287137805e055bcca2f18c",
+  "seconds": 5.329
+ },
+ "j1b": {
+  "text": "To get there, he used eyes of ender to find a stronghold, and lit the End portal.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/685777f7a_speech-2026-11-18T07-39-28-828Z.mp3",
+  "file": "audio/voice/j1b.mp3",
+  "sha256": "c92efa4b3b9776d9f0d97daccaa30fa865d523bfcdc78643771491044f4ebf42",
+  "seconds": 4.545
+ },
+ "j1c": {
+  "text": "On top of ten obsidian pillars, end crystals heal the dragon. He destroys them first.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/16775b71d_speech-2026-11-18T07-39-31-089Z.mp3",
+  "file": "audio/voice/j1c.mp3",
+  "sha256": "173cb47989823c84eca1851c6b3e6e275554035466eb03f5d36f0c3a20c4a7d9",
+  "seconds": 5.198
+ }
+}

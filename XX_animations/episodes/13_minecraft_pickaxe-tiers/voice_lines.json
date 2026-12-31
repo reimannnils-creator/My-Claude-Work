@@ -1,0 +1,112 @@
+{
+ "t0": {
+  "text": "Pickaxe tiers, ranked.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc69b2a927da85a100fa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/95bea0991_speech-2026-10-27T14-59-52-323Z.mp3",
+  "file": "audio/voice/t0.mp3",
+  "sha256": "db1658eb8f91ec0239c8eb2b8ea52132db258d185330cc5072023ab10ecd3b7c",
+  "seconds": 1.567
+ },
+ "tw": {
+  "text": "Wooden.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc6c218edbb68bdbf532",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/972a7b087_speech-2026-10-27T14-59-55-102Z.mp3",
+  "file": "audio/voice/tw.mp3",
+  "sha256": "d519087481b4ae617821e155e1c733d76388dde4ea41955c58420f2d0f6f4980",
+  "seconds": 0.836
+ },
+ "ts": {
+  "text": "Stone.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc6ecc0c03895a16d595",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c94b2157a_speech-2026-10-27T14-59-57-502Z.mp3",
+  "file": "audio/voice/ts.mp3",
+  "sha256": "0c1bf766867083cbea4a3c9f50afcffa91311aeed9a5e95bcea6ac9d8591fca1",
+  "seconds": 0.679
+ },
+ "tc": {
+  "text": "Copper.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc7192a20ebd75cab4ea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/60f9ae741_speech-2026-10-27T15-00-00-216Z.mp3",
+  "file": "audio/voice/tc.mp3",
+  "sha256": "bf2fb283486804ef3096586dce5243e2896852bf5c5e72899a56d016fd62c845",
+  "seconds": 0.784
+ },
+ "ti": {
+  "text": "Iron.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc74adae274ccae6ed18",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4a84a0f3b_speech-2026-10-27T15-00-03-114Z.mp3",
+  "file": "audio/voice/ti.mp3",
+  "sha256": "e3e8b3656f4f5cfbb0233aebb7f926c402f1be8f4964655f0f31deff21ff06bf",
+  "seconds": 0.653
+ },
+ "td": {
+  "text": "Diamond.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc785ea4dc8f753c4ebf",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/90e9ad641_speech-2026-10-27T15-00-07-641Z.mp3",
+  "file": "audio/voice/td.mp3",
+  "sha256": "884d1ae1bbaa8e0f85c3d8254b5d6e80d5bde5d2886bf8d309c8f1685d12b1bc",
+  "seconds": 0.679
+ },
+ "tn": {
+  "text": "Netherite.",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc7b5fe46edde3b78d52",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e389874bf_speech-2026-10-27T15-00-10-265Z.mp3",
+  "file": "audio/voice/tn.mp3",
+  "sha256": "a1060751e3c18627ef6de6c65e79cb6ba3231bc4264f67a9dc28fa49339fc2d7",
+  "seconds": 0.914
+ },
+ "tg": {
+  "text": "And... gold.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc7d8570f6ba7af4d96f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7aa2bc135_speech-2026-10-27T15-00-12-765Z.mp3",
+  "file": "audio/voice/tg.mp3",
+  "sha256": "a84b16e994775315c3d9b77d93d67920f3fc38ca00c8fe14ce2f880d72bd660c",
+  "seconds": 1.071
+ },
+ "tq": {
+  "text": "Why? I mean... what is this?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc80fbf955b8202e6a5c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5a08787da_speech-2026-10-27T15-00-15-420Z.mp3",
+  "file": "audio/voice/tq.mp3",
+  "sha256": "b120e43370809c2ece758aeaea19024dcb9fcfeb971221f784708fcb1df2e026",
+  "seconds": 1.698
+ },
+ "te": {
+  "text": "Gold tools mine like wood. Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc838b9ab30b4ee9e12e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f488aca2f_speech-2026-10-27T15-00-18-261Z.mp3",
+  "file": "audio/voice/te.mp3",
+  "sha256": "1afce574e3c8a5819fc007fb14e330e22543415d0df345aaca5cc15ad09ecaa4",
+  "seconds": 2.456
+ }
+}

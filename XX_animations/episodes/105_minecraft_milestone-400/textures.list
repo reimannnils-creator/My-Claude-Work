@@ -1,0 +1,5 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_side.png
+dirt       block/dirt.png
+npick      item/netherite_pickaxe.png
+font       font/ascii.png

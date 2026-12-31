@@ -1,0 +1,27 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_side.png
+dirt       block/dirt.png
+stone      block/stone.png
+deepslate  block/deepslate.png
+coal       block/coal_ore.png
+iron       block/iron_ore.png
+dcoal      block/deepslate_coal_ore.png
+diron      block/deepslate_iron_ore.png
+ddiamond   block/deepslate_diamond_ore.png
+lava       block/lava_still.png
+log        block/oak_log.png
+leaves     block/oak_leaves.png
+pick       item/iron_pickaxe.png
+gem        item/diamond.png
+sun        environment/celestial/sun.png
+ds0        block/destroy_stage_0.png
+ds1        block/destroy_stage_1.png
+ds2        block/destroy_stage_2.png
+ds3        block/destroy_stage_3.png
+ds4        block/destroy_stage_4.png
+ds5        block/destroy_stage_5.png
+ds6        block/destroy_stage_6.png
+ds7        block/destroy_stage_7.png
+ds8        block/destroy_stage_8.png
+ds9        block/destroy_stage_9.png
+font       font/ascii.png

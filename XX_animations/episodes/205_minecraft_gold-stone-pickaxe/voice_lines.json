@@ -1,0 +1,58 @@
+{
+ "k0": {
+  "text": "Gold! Time to get rich!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k0.mp3",
+  "seconds": 1.579
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k1.mp3",
+  "seconds": 1.81
+ },
+ "k2": {
+  "text": "Where is my gold?!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k2.mp3",
+  "seconds": 1.254
+ },
+ "k3": {
+  "text": "Gold needs an iron pickaxe. Stone drops nothing.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k3.mp3",
+  "seconds": 2.926
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k4.mp3",
+  "seconds": 2.322
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k5.mp3",
+  "seconds": 1.07
+ },
+ "k6": {
+  "text": "Which ore next: redstone or coal? Comment A or B!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k6.mp3",
+  "seconds": 3.204
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "a0": {
+  "text": "Animating your Minecraft ideas! Part two, straight from your comments!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 5.952
+ },
+ "i1": {
+  "text": "Atomic bombs that destroy the overworld, the nether, and the end.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i1.mp3",
+  "seconds": 5.568
+ },
+ "r1": {
+  "text": "Wait. Where do I live now?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r1.mp3",
+  "seconds": 3.912
+ },
+ "i2": {
+  "text": "Milk armor.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i2.mp3",
+  "seconds": 1.656
+ },
+ "r2": {
+  "text": "It's just milk.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r2.mp3",
+  "seconds": 2.568
+ },
+ "i3": {
+  "text": "Lapis should bring peace.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i3.mp3",
+  "seconds": 3.648
+ },
+ "r3": {
+  "text": "La peace!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r3.mp3",
+  "seconds": 1.32
+ },
+ "i4": {
+  "text": "Ancient debris should be easy to find.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i4.mp3",
+  "seconds": 3.864
+ },
+ "r4": {
+  "text": "Come back here!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r4.mp3",
+  "seconds": 1.704
+ },
+ "z0": {
+  "text": "Drop your Christmas ideas in the comments for the next part!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 5.4
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "g1": {
+  "text": "Why does a sunflower look so perfect?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4aa866694a31f3724b2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7caaea77e_speech-2026-10-27T16-43-21-687Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "f9e7ab4f61b1357c0a47528e9844e29900d0c2af223cad4fd17443f0a5995902",
+  "seconds": 2.351
+ },
+ "g2": {
+  "text": "Each new seed turns by the same angle. Turn a quarter circle, and the seeds line up in four lines, with big gaps.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4af54bc3d01dbb424d0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/80d89744c_speech-2026-10-27T16-43-25-800Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "845b4d9bd92e9429474a3e3128df42a8dd44a786c466071306ce9eebb4881334",
+  "seconds": 6.949
+ },
+ "g3": {
+  "text": "Try one hundred thirty seven point five degrees, and the seeds fill every gap.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4b27dd37ae3d74e9f59",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c0da9a18a_speech-2026-10-27T16-43-29-469Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "94485e08f64b87e35fcd9bcea09093fa30dd23571438e1608c3d399f8e32c923",
+  "seconds": 4.598
+ },
+ "g4": {
+  "text": "It is called the golden angle. Nature found it. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4b6f108554d6f2cd8a6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/87c7da115_speech-2026-10-27T16-43-32-998Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "ca21064b89a5fae91031a02ab63a6c045f355bb3e6260d3a7e634f5f75cbe3c2",
+  "seconds": 4.206
+ }
+}

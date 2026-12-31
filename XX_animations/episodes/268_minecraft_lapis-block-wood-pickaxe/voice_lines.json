@@ -1,0 +1,65 @@
+{
+ "k0": {
+  "text": "Lapis, lapis! You asked for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/40b69b1583e53fd4086c97028bbb29c7_speech-2026-12-27T12-55-51-201Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "6bb2b492eee011c0e581faa5234c891193081480c489918b85a0379d22466592",
+  "seconds": 3.312
+ },
+ "k2": {
+  "text": "Where is my lapis block?!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ffb4991d86cc53bd9567ef3866d1d5cb_speech-2026-12-27T12-55-54-140Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "debe6a9100bceb9ba4e97500b9f46619a2ce882465d06487c9fa0254174945f0",
+  "seconds": 1.968
+ },
+ "k3": {
+  "text": "A lapis block needs a stone pickaxe. Wood drops nothing.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/988574a734a18536fdb46f980970d92d_speech-2026-12-27T12-55-56-696Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "ce89edf3ec3668206b45d18edcce57993f350c7035955059f38d772a25b677b2",
+  "seconds": 5.016
+ },
+ "k4": {
+  "text": "Hit like, and I get a stone pickaxe.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/88c02ee54eaf3c0927e110acecb6afb1_speech-2026-12-27T12-55-58-990Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "679fadd9d17c9f656dcbb6f4da07eff876550662449dffb30fd4a52e6852d042",
+  "seconds": 2.952
+ },
+ "k6": {
+  "text": "What next: gold ore or nether quartz? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c9dc4f602f30e370485b7cb954aa2929_speech-2026-12-27T12-56-01-828Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "273caa9732e2c3d13101ba1490ea77622d9b5f7153f1027f9fb56dda4299a3a4",
+  "seconds": 5.064
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f393dd60c9a66e66f89438f80a4e8be_speech-2026-12-27T12-55-33-168Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "d71fca928d6ed1f3045f9c78ddbea0979d89b58e6d77227c0b975ce27f5ed41c",
+  "seconds": 3.504
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ae10e130cfc3e2a8b6a8c3b0aabfb0_speech-2026-12-27T12-55-35-633Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8dd9a0350b45337e0c9c58728f9165773e9e1c841719941a46c396e8fd14ac3f",
+  "seconds": 2.448
+ }
+}

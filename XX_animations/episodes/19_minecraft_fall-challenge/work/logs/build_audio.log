@@ -1,0 +1,8 @@
+fall times: 3 0.24  10 0.44  22 0.65  23 0.67  100 1.39 s;  g5 starts speech at 21.24, land100 21.19
+masking check (loudest effect vs voice inside each spoken line, after ducking):
+  g1       loudest sfx vs voice:  -32.2 dB at   1.00s
+  g2       loudest sfx vs voice:  -10.8 dB at   9.82s
+  g3       loudest sfx vs voice:  -20.9 dB at  14.02s
+  g4       loudest sfx vs voice:  -14.2 dB at  19.56s
+  g5       loudest sfx vs voice:  -14.5 dB at  23.34s
+total 27.04s, events 28, audio ok

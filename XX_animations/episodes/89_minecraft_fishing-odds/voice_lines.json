@@ -1,0 +1,112 @@
+{
+ "n0": {
+  "text": "Leather boots are rare. Only one catch in a hundred.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03de91b5bbd178623737aa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9fd732049_speech-2026-11-23T06-34-56-153Z.mp3",
+  "file": "audio/voice/n0.mp3",
+  "sha256": "4e8398c0af37474ad287b80354797620c45e63fdebcf4cace849b11dda9e0685",
+  "seconds": 3.004
+ },
+ "s1": {
+  "text": "Boots.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dea00f5b16e9df2fba09",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b4b324993_speech-2026-11-23T06-35-12-008Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "2bceb2cfb464fb8642df72f8271725b9fa056522ac2393117973c507edfeb465",
+  "seconds": 0.653
+ },
+ "n1": {
+  "text": "Two in a row? One in ten thousand.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dea3092f8ce42dee1235",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/76efe8fb3_speech-2026-11-23T06-35-14-341Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "9effdca293515b368ab0ee1331637d06158eaf630fcc4dcd2aa0b3f37d9745bf",
+  "seconds": 2.116
+ },
+ "s2": {
+  "text": "Boots again?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dea5ea941f1cf84473e6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/44a78e8a8_speech-2026-11-23T06-35-16-684Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "dd86f18f78907be656ac013b2e174027ea3fe3032136eae2c7cc1e6aac8e301a",
+  "seconds": 1.097
+ },
+ "n2": {
+  "text": "Three in a row: one in a million.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dea81e7d5382dfe5d516",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/14c37e480_speech-2026-11-23T06-35-19-118Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "ee42ff14c350cdc96d60542536d5233073588e6d71b1c3a5f8930aa7876b11e2",
+  "seconds": 1.985
+ },
+ "s3": {
+  "text": "Something is wrong with this lake.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deaaca24dbe4a0e47a95",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bb9188e8f_speech-2026-11-23T06-35-21-525Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "a67782ece36f27f449adece6934ebfeec8496bcec102d63a623d357182e25891",
+  "seconds": 1.985
+ },
+ "n3": {
+  "text": "Now count his pile. Fifty boots.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deaca7e6fbf398987e59",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/649512dbf_speech-2026-11-23T06-35-23-890Z.mp3",
+  "file": "audio/voice/n3.mp3",
+  "sha256": "129cd7507078ecd52c18226c97ccc1e42e8390162caf38bcbb8aea8dab2c4b00",
+  "seconds": 1.985
+ },
+ "n4": {
+  "text": "The chance of that is one in a googol. That's a one with a hundred zeros.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deaf868ee1db6a00227f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3915029d2_speech-2026-11-23T06-35-26-839Z.mp3",
+  "file": "audio/voice/n4.mp3",
+  "sha256": "dce28b3dcf73c78b85d7dea5c9d3a896edd88b29d08648e29b61cb299ef95aa8",
+  "seconds": 4.18
+ },
+ "s4": {
+  "text": "So I'm the luckiest player ever?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deb18bfb9990579cfe02",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/12a61bc3d_speech-2026-11-23T06-35-28-960Z.mp3",
+  "file": "audio/voice/s4.mp3",
+  "sha256": "9c030c6e90cf12d40c44dcf0c99366efa7be5e900534a45a67d1db1bf25280ac",
+  "seconds": 1.933
+ },
+ "n5": {
+  "text": "Or the unluckiest. Follow for part four!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deb4e147e6099ac1e90b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6ba36cf79_speech-2026-11-23T06-35-31-105Z.mp3",
+  "file": "audio/voice/n5.mp3",
+  "sha256": "d2d95d6d4993f24f540b43fa2b764d421ed0a55320e110cdf668cce671f1bbdf",
+  "seconds": 2.508
+ }
+}

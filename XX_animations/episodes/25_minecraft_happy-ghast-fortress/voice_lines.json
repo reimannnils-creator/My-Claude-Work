@@ -1,0 +1,57 @@
+{
+ "w1": {
+  "text": "Back in the Nether. This time, I'm not alone.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae38b007c621d13d1bdfbf6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3c9d18da1_speech-2026-10-29T18-05-50-547Z.mp3",
+  "file": "audio/voice/w1.mp3",
+  "sha256": "04f8c0bf86a706e690630204602d3bdecc57207a6a1c12dfedd889f174869ecd",
+  "seconds": 3.12
+ },
+ "w2": {
+  "text": "Nether fortress, straight ahead.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae38b05a99b879a8b0adab0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7b9acb255_speech-2026-10-29T18-05-56-162Z.mp3",
+  "file": "audio/voice/w2.mp3",
+  "sha256": "8514fc36985cda2e8b6dfd2a2be1bb00bb24ef06dda487fa9b2282e45083f0b6",
+  "seconds": 2.256
+ },
+ "w3": {
+  "text": "Ghasts! Hold on, buddy!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae38b09f35ca41892c70c53",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/723becf57_speech-2026-10-29T18-05-59-966Z.mp3",
+  "file": "audio/voice/w3.mp3",
+  "sha256": "c6ac93a72ab174797c4412f13f5956bcdc14f38ddaab884e84122087ac669371",
+  "seconds": 2.208
+ },
+ "w4": {
+  "text": "Return to sender! Return to sender!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae38b0cdec3a9783be99bee",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/58817f7a0_speech-2026-10-29T18-06-03-684Z.mp3",
+  "file": "audio/voice/w4.mp3",
+  "sha256": "fac90526b6a850bffb49b6971b0e6511de01031af13d17e43f2323b667095d64",
+  "seconds": 3.216
+ },
+ "w5": {
+  "text": "Good boy! Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae38b10f28fc6cb0f687f40",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2d23d755_speech-2026-10-29T18-06-06-942Z.mp3",
+  "file": "audio/voice/w5.mp3",
+  "sha256": "a14f4f428c517450a4d6042b88f5ea3efd01fd0f4975d4a2ad115b117b583e73",
+  "seconds": 2.664
+ }
+}

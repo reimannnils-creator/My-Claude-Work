@@ -1,0 +1,79 @@
+{
+ "c1": {
+  "text": "It is dark. Your drawer has red socks and blue socks.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f98251c061de6c186ec",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fc01f619b_speech-2026-11-17T18-40-23-182Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "0dff75ea5004fb2f2426dcb63939c2ce99770374109afbd1f6834ab0b0649fa2",
+  "seconds": 3.344
+ },
+ "c2": {
+  "text": "Wait, which one is which?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f9b78bcf4737fac7c65",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ed4a934ed_speech-2026-11-17T18-40-26-558Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "c5e2cb206ba84eff9427a06e637c897eced90520ea761c3139fa8e5bd641dfca",
+  "seconds": 1.62
+ },
+ "c3": {
+  "text": "How many socks must you grab to be sure you have a matching pair?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f9e8b9cfa641eb1a2d3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eca9bfcc8_speech-2026-11-17T18-40-29-561Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "5204ff8f44a4bd972bf70778970d5f0307550bd5f21bdd326e590fed364b8df4",
+  "seconds": 3.161
+ },
+ "c4": {
+  "text": "Uhh... all of them?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fa158f00080126c629d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/206d31133_speech-2026-11-17T18-40-32-238Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "404953a28c3db5deab7f0367c49c2bd4bba1339dac2c40f974fe232ee7724df7",
+  "seconds": 1.62
+ },
+ "c5": {
+  "text": "Just three! Two colors, three socks, so two of them must match.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fa401fdce7f17d79e36",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/16f616bf0_speech-2026-11-17T18-40-35-014Z.mp3",
+  "file": "audio/voice/c5.mp3",
+  "sha256": "5d702db2e1d04c9d515b7215a04821e723fe88ece63b1fc9809fc8399fdb217b",
+  "seconds": 3.84
+ },
+ "c6": {
+  "text": "Wow! So why can I never find my sock?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fa6da183934c30a8749",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8973c8415_speech-2026-11-17T18-40-37-826Z.mp3",
+  "file": "audio/voice/c6.mp3",
+  "sha256": "9a9d5b7ef5394929517ff2b53da8e4296528e25d620693717cfe540d5d1fa10c",
+  "seconds": 2.351
+ },
+ "c7": {
+  "text": "Because the washing machine eats them. How many socks did you lose? Comment, and subscribe!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fa9e5f952d5983af316",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/804dc3523_speech-2026-11-17T18-40-40-266Z.mp3",
+  "file": "audio/voice/c7.mp3",
+  "sha256": "861d378a70c3504cd744b20fa4974f6bd710d5ebf5d5f5f4de71bdcce49d1624",
+  "seconds": 5.46
+ }
+}
