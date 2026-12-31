@@ -1,0 +1,82 @@
+[
+ {
+  "start": 0.0,
+  "ep": "284_minecraft_viewer-tower-2270",
+  "dur": 17.8
+ },
+ {
+  "start": 17.8,
+  "ep": "280_minecraft_viewer-tower-2200",
+  "dur": 17.83
+ },
+ {
+  "start": 35.63,
+  "ep": "274_minecraft_viewer-tower-2100",
+  "dur": 16.53
+ },
+ {
+  "start": 52.17,
+  "ep": "271_minecraft_viewer-tower-week",
+  "dur": 18.5
+ },
+ {
+  "start": 70.67,
+  "ep": "263_minecraft_viewer-tower-1620",
+  "dur": 16.83
+ },
+ {
+  "start": 87.5,
+  "ep": "258_minecraft_viewer-tower-1500",
+  "dur": 15.63
+ },
+ {
+  "start": 103.13,
+  "ep": "240_minecraft_viewer-tower-subs-3",
+  "dur": 14.7
+ },
+ {
+  "start": 117.83,
+  "ep": "228_minecraft_viewer-tower-likes-4",
+  "dur": 11.03
+ },
+ {
+  "start": 128.87,
+  "ep": "212_minecraft_viewer-tower-likes-3",
+  "dur": 11.63
+ },
+ {
+  "start": 140.5,
+  "ep": "209_minecraft_viewer-tower-week",
+  "dur": 13.4
+ },
+ {
+  "start": 153.9,
+  "ep": "206_minecraft_viewer-tower-likes-2",
+  "dur": 10.17
+ },
+ {
+  "start": 164.07,
+  "ep": "203_minecraft_viewer-tower-subs-2",
+  "dur": 13.1
+ },
+ {
+  "start": 177.17,
+  "ep": "200_minecraft_viewer-tower-likes",
+  "dur": 10.57
+ },
+ {
+  "start": 187.73,
+  "ep": "197_minecraft_viewer-tower-subs",
+  "dur": 12.87
+ },
+ {
+  "start": 200.6,
+  "ep": "192_minecraft_viewer-tower-likes",
+  "dur": 10.27
+ },
+ {
+  "start": 210.87,
+  "ep": "189_minecraft_viewer-tower-subs",
+  "dur": 11.63
+ }
+]
