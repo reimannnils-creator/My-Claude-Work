@@ -406,31 +406,30 @@ def anim_frames():
 
 
 # ---------------------------------------------------------------- Item 16x16
-# Offene Rolle von vorn: zwei Wickel mit Holzknäufen, Blatt mit rissiger Kante, rotes Siegel.
-# Licht von oben links: helle Oberkanten, Kontur oben/links braun, unten/rechts fast schwarz.
+# Offene Rolle von vorn: hauchdünne Wickel oben und unten, Holzknäufe, langes Blatt.
+# Nur Papier- und Holzbraun. Licht von oben links: Kontur oben/links braun, unten/rechts fast schwarz.
 ITEM = [
-    "...yyyyyyyyyy...",
-    ".yyyWWWWWWWWxyy.",
-    "yYZyHHHHHHHHxZzx",
-    "yZzySSSSSSSSxzyx",
-    ".xxxxxxxxxxxxxx.",
+    "................",
+    ".yy.yyyyyyyy.yy.",
+    "yZzyWWWWHHMMxzyx",
+    ".xx.xxxxxxxx.xx.",
     "...nDDDDDDDDo...",
     "...nWHHHHHHMo...",
-    "...nWHHqQRHSo...",
-    "...nWHHQRrHSo...",
-    "....nHHHrrMo....",
-    "...nWHHHHMMSo...",
-    ".yyyyyyyyyyyyyy.",
-    "yYZyWWWWWWWWxZzx",
-    "yZzyHHHHHHHHxzyx",
-    ".xxySSSSSSSSxxx.",
-    "...xxxxxxxxxx...",
+    "...nWHhHHHHSo...",
+    "...nWHHHHHHMo...",
+    "...nWHHHHhHSo...",
+    "...nWHHhHHMSo...",
+    "...nHHHHHHMSo...",
+    "...nMMMMMSSSo...",
+    ".yy.yyyyyyyy.yy.",
+    "yZzyWWWHHMMSxzyx",
+    ".xx.xxxxxxxx.xx.",
+    "................",
 ]
 ITEM_PAL = {
     "x": rgb("2a1605"), "y": rgb("5c3710"), "n": rgb("6b4618"), "o": rgb("3b2408"),
-    "W": rgb("fff8df"), "H": rgb("fbe9b5"), "M": rgb("e9cb85"), "S": rgb("c9a35c"), "D": rgb("9a7433"),
-    "Y": rgb("e3b65c"), "Z": rgb("c08a38"), "z": rgb("8a5a20"),
-    "r": rgb("6d160f"), "R": rgb("b02a1c"), "Q": rgb("e2503a"), "q": rgb("ff9074"),
+    "W": rgb("fff8df"), "H": rgb("fbe9b5"), "h": rgb("f3dca0"), "M": rgb("e9cb85"),
+    "S": rgb("c9a35c"), "D": rgb("9a7433"), "Z": rgb("c08a38"), "z": rgb("8a5a20"),
 }
 
 

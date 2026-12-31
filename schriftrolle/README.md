@@ -1,19 +1,20 @@
-# Schriftrolle 0.0.2 preview
+# Schriftrolle 0.0.3 preview
 
 Beschreibbare Schriftrolle für Minecraft Bedrock, mit einzeln setzbaren Inventarfächern.
 **Im echten Spiel ungetestet.** Geprüft wurde nur außerhalb des Spiels (siehe unten).
 
-## Neu in 0.0.2
+## Neu in 0.0.3
 
-1. Fächer einzeln setzen, verschieben und entfernen statt fester 27er-Block.
-2. Keine Zeilenlinien und keine Zierlinie mehr, das Papier bleibt sauber.
-3. Neue Item-Textur (`texturen/item/schriftrolle_vorschau.png` zeigt sie groß).
+1. Item-Textur: Rollen oben und unten viel dünner und schmaler, kein Rot mehr, nur Papier- und Holzbraun.
+2. Pack-Icons zeigen das neue Item. Sonst ist gegenüber 0.0.2 nichts geändert.
+
+Große Vorschau: `texturen/item/schriftrolle_vorschau.png`.
 
 ## Loslegen
 
 1. `preview/index.html` doppelt antippen (läuft ohne Netz, auch mit Touch).
-2. Altes Pack (0.0.1) entfernen und dessen Fächer vorher ausräumen.
-3. `dist/Schriftrolle 0.0.2 preview.mcaddon` öffnen, **beide** Packs aktivieren. Keine Experimente, ab Version 1.26.30.
+2. Fächer ausräumen und das alte Pack entfernen.
+3. `dist/Schriftrolle 0.0.3 preview.mcaddon` öffnen, **beide** Packs aktivieren. Keine Experimente, ab Version 1.26.30.
 4. `/give @s schriftrolle:schriftrolle` (Rezept: Stöcke in die vier Ecken, Papier in der Mittelspalte).
 5. Content-Log einschalten (Einstellungen → Creator) und Fehlerzeilen melden.
 

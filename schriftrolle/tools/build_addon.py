@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, TEX, DIST = ROOT / "addon", ROOT / "texturen", ROOT / "dist"
-VERSION = [0, 0, 2]
-NAME = "Schriftrolle 0.0.2 preview"
+VERSION = [0, 0, 3]
+NAME = "Schriftrolle 0.0.3 preview"
 ENGINE = [1, 26, 30]
 
 

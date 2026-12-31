@@ -56,12 +56,12 @@ def reihe(y, teile, abstand=40, x=RAND):
     return y + h + 52
 
 
-text(RAND, 26, "Schriftrolle 0.0.2 preview", HELL, 6)
+text(RAND, 26, "Schriftrolle 0.0.3 preview", HELL, 6)
 text(RAND, 96, "Alle Texturen per Code gezeichnet. Im Spiel ungetestet.", ROT, 3)
 y = 150
 
 # 1 Item
-y = kopf(y, "1  Item (neu)", "16x16, offene Rolle mit Holzknäufen, Licht von oben links")
+y = kopf(y, "1  Item (neu)", "16x16, dünne Rollen, Holzknäufe, nur Papier- und Holzbraun")
 item = lade(TEX / "item/schriftrolle.png")
 y = reihe(y, [(breite(lade(TEX / "item/schriftrolle_vorschau.png"), 420), "groß und 1- bis 4-fach"),
               (breite(lade(TEX / "item/pack_icon.png"), 256), "Pack-Icon 256x256"),
