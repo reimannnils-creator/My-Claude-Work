@@ -406,29 +406,31 @@ def anim_frames():
 
 
 # ---------------------------------------------------------------- Item 16x16
+# Offene Rolle von vorn: zwei Wickel mit Holzknäufen, Blatt mit rissiger Kante, rotes Siegel.
+# Licht von oben links: helle Oberkanten, Kontur oben/links braun, unten/rechts fast schwarz.
 ITEM = [
-    "................",
-    "................",
-    ".aa..........aa.",
-    "abcooooooooooecq",
-    "abchhhhhhhhggecq",
-    ".qqdsssssssssdq.",
-    "...ohppppppsd...",
-    "...ohpiiiiipsd..",
-    "...ohpppppppsd..",
-    "...ohpiiiipRRd..",
-    "...ohpppppprSRd.",
-    ".aaosssssssdRrq.",
-    "abcooooooooooecq",
-    "abchhhhhhhhggecq",
-    ".qqddddddddddqq.",
-    "................",
+    "...yyyyyyyyyy...",
+    ".yyyWWWWWWWWxyy.",
+    "yYZyHHHHHHHHxZzx",
+    "yZzySSSSSSSSxzyx",
+    ".xxxxxxxxxxxxxx.",
+    "...nDDDDDDDDo...",
+    "...nWHHHHHHMo...",
+    "...nWHHqQRHSo...",
+    "...nWHHQRrHSo...",
+    "....nHHHrrMo....",
+    "...nWHHHHMMSo...",
+    ".yyyyyyyyyyyyyy.",
+    "yYZyWWWWWWWWxZzx",
+    "yZzyHHHHHHHHxzyx",
+    ".xxySSSSSSSSxxx.",
+    "...xxxxxxxxxx...",
 ]
 ITEM_PAL = {
-    "a": rgb("896727"), "b": rgb("a1712e"), "c": rgb("684e1e"), "e": rgb("493615"), "q": rgb("281e0b"),
-    "o": rgb("7a5c22"), "d": rgb("3f2d0c"), "h": rgb("fff6da"), "g": rgb("f2e2c2"), "f": rgb("ebd7b2"),
-    "p": rgb("f7e5b6"), "s": rgb("c9a867"), "i": rgb("947f5d"),
-    "R": rgb("bb3626"), "r": rgb("902418"), "S": rgb("e0604a"),
+    "x": rgb("2a1605"), "y": rgb("5c3710"), "n": rgb("6b4618"), "o": rgb("3b2408"),
+    "W": rgb("fff8df"), "H": rgb("fbe9b5"), "M": rgb("e9cb85"), "S": rgb("c9a35c"), "D": rgb("9a7433"),
+    "Y": rgb("e3b65c"), "Z": rgb("c08a38"), "z": rgb("8a5a20"),
+    "r": rgb("6d160f"), "R": rgb("b02a1c"), "Q": rgb("e2503a"), "q": rgb("ff9074"),
 }
 
 
@@ -439,6 +441,30 @@ def item_texture():
             if ch != ".":
                 im.putpixel((x, y), ITEM_PAL[ch])
     return im
+
+
+def item_preview():
+    """Großes Vorschaubild: 32-fach in einem Inventarfach, daneben Originalgröße 1x bis 4x."""
+    n = 32
+    im = Image.new("RGBA", (16 * n + 2 * n, 16 * n + 2 * n + 96), rgb("c6c6c6"))
+
+    def fach(x, y, f):
+        im.paste(rgb("373737"), (x, y, x + 18 * f, y + 18 * f))
+        im.paste(rgb("ffffff"), (x + f, y + f, x + 18 * f, y + 18 * f))
+        im.paste(rgb("8b8b8b"), (x + f, y + f, x + 17 * f, y + 17 * f))
+        im.alpha_composite(item_texture().resize((16 * f, 16 * f), Image.NEAREST), (x + f, y + f))
+
+    fach(0, 0, n)
+    x = n
+    for f in (1, 2, 3, 4):
+        fach(x, 18 * n + 16, f)
+        x += 18 * f + 24
+    return im
+
+
+def blocker_icon():
+    """Unsichtbar genutzter Platzhalter für nicht gesetzte Fächer: graues Kreuz."""
+    return make(16, 16, lambda x, y: (PAP[7] if 4 <= x <= 11 and (x == y or x == 15 - y) else None))
 
 
 # ---------------------------------------------------------------- Bedienelemente
@@ -476,19 +502,10 @@ def slot(fill=4, frame=None, speck=True):
     return make(18, 18, f)
 
 
-def field(active=False):
-    """Schreibzeile (Nineslice 3): nur Linie; aktiv mit hellem Grund."""
-    def f(x, y):
-        if y == 13:
-            return PAP[7] if active else (PAP[5] if x % 3 != 2 else None)
-        if active:
-            if y == 12:
-                return PAP[3]
-            if x == 0 or x == 7:
-                return PAP[3]
-            return PAP[0]
-        return None
-    return make(8, 14, f)
+def empty_cell():
+    """Freier Platz im Fächer-Editor (18x18): nur vier blasse Eckpunkte."""
+    ecken = {(2, 2), (3, 2), (2, 3), (15, 2), (14, 2), (15, 3), (2, 15), (3, 15), (2, 14), (15, 15), (14, 15), (15, 14)}
+    return make(18, 18, lambda x, y: PAP[5] if (x, y) in ecken else None)
 
 
 def button(state="default"):
@@ -541,25 +558,6 @@ def close_button(state="default"):
         return fill
 
     return make(13, 13, f)
-
-
-def ornament():
-    """Trennschmuck 121x5."""
-    cx = 60
-
-    def f(x, y):
-        d = abs(x - cx)
-        if d <= 2 and abs(y - 2) + d <= 2:
-            return RED[1] if abs(y - 2) + d < 2 else RED[2]
-        if y == 2 and 5 <= d <= 58:
-            if d > 46 and d % 2:
-                return None
-            return PAP[6]
-        if y in (1, 3) and d in (5, 6):
-            return PAP[6]
-        return None
-
-    return make(121, 5, f)
 
 
 def scroll_bar(box=True):
@@ -623,6 +621,8 @@ def build():
         (OUT / sub).mkdir(parents=True, exist_ok=True)
 
     item_texture().save(OUT / "item/schriftrolle.png")
+    item_preview().save(OUT / "item/schriftrolle_vorschau.png")
+    blocker_icon().save(OUT / "item/sperre.png")
     big = render_scroll()
     big.save(OUT / "rolle/schriftrolle_gross.png")
     big.crop((0, 0, W, SPLIT_TOP)).save(OUT / "rolle/rolle_oben.png")
@@ -633,8 +633,7 @@ def build():
         "fach": slot(4),
         "fach_hover": slot(2),
         "fach_gewaehlt": slot(3, frame=GOLD[1]),
-        "zeile": field(False),
-        "zeile_aktiv": field(True),
+        "feld_leer": empty_cell(),
         "knopf": button("default"),
         "knopf_hover": button("hover"),
         "knopf_gedrueckt": button("pressed"),
@@ -645,14 +644,12 @@ def build():
         "schliessen": close_button("default"),
         "schliessen_hover": close_button("hover"),
         "schliessen_gedrueckt": close_button("pressed"),
-        "zierlinie": ornament(),
         "leiste_griff": scroll_bar(True),
         "leiste_bahn": scroll_bar(False),
     }
     for name, im in ui.items():
         im.save(OUT / f"ui/{name}.png")
-    meta = {"zeile": nineslice(3, [8, 14]), "zeile_aktiv": nineslice(3, [8, 14]),
-            "knopf": nineslice(4, [16, 16]), "knopf_hover": nineslice(4, [16, 16]),
+    meta = {"knopf": nineslice(4, [16, 16]), "knopf_hover": nineslice(4, [16, 16]),
             "knopf_gedrueckt": nineslice(4, [16, 16]), "leiste_griff": nineslice(1, [4, 8]),
             "leiste_bahn": nineslice(1, [4, 8])}
     for name, d in meta.items():

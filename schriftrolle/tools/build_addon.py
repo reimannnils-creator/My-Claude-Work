@@ -12,8 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, TEX, DIST = ROOT / "addon", ROOT / "texturen", ROOT / "dist"
-VERSION = [0, 0, 1]
-NAME = "Schriftrolle 0.0.1 preview"
+VERSION = [0, 0, 2]
+NAME = "Schriftrolle 0.0.2 preview"
 ENGINE = [1, 26, 30]
 
 
@@ -53,12 +53,14 @@ def build():
     ui.mkdir(parents=True)
     shutil.copy(TEX / "item/schriftrolle.png", rp / "items/schriftrolle.png")
     shutil.copy(TEX / "entity/rollenfach.png", rp / "entity/rollenfach.png")
+    shutil.copy(TEX / "item/sperre.png", rp / "items/schriftrolle_sperre.png")
     for f in sorted((TEX / "ui").iterdir()):
         shutil.copy(f, ui / f.name)
     for n in ("rolle_oben", "rolle_mitte", "rolle_unten"):
         shutil.copy(TEX / f"rolle/{n}.png", ui / f"{n}.png")
     (rp / "item_texture.json").write_text(json.dumps({"resource_pack_name": "schriftrolle", "texture_name": "atlas.items",
-        "texture_data": {"schriftrolle_item": {"textures": "textures/items/schriftrolle"}}}, indent=2) + "\n")
+        "texture_data": {"schriftrolle_item": {"textures": "textures/items/schriftrolle"},
+                         "schriftrolle_sperre": {"textures": "textures/items/schriftrolle_sperre"}}}, indent=2) + "\n")
     out = DIST / f"{NAME}.mcaddon"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(stage.rglob("*")):

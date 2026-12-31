@@ -6,7 +6,7 @@
       "minecraft:type_family": { "family": ["schriftrolle_fach", "inanimate"] },
       "minecraft:inventory": {
         "container_type": "container",
-        "inventory_size": 27,
+        "inventory_size": 54,
         "private": false,
         "can_be_siphoned_from": false
       },

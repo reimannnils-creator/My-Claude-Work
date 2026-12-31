@@ -1,0 +1,1599 @@
+{
+ "namespace": "schriftrolle_raster",
+ "plaetze": {
+  "type": "panel",
+  "size": [
+   162,
+   108
+  ],
+  "collection_name": "container_items",
+  "layer": 6,
+  "anchor_from": "top_middle",
+  "anchor_to": "top_middle",
+  "offset": [
+   0,
+   32
+  ],
+  "controls": [
+   {
+    "platz0@schriftrolle.fach_truhe": {
+     "collection_index": 0,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      0
+     ],
+     "ignored": "(($container_title - '§l§0§0') = $container_title)"
+    }
+   },
+   {
+    "platz1@schriftrolle.fach_truhe": {
+     "collection_index": 1,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      0
+     ],
+     "ignored": "(($container_title - '§l§1§0') = $container_title)"
+    }
+   },
+   {
+    "platz2@schriftrolle.fach_truhe": {
+     "collection_index": 2,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      0
+     ],
+     "ignored": "(($container_title - '§l§2§0') = $container_title)"
+    }
+   },
+   {
+    "platz3@schriftrolle.fach_truhe": {
+     "collection_index": 3,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      0
+     ],
+     "ignored": "(($container_title - '§l§3§0') = $container_title)"
+    }
+   },
+   {
+    "platz4@schriftrolle.fach_truhe": {
+     "collection_index": 4,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      0
+     ],
+     "ignored": "(($container_title - '§l§4§0') = $container_title)"
+    }
+   },
+   {
+    "platz5@schriftrolle.fach_truhe": {
+     "collection_index": 5,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      0
+     ],
+     "ignored": "(($container_title - '§l§5§0') = $container_title)"
+    }
+   },
+   {
+    "platz6@schriftrolle.fach_truhe": {
+     "collection_index": 6,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      0
+     ],
+     "ignored": "(($container_title - '§l§6§0') = $container_title)"
+    }
+   },
+   {
+    "platz7@schriftrolle.fach_truhe": {
+     "collection_index": 7,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      0
+     ],
+     "ignored": "(($container_title - '§l§7§0') = $container_title)"
+    }
+   },
+   {
+    "platz8@schriftrolle.fach_truhe": {
+     "collection_index": 8,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      0
+     ],
+     "ignored": "(($container_title - '§l§8§0') = $container_title)"
+    }
+   },
+   {
+    "platz9@schriftrolle.fach_truhe": {
+     "collection_index": 9,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      18
+     ],
+     "ignored": "(($container_title - '§l§0§1') = $container_title)"
+    }
+   },
+   {
+    "platz10@schriftrolle.fach_truhe": {
+     "collection_index": 10,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      18
+     ],
+     "ignored": "(($container_title - '§l§1§1') = $container_title)"
+    }
+   },
+   {
+    "platz11@schriftrolle.fach_truhe": {
+     "collection_index": 11,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      18
+     ],
+     "ignored": "(($container_title - '§l§2§1') = $container_title)"
+    }
+   },
+   {
+    "platz12@schriftrolle.fach_truhe": {
+     "collection_index": 12,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      18
+     ],
+     "ignored": "(($container_title - '§l§3§1') = $container_title)"
+    }
+   },
+   {
+    "platz13@schriftrolle.fach_truhe": {
+     "collection_index": 13,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      18
+     ],
+     "ignored": "(($container_title - '§l§4§1') = $container_title)"
+    }
+   },
+   {
+    "platz14@schriftrolle.fach_truhe": {
+     "collection_index": 14,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      18
+     ],
+     "ignored": "(($container_title - '§l§5§1') = $container_title)"
+    }
+   },
+   {
+    "platz15@schriftrolle.fach_truhe": {
+     "collection_index": 15,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      18
+     ],
+     "ignored": "(($container_title - '§l§6§1') = $container_title)"
+    }
+   },
+   {
+    "platz16@schriftrolle.fach_truhe": {
+     "collection_index": 16,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      18
+     ],
+     "ignored": "(($container_title - '§l§7§1') = $container_title)"
+    }
+   },
+   {
+    "platz17@schriftrolle.fach_truhe": {
+     "collection_index": 17,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      18
+     ],
+     "ignored": "(($container_title - '§l§8§1') = $container_title)"
+    }
+   },
+   {
+    "platz18@schriftrolle.fach_truhe": {
+     "collection_index": 18,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      36
+     ],
+     "ignored": "(($container_title - '§l§0§2') = $container_title)"
+    }
+   },
+   {
+    "platz19@schriftrolle.fach_truhe": {
+     "collection_index": 19,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      36
+     ],
+     "ignored": "(($container_title - '§l§1§2') = $container_title)"
+    }
+   },
+   {
+    "platz20@schriftrolle.fach_truhe": {
+     "collection_index": 20,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      36
+     ],
+     "ignored": "(($container_title - '§l§2§2') = $container_title)"
+    }
+   },
+   {
+    "platz21@schriftrolle.fach_truhe": {
+     "collection_index": 21,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      36
+     ],
+     "ignored": "(($container_title - '§l§3§2') = $container_title)"
+    }
+   },
+   {
+    "platz22@schriftrolle.fach_truhe": {
+     "collection_index": 22,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      36
+     ],
+     "ignored": "(($container_title - '§l§4§2') = $container_title)"
+    }
+   },
+   {
+    "platz23@schriftrolle.fach_truhe": {
+     "collection_index": 23,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      36
+     ],
+     "ignored": "(($container_title - '§l§5§2') = $container_title)"
+    }
+   },
+   {
+    "platz24@schriftrolle.fach_truhe": {
+     "collection_index": 24,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      36
+     ],
+     "ignored": "(($container_title - '§l§6§2') = $container_title)"
+    }
+   },
+   {
+    "platz25@schriftrolle.fach_truhe": {
+     "collection_index": 25,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      36
+     ],
+     "ignored": "(($container_title - '§l§7§2') = $container_title)"
+    }
+   },
+   {
+    "platz26@schriftrolle.fach_truhe": {
+     "collection_index": 26,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      36
+     ],
+     "ignored": "(($container_title - '§l§8§2') = $container_title)"
+    }
+   },
+   {
+    "platz27@schriftrolle.fach_truhe": {
+     "collection_index": 27,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      54
+     ],
+     "ignored": "(($container_title - '§l§0§3') = $container_title)"
+    }
+   },
+   {
+    "platz28@schriftrolle.fach_truhe": {
+     "collection_index": 28,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      54
+     ],
+     "ignored": "(($container_title - '§l§1§3') = $container_title)"
+    }
+   },
+   {
+    "platz29@schriftrolle.fach_truhe": {
+     "collection_index": 29,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      54
+     ],
+     "ignored": "(($container_title - '§l§2§3') = $container_title)"
+    }
+   },
+   {
+    "platz30@schriftrolle.fach_truhe": {
+     "collection_index": 30,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      54
+     ],
+     "ignored": "(($container_title - '§l§3§3') = $container_title)"
+    }
+   },
+   {
+    "platz31@schriftrolle.fach_truhe": {
+     "collection_index": 31,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      54
+     ],
+     "ignored": "(($container_title - '§l§4§3') = $container_title)"
+    }
+   },
+   {
+    "platz32@schriftrolle.fach_truhe": {
+     "collection_index": 32,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      54
+     ],
+     "ignored": "(($container_title - '§l§5§3') = $container_title)"
+    }
+   },
+   {
+    "platz33@schriftrolle.fach_truhe": {
+     "collection_index": 33,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      54
+     ],
+     "ignored": "(($container_title - '§l§6§3') = $container_title)"
+    }
+   },
+   {
+    "platz34@schriftrolle.fach_truhe": {
+     "collection_index": 34,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      54
+     ],
+     "ignored": "(($container_title - '§l§7§3') = $container_title)"
+    }
+   },
+   {
+    "platz35@schriftrolle.fach_truhe": {
+     "collection_index": 35,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      54
+     ],
+     "ignored": "(($container_title - '§l§8§3') = $container_title)"
+    }
+   },
+   {
+    "platz36@schriftrolle.fach_truhe": {
+     "collection_index": 36,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      72
+     ],
+     "ignored": "(($container_title - '§l§0§4') = $container_title)"
+    }
+   },
+   {
+    "platz37@schriftrolle.fach_truhe": {
+     "collection_index": 37,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      72
+     ],
+     "ignored": "(($container_title - '§l§1§4') = $container_title)"
+    }
+   },
+   {
+    "platz38@schriftrolle.fach_truhe": {
+     "collection_index": 38,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      72
+     ],
+     "ignored": "(($container_title - '§l§2§4') = $container_title)"
+    }
+   },
+   {
+    "platz39@schriftrolle.fach_truhe": {
+     "collection_index": 39,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      72
+     ],
+     "ignored": "(($container_title - '§l§3§4') = $container_title)"
+    }
+   },
+   {
+    "platz40@schriftrolle.fach_truhe": {
+     "collection_index": 40,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      72
+     ],
+     "ignored": "(($container_title - '§l§4§4') = $container_title)"
+    }
+   },
+   {
+    "platz41@schriftrolle.fach_truhe": {
+     "collection_index": 41,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      72
+     ],
+     "ignored": "(($container_title - '§l§5§4') = $container_title)"
+    }
+   },
+   {
+    "platz42@schriftrolle.fach_truhe": {
+     "collection_index": 42,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      72
+     ],
+     "ignored": "(($container_title - '§l§6§4') = $container_title)"
+    }
+   },
+   {
+    "platz43@schriftrolle.fach_truhe": {
+     "collection_index": 43,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      72
+     ],
+     "ignored": "(($container_title - '§l§7§4') = $container_title)"
+    }
+   },
+   {
+    "platz44@schriftrolle.fach_truhe": {
+     "collection_index": 44,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      72
+     ],
+     "ignored": "(($container_title - '§l§8§4') = $container_title)"
+    }
+   },
+   {
+    "platz45@schriftrolle.fach_truhe": {
+     "collection_index": 45,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      90
+     ],
+     "ignored": "(($container_title - '§l§0§5') = $container_title)"
+    }
+   },
+   {
+    "platz46@schriftrolle.fach_truhe": {
+     "collection_index": 46,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      90
+     ],
+     "ignored": "(($container_title - '§l§1§5') = $container_title)"
+    }
+   },
+   {
+    "platz47@schriftrolle.fach_truhe": {
+     "collection_index": 47,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      90
+     ],
+     "ignored": "(($container_title - '§l§2§5') = $container_title)"
+    }
+   },
+   {
+    "platz48@schriftrolle.fach_truhe": {
+     "collection_index": 48,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      90
+     ],
+     "ignored": "(($container_title - '§l§3§5') = $container_title)"
+    }
+   },
+   {
+    "platz49@schriftrolle.fach_truhe": {
+     "collection_index": 49,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      90
+     ],
+     "ignored": "(($container_title - '§l§4§5') = $container_title)"
+    }
+   },
+   {
+    "platz50@schriftrolle.fach_truhe": {
+     "collection_index": 50,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      90
+     ],
+     "ignored": "(($container_title - '§l§5§5') = $container_title)"
+    }
+   },
+   {
+    "platz51@schriftrolle.fach_truhe": {
+     "collection_index": 51,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      90
+     ],
+     "ignored": "(($container_title - '§l§6§5') = $container_title)"
+    }
+   },
+   {
+    "platz52@schriftrolle.fach_truhe": {
+     "collection_index": 52,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      90
+     ],
+     "ignored": "(($container_title - '§l§7§5') = $container_title)"
+    }
+   },
+   {
+    "platz53@schriftrolle.fach_truhe": {
+     "collection_index": 53,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      90
+     ],
+     "ignored": "(($container_title - '§l§8§5') = $container_title)"
+    }
+   }
+  ]
+ },
+ "feld_bild": {
+  "type": "panel",
+  "size": [
+   18,
+   18
+  ],
+  "controls": [
+   {
+    "leer": {
+     "type": "image",
+     "texture": "textures/ui/schriftrolle/feld_leer",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(#form_button_text = 'leer')",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "fach": {
+     "type": "image",
+     "texture": "$fach_textur",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(#form_button_text = 'fach')",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "voll": {
+     "type": "image",
+     "texture": "textures/ui/schriftrolle/fach_gewaehlt",
+     "layer": 1,
+     "bindings": [
+      {
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons",
+       "binding_name": "#form_button_text"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(#form_button_text = 'voll')",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "feld": {
+  "type": "button",
+  "size": [
+   18,
+   18
+  ],
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "sound_name": "random.click",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default@schriftrolle_raster.feld_bild": {
+     "$fach_textur": "textures/ui/schriftrolle/fach"
+    }
+   },
+   {
+    "hover@schriftrolle_raster.feld_bild": {
+     "$fach_textur": "textures/ui/schriftrolle/fach_hover"
+    }
+   },
+   {
+    "pressed@schriftrolle_raster.feld_bild": {
+     "$fach_textur": "textures/ui/schriftrolle/fach_hover"
+    }
+   }
+  ]
+ },
+ "felder": {
+  "type": "panel",
+  "size": [
+   162,
+   108
+  ],
+  "collection_name": "form_buttons",
+  "layer": 6,
+  "anchor_from": "top_middle",
+  "anchor_to": "top_middle",
+  "offset": [
+   0,
+   32
+  ],
+  "controls": [
+   {
+    "feld0@schriftrolle_raster.feld": {
+     "collection_index": 0,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      0
+     ]
+    }
+   },
+   {
+    "feld1@schriftrolle_raster.feld": {
+     "collection_index": 1,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      0
+     ]
+    }
+   },
+   {
+    "feld2@schriftrolle_raster.feld": {
+     "collection_index": 2,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      0
+     ]
+    }
+   },
+   {
+    "feld3@schriftrolle_raster.feld": {
+     "collection_index": 3,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      0
+     ]
+    }
+   },
+   {
+    "feld4@schriftrolle_raster.feld": {
+     "collection_index": 4,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      0
+     ]
+    }
+   },
+   {
+    "feld5@schriftrolle_raster.feld": {
+     "collection_index": 5,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      0
+     ]
+    }
+   },
+   {
+    "feld6@schriftrolle_raster.feld": {
+     "collection_index": 6,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      0
+     ]
+    }
+   },
+   {
+    "feld7@schriftrolle_raster.feld": {
+     "collection_index": 7,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      0
+     ]
+    }
+   },
+   {
+    "feld8@schriftrolle_raster.feld": {
+     "collection_index": 8,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      0
+     ]
+    }
+   },
+   {
+    "feld9@schriftrolle_raster.feld": {
+     "collection_index": 9,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      18
+     ]
+    }
+   },
+   {
+    "feld10@schriftrolle_raster.feld": {
+     "collection_index": 10,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      18
+     ]
+    }
+   },
+   {
+    "feld11@schriftrolle_raster.feld": {
+     "collection_index": 11,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      18
+     ]
+    }
+   },
+   {
+    "feld12@schriftrolle_raster.feld": {
+     "collection_index": 12,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      18
+     ]
+    }
+   },
+   {
+    "feld13@schriftrolle_raster.feld": {
+     "collection_index": 13,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      18
+     ]
+    }
+   },
+   {
+    "feld14@schriftrolle_raster.feld": {
+     "collection_index": 14,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      18
+     ]
+    }
+   },
+   {
+    "feld15@schriftrolle_raster.feld": {
+     "collection_index": 15,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      18
+     ]
+    }
+   },
+   {
+    "feld16@schriftrolle_raster.feld": {
+     "collection_index": 16,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      18
+     ]
+    }
+   },
+   {
+    "feld17@schriftrolle_raster.feld": {
+     "collection_index": 17,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      18
+     ]
+    }
+   },
+   {
+    "feld18@schriftrolle_raster.feld": {
+     "collection_index": 18,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      36
+     ]
+    }
+   },
+   {
+    "feld19@schriftrolle_raster.feld": {
+     "collection_index": 19,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      36
+     ]
+    }
+   },
+   {
+    "feld20@schriftrolle_raster.feld": {
+     "collection_index": 20,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      36
+     ]
+    }
+   },
+   {
+    "feld21@schriftrolle_raster.feld": {
+     "collection_index": 21,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      36
+     ]
+    }
+   },
+   {
+    "feld22@schriftrolle_raster.feld": {
+     "collection_index": 22,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      36
+     ]
+    }
+   },
+   {
+    "feld23@schriftrolle_raster.feld": {
+     "collection_index": 23,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      36
+     ]
+    }
+   },
+   {
+    "feld24@schriftrolle_raster.feld": {
+     "collection_index": 24,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      36
+     ]
+    }
+   },
+   {
+    "feld25@schriftrolle_raster.feld": {
+     "collection_index": 25,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      36
+     ]
+    }
+   },
+   {
+    "feld26@schriftrolle_raster.feld": {
+     "collection_index": 26,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      36
+     ]
+    }
+   },
+   {
+    "feld27@schriftrolle_raster.feld": {
+     "collection_index": 27,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      54
+     ]
+    }
+   },
+   {
+    "feld28@schriftrolle_raster.feld": {
+     "collection_index": 28,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      54
+     ]
+    }
+   },
+   {
+    "feld29@schriftrolle_raster.feld": {
+     "collection_index": 29,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      54
+     ]
+    }
+   },
+   {
+    "feld30@schriftrolle_raster.feld": {
+     "collection_index": 30,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      54
+     ]
+    }
+   },
+   {
+    "feld31@schriftrolle_raster.feld": {
+     "collection_index": 31,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      54
+     ]
+    }
+   },
+   {
+    "feld32@schriftrolle_raster.feld": {
+     "collection_index": 32,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      54
+     ]
+    }
+   },
+   {
+    "feld33@schriftrolle_raster.feld": {
+     "collection_index": 33,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      54
+     ]
+    }
+   },
+   {
+    "feld34@schriftrolle_raster.feld": {
+     "collection_index": 34,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      54
+     ]
+    }
+   },
+   {
+    "feld35@schriftrolle_raster.feld": {
+     "collection_index": 35,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      54
+     ]
+    }
+   },
+   {
+    "feld36@schriftrolle_raster.feld": {
+     "collection_index": 36,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      72
+     ]
+    }
+   },
+   {
+    "feld37@schriftrolle_raster.feld": {
+     "collection_index": 37,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      72
+     ]
+    }
+   },
+   {
+    "feld38@schriftrolle_raster.feld": {
+     "collection_index": 38,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      72
+     ]
+    }
+   },
+   {
+    "feld39@schriftrolle_raster.feld": {
+     "collection_index": 39,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      72
+     ]
+    }
+   },
+   {
+    "feld40@schriftrolle_raster.feld": {
+     "collection_index": 40,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      72
+     ]
+    }
+   },
+   {
+    "feld41@schriftrolle_raster.feld": {
+     "collection_index": 41,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      72
+     ]
+    }
+   },
+   {
+    "feld42@schriftrolle_raster.feld": {
+     "collection_index": 42,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      72
+     ]
+    }
+   },
+   {
+    "feld43@schriftrolle_raster.feld": {
+     "collection_index": 43,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      72
+     ]
+    }
+   },
+   {
+    "feld44@schriftrolle_raster.feld": {
+     "collection_index": 44,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      72
+     ]
+    }
+   },
+   {
+    "feld45@schriftrolle_raster.feld": {
+     "collection_index": 45,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      0,
+      90
+     ]
+    }
+   },
+   {
+    "feld46@schriftrolle_raster.feld": {
+     "collection_index": 46,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      18,
+      90
+     ]
+    }
+   },
+   {
+    "feld47@schriftrolle_raster.feld": {
+     "collection_index": 47,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      36,
+      90
+     ]
+    }
+   },
+   {
+    "feld48@schriftrolle_raster.feld": {
+     "collection_index": 48,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      54,
+      90
+     ]
+    }
+   },
+   {
+    "feld49@schriftrolle_raster.feld": {
+     "collection_index": 49,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      72,
+      90
+     ]
+    }
+   },
+   {
+    "feld50@schriftrolle_raster.feld": {
+     "collection_index": 50,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      90,
+      90
+     ]
+    }
+   },
+   {
+    "feld51@schriftrolle_raster.feld": {
+     "collection_index": 51,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      108,
+      90
+     ]
+    }
+   },
+   {
+    "feld52@schriftrolle_raster.feld": {
+     "collection_index": 52,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      126,
+      90
+     ]
+    }
+   },
+   {
+    "feld53@schriftrolle_raster.feld": {
+     "collection_index": 53,
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "offset": [
+      144,
+      90
+     ]
+    }
+   }
+  ]
+ },
+ "fertig": {
+  "type": "button",
+  "size": [
+   100,
+   20
+  ],
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "sound_name": "random.click",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/schriftrolle/knopf",
+     "controls": [
+      {
+       "text": {
+        "type": "label",
+        "text": "Fertig",
+        "localize": false,
+        "color": [
+         1.0,
+         0.93,
+         0.72
+        ],
+        "shadow": true,
+        "layer": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/schriftrolle/knopf_hover",
+     "controls": [
+      {
+       "text": {
+        "type": "label",
+        "text": "Fertig",
+        "localize": false,
+        "color": [
+         1.0,
+         0.93,
+         0.72
+        ],
+        "shadow": true,
+        "layer": 3
+       }
+      }
+     ]
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/schriftrolle/knopf_gedrueckt",
+     "controls": [
+      {
+       "text": {
+        "type": "label",
+        "text": "Fertig",
+        "localize": false,
+        "color": [
+         1.0,
+         0.93,
+         0.72
+        ],
+        "shadow": true,
+        "layer": 3
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "fertig_platz": {
+  "type": "panel",
+  "size": [
+   100,
+   20
+  ],
+  "collection_name": "form_buttons",
+  "layer": 8,
+  "anchor_from": "top_middle",
+  "anchor_to": "top_middle",
+  "offset": [
+   0,
+   190
+  ],
+  "controls": [
+   {
+    "knopf@schriftrolle_raster.fertig": {
+     "collection_index": 54
+    }
+   }
+  ]
+ },
+ "setzen": {
+  "type": "input_panel",
+  "size": [
+   207,
+   256
+  ],
+  "layer": 2,
+  "controls": [
+   {
+    "blatt@schriftrolle.blatt": {}
+   },
+   {
+    "felder@schriftrolle_raster.felder": {}
+   },
+   {
+    "anzahl": {
+     "type": "label",
+     "text": "#form_text",
+     "localize": false,
+     "color": [
+      0.23,
+      0.15,
+      0.06
+     ],
+     "layer": 6,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      148
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_text"
+      }
+     ]
+    }
+   },
+   {
+    "hilfe1": {
+     "type": "label",
+     "text": "Tippen: Fach setzen",
+     "localize": false,
+     "color": [
+      0.23,
+      0.15,
+      0.06
+     ],
+     "layer": 6,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      162
+     ]
+    }
+   },
+   {
+    "hilfe2": {
+     "type": "label",
+     "text": "oder entfernen",
+     "localize": false,
+     "color": [
+      0.23,
+      0.15,
+      0.06
+     ],
+     "layer": 6,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      174
+     ]
+    }
+   },
+   {
+    "fertig@schriftrolle_raster.fertig_platz": {}
+   },
+   {
+    "schliessen@schriftrolle.schliessen": {
+     "offset": [
+      -19,
+      13
+     ]
+    }
+   }
+  ]
+ }
+}

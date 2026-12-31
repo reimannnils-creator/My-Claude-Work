@@ -1,0 +1,19 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "schriftrolle:sperre",
+      "menu_category": {
+        "category": "none",
+        "is_hidden_in_commands": true
+      }
+    },
+    "components": {
+      "minecraft:icon": "schriftrolle_sperre",
+      "minecraft:display_name": {
+        "value": "item.schriftrolle:sperre"
+      },
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

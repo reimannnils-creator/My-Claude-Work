@@ -27,7 +27,14 @@ body {
 #leiste button:active { border-image-source: url(/*knopf_gedrueckt*/); }
 #leiste button:focus-visible { outline: 2px solid #ecc046; outline-offset: 2px; }
 #buehne { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
-#rolle { position: relative; width: calc(207px * var(--s)); height: calc(320px * var(--s)); flex: none; touch-action: none; }
+#hinweis { flex: none; min-height: 48px; padding: 0 10px; font-size: 20px; line-height: 22px; color: #cbae74; text-align: center; display: flex; align-items: center; }
+#spiel { display: flex; flex-direction: column; align-items: center; flex: none; }
+#rolle { position: relative; width: calc(207px * var(--s)); height: calc(320px * var(--s)); flex: none; }
+#rolle.setzen { touch-action: none; }
+#rolle.setzen input, #rolle.setzen textarea { pointer-events: none !important; }
+#rolle.setzen canvas { cursor: copy; }
+#beutel { width: calc(207px * var(--s)); height: calc(22px * var(--s)); display: flex; align-items: flex-end; justify-content: center; }
+#beutel.leer { visibility: hidden; }
 canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 canvas { image-rendering: pixelated; }
 #inhalt { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .22s; color: var(--tinte); }
@@ -42,23 +49,19 @@ input, textarea {
 input::placeholder, textarea::placeholder { color: var(--tinte2); opacity: 1; }
 ::selection { background: #ecc046; color: var(--tinte); }
 #titel { top: calc(35px * var(--s)); height: calc(14px * var(--s)); line-height: calc(14px * var(--s)); text-align: center; }
-#text {
-  top: calc(58px * var(--s)); line-height: calc(14px * var(--s));
-  background-image: url(/*zeile*/); background-size: calc(8px * var(--s)) calc(14px * var(--s)); image-rendering: pixelated;
-}
-#titel:focus, #text:focus { background-color: rgba(253, 241, 204, .55); }
-.zier { left: calc(43px * var(--s)); width: calc(121px * var(--s)); height: calc(5px * var(--s)); image-rendering: pixelated; }
-#zier1 { top: calc(51px * var(--s)); }
+#text { top: calc(52px * var(--s)); height: calc(224px * var(--s)); line-height: calc(14px * var(--s)); }
+#spiegel { position: absolute; visibility: hidden; pointer-events: none; left: 0; top: 0; width: calc(159px * var(--s)); font-size: calc(10px * var(--s)); line-height: calc(14px * var(--s)); white-space: pre-wrap; overflow-wrap: break-word; }
 #x { left: calc(175px * var(--s)); top: calc(9px * var(--s)); width: calc(13px * var(--s)); height: calc(13px * var(--s)); border: 0; background: url(/*schliessen*/) 0 0 / 100% 100%; image-rendering: pixelated; cursor: pointer; }
 #x:hover { background-image: url(/*schliessen_hover*/); }
 #x:active { background-image: url(/*schliessen_gedrueckt*/); }
 /* Trefferfläche für Finger größer als das Bild */
 #x::after { content: ""; position: absolute; inset: calc(-7px * var(--s)); }
-.kopf { left: calc(23px * var(--s)); font-size: calc(10px * var(--s)); line-height: calc(10px * var(--s)); white-space: nowrap; }
-.raster { left: calc(22px * var(--s)); display: grid; grid-template-columns: repeat(9, calc(18px * var(--s))); }
-.fach { position: relative; width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: url(/*fach*/) 0 0 / 100% 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
+.fach { position: relative; width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: url(/*fach*/) 0 0 / 100% 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; flex: none; }
+#faecher .fach { position: absolute; }
+#rolle.offen #faecher .fach { pointer-events: auto; }
 .fach:hover { background-image: url(/*fach_hover*/); }
 .fach.gewaehlt { background-image: url(/*fach_gewaehlt*/); }
+#rolle.setzen #faecher .fach { cursor: move; }
 .gegenstand { position: absolute; left: var(--s-eins); top: var(--s-eins); width: calc(16px * var(--s)); height: calc(16px * var(--s)); image-rendering: pixelated; pointer-events: none; }
 .zahl { position: absolute; right: calc(1px * var(--s)); bottom: calc(1px * var(--s)); font-size: calc(10px * var(--s)); line-height: calc(7px * var(--s)); color: #fff7dc; text-shadow: var(--s-eins) var(--s-eins) #2c1a07; pointer-events: none; }
 #hand { position: fixed; width: calc(18px * var(--s)); height: calc(18px * var(--s)); pointer-events: none; z-index: 9; display: none; transform: translate(-50%, -50%); }
@@ -71,29 +74,27 @@ input::placeholder, textarea::placeholder { color: var(--tinte2); opacity: 1; }
 <body>
 <div id="leiste">
   <button id="b-roll" type="button">Einrollen</button>
-  <button id="b-slots" type="button" aria-pressed="false">Fächer: aus</button>
-  <button id="b-reihen" type="button" class="aus">Reihen: 2</button>
+  <button id="b-setzen" type="button" aria-pressed="false">Fächer setzen</button>
+  <button id="b-raster" type="button" class="aus" aria-pressed="false">Einrasten: aus</button>
   <button id="b-neu" type="button">Leeren</button>
 </div>
+<div id="hinweis" role="status"></div>
 <div id="buehne">
-  <div id="rolle">
-    <canvas id="bild" width="207" height="320" role="img" aria-label="Schriftrolle"></canvas>
-    <div id="inhalt">
-      <input id="titel" class="bedien" type="text" maxlength="30" placeholder="Überschrift" aria-label="Überschrift" autocomplete="off">
-      <img class="abs zier" id="zier1" alt="" src="/*zierlinie*/">
-      <textarea id="text" class="bedien" placeholder="Hier schreiben ..." aria-label="Text der Schriftrolle"></textarea>
-      <div id="faecherteil" class="aus">
-        <img class="abs zier" id="zier2" alt="" src="/*zierlinie*/">
-        <div class="abs kopf" id="k1">Fächer</div>
-        <div class="abs raster bedien" id="truhe"></div>
-        <div class="abs kopf" id="k2">Inventar</div>
-        <div class="abs raster bedien" id="inventar"></div>
+  <div id="spiel">
+    <div id="rolle">
+      <canvas id="bild" width="207" height="320" role="img" aria-label="Schriftrolle"></canvas>
+      <div id="inhalt">
+        <input id="titel" class="bedien" type="text" maxlength="30" placeholder="Überschrift" aria-label="Überschrift" autocomplete="off">
+        <textarea id="text" class="bedien" placeholder="Hier schreiben ..." aria-label="Text der Schriftrolle"></textarea>
+        <div id="faecher"></div>
+        <button id="x" class="abs bedien" type="button" aria-label="Schriftrolle schließen"></button>
       </div>
-      <button id="x" class="abs bedien" type="button" aria-label="Schriftrolle schließen"></button>
+      <div id="tipp">Antippen zum Ausrollen</div>
     </div>
-    <div id="tipp">Antippen zum Ausrollen</div>
+    <div id="beutel" class="leer"></div>
   </div>
 </div>
+<div id="spiegel" aria-hidden="true"></div>
 <div id="hand"></div>
 <script>
 "use strict";
@@ -104,20 +105,22 @@ const BILDER = D.bilder, B = 207, H = 320;
 const streifen = new Image();
 
 // ---------- Speicher (nur lokal im Browser, darf fehlen)
-const SCHLUESSEL = "schriftrolle-vorschau-1";
-const leer = () => ({ titel: "", text: "", slots: false, reihen: 2,
-  truhe: Array(27).fill(null),
+const SCHLUESSEL = "schriftrolle-vorschau-2";
+const leer = () => ({ titel: "", text: "", raster: false, faecher: [],
   inventar: [["edelstein", 3], ["apfel", 5], ["brot", 7], ["muenze", 42], ["feder", 1], ["tinte", 2], ["schluessel", 1], null, null] });
 let z = leer();
-try { const g = JSON.parse(localStorage.getItem(SCHLUESSEL)); if (g && Array.isArray(g.truhe)) z = Object.assign(leer(), g); } catch {}
+try { const g = JSON.parse(localStorage.getItem(SCHLUESSEL)); if (g && Array.isArray(g.faecher)) z = Object.assign(leer(), g); } catch {}
 const sichern = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(z)); } catch {} };
+let setzen = false;                                 // Modus „Fächer setzen“
+let skala = 2;
 
 // ---------- Größe: passt immer ganz auf den Bildschirm, in ganzen Gerätepixeln
 function groesse() {
   const platz = $("buehne").getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  let s = Math.min((platz.width - 8) / B, (platz.height - 8) / H);
+  let s = Math.min((platz.width - 8) / B, (platz.height - 8) / (H + 22));
   s = Math.max(1, Math.floor(s * dpr) / dpr);
+  skala = s;
   document.documentElement.style.setProperty("--s", s);
   document.documentElement.style.setProperty("--s-eins", s + "px");
 }
@@ -149,60 +152,79 @@ function ausrollen() {
   offen = true;
   $("b-roll").textContent = "Einrollen";
   rolle.classList.remove("offen");
-  spiele(alle, () => rolle.classList.add("offen"));
+  zeigeFaecher();
+  spiele(alle, () => { rolle.classList.add("offen"); zeigeFaecher(); });
 }
 function einrollen() {
   offen = false;
+  modus(false);
   ablegen();
   document.activeElement && document.activeElement.blur();
   $("b-roll").textContent = "Ausrollen";
   rolle.classList.remove("offen");
+  zeigeFaecher();
   spiele([...alle.slice(3).reverse(), 1]);
 }
 
-// ---------- Text
-let zuletzt = "";
-function passt() { return text.scrollHeight <= text.clientHeight + 1; }
-text.addEventListener("input", () => {
-  if (!passt()) {                                   // Blatt voll: Änderung zurücknehmen
-    const p = Math.max(0, text.selectionStart - (text.value.length - zuletzt.length));
-    text.value = zuletzt;
-    text.setSelectionRange(p, p);
-  }
-  zuletzt = z.text = text.value;
-  sichern();
-});
-text.addEventListener("scroll", () => (text.scrollTop = 0));
-titel.addEventListener("input", () => { z.titel = titel.value; sichern(); });
-titel.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); text.focus(); } });
-
-// ---------- Aufteilung: mit Fächern weniger Zeilen
-function aufteilen() {
-  const s = (v) => `calc(${v}px * var(--s))`;
-  let ende = 281;
-  $("faecherteil").classList.toggle("aus", !z.slots);
-  if (z.slots) {
-    const hInv = 281 - 18, kInv = hInv - 11, truhe = kInv - 3 - 18 * z.reihen, kTr = truhe - 11, zier = kTr - 8;
-    $("inventar").style.top = s(hInv); $("k2").style.top = s(kInv);
-    $("truhe").style.top = s(truhe); $("k1").style.top = s(kTr);
-    $("zier2").style.top = s(zier);
-    ende = zier - 2;
-  }
-  const zeilen = Math.floor((ende - 58) / 14);
-  text.style.height = s(zeilen * 14);
-  text.dataset.zeilen = zeilen;
-  $("b-slots").textContent = "Fächer: " + (z.slots ? "an" : "aus");
-  $("b-slots").setAttribute("aria-pressed", z.slots);
-  $("b-reihen").textContent = "Reihen: " + z.reihen;
-  $("b-reihen").classList.toggle("aus", !z.slots);
-  // Text, der nicht mehr passt, bleibt erhalten und ist mit größerem Blatt wieder sichtbar.
-  text.value = z.text;
-  if (!passt()) { let t = z.text; while (t && !passt()) { t = t.slice(0, -1); text.value = t; } }
-  zuletzt = text.value;
+// ---------- Hinweiszeile
+let meldungBis = 0;
+function hinweis(t) {
+  const h = $("hinweis");
+  if (t) { meldungBis = Date.now() + 2500; h.textContent = t; setTimeout(() => Date.now() >= meldungBis && hinweis(), 2600); return; }
+  if (Date.now() < meldungBis) return;
+  h.textContent = setzen ? "Tippen: setzen · Ziehen: verschieben · Fach antippen: weg"
+    : z.faecher.length ? `${z.faecher.length === 1 ? "1 Fach" : z.faecher.length + " Fächer"} · Gegenstände antippen oder ziehen`
+    : "Schreib aufs Blatt · Slots über „Fächer setzen“";
 }
 
-// ---------- Fächer
+// ---------- Text und Fächer überlappen nie
+const messer = document.createElement("canvas").getContext("2d");
+function textFlaechen() {                           // belegte Flächen in Rollen-Pixeln
+  const out = [];
+  if (titel.value) {
+    messer.font = '100px "Rolle"';
+    const w = messer.measureText(titel.value).width / 10;
+    out.push({ x: 24 + (159 - w) / 2, y: 36, w, h: 12 });
+  }
+  const sp = $("spiegel");
+  sp.textContent = text.value;
+  const knoten = sp.firstChild;
+  if (knoten) {
+    const null_ = sp.getBoundingClientRect(), bereich = document.createRange();
+    for (const wort of text.value.matchAll(/\S+/g)) {
+      bereich.setStart(knoten, wort.index); bereich.setEnd(knoten, wort.index + wort[0].length);
+      for (const r of bereich.getClientRects()) {
+        const zeile = Math.floor((r.top + r.height / 2 - null_.top) / (14 * skala));
+        out.push({ x: 24 + (r.left - null_.left) / skala, y: 52 + zeile * 14 + 1, w: r.width / skala, h: 12 });
+      }
+    }
+  }
+  return out;
+}
+const schneidet = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+const fachFlaeche = (f) => ({ x: f.x, y: f.y, w: 18, h: 18 });
+const textUnterFach = () => { const t = textFlaechen(); return z.faecher.some((f) => t.some((r) => schneidet(fachFlaeche(f), r))); };
+
+let zuletzt = "", titelZuletzt = "";
+const passt = () => text.scrollHeight <= text.clientHeight + 1;
+function pruefe(feld, alt) {                        // Änderung zurücknehmen, wenn kein Platz ist
+  const voll = feld === text && !passt();
+  if (!voll && !textUnterFach()) return false;
+  const p = Math.max(0, feld.selectionStart - (feld.value.length - alt.length));
+  feld.value = alt;
+  feld.setSelectionRange(p, p);
+  hinweis(voll ? "Das Blatt ist voll." : "Dort liegt ein Fach · mit Leerzeichen oder Enter vorbei");
+  return true;
+}
+text.addEventListener("input", () => { pruefe(text, zuletzt); zuletzt = z.text = text.value; sichern(); });
+text.addEventListener("scroll", () => (text.scrollTop = 0));
+titel.addEventListener("input", () => { pruefe(titel, titelZuletzt); titelZuletzt = z.titel = titel.value; sichern(); });
+titel.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); text.focus(); } });
+
+// ---------- Fächer und Gegenstände
 let hand = null;                                    // { ding, von: [liste, index] }
+const hole = (l, i) => (l === "truhe" ? z.faecher[i].d : z.inventar[i]);
+const setze = (l, i, d) => { if (l === "truhe") z.faecher[i].d = d; else z.inventar[i] = d; };
 function fuelle(el, ding) {
   el.textContent = "";
   if (!ding) return;
@@ -211,38 +233,46 @@ function fuelle(el, ding) {
   el.append(img);
   if (ding[1] > 1) { const n = document.createElement("span"); n.className = "zahl"; n.textContent = ding[1]; el.append(n); }
 }
+function neuesFach(liste, i) {
+  const f = document.createElement("div");
+  f.className = "fach"; f.dataset.liste = liste; f.dataset.i = i;
+  if (hand && hand.von[0] === liste && hand.von[1] === i) f.classList.add("gewaehlt");
+  fuelle(f, hole(liste, i));
+  return f;
+}
 function zeigeFaecher() {
-  for (const [id, n] of [["truhe", 9 * z.reihen], ["inventar", 9]]) {
-    const g = $(id);
-    g.textContent = "";
-    for (let i = 0; i < n; i++) {
-      const f = document.createElement("div");
-      f.className = "fach"; f.dataset.liste = id; f.dataset.i = i;
-      if (hand && hand.von[0] === id && hand.von[1] === i) f.classList.add("gewaehlt");
-      fuelle(f, z[id][i]);
-      g.append(f);
-    }
-  }
+  const g = $("faecher");
+  g.textContent = "";
+  z.faecher.forEach((fach, i) => {
+    const f = neuesFach("truhe", i);
+    f.style.left = `calc(${fach.x}px * var(--s))`; f.style.top = `calc(${fach.y}px * var(--s))`;
+    g.append(f);
+  });
+  const b = $("beutel");
+  b.textContent = "";
+  for (let i = 0; i < 9; i++) b.append(neuesFach("inventar", i));
+  b.classList.toggle("leer", !offen || !rolle.classList.contains("offen") || !z.faecher.length);
   const h = $("hand");
   h.textContent = "";
   h.style.display = hand ? "block" : "none";
   if (hand) fuelle(h, hand.ding);
+  hinweis();
 }
 function nimm(l, i) {
-  if (!z[l][i]) return;
-  hand = { ding: z[l][i], von: [l, i] };
-  z[l][i] = null;
+  if (!hole(l, i)) return;
+  hand = { ding: hole(l, i), von: [l, i] };
+  setze(l, i, null);
 }
 function lege(l, i) {
   if (!hand) return;
-  const da = z[l][i];
+  const da = hole(l, i);
   if (da && da[0] === hand.ding[0]) {
     const n = Math.min(64, da[1] + hand.ding[1]), rest = da[1] + hand.ding[1] - n;
-    z[l][i] = [da[0], n];
+    setze(l, i, [da[0], n]);
     if (rest) { hand.ding = [da[0], rest]; return; }
   } else {
-    z[l][i] = hand.ding;
-    if (da) z[hand.von[0]][hand.von[1]] = da;       // tauschen
+    setze(l, i, hand.ding);
+    if (da) setze(hand.von[0], hand.von[1], da);    // tauschen
   }
   hand = null;
   sichern();
@@ -250,25 +280,104 @@ function lege(l, i) {
 function ablegen() {                                // nichts darf in der Hand verloren gehen
   if (!hand) return;
   const [l, i] = hand.von;
-  lege(l, z[l][i] ? z[l].indexOf(null) : i);
+  if (!hole(l, i)) lege(l, i);
+  else { const frei = z.inventar.indexOf(null); lege("inventar", frei >= 0 ? frei : i); if (hand) lege(l, i); }
   zeigeFaecher();
 }
-let druck = null;
+
+// ---------- Fächer setzen, verschieben, entfernen
+const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
+function rasten(p) {
+  if (!z.raster) return { x: klemme(Math.round(p.x), 17, 171), y: klemme(Math.round(p.y), 34, 268) };
+  return { x: 22 + klemme(Math.round((p.x - 22) / 18), 0, 8) * 18, y: 34 + klemme(Math.round((p.y - 34) / 18), 0, 13) * 18 };
+}
+function frei(p, ohne, text_) {
+  const r = fachFlaeche(p);
+  return z.faecher.every((f, i) => i === ohne || !schneidet(r, fachFlaeche(f))) && !text_.some((t) => schneidet(r, t));
+}
+function freierPlatz(wunsch, ohne) {                // wenn es nur knapp nicht passt: bündig danebenlegen
+  const p = rasten(wunsch), t = textFlaechen(), r = fachFlaeche(p);
+  const kandidaten = [p];
+  z.faecher.forEach((f, i) => {
+    if (i !== ohne && schneidet(r, fachFlaeche(f)))
+      kandidaten.push({ x: f.x - 18, y: p.y }, { x: f.x + 18, y: p.y }, { x: p.x, y: f.y - 18 }, { x: p.x, y: f.y + 18 });
+  });
+  const abstand = (k) => Math.hypot(k.x - p.x, k.y - p.y);
+  return kandidaten.filter((k) => k.x >= 17 && k.x <= 171 && k.y >= 34 && k.y <= 268 && abstand(k) <= 14 && frei(k, ohne, t))
+    .sort((a, b) => abstand(a) - abstand(b))[0];
+}
+function entferne(i) {
+  const d = z.faecher[i].d;
+  if (d) {
+    let platz = z.inventar.findIndex((v) => v && v[0] === d[0] && v[1] + d[1] <= 64);
+    if (platz >= 0) z.inventar[platz] = [d[0], z.inventar[platz][1] + d[1]];
+    else {
+      platz = z.inventar.indexOf(null);
+      if (platz < 0) return hinweis("Inventar voll · erst einen Platz freimachen");
+      z.inventar[platz] = d;
+    }
+  }
+  z.faecher.splice(i, 1);
+}
+function modus(an) {
+  setzen = an;
+  rolle.classList.toggle("setzen", an);
+  $("b-setzen").textContent = an ? "Fertig" : "Fächer setzen";
+  $("b-setzen").setAttribute("aria-pressed", an);
+  $("b-raster").classList.toggle("aus", !an);
+  $("b-raster").textContent = "Einrasten: " + (z.raster ? "an" : "aus");
+  $("b-raster").setAttribute("aria-pressed", z.raster);
+  meldungBis = 0;
+  hinweis();
+}
+
+let druck = null, zug = null;
 const zeigerZu = (e) => { const h = $("hand"); h.style.left = e.clientX + "px"; h.style.top = e.clientY + "px"; };
 const fachUnter = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest(".fach");
+const ortIn = (e) => { const r = rolle.getBoundingClientRect(); return { x: (e.clientX - r.left) / skala, y: (e.clientY - r.top) / skala }; };
+
 rolle.addEventListener("pointerdown", (e) => {
+  if (!setzen || !offen || e.target.closest("#x")) return;
+  e.preventDefault();
+  const p = ortIn(e), f = e.target.closest(".fach");
+  if (f) {
+    const i = +f.dataset.i;
+    zug = { i, dx: p.x - z.faecher[i].x, dy: p.y - z.faecher[i].y, start: p, neu: false, bewegt: false, id: e.pointerId };
+    return;
+  }
+  if (p.x < 17 || p.x > 189 || p.y < 30 || p.y > 290) return;
+  const platz = freierPlatz({ x: p.x - 9, y: p.y - 9 }, -1);
+  if (!platz) return hinweis("Dort ist kein Platz (Fach oder Text)");
+  z.faecher.push({ ...platz, d: null });
+  zug = { i: z.faecher.length - 1, dx: p.x - platz.x, dy: p.y - platz.y, start: p, neu: true, bewegt: false, id: e.pointerId };
+  sichern(); zeigeFaecher();
+});
+window.addEventListener("pointerdown", (e) => {    // Gegenstände (außerhalb des Setz-Modus, Inventar immer)
   const f = e.target.closest(".fach");
-  if (!f) return;
+  if (!f || (setzen && f.dataset.liste === "truhe")) return;
   e.preventDefault();
   document.activeElement && document.activeElement.blur();
   zeigerZu(e);
   const l = f.dataset.liste, i = +f.dataset.i;
   if (hand) { lege(l, i); druck = null; }
-  else { nimm(l, i); druck = hand ? { x: e.clientX, y: e.clientY, l, i } : null; }
+  else { nimm(l, i); druck = hand ? { x: e.clientX, y: e.clientY } : null; }
   zeigeFaecher();
 });
-window.addEventListener("pointermove", (e) => hand && zeigerZu(e));
+window.addEventListener("pointermove", (e) => {
+  if (hand) zeigerZu(e);
+  if (!zug || e.pointerId !== zug.id) return;
+  const p = ortIn(e);
+  if (Math.hypot(p.x - zug.start.x, p.y - zug.start.y) > 4) zug.bewegt = true;
+  if (!zug.bewegt) return;
+  const platz = freierPlatz({ x: p.x - zug.dx, y: p.y - zug.dy }, zug.i);
+  if (platz) { Object.assign(z.faecher[zug.i], platz); zeigeFaecher(); }
+});
 window.addEventListener("pointerup", (e) => {
+  if (zug && e.pointerId === zug.id) {
+    if (!zug.bewegt && !zug.neu) entferne(zug.i);
+    zug = null; sichern(); zeigeFaecher();
+    return;
+  }
   if (!hand || !druck) return;
   if (Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 10) {   // gezogen -> ablegen
     const f = fachUnter(e);
@@ -278,34 +387,32 @@ window.addEventListener("pointerup", (e) => {
   }
   druck = null;
 });
-window.addEventListener("pointercancel", () => { druck = null; ablegen(); });
+window.addEventListener("pointercancel", () => { druck = null; zug = null; sichern(); ablegen(); });
 
 // ---------- Knöpfe
 $("b-roll").onclick = () => (offen ? einrollen() : ausrollen());
 $("x").onclick = einrollen;
 $("bild").onclick = () => { if (!offen) ausrollen(); };
-$("b-slots").onclick = () => { ablegen(); z.slots = !z.slots; sichern(); aufteilen(); zeigeFaecher(); if (!offen) ausrollen(); };
-$("b-reihen").onclick = () => {
+$("b-setzen").onclick = () => {
   ablegen();
-  const neu = (z.reihen % 3) + 1;
-  // Gegenstände aus wegfallenden Reihen rücken nach vorn, sonst bleibt die Anzahl.
-  if (z.truhe.filter(Boolean).length > neu * 9) return;
-  const hinten = z.truhe.slice(neu * 9).filter(Boolean);
-  for (let i = neu * 9; i < 27; i++) z.truhe[i] = null;
-  for (const d of hinten) z.truhe[z.truhe.indexOf(null)] = d;
-  z.reihen = neu; sichern(); aufteilen(); zeigeFaecher();
+  document.activeElement && document.activeElement.blur();
+  modus(!setzen);
+  if (setzen && !offen) ausrollen(); else zeigeFaecher();
 };
+$("b-raster").onclick = () => { z.raster = !z.raster; sichern(); modus(setzen); };
 $("b-neu").onclick = () => {
-  const slots = z.slots, reihen = z.reihen;
-  hand = null; z = Object.assign(leer(), { slots, reihen }); sichern();
-  titel.value = ""; aufteilen(); zeigeFaecher();
+  const raster = z.raster;
+  hand = null; z = Object.assign(leer(), { raster }); sichern();
+  titel.value = ""; text.value = ""; zuletzt = titelZuletzt = "";
+  zeigeFaecher();
 };
 
 window.addEventListener("resize", groesse);
-titel.value = z.titel;
+titel.value = titelZuletzt = z.titel;
+text.value = zuletzt = z.text;
 streifen.onload = () => {
-  groesse(); aufteilen(); zeigeFaecher(); zeichne(1);
-  document.fonts.ready.then(() => { aufteilen(); setTimeout(ausrollen, 300); });
+  groesse(); modus(false); zeigeFaecher(); zeichne(1);
+  document.fonts.ready.then(() => setTimeout(ausrollen, 300));
 };
 streifen.src = D.streifen;
 </script>

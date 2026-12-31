@@ -1,1 +1,1 @@
-{ "ui_defs": ["ui/schriftrolle.json"] }
+{ "ui_defs": ["ui/schriftrolle.json", "ui/raster.json"] }

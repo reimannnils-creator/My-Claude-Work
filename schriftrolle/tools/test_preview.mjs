@@ -59,67 +59,124 @@ for (const [name, opt] of Object.entries(geraete)) {
   await page.screenshot({ path: join(aus, `${name}-1-text.png`) });
   ok("Text mit Umlauten eingegeben, Tintenfarbe statt Grau, eigene Pixelschrift geladen");
 
-  await tippe("#b-slots"); await offen(); await ruhe();
-  assert.equal(await page.locator("#truhe .fach").count(), 18);
-  assert.equal(await page.locator("#inventar .fach").count(), 9);
-  const q = (l, i) => `#${l} .fach[data-i="${i}"]`;
-  const inhalt = (l, i) => page.evaluate(([s]) => { const f = document.querySelector(s); return f.querySelector("img") ? f.querySelector("img").alt + ":" + (f.querySelector(".zahl")?.textContent || "1") : ""; }, [q(l, i)]);
-  // antippen, antippen
-  await tippe(q("inventar", 0)); await tippe(q("truhe", 4));
-  assert.equal(await inhalt("truhe", 4), "edelstein:3");
-  assert.equal(await inhalt("inventar", 0), "");
-  // ziehen (Zeigerereignisse wie beim Finger)
+  // ---- kein Liniermuster auf dem Blatt
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#titel,#text")].map((e) => getComputedStyle(e).backgroundImage + " " + getComputedStyle(e).borderStyle + " " + getComputedStyle(e).textDecorationLine).join("|")), "none none none|none none none");
+  ok("Keine Zeilenlinien: Eingabefelder ohne Hintergrundbild, Rahmen oder Unterstreichung");
+
+  // ---- Zeigerhilfen (Finger über CDP, sonst Maus), Koordinaten in Rollen-Pixeln
+  const cdp = touch ? await ctx.newCDPSession(page) : null;
+  const punkt = (x, y) => page.evaluate(([x, y]) => { const r = document.querySelector("#rolle").getBoundingClientRect(), s = r.width / 207; return { x: r.left + x * s, y: r.top + y * s }; }, [x, y]);
   const mitte = async (s) => { const r = await page.locator(s).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-  const a = await mitte(q("inventar", 1)), b = await mitte(q("truhe", 10));
-  if (touch) {
-    const cdp = await ctx.newCDPSession(page);
-    const t = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
-    await t("touchStart", a);
-    for (let i = 1; i <= 8; i++) await t("touchMove", { x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8 });
-    await t("touchEnd");
-  } else {
-    await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 8 }); await page.mouse.up();
-  }
-  assert.equal(await inhalt("truhe", 10), "apfel:5");
-  assert.equal(await inhalt("inventar", 1), "");
-  // tauschen
-  await tippe(q("inventar", 2)); await tippe(q("truhe", 4));
-  assert.equal(await inhalt("truhe", 4), "brot:7");
-  assert.equal(await inhalt("inventar", 2), "edelstein:3");
-  await page.screenshot({ path: join(aus, `${name}-2-faecher.png`) });
-  ok("Fächer an: Gegenstände per Antippen, Ziehen und Tauschen bewegt");
+  const tippeAn = async (p) => (touch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
+  const ziehe = async (a, b) => {
+    if (cdp) {
+      const t = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+      await t("touchStart", a);
+      for (let i = 1; i <= 8; i++) await t("touchMove", { x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8 });
+      await t("touchEnd");
+    } else { await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 8 }); await page.mouse.up(); }
+    await page.waitForTimeout(80);
+  };
+  const faecher = () => page.evaluate(() => JSON.parse(localStorage.getItem("schriftrolle-vorschau-2")).faecher);
+  const ueberlappung = (f) => f.some((a, i) => f.some((b, j) => i < j && Math.abs(a.x - b.x) < 18 && Math.abs(a.y - b.y) < 18));
 
-  // Reihen 3 -> 1 -> 2, nichts geht verloren
-  const anzahl = () => page.locator("#truhe img, #inventar img").count();
-  const vorher = await anzahl();
-  for (const soll of [27, 9, 18]) { await tippe("#b-reihen"); await ruhe(); assert.equal(await page.locator("#truhe .fach").count(), soll); assert.equal(await anzahl(), vorher); }
-  ok("Reihen 1–3 umschaltbar, kein Gegenstand verschwindet");
+  // ---- einzeln setzen
+  await tippe("#b-setzen");
+  for (const [x, y] of [[40, 190], [150, 205], [95, 250]]) await tippeAn(await punkt(x, y));
+  let f = await faecher();
+  assert.deepEqual(f.map((v) => [v.x, v.y]), [[31, 181], [141, 196], [86, 241]]);
+  ok("Drei einzelne Fächer an frei gewählten Stellen gesetzt");
 
-  // Blatt voll: Eingabe wird abgewiesen
-  await tippe("#text");
-  await page.keyboard.press("Control+End");
+  await ziehe(await mitte('#faecher .fach[data-i="0"]'), await punkt(60, 225));
+  f = await faecher();
+  assert.ok(Math.abs(f[0].x - 51) <= 1 && Math.abs(f[0].y - 216) <= 1, JSON.stringify(f[0]));
+  await tippeAn(await punkt(f[0].x + 22, f[0].y + 9));             // knapp daneben -> bündig angelegt
+  f = await faecher();
+  assert.equal(f.length, 4);
+  assert.equal(f[3].x, f[0].x + 18); assert.equal(ueberlappung(f), false);
+  ok("Fach verschoben; knapp danebengetippt legt bündig an, nichts überlappt");
+
+  await tippeAn(await punkt(100, 72));                              // auf dem Text
+  assert.equal((await faecher()).length, 4);
+  assert.match(await page.textContent("#hinweis"), /kein Platz/);
+  ok("Auf geschriebenem Text lässt sich kein Fach ablegen");
+
+  await tippeAn(await mitte('#faecher .fach[data-i="1"]'));
+  assert.equal((await faecher()).length, 3);
+  ok("Fach antippen entfernt genau dieses Fach");
+
+  await page.screenshot({ path: join(aus, `${name}-2-setzen.png`) });
+  await tippe("#b-setzen");                                         // Fertig
+
+  // ---- Gegenstände
+  const q = (l, i) => `#${l} .fach[data-i="${i}"]`;
+  const inhalt = (l, i) => page.evaluate(([s]) => { const e = document.querySelector(s); return e.querySelector("img") ? e.querySelector("img").alt + ":" + (e.querySelector(".zahl")?.textContent || "1") : ""; }, [q(l, i)]);
+  await tippeAn(await mitte(q("beutel", 0))); await tippeAn(await mitte(q("faecher", 0)));
+  assert.equal(await inhalt("faecher", 0), "edelstein:3"); assert.equal(await inhalt("beutel", 0), "");
+  await ziehe(await mitte(q("beutel", 1)), await mitte(q("faecher", 1)));
+  assert.equal(await inhalt("faecher", 1), "apfel:5"); assert.equal(await inhalt("beutel", 1), "");
+  await tippeAn(await mitte(q("beutel", 2))); await tippeAn(await mitte(q("faecher", 0)));
+  assert.equal(await inhalt("faecher", 0), "brot:7"); assert.equal(await inhalt("beutel", 2), "edelstein:3");
+  await page.screenshot({ path: join(aus, `${name}-3-faecher.png`) });
+  ok("Gegenstände per Antippen, Ziehen und Tauschen in die Fächer gelegt");
+
+  // ---- Text läuft nicht unter ein Fach
+  await tippe("#text"); await page.keyboard.press("Control+End");
   await page.locator("#text").pressSequentially(" voll".repeat(90));
-  const voll = await page.evaluate(() => { const t = document.querySelector("#text"); return { h: t.scrollHeight, c: t.clientHeight, l: t.value.length }; });
-  assert.ok(voll.h <= voll.c + 1 && voll.l < 400, JSON.stringify(voll));
-  ok(`Blatt läuft nicht über (Stopp bei ${voll.l} Zeichen)`);
+  const t = await page.evaluate(() => ({ l: document.querySelector("#text").value.length }));
+  const unter = await page.evaluate(() => {
+    const s = document.querySelector("#rolle").getBoundingClientRect().width / 207, sp = document.querySelector("#spiegel");
+    const knoten = sp.firstChild, o = sp.getBoundingClientRect(), r0 = document.querySelector("#text").getBoundingClientRect(), r = document.createRange();
+    let n = 0;
+    for (const w of document.querySelector("#text").value.matchAll(/\S+/g)) {
+      r.setStart(knoten, w.index); r.setEnd(knoten, w.index + w[0].length);
+      for (const c of r.getClientRects()) {
+        const x = r0.left + c.left - o.left, y = r0.top + c.top - o.top + 2 * s;
+        for (const e of document.querySelectorAll("#faecher .fach")) { const k = e.getBoundingClientRect(); if (x < k.right && x + c.width > k.left && y < k.bottom && y + 8 * s > k.top) n++; }
+      }
+    }
+    return n;
+  });
+  assert.equal(unter, 0); assert.ok(t.l > 100, t.l);
+  await page.screenshot({ path: join(aus, `${name}-3b-umfluss.png`) });
+  ok(`Voll geschrieben (${t.l} Zeichen): kein Wort liegt unter einem Fach`);
 
-  await tippe("#x");
-  await page.waitForTimeout(1200);
+  // ---- Zuklappen, neu laden
+  await tippe("#x"); await page.waitForTimeout(1200);
   assert.equal(await page.getAttribute("#rolle", "data-bild"), "1");
-  await page.screenshot({ path: join(aus, `${name}-3-zu.png`) });
+  assert.equal(await page.locator("#beutel.leer").count(), 1);
+  await page.screenshot({ path: join(aus, `${name}-4-zu.png`) });
   await tippe("#bild"); await offen();
   ok("Schließen rollt ein, Antippen rollt wieder aus");
 
+  const vorher = await faecher();
   await page.reload(); await offen();
   assert.equal(await page.inputValue("#titel"), "Mein Testament");
-  assert.equal(await inhalt("truhe", 4), "brot:7");
-  ok("Text und Fächer bleiben nach Neuladen erhalten");
+  assert.deepEqual(await faecher(), vorher);
+  assert.equal(await inhalt("faecher", 0), "brot:7");
+  ok("Text, Fachpositionen und Inhalt bleiben nach Neuladen erhalten");
 
-  await tippe("#b-slots"); await offen();
-  assert.equal(await page.locator("#faecherteil.aus").count(), 1);
+  // ---- entfernen gibt den Inhalt zurück, viele Fächer, Raster
+  await tippe("#b-neu");
+  await tippe("#b-setzen"); await tippe("#b-raster");
+  await tippeAn(await punkt(31, 43)); await tippeAn(await punkt(49, 43));
+  await tippe("#b-setzen");
+  await tippeAn(await mitte(q("beutel", 0))); await tippeAn(await mitte(q("faecher", 0)));
+  await tippe("#b-setzen"); await tippeAn(await mitte(q("faecher", 0))); await page.waitForTimeout(80);
+  assert.equal((await faecher()).length, 1);
+  assert.ok((await page.locator("#beutel img[alt=edelstein]").count()) === 1);
+  ok("Entfernen eines belegten Fachs legt den Inhalt zurück ins Inventar");
+
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 9; c++) if (!(r === 0 && c === 1)) await tippeAn(await punkt(31 + c * 18, 43 + r * 18));
+  f = await faecher();
+  assert.equal(f.length, 72); assert.equal(ueberlappung(f), false);
+  assert.ok(f.every((v) => (v.x - 22) % 18 === 0 && (v.y - 34) % 18 === 0));
+  await page.screenshot({ path: join(aus, `${name}-5-viele.png`) });
+  ok("Beliebig viele: 72 Fächer mit Einrasten gesetzt, alle im Raster");
+
   assert.deepEqual(fehler, []);
   assert.deepEqual(netz, []);
-  ok("Fächer aus; keine Konsolenfehler, kein einziger Netzzugriff");
+  ok("Keine Konsolenfehler, kein einziger Netzzugriff");
   await ctx.close();
 }
 await browser.close();

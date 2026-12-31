@@ -1,18 +1,22 @@
 // Schriftrolle – Schreiben (Server-Formular im Rollen-Look) und Fächer (echter Behälter).
 // Nur stabile APIs: @minecraft/server 2.8.0, @minecraft/server-ui 2.1.0.
-import { system, world } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { ItemStack, system, world } from "@minecraft/server";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 
 const ITEM = "schriftrolle:schriftrolle";
 const FACH = "schriftrolle:rollenfach";
 const ZEILEN = 10;
 // Diese unsichtbaren Zeichenfolgen erkennt das Resource Pack und zeichnet dann die Rolle.
 const FORM_TITEL = "§0§1§2§rSchriftrolle";
-const FACH_NAME = "§0§1§3§rSchriftrolle";
+const FELD_TITEL = "§0§1§4§rFächer setzen";
+const FACH_MARKE = "§0§1§3";
+const SPERRE = "schriftrolle:sperre"; // liegt in allen Plätzen, die nicht gesetzt sind
+const PLAETZE = 54; // 9 x 6 wählbare Plätze, so viele wie eine Doppeltruhe
 const P_ID = "schriftrolle:id";
 const P_TITEL = "schriftrolle:titel";
 const P_ZEILEN = "schriftrolle:zeilen";
-const P_FAECHER = "schriftrolle:faecher";
+const P_FELDER = "schriftrolle:felder"; // 54 Zeichen "0"/"1": welche Plätze ein Fach haben
+const P_ALT = "schriftrolle:faecher"; // Haken aus Version 0.0.1
 const WARTEZEIT = 200; // Ticks, bis ein nicht geöffnetes Fach wieder weggeräumt wird
 
 /** Fächer, die gerade vor einem Spieler schweben: Rollen-ID -> Zustand */
@@ -33,8 +37,10 @@ function benutzen(player) {
   if (!hand) return;
   const fehler = (e) => console.warn(`[Schriftrolle] ${e} ${e?.stack ?? ""}`);
   if (player.isSneaking) {
-    if (hand.item.getDynamicProperty(P_FAECHER)) oeffneFach(player, hand).catch(fehler);
-    else player.onScreenDisplay.setActionBar("Diese Rolle hat keine Fächer. Ohne Schleichen öffnen und den Haken setzen.");
+    const id = hand.item.getDynamicProperty(P_ID);
+    if (leseFelder(hand.item).includes(true) || world.getDynamicProperty(`schriftrolle:voll_${id}`)) {
+      oeffneFach(player, hand).catch(fehler);
+    } else setzeFaecher(player, hand).catch(fehler);
   } else schreiben(player, hand).catch(fehler);
 }
 
@@ -65,6 +71,21 @@ function leseZeilen(item) {
   }
 }
 
+/** Welche der 54 Plätze haben ein Fach? */
+function leseFelder(item) {
+  const s = item.getDynamicProperty(P_FELDER);
+  if (typeof s === "string" && s.length === PLAETZE) return [...s].map((c) => c === "1");
+  // Rolle aus 0.0.1 mit dem Haken: die ersten 27 Plätze, damit nichts unerreichbar wird.
+  const alt = item.getDynamicProperty(P_ALT) === true;
+  return Array.from({ length: PLAETZE }, (_, i) => alt && i < 27);
+}
+
+/** Name des Fachs: je gesetztem Platz eine unsichtbare Marke "§l§Spalte§Zeile" fürs Resource Pack. */
+function fachName(felder) {
+  const marken = felder.map((an, i) => (an ? `§l§${i % 9}§${Math.floor(i / 9)}` : "")).join("");
+  return `${FACH_MARKE}${marken}§rSchriftrolle`;
+}
+
 async function schreiben(player, hand) {
   const id = kennung(hand);
   const titel = String(hand.item.getDynamicProperty(P_TITEL) ?? "");
@@ -75,7 +96,7 @@ async function schreiben(player, hand) {
     .divider();
   zeilen.forEach((z, i) => form.textField(" ", i === 0 ? "Hier schreiben ..." : " ", { defaultValue: z }));
   form.divider()
-    .toggle("Inventarfächer", { defaultValue: hand.item.getDynamicProperty(P_FAECHER) === true })
+    .toggle("Fächer setzen", { defaultValue: false })
     .submitButton("Speichern");
 
   player.playSound("item.book.page_turn");
@@ -83,7 +104,7 @@ async function schreiben(player, hand) {
   if (antwort.canceled || !antwort.formValues) return;
 
   const texte = antwort.formValues.filter((v) => typeof v === "string");
-  let faecher = antwort.formValues.find((v) => typeof v === "boolean") === true;
+  const weiter = antwort.formValues.find((v) => typeof v === "boolean") === true;
 
   // Die Rolle muss noch am selben Platz liegen.
   const jetzt = hand.container.getItem(hand.slot);
@@ -91,16 +112,13 @@ async function schreiben(player, hand) {
     player.sendMessage("§cDie Rolle ist nicht mehr an ihrem Platz, nichts gespeichert.");
     return;
   }
-  if (!faecher && world.getDynamicProperty(`schriftrolle:voll_${id}`)) {
-    faecher = true;
-    player.sendMessage("In den Fächern liegen noch Gegenstände. Erst ausräumen, dann abschalten.");
-  }
   jetzt.setDynamicProperty(P_TITEL, texte[0] ?? "");
   jetzt.setDynamicProperty(P_ZEILEN, JSON.stringify(texte.slice(1, 1 + ZEILEN)));
-  jetzt.setDynamicProperty(P_FAECHER, faecher);
   jetzt.nameTag = texte[0] ? `§r${texte[0]}` : undefined;
   hand.container.setItem(hand.slot, jetzt);
-  player.onScreenDisplay.setActionBar(faecher ? "Gespeichert. Schleichen + Benutzen öffnet die Fächer." : "Gespeichert.");
+  player.onScreenDisplay.setActionBar(
+    leseFelder(jetzt).includes(true) ? "Gespeichert. Schleichen + Benutzen öffnet die Fächer." : "Gespeichert.");
+  if (weiter) await setzeFaecher(player, { ...hand, item: jetzt });
 }
 
 // ------------------------------------------------------------ Fächer
@@ -111,10 +129,103 @@ function inventar(entity) {
   return entity.getComponent("minecraft:inventory").container;
 }
 
-function istLeer(entity) {
+/** Plätze mit echten Gegenständen (Platzhalter zählen nicht). */
+function belegtePlaetze(entity) {
   const c = inventar(entity);
-  for (let i = 0; i < c.size; i++) if (c.getItem(i)) return false;
-  return true;
+  const belegt = new Set();
+  for (let i = 0; i < c.size; i++) {
+    const item = c.getItem(i);
+    if (item && item.typeId !== SPERRE) belegt.add(i);
+  }
+  return belegt;
+}
+
+const istLeer = (entity) => belegtePlaetze(entity).size === 0;
+
+/**
+ * Platzhalter in alle nicht gesetzten Plätze legen, damit dort nichts landen kann
+ * (auch nicht durch Schnell-Verschieben), und aus gesetzten Plätzen entfernen.
+ */
+function richteFach(entity, felder, player) {
+  const c = inventar(entity);
+  for (let i = 0; i < c.size; i++) {
+    const item = c.getItem(i);
+    if (felder[i]) {
+      if (item?.typeId === SPERRE) c.setItem(i, undefined);
+    } else if (item?.typeId !== SPERRE) {
+      // Etwa bei kopierten Rollen mit anderer Aufteilung: Gegenstand zurückgeben statt verstecken.
+      if (item) player.dimension.spawnItem(item, player.location);
+      c.setItem(i, new ItemStack(SPERRE, 1));
+    }
+  }
+}
+
+/** ActionForm anzeigen; direkt nach einem anderen Formular meldet das Spiel manchmal "beschäftigt". */
+async function zeige(form, player) {
+  let antwort;
+  for (let versuch = 0; versuch < 10; versuch++) {
+    antwort = await form.show(player);
+    if (antwort.cancelationReason !== "UserBusy") break;
+    await warte(2);
+  }
+  return antwort;
+}
+
+/** Bildschirm "Fächer setzen": jeder Tipp auf einen Platz setzt oder entfernt genau ein Fach. */
+async function setzeFaecher(player, hand) {
+  const id = kennung(hand);
+  if (beschaeftigt.has(player.id)) return;
+  if (aktiv.get(id)?.offen) {
+    player.onScreenDisplay.setActionBar("Die Fächer sind gerade offen.");
+    return;
+  }
+  beschaeftigt.add(player.id);
+  try {
+    // Belegte Plätze nachsehen, die dürfen nicht entfernt werden.
+    let belegt = new Set();
+    if (world.getDynamicProperty(`schriftrolle:voll_${id}`) || aktiv.has(id)) {
+      const fund = await findeFach(id);
+      try {
+        if (fund.entity) belegt = belegtePlaetze(fund.entity);
+        else if (world.getDynamicProperty(`schriftrolle:voll_${id}`)) {
+          player.sendMessage("§cDie Fächer wurden nicht gefunden. Bitte gleich noch einmal versuchen.");
+          return;
+        }
+      } finally {
+        if (fund.bereich) world.tickingAreaManager.removeTickingArea(fund.bereich);
+      }
+    }
+    const holeRolle = () => {
+      const item = hand.container.getItem(hand.slot);
+      return item?.typeId === ITEM && item.getDynamicProperty(P_ID) === id ? item : undefined;
+    };
+    for (;;) {
+      const rolle = holeRolle();
+      if (!rolle) break;
+      const felder = leseFelder(rolle).map((an, i) => an || belegt.has(i));
+      const anzahl = felder.filter(Boolean).length;
+      const form = new ActionFormData().title(FELD_TITEL).body(anzahl === 1 ? "1 Fach" : `${anzahl} Fächer`);
+      felder.forEach((an, i) => form.button(belegt.has(i) ? "voll" : an ? "fach" : "leer"));
+      form.button("Fertig");
+      const antwort = await zeige(form, player);
+      if (antwort.canceled || antwort.selection === undefined || antwort.selection >= PLAETZE) break;
+      const i = antwort.selection;
+      if (belegt.has(i)) {
+        player.sendMessage("Dort liegt noch ein Gegenstand. Erst ausräumen.");
+        continue;
+      }
+      const jetzt = holeRolle();
+      if (!jetzt) break;
+      felder[i] = !felder[i];
+      jetzt.setDynamicProperty(P_FELDER, felder.map((an) => (an ? "1" : "0")).join(""));
+      hand.container.setItem(hand.slot, jetzt);
+    }
+    // Ein schwebendes Fach hat noch die alte Aufteilung: wegräumen.
+    const z = aktiv.get(id);
+    if (z && !z.offen) raeumeWeg(world.getEntity(z.entityId));
+  } finally {
+    beschaeftigt.delete(player.id);
+  }
 }
 
 function merkeOrt(id, entity) {
@@ -183,13 +294,17 @@ async function oeffneFach(player, hand) {
       player.sendMessage("§cDie Fächer wurden nicht gefunden. Bitte gleich noch einmal versuchen.");
       return;
     }
+    const rolle = hand.container.getItem(hand.slot);
+    if (rolle?.typeId !== ITEM || rolle.getDynamicProperty(P_ID) !== id) return;
+    const felder = leseFelder(rolle);
     const ziel = vorDenSpieler(player);
     if (entity) entity.teleport(ziel, { dimension: player.dimension });
     else {
       entity = player.dimension.spawnEntity(FACH, ziel);
       entity.setDynamicProperty(P_ID, id);
     }
-    entity.nameTag = FACH_NAME;
+    richteFach(entity, felder, player);
+    entity.nameTag = fachName(felder);
     merkeOrt(id, entity);
     aktiv.set(id, { entityId: entity.id, spielerId: player.id, offen: 0, seit: system.currentTick });
     player.onScreenDisplay.setActionBar("Schwebende Rolle antippen, um die Fächer zu öffnen.");

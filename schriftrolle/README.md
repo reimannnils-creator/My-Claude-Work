@@ -1,76 +1,79 @@
-# Schriftrolle 0.0.1 preview
+# Schriftrolle 0.0.2 preview
 
-Beschreibbare Schriftrolle für Minecraft Bedrock, mit optionalen Inventarfächern.
+Beschreibbare Schriftrolle für Minecraft Bedrock, mit einzeln setzbaren Inventarfächern.
 **Im echten Spiel ungetestet.** Geprüft wurde nur außerhalb des Spiels (siehe unten).
+
+## Neu in 0.0.2
+
+1. Fächer einzeln setzen, verschieben und entfernen statt fester 27er-Block.
+2. Keine Zeilenlinien und keine Zierlinie mehr, das Papier bleibt sauber.
+3. Neue Item-Textur (`texturen/item/schriftrolle_vorschau.png` zeigt sie groß).
 
 ## Loslegen
 
 1. `preview/index.html` doppelt antippen (läuft ohne Netz, auch mit Touch).
-2. `dist/Schriftrolle 0.0.1 preview.mcaddon` öffnen und in der Welt **beide** Packs aktivieren. Keine Experimente nötig, ab Version 1.26.30.
-3. Item holen: `/give @s schriftrolle:schriftrolle`
-   Rezept (Werkbank): Stöcke in die vier Ecken, Papier oben Mitte, Mitte und unten Mitte.
-4. Content-Log einschalten (Einstellungen → Creator) und Fehlerzeilen melden.
+2. Altes Pack (0.0.1) entfernen und dessen Fächer vorher ausräumen.
+3. `dist/Schriftrolle 0.0.2 preview.mcaddon` öffnen, **beide** Packs aktivieren. Keine Experimente, ab Version 1.26.30.
+4. `/give @s schriftrolle:schriftrolle` (Rezept: Stöcke in die vier Ecken, Papier in der Mittelspalte).
+5. Content-Log einschalten (Einstellungen → Creator) und Fehlerzeilen melden.
 
-## Bedienung im Spiel
+## Vorschau
 
 | Aktion | Ergebnis |
 |---|---|
-| Benutzen | Rolle öffnet sich: Überschrift, 10 Zeilen, Haken „Inventarfächer“, „Speichern“ |
-| Schleichen + Benutzen | Rollenfach schwebt vor dir (nur mit Haken) |
-| Fach antippen | 27 Fächer und dein Inventar im Rollen-Look |
+| aufs Blatt tippen | schreiben |
+| „Fächer setzen“, dann tippen | neues Fach an dieser Stelle |
+| Fach ziehen | verschieben |
+| Fach antippen | entfernen, Inhalt geht zurück ins Inventar |
+| „Einrasten“ | Fächer am 18er-Raster ausrichten |
+| „Fertig“, dann Gegenstand antippen oder ziehen | in die Fächer legen |
 
-## Inhalt
+Die Zahl der Fächer ist nur durch den Platz auf dem Blatt begrenzt. Text und Fächer überlappen nie.
 
-| Ordner | Inhalt |
+## Im Spiel
+
+| Aktion | Ergebnis |
 |---|---|
-| `texturen/item` | Item 16×16, Pack-Icon 256×256 |
-| `texturen/rolle` | große Rolle 207×320, dazu oben, Mitte, unten |
-| `texturen/ui` | Fächer, Knöpfe, Haken, Zeilen, Leiste, Zierlinie |
-| `texturen/entity` | schwebendes Rollenfach |
-| `texturen/animation` | 16 Einzelbilder, Flipbook-Streifen, 4×4-Sheet, GIF, Flipbook-JSON |
-| `preview` | Offline-Vorschau |
-| `addon` | Quellen von Behavior und Resource Pack |
-| `tools` | Generatoren und Tests |
-| `dist` | `.mcaddon` und Übersicht |
+| Benutzen | schreiben: Überschrift, 10 Zeilen, „Speichern“ |
+| Haken „Fächer setzen“ und speichern | Setz-Bildschirm |
+| Schleichen + Benutzen, noch ohne Fächer | Setz-Bildschirm |
+| Schleichen + Benutzen, mit Fächern | Rollenfach schwebt vor dir, antippen |
+| im Setz-Bildschirm Platz antippen | genau ein Fach setzen oder entfernen |
 
-## Was im Spiel anders ist als in der Vorschau
+Belegte Fächer (goldener Rand) lassen sich erst nach dem Ausräumen entfernen.
 
-- **Kein Tippen direkt aufs Blatt:** 10 einzelne Zeilen mit je höchstens 30 Zeichen. Gespeichert wird nur mit „Speichern“.
-- **Keine Fächer im Schreibfenster:** Die Script-API kann keine echten Slots in ein Formular setzen. Deshalb eigener Fächer-Bildschirm.
-- **Ausrollen einfacher:** Die Rolle wächst per Größen-Animation. Die Einzelbilder nutzt nur die Vorschau (ein UI-Flipbook läuft in Schleife).
-- **Immer 27 Fächer** (die Vorschau hat 1 bis 3 Reihen).
+## Grenzen im Spiel
 
-## Grenzen und Risiken
+- **54 Plätze im festen Raster 9 × 6** (wie eine Doppeltruhe), nicht pixelgenau wie in der Vorschau.
+- **Text und Fächer sind zwei Bildschirme.** Die Script-API kann keine echten Slots in ein Formular setzen.
+- Jeder Tipp im Setz-Bildschirm schließt und öffnet das Formular neu (kurzes Flackern möglich).
+- Nicht gesetzte Plätze sind mit unsichtbaren Platzhaltern („Gesperrter Platz“) belegt. Stört ein anderes UI-Pack, werden sie sichtbar.
+- Schreiben nur in 10 Zeilen mit je 30 Zeichen, gespeichert erst mit „Speichern“. Ohne Linien sieht man die Zeilen erst beim Antippen.
+- Die Rolle wächst per Größen-Animation; die 16 Einzelbilder nutzt nur die Vorschau.
+- Der Fächer-Bildschirm ist 256 GUI-Pixel hoch; auf kleinen Displays mit großer GUI kann er abgeschnitten sein.
+- Kopierte Rollen teilen sich die Fächer. Passt die Aufteilung nicht, fallen Gegenstände zu dir zurück.
+- Item zerstört oder `/kill` aufs Fach: Inhalt kann verloren sein.
 
-- Kopierte Rollen teilen sich dieselben Fächer.
-- Wird das Item zerstört, sind die Fächer-Inhalte verloren.
-- `/kill` oder Entity-Aufräumer können das Fach samt Inhalt löschen. Das Fach parkt an der oberen Bauhöhe.
-- Andere UI-Packs, die `server_form.json` oder `chest_screen.json` ändern, können stören.
-- Unbestätigte Annahmen: Das Fach öffnet sich beim Antippen, die Oberfläche erkennt Titel und Namensschild, die Animation läuft. Öffnet sich beim Antippen das Schreibfenster, ein anderes Feld in die Hand nehmen.
+**Unbestätigte Annahmen (größtes Risiko):** Das Fach mit 54 Slots öffnet sich beim Antippen, und das Resource Pack bekommt den vollen Namen des Fachs (bis rund 340 Zeichen) als Behälter-Titel. Daraus liest es, welche Plätze es zeigt.
 
 ## Geprüft
 
-- Vorschau: 32 Browser-Prüfungen (Chromium: Desktop, iPad hoch und quer, Handy; Touch nachgestellt, Netz gesperrt). Kein echtes iPad, kein Safari.
-- Skript: 11 Prüfungen gegen nachgebaute Script-API.
+- Vorschau: 56 Browser-Prüfungen (Chromium: Desktop, iPad hoch und quer, Handy; Touch nachgestellt, Netz gesperrt). Kein echtes iPad, kein Safari.
+- Skript: 15 Prüfungen gegen eine nachgebaute Script-API.
 - API-Namen gegen die Metadaten aus `Mojang/bedrock-samples` 1.26.70.3.
-- Oberfläche, Entity und Item: Bilder aus PackLab (eigener Nachbau, Ersatzschriften). Es zeigt nur die Einblendung, nicht die Größen-Animation.
-- Pack-Prüfskripte: 0 Fehler, 4 Warnungen (eigene Property-Schlüssel, harmlos).
-- Nicht geprüft: Content-Log eines echten Servers oder Spiels.
-
-## Entscheidungen
-
-- Große Rolle 207×320: Breite und Pixelmaß am Buch ausgerichtet (Buch 320×207, ein Texel je GUI-Pixel), hochkant gedreht.
-- Schrift in Tintenbraun; in der Vorschau eigene Pixelschrift.
-- Fächer als echter Behälter, damit Gegenstände nie kopiert oder neu gebaut werden.
+- Oberfläche, Entity und Item: Bilder aus PackLab (eigener Nachbau, Ersatzschriften). Normale Truhen und fremde Formulare bleiben dort unverändert.
+- Pack-Prüfskripte: 0 Fehler, 5 Warnungen (eigene Property-Schlüssel, harmlos).
+- Nicht geprüft: echtes Spiel, Content-Log, die Größen-Animation.
 
 ## Neu bauen
 
 ```bash
 python3 tools/gen_textures.py     # Texturen und Animation
+python3 tools/gen_ui.py           # die 54 Plätze (addon/RP/ui/raster.json)
 python3 tools/build_preview.py    # preview/index.html
 python3 tools/build_addon.py      # .mcaddon
 node tools/test_preview.mjs       # Browser-Prüfungen (Playwright)
 node tools/test_skript.mjs        # Skript-Prüfungen
 ```
 
-Python braucht Pillow und fontTools. Es sind keine Mojang-Dateien enthalten; in der Übersicht sind Spieltexturen nur in den PackLab-Bildern zu sehen.
+Python braucht Pillow und fontTools. Es sind keine Mojang-Dateien enthalten; Spieltexturen sind nur in den PackLab-Bildern der Übersicht zu sehen.

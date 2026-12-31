@@ -63,7 +63,7 @@ def build():
         pixelfont.build_ttf(ttf)
         font = base64.b64encode(ttf.read_bytes()).decode()
     html = html.replace("/*FONT*/", font)
-    for name in ("knopf", "knopf_hover", "knopf_gedrueckt", "zeile", "zierlinie", "schliessen", "schliessen_hover",
+    for name in ("knopf", "knopf_hover", "knopf_gedrueckt", "schliessen", "schliessen_hover",
                  "schliessen_gedrueckt", "fach", "fach_hover", "fach_gewaehlt"):
         html = html.replace(f"/*{name}*/", data_png(Image.open(ROOT / f"texturen/ui/{name}.png")))
     strip = Image.open(ROOT / "texturen/animation/ausrollen_flipbook.png")
