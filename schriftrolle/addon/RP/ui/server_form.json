@@ -1,0 +1,18 @@
+{
+  "namespace": "server_form",
+  "main_screen_content": {
+    "size": ["100%", "100%"],
+    "controls": [
+      {
+        "server_form_factory": {
+          "type": "factory",
+          "size": ["100%", "100%"],
+          "control_ids": {
+            "long_form": "@server_form.long_form",
+            "custom_form": "@schriftrolle.weiche"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,474 @@
+{
+  "namespace": "schriftrolle",
+
+  // ---------------------------------------------------------- Rolle (Papier + Stäbe)
+  "papier": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/rolle_mitte",
+    "tiled": true,
+    "size": [207, "100% - 80px"],
+    "layer": 1
+  },
+  "rolle_oben": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/rolle_oben",
+    "size": [207, 40],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "layer": 2
+  },
+  "rolle_unten": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/rolle_unten",
+    "size": [207, 40],
+    "anchor_from": "bottom_middle",
+    "anchor_to": "bottom_middle",
+    "layer": 2
+  },
+  "blatt": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      { "papier@schriftrolle.papier": {} },
+      { "oben@schriftrolle.rolle_oben": {} },
+      { "unten@schriftrolle.rolle_unten": {} }
+    ]
+  },
+  "anim_ausrollen": {
+    "anim_type": "size",
+    "easing": "out_back",
+    "duration": 0.6,
+    "from": ["100%", 80],
+    "to": ["100%", "100%"]
+  },
+  "anim_warten": {
+    "anim_type": "alpha",
+    "easing": "linear",
+    "duration": 0.4,
+    "from": 0,
+    "to": 0,
+    "next": "@schriftrolle.anim_einblenden"
+  },
+  "anim_einblenden": {
+    "anim_type": "alpha",
+    "easing": "linear",
+    "duration": 0.25,
+    "from": 0,
+    "to": 1
+  },
+
+  // ---------------------------------------------------------- Weiche im Server-Formular
+  "weiche": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      { "vanilla@schriftrolle.weiche_vanilla": {} },
+      { "rolle@schriftrolle.weiche_rolle": {} }
+    ]
+  },
+  "weiche_vanilla": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "bindings": [
+      { "binding_name": "#title_text" },
+      {
+        "binding_type": "view",
+        "source_property_name": "((#title_text - '§0§1§2§r') = #title_text)",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [{ "formular@server_form.custom_form": {} }]
+  },
+  "weiche_rolle": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "bindings": [
+      { "binding_name": "#title_text" },
+      {
+        "binding_type": "view",
+        "source_property_name": "(not ((#title_text - '§0§1§2§r') = #title_text))",
+        "target_property_name": "#visible"
+      }
+    ],
+    "controls": [{ "formular@schriftrolle.formular": {} }]
+  },
+
+  // ---------------------------------------------------------- Schreibansicht
+  "formular": {
+    "type": "input_panel",
+    "size": [207, 320],
+    "max_size": [207, "100% - 8px"],
+    "layer": 2,
+    "controls": [
+      {
+        "hintergrund": {
+          "type": "panel",
+          "size": ["100%", "100%"],
+          "anims": ["@schriftrolle.anim_ausrollen"],
+          "controls": [
+            { "blatt@schriftrolle.blatt": {} },
+            { "speichern@schriftrolle.knopf": { "anchor_from": "bottom_middle", "anchor_to": "bottom_middle", "offset": [0, -10], "layer": 10 } },
+            { "schliessen@schriftrolle.schliessen": { "offset": [-19, 13] } }
+          ]
+        }
+      },
+      {
+        "inhalt": {
+          "type": "panel",
+          "size": [162, "100% - 74px"],
+          "offset": [0, 1],
+          "layer": 6,
+          "alpha": "@schriftrolle.anim_warten",
+          "propagate_alpha": true,
+          "controls": [{ "rollbereich@schriftrolle.rollbereich": {} }]
+        }
+      }
+    ]
+  },
+  "leer": {
+    "type": "panel",
+    "size": ["100%", 0]
+  },
+  "leiste_bahn": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/leiste_bahn",
+    "size": [4, "100%"],
+    "layer": 3
+  },
+  "leiste_griff": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/leiste_griff",
+    "size": [4, "100%"],
+    "layer": 4
+  },
+  "rollbereich@common.scrolling_panel": {
+    "size": ["100%", "100%"],
+    "$show_background": false,
+    "$scrolling_content": "schriftrolle.liste",
+    "$scroll_size": [4, "100%"],
+    "$scrolling_pane_size": ["100%", "100%"],
+    "$scrolling_pane_offset": [0, 0],
+    "$scroll_bar_right_padding_size": [0, 0],
+    "$scroll_bar_left_padding_size": [0, 0],
+    "$scroll_track_image_control": "schriftrolle.leiste_bahn",
+    "$scroll_box_mouse_image_control": "schriftrolle.leiste_griff",
+    "$scroll_box_touch_image_control": "schriftrolle.leiste_griff",
+    "$scroll_background_image_control": "schriftrolle.leer"
+  },
+  "liste": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": ["100% - 6px", "100%c"],
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "controls": [
+      { "felder@schriftrolle.felder": {} }
+    ]
+  },
+  "felder": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": ["100%", "100%c"],
+    "factory": {
+      "name": "buttons",
+      "control_ids": {
+        "input": "@schriftrolle.eingabe",
+        "toggle": "@schriftrolle.haken",
+        "divider": "@schriftrolle.trenner",
+        "label": "@schriftrolle.leer",
+        "header": "@schriftrolle.leer",
+        "slider": "@schriftrolle.leer",
+        "step_slider": "@schriftrolle.leer",
+        "dropdown": "@schriftrolle.leer",
+        "multiselect": "@schriftrolle.leer"
+      }
+    },
+    "collection_name": "custom_form",
+    "bindings": [
+      { "binding_name": "#custom_form_length", "binding_name_override": "#collection_length" }
+    ]
+  },
+  "trenner": {
+    "type": "panel",
+    "size": ["100%", 9],
+    "controls": [
+      { "linie": { "type": "image", "texture": "textures/ui/schriftrolle/zierlinie", "size": [121, 5] } }
+    ]
+  },
+  "zeile_grund": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/zeile"
+  },
+  "zeile_grund_aktiv": {
+    "type": "image",
+    "texture": "textures/ui/schriftrolle/zeile_aktiv"
+  },
+  "eingabe": {
+    "type": "panel",
+    "size": ["100%", 14],
+    "controls": [
+      {
+        "feld@common.text_edit_box": {
+          "size": ["100%", 14],
+          "$text_edit_box_grid_collection_name": "custom_form",
+          "$text_edit_box_binding_collection_name": "custom_form",
+          "$text_edit_box_content_binding_type": "collection",
+          "$text_edit_box_content_binding_name": "#custom_input_text",
+          "$text_box_name": "custom_input",
+          "$text_box_enabled_binding_name": "#custom_input_enabled",
+          "$text_edit_box_enabled_binding_type": "collection",
+          "$place_holder_text": "#custom_placeholder_text",
+          "$text_edit_box_placeholder_content_binding_name": "#custom_placeholder_text",
+          "$text_edit_box_placeholder_content_binding_type": "collection",
+          "max_length": 30,
+          "$font_size": "normal",
+          "$text_box_text_color": [0.23, 0.15, 0.06],
+          "$color": [0.23, 0.15, 0.06],
+          "$place_holder_text_color": [0.55, 0.43, 0.26],
+          "$text_background_default": "schriftrolle.zeile_grund",
+          "$text_background_hover": "schriftrolle.zeile_grund_aktiv"
+        }
+      }
+    ]
+  },
+  "haken_bild": {
+    "type": "panel",
+    "size": ["100%", "100%"],
+    "controls": [
+      {
+        "kasten": {
+          "type": "image",
+          "texture": "$haken_textur",
+          "size": [12, 12],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle"
+        }
+      },
+      {
+        "text": {
+          "type": "label",
+          "text": "Inventarfächer",
+          "localize": false,
+          "color": [0.23, 0.15, 0.06],
+          "offset": [17, 0],
+          "anchor_from": "left_middle",
+          "anchor_to": "left_middle",
+          "layer": 2
+        }
+      }
+    ]
+  },
+  "haken_aus@schriftrolle.haken_bild": { "$haken_textur": "textures/ui/schriftrolle/haken_aus" },
+  "haken_aus_hover@schriftrolle.haken_bild": { "$haken_textur": "textures/ui/schriftrolle/haken_aus_hover" },
+  "haken_an@schriftrolle.haken_bild": { "$haken_textur": "textures/ui/schriftrolle/haken_an" },
+  "haken_an_hover@schriftrolle.haken_bild": { "$haken_textur": "textures/ui/schriftrolle/haken_an_hover" },
+  "haken": {
+    "type": "panel",
+    "size": ["100%", 16],
+    "controls": [
+      {
+        "schalter@common.toggle": {
+          "size": ["100%", 14],
+          "$toggle_name": "custom_toggle",
+          "$toggle_binding_type": "collection",
+          "$toggle_grid_collection_name": "custom_form",
+          "$toggle_state_binding_name": "#custom_toggle_state",
+          "$toggle_enabled_binding_type": "collection",
+          "$toggle_enabled_binding_name": "#custom_toggle_enabled",
+          "$unchecked_control": "schriftrolle.haken_aus",
+          "$checked_control": "schriftrolle.haken_an",
+          "$unchecked_hover_control": "schriftrolle.haken_aus_hover",
+          "$checked_hover_control": "schriftrolle.haken_an_hover",
+          "$unchecked_locked_control": "schriftrolle.haken_aus",
+          "$checked_locked_control": "schriftrolle.haken_an",
+          "$unchecked_locked_hover_control": "schriftrolle.haken_aus",
+          "$checked_locked_hover_control": "schriftrolle.haken_an",
+          "bindings": [
+            {
+              "binding_type": "collection_details",
+              "binding_collection_name": "custom_form"
+            },
+            {
+              "binding_type": "collection",
+              "binding_collection_name": "custom_form",
+              "binding_name": "#custom_toggle_state",
+              "binding_name_override": "#toggle_state"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "knopf_bild": {
+    "type": "image",
+    "texture": "$knopf_textur",
+    "controls": [
+      {
+        "text": {
+          "type": "label",
+          "text": "#submit_text",
+          "localize": false,
+          "color": [1.0, 0.93, 0.72],
+          "shadow": true,
+          "layer": 3,
+          "bindings": [{ "binding_name": "#submit_text" }]
+        }
+      }
+    ]
+  },
+  "knopf": {
+    "type": "button",
+    "size": [100, 20],
+    "default_control": "default",
+    "hover_control": "hover",
+    "pressed_control": "pressed",
+    "sound_name": "random.click",
+    "button_mappings": [
+      { "from_button_id": "button.menu_select", "to_button_id": "button.submit_custom_form", "mapping_type": "pressed" },
+      { "from_button_id": "button.menu_ok", "to_button_id": "button.submit_custom_form", "mapping_type": "focused" }
+    ],
+    "controls": [
+      { "default@schriftrolle.knopf_bild": { "$knopf_textur": "textures/ui/schriftrolle/knopf" } },
+      { "hover@schriftrolle.knopf_bild": { "$knopf_textur": "textures/ui/schriftrolle/knopf_hover" } },
+      { "pressed@schriftrolle.knopf_bild": { "$knopf_textur": "textures/ui/schriftrolle/knopf_gedrueckt" } }
+    ]
+  },
+  "schliessen": {
+    "type": "button",
+    "size": [13, 13],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "layer": 12,
+    "default_control": "default",
+    "hover_control": "hover",
+    "pressed_control": "pressed",
+    "sound_name": "random.click",
+    "button_mappings": [
+      { "from_button_id": "button.menu_select", "to_button_id": "button.menu_exit", "mapping_type": "pressed" },
+      { "from_button_id": "button.menu_ok", "to_button_id": "button.menu_exit", "mapping_type": "focused" }
+    ],
+    "controls": [
+      { "default": { "type": "image", "texture": "textures/ui/schriftrolle/schliessen" } },
+      { "hover": { "type": "image", "texture": "textures/ui/schriftrolle/schliessen_hover" } },
+      { "pressed": { "type": "image", "texture": "textures/ui/schriftrolle/schliessen_gedrueckt" } }
+    ]
+  },
+
+  // ---------------------------------------------------------- Fächer (Behälter-Screen)
+  "fach_grund": {
+    "type": "panel",
+    "controls": [
+      {
+        "normal": {
+          "type": "image",
+          "texture": "textures/ui/schriftrolle/fach",
+          "layer": 1,
+          "bindings": [
+            {
+              "binding_name": "(not #is_selected_slot)",
+              "binding_name_override": "#visible",
+              "binding_type": "collection",
+              "binding_collection_name": "$item_collection_name"
+            }
+          ]
+        }
+      },
+      {
+        "gewaehlt": {
+          "type": "image",
+          "texture": "textures/ui/schriftrolle/fach_gewaehlt",
+          "layer": 1,
+          "bindings": [
+            {
+              "binding_name": "#is_selected_slot",
+              "binding_name_override": "#visible",
+              "binding_type": "collection",
+              "binding_collection_name": "$item_collection_name"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "fach_truhe@common.container_item": {
+    "$item_collection_name": "container_items",
+    "$background_images": "schriftrolle.fach_grund"
+  },
+  "fach_inventar@common.container_item": {
+    "$item_collection_name": "inventory_items",
+    "$background_images": "schriftrolle.fach_grund"
+  },
+  "fach_leiste@common.container_item": {
+    "$item_collection_name": "hotbar_items",
+    "$background_images": "schriftrolle.fach_grund"
+  },
+  "ueberschrift": {
+    "type": "label",
+    "localize": false,
+    "color": [0.23, 0.15, 0.06],
+    "text": "$ueberschrift_text",
+    "layer": 2
+  },
+  "fach_inhalt": {
+    "type": "stack_panel",
+    "orientation": "vertical",
+    "size": [162, "100%c"],
+    "offset": [0, 0],
+    "layer": 6,
+    "controls": [
+      { "titel_platz": { "type": "panel", "size": [162, 12], "controls": [{ "t@schriftrolle.ueberschrift": { "$ueberschrift_text": "Fächer", "anchor_from": "left_middle", "anchor_to": "left_middle" } }] } },
+      {
+        "faecher": {
+          "type": "grid",
+          "size": [162, 54],
+          "grid_dimensions": [9, 3],
+          "grid_item_template": "schriftrolle.fach_truhe",
+          "collection_name": "container_items"
+        }
+      },
+      { "trenner@schriftrolle.trenner": { "size": [162, 11] } },
+      {
+        "inventar": {
+          "type": "grid",
+          "size": [162, 54],
+          "grid_dimensions": [9, 3],
+          "grid_item_template": "schriftrolle.fach_inventar",
+          "collection_name": "inventory_items"
+        }
+      },
+      { "luecke": { "type": "panel", "size": [162, 4] } },
+      {
+        "leiste": {
+          "type": "grid",
+          "size": [162, 18],
+          "grid_dimensions": [9, 1],
+          "grid_item_template": "schriftrolle.fach_leiste",
+          "collection_name": "hotbar_items"
+        }
+      }
+    ]
+  },
+  "fach_bildschirm": {
+    "type": "panel",
+    "controls": [
+      { "container_gamepad_helpers@common.container_gamepad_helpers": {} },
+      { "selected_item_details_factory@common.selected_item_details_factory": {} },
+      { "item_lock_notification_factory@common.item_lock_notification_factory": {} },
+      {
+        "root_panel@common.root_panel": {
+          "size": [207, 232],
+          "layer": 1,
+          "controls": [
+            { "blatt@schriftrolle.blatt": {} },
+            { "inhalt@schriftrolle.fach_inhalt": {} },
+            { "schliessen@schriftrolle.schliessen": { "offset": [-19, 13] } },
+            { "inventory_take_progress_icon_button@common.inventory_take_progress_icon_button": {} },
+            { "flying_item_renderer@common.flying_item_renderer": { "layer": 15 } },
+            { "inventory_selected_icon_button@common.inventory_selected_icon_button": {} },
+            { "gamepad_cursor@common.gamepad_cursor_button": {} }
+          ]
+        }
+      }
+    ]
+  }
+}

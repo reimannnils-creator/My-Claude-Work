@@ -1,0 +1,12 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "schriftrolle:rollenfach",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/rollenfach" },
+      "geometry": { "default": "geometry.schriftrolle_fach" },
+      "render_controllers": ["controller.render.schriftrolle_fach"]
+    }
+  }
+}

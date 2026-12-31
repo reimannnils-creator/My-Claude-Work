@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Schriftrolle – Vorschau</title>
+<style>
+@font-face { font-family: "Rolle"; src: url(data:font/ttf;base64,/*FONT*/) format("truetype"); }
+:root { --s: 2; --tinte: #3a270f; --tinte2: #8a6c3d; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: #241a12; color: #f7e5b6; font-family: "Rolle", monospace; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select: none; user-select: none; -webkit-font-smoothing: none;
+}
+#leiste { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px; flex: none; }
+#leiste button {
+  font: 20px/20px "Rolle", monospace; color: #fdf1cc; min-height: 44px; min-width: 44px; padding: 0 6px;
+  border-style: solid; border-width: 12px; border-image: url(/*knopf*/) 4 fill / 12px; border-image-repeat: stretch;
+  background: none; image-rendering: pixelated; cursor: pointer; text-shadow: 2px 2px #2c1a07;
+  display: flex; align-items: center; justify-content: center; line-height: 20px;
+}
+#leiste button:hover { border-image-source: url(/*knopf_hover*/); }
+#leiste button:active { border-image-source: url(/*knopf_gedrueckt*/); }
+#leiste button:focus-visible { outline: 2px solid #ecc046; outline-offset: 2px; }
+#buehne { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+#rolle { position: relative; width: calc(207px * var(--s)); height: calc(320px * var(--s)); flex: none; touch-action: none; }
+canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+canvas { image-rendering: pixelated; }
+#inhalt { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .22s; color: var(--tinte); }
+#rolle.offen #inhalt { opacity: 1; }
+#rolle.offen #inhalt .bedien { pointer-events: auto; }
+.abs { position: absolute; }
+input, textarea {
+  position: absolute; left: calc(24px * var(--s)); width: calc(159px * var(--s)); border: 0; outline: 0; background: transparent; resize: none; overflow: hidden;
+  font-family: "Rolle", monospace; font-size: calc(10px * var(--s)); color: var(--tinte); caret-color: var(--tinte);
+  -webkit-user-select: text; user-select: text; border-radius: 0; -webkit-appearance: none; appearance: none; touch-action: manipulation;
+}
+input::placeholder, textarea::placeholder { color: var(--tinte2); opacity: 1; }
+::selection { background: #ecc046; color: var(--tinte); }
+#titel { top: calc(35px * var(--s)); height: calc(14px * var(--s)); line-height: calc(14px * var(--s)); text-align: center; }
+#text {
+  top: calc(58px * var(--s)); line-height: calc(14px * var(--s));
+  background-image: url(/*zeile*/); background-size: calc(8px * var(--s)) calc(14px * var(--s)); image-rendering: pixelated;
+}
+#titel:focus, #text:focus { background-color: rgba(253, 241, 204, .55); }
+.zier { left: calc(43px * var(--s)); width: calc(121px * var(--s)); height: calc(5px * var(--s)); image-rendering: pixelated; }
+#zier1 { top: calc(51px * var(--s)); }
+#x { left: calc(175px * var(--s)); top: calc(9px * var(--s)); width: calc(13px * var(--s)); height: calc(13px * var(--s)); border: 0; background: url(/*schliessen*/) 0 0 / 100% 100%; image-rendering: pixelated; cursor: pointer; }
+#x:hover { background-image: url(/*schliessen_hover*/); }
+#x:active { background-image: url(/*schliessen_gedrueckt*/); }
+/* Trefferfläche für Finger größer als das Bild */
+#x::after { content: ""; position: absolute; inset: calc(-7px * var(--s)); }
+.kopf { left: calc(23px * var(--s)); font-size: calc(10px * var(--s)); line-height: calc(10px * var(--s)); white-space: nowrap; }
+.raster { left: calc(22px * var(--s)); display: grid; grid-template-columns: repeat(9, calc(18px * var(--s))); }
+.fach { position: relative; width: calc(18px * var(--s)); height: calc(18px * var(--s)); background: url(/*fach*/) 0 0 / 100% 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
+.fach:hover { background-image: url(/*fach_hover*/); }
+.fach.gewaehlt { background-image: url(/*fach_gewaehlt*/); }
+.gegenstand { position: absolute; left: var(--s-eins); top: var(--s-eins); width: calc(16px * var(--s)); height: calc(16px * var(--s)); image-rendering: pixelated; pointer-events: none; }
+.zahl { position: absolute; right: calc(1px * var(--s)); bottom: calc(1px * var(--s)); font-size: calc(10px * var(--s)); line-height: calc(7px * var(--s)); color: #fff7dc; text-shadow: var(--s-eins) var(--s-eins) #2c1a07; pointer-events: none; }
+#hand { position: fixed; width: calc(18px * var(--s)); height: calc(18px * var(--s)); pointer-events: none; z-index: 9; display: none; transform: translate(-50%, -50%); }
+#tipp { position: absolute; left: 0; right: 0; bottom: calc(60px * var(--s)); text-align: center; font-size: calc(10px * var(--s)); color: #f7e5b6; pointer-events: none; }
+#rolle.offen #tipp, #rolle.laeuft #tipp { display: none; }
+.aus { display: none !important; }
+@media (prefers-reduced-motion: reduce) { #inhalt { transition: none; } }
+</style>
+</head>
+<body>
+<div id="leiste">
+  <button id="b-roll" type="button">Einrollen</button>
+  <button id="b-slots" type="button" aria-pressed="false">Fächer: aus</button>
+  <button id="b-reihen" type="button" class="aus">Reihen: 2</button>
+  <button id="b-neu" type="button">Leeren</button>
+</div>
+<div id="buehne">
+  <div id="rolle">
+    <canvas id="bild" width="207" height="320" role="img" aria-label="Schriftrolle"></canvas>
+    <div id="inhalt">
+      <input id="titel" class="bedien" type="text" maxlength="30" placeholder="Überschrift" aria-label="Überschrift" autocomplete="off">
+      <img class="abs zier" id="zier1" alt="" src="/*zierlinie*/">
+      <textarea id="text" class="bedien" placeholder="Hier schreiben ..." aria-label="Text der Schriftrolle"></textarea>
+      <div id="faecherteil" class="aus">
+        <img class="abs zier" id="zier2" alt="" src="/*zierlinie*/">
+        <div class="abs kopf" id="k1">Fächer</div>
+        <div class="abs raster bedien" id="truhe"></div>
+        <div class="abs kopf" id="k2">Inventar</div>
+        <div class="abs raster bedien" id="inventar"></div>
+      </div>
+      <button id="x" class="abs bedien" type="button" aria-label="Schriftrolle schließen"></button>
+    </div>
+    <div id="tipp">Antippen zum Ausrollen</div>
+  </div>
+</div>
+<div id="hand"></div>
+<script>
+"use strict";
+const D = /*DATEN*/;
+const $ = (id) => document.getElementById(id);
+const rolle = $("rolle"), ctx = $("bild").getContext("2d"), titel = $("titel"), text = $("text");
+const BILDER = D.bilder, B = 207, H = 320;
+const streifen = new Image();
+
+// ---------- Speicher (nur lokal im Browser, darf fehlen)
+const SCHLUESSEL = "schriftrolle-vorschau-1";
+const leer = () => ({ titel: "", text: "", slots: false, reihen: 2,
+  truhe: Array(27).fill(null),
+  inventar: [["edelstein", 3], ["apfel", 5], ["brot", 7], ["muenze", 42], ["feder", 1], ["tinte", 2], ["schluessel", 1], null, null] });
+let z = leer();
+try { const g = JSON.parse(localStorage.getItem(SCHLUESSEL)); if (g && Array.isArray(g.truhe)) z = Object.assign(leer(), g); } catch {}
+const sichern = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(z)); } catch {} };
+
+// ---------- Größe: passt immer ganz auf den Bildschirm, in ganzen Gerätepixeln
+function groesse() {
+  const platz = $("buehne").getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  let s = Math.min((platz.width - 8) / B, (platz.height - 8) / H);
+  s = Math.max(1, Math.floor(s * dpr) / dpr);
+  document.documentElement.style.setProperty("--s", s);
+  document.documentElement.style.setProperty("--s-eins", s + "px");
+}
+
+// ---------- Ausrollen
+let bild = 0, offen = false, lauf = 0;
+const DAUER = [170, 260, 90, 90, 45, 45, 45, 45, 45, 45, 45, 45, 45, 55, 60, 0];
+function zeichne(i) {
+  bild = i;
+  ctx.clearRect(0, 0, B, H);
+  ctx.drawImage(streifen, i * B, 0, B, H, 0, 0, B, H);
+  rolle.dataset.bild = i;
+}
+function spiele(folge, fertig) {
+  const nr = ++lauf;
+  let k = 0, ab = null, soll = 0;
+  rolle.classList.add("laeuft");
+  const schritt = (t) => {
+    if (nr !== lauf) return;
+    if (ab === null) { ab = t; zeichne(folge[0]); soll = DAUER[folge[0]]; }
+    while (t - ab >= soll && k < folge.length - 1) { k++; soll += DAUER[folge[k]] || 45; zeichne(folge[k]); }
+    if (k < folge.length - 1) requestAnimationFrame(schritt);
+    else { rolle.classList.remove("laeuft"); fertig && fertig(); }
+  };
+  requestAnimationFrame(schritt);
+}
+const alle = [...Array(BILDER).keys()];
+function ausrollen() {
+  offen = true;
+  $("b-roll").textContent = "Einrollen";
+  rolle.classList.remove("offen");
+  spiele(alle, () => rolle.classList.add("offen"));
+}
+function einrollen() {
+  offen = false;
+  ablegen();
+  document.activeElement && document.activeElement.blur();
+  $("b-roll").textContent = "Ausrollen";
+  rolle.classList.remove("offen");
+  spiele([...alle.slice(3).reverse(), 1]);
+}
+
+// ---------- Text
+let zuletzt = "";
+function passt() { return text.scrollHeight <= text.clientHeight + 1; }
+text.addEventListener("input", () => {
+  if (!passt()) {                                   // Blatt voll: Änderung zurücknehmen
+    const p = Math.max(0, text.selectionStart - (text.value.length - zuletzt.length));
+    text.value = zuletzt;
+    text.setSelectionRange(p, p);
+  }
+  zuletzt = z.text = text.value;
+  sichern();
+});
+text.addEventListener("scroll", () => (text.scrollTop = 0));
+titel.addEventListener("input", () => { z.titel = titel.value; sichern(); });
+titel.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); text.focus(); } });
+
+// ---------- Aufteilung: mit Fächern weniger Zeilen
+function aufteilen() {
+  const s = (v) => `calc(${v}px * var(--s))`;
+  let ende = 281;
+  $("faecherteil").classList.toggle("aus", !z.slots);
+  if (z.slots) {
+    const hInv = 281 - 18, kInv = hInv - 11, truhe = kInv - 3 - 18 * z.reihen, kTr = truhe - 11, zier = kTr - 8;
+    $("inventar").style.top = s(hInv); $("k2").style.top = s(kInv);
+    $("truhe").style.top = s(truhe); $("k1").style.top = s(kTr);
+    $("zier2").style.top = s(zier);
+    ende = zier - 2;
+  }
+  const zeilen = Math.floor((ende - 58) / 14);
+  text.style.height = s(zeilen * 14);
+  text.dataset.zeilen = zeilen;
+  $("b-slots").textContent = "Fächer: " + (z.slots ? "an" : "aus");
+  $("b-slots").setAttribute("aria-pressed", z.slots);
+  $("b-reihen").textContent = "Reihen: " + z.reihen;
+  $("b-reihen").classList.toggle("aus", !z.slots);
+  // Text, der nicht mehr passt, bleibt erhalten und ist mit größerem Blatt wieder sichtbar.
+  text.value = z.text;
+  if (!passt()) { let t = z.text; while (t && !passt()) { t = t.slice(0, -1); text.value = t; } }
+  zuletzt = text.value;
+}
+
+// ---------- Fächer
+let hand = null;                                    // { ding, von: [liste, index] }
+function fuelle(el, ding) {
+  el.textContent = "";
+  if (!ding) return;
+  const img = document.createElement("img");
+  img.className = "gegenstand"; img.src = D.dinge[ding[0]]; img.alt = ding[0]; img.draggable = false;
+  el.append(img);
+  if (ding[1] > 1) { const n = document.createElement("span"); n.className = "zahl"; n.textContent = ding[1]; el.append(n); }
+}
+function zeigeFaecher() {
+  for (const [id, n] of [["truhe", 9 * z.reihen], ["inventar", 9]]) {
+    const g = $(id);
+    g.textContent = "";
+    for (let i = 0; i < n; i++) {
+      const f = document.createElement("div");
+      f.className = "fach"; f.dataset.liste = id; f.dataset.i = i;
+      if (hand && hand.von[0] === id && hand.von[1] === i) f.classList.add("gewaehlt");
+      fuelle(f, z[id][i]);
+      g.append(f);
+    }
+  }
+  const h = $("hand");
+  h.textContent = "";
+  h.style.display = hand ? "block" : "none";
+  if (hand) fuelle(h, hand.ding);
+}
+function nimm(l, i) {
+  if (!z[l][i]) return;
+  hand = { ding: z[l][i], von: [l, i] };
+  z[l][i] = null;
+}
+function lege(l, i) {
+  if (!hand) return;
+  const da = z[l][i];
+  if (da && da[0] === hand.ding[0]) {
+    const n = Math.min(64, da[1] + hand.ding[1]), rest = da[1] + hand.ding[1] - n;
+    z[l][i] = [da[0], n];
+    if (rest) { hand.ding = [da[0], rest]; return; }
+  } else {
+    z[l][i] = hand.ding;
+    if (da) z[hand.von[0]][hand.von[1]] = da;       // tauschen
+  }
+  hand = null;
+  sichern();
+}
+function ablegen() {                                // nichts darf in der Hand verloren gehen
+  if (!hand) return;
+  const [l, i] = hand.von;
+  lege(l, z[l][i] ? z[l].indexOf(null) : i);
+  zeigeFaecher();
+}
+let druck = null;
+const zeigerZu = (e) => { const h = $("hand"); h.style.left = e.clientX + "px"; h.style.top = e.clientY + "px"; };
+const fachUnter = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest(".fach");
+rolle.addEventListener("pointerdown", (e) => {
+  const f = e.target.closest(".fach");
+  if (!f) return;
+  e.preventDefault();
+  document.activeElement && document.activeElement.blur();
+  zeigerZu(e);
+  const l = f.dataset.liste, i = +f.dataset.i;
+  if (hand) { lege(l, i); druck = null; }
+  else { nimm(l, i); druck = hand ? { x: e.clientX, y: e.clientY, l, i } : null; }
+  zeigeFaecher();
+});
+window.addEventListener("pointermove", (e) => hand && zeigerZu(e));
+window.addEventListener("pointerup", (e) => {
+  if (!hand || !druck) return;
+  if (Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 10) {   // gezogen -> ablegen
+    const f = fachUnter(e);
+    if (f) lege(f.dataset.liste, +f.dataset.i);
+    if (hand) ablegen();
+    zeigeFaecher();
+  }
+  druck = null;
+});
+window.addEventListener("pointercancel", () => { druck = null; ablegen(); });
+
+// ---------- Knöpfe
+$("b-roll").onclick = () => (offen ? einrollen() : ausrollen());
+$("x").onclick = einrollen;
+$("bild").onclick = () => { if (!offen) ausrollen(); };
+$("b-slots").onclick = () => { ablegen(); z.slots = !z.slots; sichern(); aufteilen(); zeigeFaecher(); if (!offen) ausrollen(); };
+$("b-reihen").onclick = () => {
+  ablegen();
+  const neu = (z.reihen % 3) + 1;
+  // Gegenstände aus wegfallenden Reihen rücken nach vorn, sonst bleibt die Anzahl.
+  if (z.truhe.filter(Boolean).length > neu * 9) return;
+  const hinten = z.truhe.slice(neu * 9).filter(Boolean);
+  for (let i = neu * 9; i < 27; i++) z.truhe[i] = null;
+  for (const d of hinten) z.truhe[z.truhe.indexOf(null)] = d;
+  z.reihen = neu; sichern(); aufteilen(); zeigeFaecher();
+};
+$("b-neu").onclick = () => {
+  const slots = z.slots, reihen = z.reihen;
+  hand = null; z = Object.assign(leer(), { slots, reihen }); sichern();
+  titel.value = ""; aufteilen(); zeigeFaecher();
+};
+
+window.addEventListener("resize", groesse);
+titel.value = z.titel;
+streifen.onload = () => {
+  groesse(); aufteilen(); zeigeFaecher(); zeichne(1);
+  document.fonts.ready.then(() => { aufteilen(); setTimeout(ausrollen, 300); });
+};
+streifen.src = D.streifen;
+</script>
+</body>
+</html>

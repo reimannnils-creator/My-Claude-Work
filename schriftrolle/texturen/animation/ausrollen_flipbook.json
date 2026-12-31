@@ -1,0 +1,15 @@
+{
+  "anim_type": "flip_book",
+  "initial_uv": [
+    0,
+    0
+  ],
+  "uv_size": [
+    207,
+    320
+  ],
+  "frame_count": 16,
+  "frame_step": 207,
+  "fps": 18,
+  "hinweis": "Bedrock-JSON-UI-Flipbook wiederholt sich; im Add-on rollt die Rolle deshalb per size-Animation aus."
+}

@@ -1,0 +1,3 @@
+dist/stage/
+dist/*.zip
+__pycache__/
