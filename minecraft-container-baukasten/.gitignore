@@ -1,0 +1,5 @@
+# Ausgaben mit eingebetteten Mojang-Texturen gehören nicht ins öffentliche Repo
+index.html
+uebersicht.png
+test-ausgabe/
+__pycache__/

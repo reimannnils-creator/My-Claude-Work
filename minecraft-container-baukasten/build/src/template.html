@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Container-Baukasten</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header id="top">
+  <button data-act="templates" class="main">Vorlagen</button>
+  <button data-act="empty">Neu</button>
+  <span class="sep"></span>
+  <button data-act="undo" title="Rückgängig (Strg+Z)">↶<span class="wide"> Zurück</span></button>
+  <button data-act="redo" title="Wiederholen (Strg+Y)">↷<span class="wide"> Vor</span></button>
+  <span class="sep"></span>
+  <button data-act="copy">Kopieren</button>
+  <button data-act="paste">Einfügen</button>
+  <button data-act="duplicate">Doppeln</button>
+  <button data-act="delete" class="danger">Löschen</button>
+  <span class="sep"></span>
+  <button data-act="save">Speichern</button>
+  <button data-act="load">Laden</button>
+  <button data-act="export" class="main">PNG</button>
+</header>
+<main>
+  <aside id="left" class="panel">
+    <div class="tabs" id="tabs">
+      <button data-tab="build" class="on">Bausteine</button>
+      <button data-tab="icons">Icons</button>
+      <button data-tab="sil">Silhouetten</button>
+      <button data-tab="items">Items</button>
+      <button data-tab="layers">Ebenen</button>
+    </div>
+    <div class="scroll" id="palette"></div>
+  </aside>
+  <section id="stage">
+    <canvas id="view"></canvas>
+    <div id="info"></div>
+    <div id="viewbar">
+      <button data-act="zoomout">−</button>
+      <button data-act="fit" id="zoomlabel">100 %</button>
+      <button data-act="zoomin">+</button>
+      <button data-act="grid" id="gridbtn">Raster</button>
+      <select id="snap" title="Einrasten">
+        <option value="1">1 px</option><option value="2">2 px</option><option value="9">9 px</option><option value="18">18 px</option>
+      </select>
+      <button data-act="magnet" id="magnetbtn" class="on" title="An anderen Elementen ausrichten">Magnet</button>
+      <button data-act="multi" id="multibtn">Mehrfach</button>
+    </div>
+  </section>
+  <aside id="right" class="panel">
+    <div class="scroll" id="props"></div>
+  </aside>
+</main>
+<nav id="bottom">
+  <button data-act="sheet-left">+ Hinzufügen</button>
+  <button data-act="sheet-right">Eigenschaften</button>
+</nav>
+<div id="modal" hidden>
+  <div class="box">
+    <div class="boxhead"><strong id="modaltitle"></strong><button data-act="close">Schließen</button></div>
+    <div class="scroll" id="modalbody"></div>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="toast" hidden></div>
+<script>/*DATA*/</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
