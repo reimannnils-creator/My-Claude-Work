@@ -6,6 +6,7 @@ Maße:    Vanilla-Buch = 320x207 GUI-Pixel (book_screen.json, $book_size), 1 Tex
          Die Rolle ist dasselbe Maß im Hochformat: 207x320.
 """
 import json
+import shutil
 import math
 import random
 from pathlib import Path
@@ -27,7 +28,7 @@ PAP = [rgb(c) for c in ("fdf1cc", "f7e5b6", "f0d9a2", "e6c98c", "d8b676",
                         "c29c5f", "a47e49", "846034", "5b401f", "3a270f")]
 WOOD = [rgb(c) for c in ("c08f45", "a1712e", "815722", "664318", "4b2f10", "2c1a07")]
 GOLD = [rgb(c) for c in ("fff0a8", "ecc046", "bb861f", "7c5413")]
-RED = [rgb(c) for c in ("e0604a", "bb3626", "902418", "5e140e")]
+AKZENT = [rgb(c) for c in ("a8743a", "875a28", "64401c", "3f260f")]  # Holzbraun, kein Rot
 CLEAR = (0, 0, 0, 0)
 
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
@@ -303,9 +304,9 @@ def render_scroll(top_c=16.0, bot_c=304.0, roll_h=ROLL_H, phase=0):
     return img
 
 
-# ---------------------------------------------------------------- Band und Siegel
+# ---------------------------------------------------------------- Band und Siegel (braun)
 def draw_ribbon(img, cy, half_h, broken=0):
-    """Rotes Band mit Wachssiegel über der geschlossenen Rolle. broken: 0 ganz, >0 Hälften fallen."""
+    """Braunes Band mit Wachssiegel über der geschlossenen Rolle. broken: 0 ganz, >0 Hälften fallen."""
     px = img.load()
     cx = W // 2
 
@@ -316,7 +317,7 @@ def draw_ribbon(img, cy, half_h, broken=0):
                 yy = y + dy
                 if 0 <= x < W and 0 <= yy < H:
                     n = [3, 2, 1, 0, 1, 1, 1, 1, 2, 2, 3][i]
-                    px[x, yy] = RED[n]
+                    px[x, yy] = AKZENT[n]
 
     y0, y1 = int(cy - half_h - 2), int(cy + half_h + 2)
     if not broken:
@@ -347,7 +348,7 @@ def draw_ribbon(img, cy, half_h, broken=0):
                 if abs(x) + abs(y) <= 3 and d <= 4:
                     n = 3 if abs(x) + abs(y) == 3 else 2
                 if 0 <= sx + x < W and 0 <= sy + y < H:
-                    px[sx + x, sy + y] = RED[n]
+                    px[sx + x, sy + y] = AKZENT[n]
 
     if not broken:
         seal(cx, int(cy), lambda x, y: True)
@@ -406,40 +407,12 @@ def anim_frames():
 
 
 # ---------------------------------------------------------------- Item 16x16
-# Offene Rolle von vorn: hauchdünne Wickel oben und unten, Holzknäufe, langes Blatt.
-# Nur Papier- und Holzbraun. Licht von oben links: Kontur oben/links braun, unten/rechts fast schwarz.
-ITEM = [
-    "................",
-    ".yy.yyyyyyyy.yy.",
-    "yZzyWWWWHHMMxzyx",
-    ".xx.xxxxxxxx.xx.",
-    "...nDDDDDDDDo...",
-    "...nWHHHHHHMo...",
-    "...nWHhHHHHSo...",
-    "...nWHHHHHHMo...",
-    "...nWHHHHhHSo...",
-    "...nWHHhHHMSo...",
-    "...nHHHHHHMSo...",
-    "...nMMMMMSSSo...",
-    ".yy.yyyyyyyy.yy.",
-    "yZzyWWWHHMMSxzyx",
-    ".xx.xxxxxxxx.xx.",
-    "................",
-]
-ITEM_PAL = {
-    "x": rgb("2a1605"), "y": rgb("5c3710"), "n": rgb("6b4618"), "o": rgb("3b2408"),
-    "W": rgb("fff8df"), "H": rgb("fbe9b5"), "h": rgb("f3dca0"), "M": rgb("e9cb85"),
-    "S": rgb("c9a35c"), "D": rgb("9a7433"), "Z": rgb("c08a38"), "z": rgb("8a5a20"),
-}
+# Vorgegebene Textur: tools/item_vorlage.png wird unverändert übernommen (Byte für Byte).
+ITEM_VORLAGE = ROOT / "tools/item_vorlage.png"
 
 
 def item_texture():
-    im = Image.new("RGBA", (16, 16), CLEAR)
-    for y, row in enumerate(ITEM):
-        for x, ch in enumerate(row):
-            if ch != ".":
-                im.putpixel((x, y), ITEM_PAL[ch])
-    return im
+    return Image.open(ITEM_VORLAGE).convert("RGBA")
 
 
 def item_preview():
@@ -534,14 +507,14 @@ def checkbox(on=False, hover=False):
     del base
     if on:
         for x, y in ((2, 5), (3, 6), (4, 7), (5, 6), (6, 5), (7, 4), (8, 3), (9, 2)):
-            im.putpixel((x, y), RED[1])
-            im.putpixel((x, y + 1), RED[2])
+            im.putpixel((x, y), AKZENT[1])
+            im.putpixel((x, y + 1), AKZENT[2])
     return im
 
 
 def close_button(state="default"):
     fill = {"default": PAP[3], "hover": PAP[1], "pressed": PAP[4]}[state]
-    ink = {"default": PAP[8], "hover": RED[2], "pressed": RED[3]}[state]
+    ink = {"default": PAP[8], "hover": AKZENT[2], "pressed": AKZENT[3]}[state]
 
     def f(x, y):
         if (x, y) in ((0, 0), (12, 0), (0, 12), (12, 12)):
@@ -588,7 +561,7 @@ def entity_texture():
 
     box(0, 0, 12, 4, 4, [PAP[0], PAP[1], PAP[3], PAP[5]])
     box(0, 8, 2, 3, 3, [WOOD[0], WOOD[1], WOOD[2], WOOD[4]])
-    box(0, 16, 2, 5, 5, [RED[0], RED[1], RED[2], RED[3]])
+    box(0, 16, 2, 5, 5, [AKZENT[0], AKZENT[1], AKZENT[2], AKZENT[3]])
     return im
 
 
@@ -619,7 +592,7 @@ def build():
     for sub in ("item", "rolle", "ui", "animation", "entity"):
         (OUT / sub).mkdir(parents=True, exist_ok=True)
 
-    item_texture().save(OUT / "item/schriftrolle.png")
+    shutil.copyfile(ITEM_VORLAGE, OUT / "item/schriftrolle.png")
     item_preview().save(OUT / "item/schriftrolle_vorschau.png")
     blocker_icon().save(OUT / "item/sperre.png")
     big = render_scroll()

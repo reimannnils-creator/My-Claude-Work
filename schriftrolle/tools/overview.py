@@ -14,7 +14,7 @@ WEB, LAB, ZIEL = (Path(a) for a in sys.argv[1:4])
 
 B, RAND = 1760, 36
 HG, PANEL = (30, 23, 17), (48, 37, 27)
-HELL, MATT, ROT = (253, 241, 204), (203, 174, 116), (232, 120, 96)
+HELL, MATT = (253, 241, 204), (203, 174, 116)
 
 
 def lade(p):
@@ -56,17 +56,16 @@ def reihe(y, teile, abstand=40, x=RAND):
     return y + h + 52
 
 
-text(RAND, 26, "Schriftrolle 0.0.3 preview", HELL, 6)
-text(RAND, 96, "Alle Texturen per Code gezeichnet. Im Spiel ungetestet.", ROT, 3)
+text(RAND, 26, "Schriftrolle 0.0.6 preview", HELL, 6)
+text(RAND, 96, "Item: deine Vorlage. Alles andere per Code gezeichnet. Im Spiel ungetestet.", MATT, 3)
 y = 150
 
 # 1 Item
-y = kopf(y, "1  Item (neu)", "16x16, dünne Rollen, Holzknäufe, nur Papier- und Holzbraun")
+y = kopf(y, "1  Item (neu)", "deine 16x16-Vorlage, unverändert übernommen")
 item = lade(TEX / "item/schriftrolle.png")
 y = reihe(y, [(breite(lade(TEX / "item/schriftrolle_vorschau.png"), 420), "groß und 1- bis 4-fach"),
               (breite(lade(TEX / "item/pack_icon.png"), 256), "Pack-Icon 256x256"),
-              (breite(lade(LAB / "shot/item-schriftrolle.png"), 440), "in der Hand (PackLab)"),
-              (breite(lade(LAB / "shot/entity-rollenfach.png"), 440), "schwebendes Rollenfach (PackLab)")])
+              (breite(lade(LAB / "shot/item-schriftrolle.png"), 440), "in der Hand (PackLab)")])
 
 # 2 große Rolle + UI-Teile
 y = kopf(y, "2  Große Rolle und Bedienteile", "207x320 (Hochformat), ohne Zeilenlinien")
@@ -90,6 +89,8 @@ uy = reihe(uy + 10, [(ui("haken_aus"), "Haken aus"), (ui("haken_an"), "Haken an"
                      (ui("leiste_bahn"), "Leiste"), (ui("leiste_griff"), "Griff")], 46, x0)
 uy = reihe(uy + 10, [(lade(TEX / f"rolle/rolle_{n}.png"), f"rolle_{n}") for n in ("oben", "mitte", "unten")], 40, x0)
 y = max(oben + gross.height + 52, uy) + 10
+
+y = reihe(y, [(breite(lade(LAB / "shot/entity-rollenfach.png"), 440), "schwebendes Rollenfach (PackLab), Band jetzt braun")])
 
 # 3 Animation
 y = kopf(y, "3  Ausrollen", "16 Einzelbilder, dazu Streifen, 4x4-Sheet, GIF und Flipbook-JSON")

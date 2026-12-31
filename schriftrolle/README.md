@@ -1,12 +1,13 @@
-# Schriftrolle 0.0.3 preview
+# Schriftrolle 0.0.6 preview
 
 Beschreibbare Schriftrolle für Minecraft Bedrock, mit einzeln setzbaren Inventarfächern.
 **Im echten Spiel ungetestet.** Geprüft wurde nur außerhalb des Spiels (siehe unten).
 
-## Neu in 0.0.3
+## Neu in 0.0.6
 
-1. Item-Textur: Rollen oben und unten viel dünner und schmaler, kein Rot mehr, nur Papier- und Holzbraun.
-2. Pack-Icons zeigen das neue Item. Sonst ist gegenüber 0.0.2 nichts geändert.
+1. Item-Textur ist die vorgegebene PNG (`tools/item_vorlage.png`), Byte für Byte übernommen.
+2. Pack-Icons und Item-Vorschau zeigen sie.
+3. Kein Rot mehr: Band, Siegel, Haken und gedrücktes Schließen-X sind holzbraun.
 
 Große Vorschau: `texturen/item/schriftrolle_vorschau.png`.
 
@@ -14,7 +15,7 @@ Große Vorschau: `texturen/item/schriftrolle_vorschau.png`.
 
 1. `preview/index.html` doppelt antippen (läuft ohne Netz, auch mit Touch).
 2. Fächer ausräumen und das alte Pack entfernen.
-3. `dist/Schriftrolle 0.0.3 preview.mcaddon` öffnen, **beide** Packs aktivieren. Keine Experimente, ab Version 1.26.30.
+3. `dist/Schriftrolle 0.0.6 preview.mcaddon` öffnen, **beide** Packs aktivieren. Keine Experimente, ab Version 1.26.30.
 4. `/give @s schriftrolle:schriftrolle` (Rezept: Stöcke in die vier Ecken, Papier in der Mittelspalte).
 5. Content-Log einschalten (Einstellungen → Creator) und Fehlerzeilen melden.
 
