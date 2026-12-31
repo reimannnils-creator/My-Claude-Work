@@ -1,0 +1,235 @@
+@fahrzeug
+car:auto,autos,pkw,wagen,fahrzeug,vehicle,sedan,hatchback,limousine,coupe,suv,kombi
+sportscar:sportwagen,rennwagen,ferrari,porsche,supercar,racecar,racing car
+oldtimer:klassiker auto,classic car,vintage car,antique car,oldtimer
+truck:lkw,lastwagen,laster,lorry,pickup
+bus:bus,busse,omnibus
+van:transporter,kleinbus,lieferwagen,minivan,camper,wohnmobil
+motorcycle:motorrad,motorräder,motorbike,moped,roller,scooter,vespa
+bicycle:fahrrad,fahrräder,bike,rad
+train:zug,züge,lok,lokomotive,eisenbahn,locomotive,railway,dampflok
+tram:straßenbahn,streetcar,trolley
+rail:gleis,gleise,schiene,schienen,railroad,rails,railroad track
+airplane:flugzeug,flugzeuge,aircraft,plane,jet,biplane
+helicopter:hubschrauber,helikopter
+tractor:traktor,trecker
+wheel:felge,felgen,reifen,tire,tyre
+@stadt
+street:stadtstraße,gasse,allee,avenue,alley
+highway:autobahn,schnellstraße,freeway,motorway
+asphalt:asphalt,pavement,teer
+city:stadt,städte,urban,großstadt,innenstadt,metropole,downtown
+skyline:skyline,cityscape
+skyscraper:hochhaus,hochhäuser,wolkenkratzer,high-rise
+building:gebäude,bauwerk,architecture,architektur,architectural
+castle:burg,schloss,festung,palace,palast,fortress
+church:kirche,dom,kathedrale,cathedral,chapel,kapelle
+tower:turm,türme
+temple:tempel,pagode,pagoda,shrine
+ruin:ruine,ruinen,ruins
+window:fenster,windows
+door:tür,türen,tor,doorway,gate
+brick:ziegel,backstein,ziegelstein,bricks
+roof:dach,dächer,rooftop,roofs
+wall:wand,mauer,mauern,walls
+stairs:treppe,treppen,staircase,steps,stufen
+streetlight:laterne,straßenlaterne,lamppost,street lamp,street light
+trafficlight:ampel,ampeln,traffic light
+sign:schild,schilder,verkehrsschild,signpost,signs
+statue:statue,skulptur,sculpture,denkmal,monument
+fountain:brunnen,springbrunnen
+village:dorf,dörfer,kleinstadt,town
+harbor:hafen,marina,harbour,port
+station:bahnhof,haltestelle,platform
+shop:laden,geschäft,store,storefront,shopfenster
+garden:garten,gärten,park
+bench:bank,parkbank
+tunnel:tunnel
+crane:kran,baukran,baustelle
+@raum
+room:zimmer,raum,interior,innenraum,indoor,indoors,innen
+livingroom:wohnzimmer,living room
+kitchen:küche
+bathroom:bad,badezimmer
+office:büro,arbeitszimmer
+table:tisch,tische,tabletop,schreibtisch,desk,countertop
+chair:stuhl,stühle,sessel,armchair,hocker,stool
+sofa:sofa,couch
+bed:bett,betten
+lamp:lampe,lampen,chandelier,glühbirne,light bulb
+shelf:regal,regale,shelves
+carpet:teppich,rug
+curtain:vorhang,gardine
+@geraet
+phone:handy,handys,smartphone,telefon,mobile phone,cell phone,iphone,cellphone,telephone
+laptop:laptop,notebook computer,macbook
+tablet:tablet,ipad
+computer:computer,pc,rechner,desktop computer
+screen:bildschirm,monitor,display,fernseher,television,tv
+keyboard:tastatur,keys on a keyboard
+computermouse:computermaus
+headphones:kopfhörer,headphone,earbuds,headset
+camera:kamera,kameras,fotoapparat,dslr
+lens:objektiv
+speaker:lautsprecher,boxen,loudspeaker
+radio:radio
+watch:armbanduhr,wristwatch,smartwatch
+clock:uhr,wanduhr,wecker,clock face,alarm clock
+controller:gamepad,joystick,game controller,konsole
+robot:roboter
+drone:drohne,quadcopter
+circuit:platine,schaltkreis,circuit board,elektronik,microchip,chip
+cable:kabel,wires,wire
+printer:drucker
+microphone:mikrofon
+device:gerät,geräte,gadget,machine,maschine,electronic device,appliance
+engine:motor,triebwerk
+@spielzeug
+toy:spielzeug,spielsachen,toys,action figure,spielfigur
+teddy:teddy,teddybär,stofftier,plüschtier,plush,stuffed animal,stuffed toy
+doll:puppe,puppen
+bricks:bausteine,klemmbausteine,building blocks,lego
+toycar:spielzeugauto,modellauto,toy car,model car
+ball:ball,bälle
+balloon:luftballon,luftballons,ballon
+kite:drachen
+dice:würfel
+chess:schach,schachfigur
+puzzle:puzzle
+@kleinkram
+bottle:flasche,flaschen
+glass:trinkglas,wineglass,wine glass,drinking glass
+cup:tasse,tassen,becher,mug,teacup
+bowl:schüssel,schale
+plate:teller
+vase:vase,vasen,flowerpot,blumentopf
+candle:kerze,kerzen
+book:buch,bücher,books
+pen:stift,stifte,kugelschreiber,füller
+pencil:bleistift,buntstift,buntstifte,crayon
+scissors:schere
+key:schlüssel
+coin:münze,münzen,geld
+button:knopf,knöpfe
+box:schachtel,kiste,karton,paket,package,verpackung
+can:dose,dosen,konservendose
+jar:einmachglas,marmeladenglas
+basket:korb,körbe
+bag:tasche,handtasche,beutel,handbag,purse,tüte
+backpack:rucksack
+suitcase:koffer,luggage
+umbrella:regenschirm,sonnenschirm,parasol
+glasses:brille,sonnenbrille,sunglasses,eyeglasses
+hat:hut,mütze,kappe,cap
+shoe:schuh,schuhe,sneaker,turnschuh,turnschuhe,sneakers
+boots:stiefel
+shirt:hemd,t-shirt,pullover,sweater
+dress:kleid
+jewelry:schmuck,halskette,necklace,bracelet,armband,ohrring,earring,gemstone,edelstein
+ring:fingerring,ehering
+perfume:parfüm,parfum
+cosmetics:kosmetik,lippenstift,lipstick,creme tube,makeup
+soap:seife,shampoo
+tool:werkzeug,werkzeuge,tools
+hammer:hammer
+screw:schraube,schrauben,nagel,mutter
+wrench:schraubenschlüssel,zange,pliers
+knife:messer
+spoon:löffel
+fork:gabel
+pot:topf,töpfe,pfanne,pan,kettle
+teapot:teekanne,kanne
+guitar:gitarre,gitarren
+piano:klavier,flügel instrument
+violin:geige,violine
+trumpet:trompete,brass instrument,saxophone,saxofon
+drum:trommel,schlagzeug
+rope:seil,tau
+chain:kette
+flag:flagge,fahne
+@essen
+food:essen,speise,gericht,meal,dish
+fruit:obst,frucht,früchte
+vegetable:gemüse,vegetables
+apple:apfel,äpfel
+orangefruit:orange frucht,mandarine,tangerine
+banana:banane,bananen
+strawberry:erdbeere,erdbeeren
+berry:beere,beeren,blueberry,blaubeere,raspberry,himbeere,cherry,kirsche
+lemon:zitrone,zitronen,lime,limette
+grape:traube,trauben,weintraube
+tomato:tomate,tomaten
+pepper:paprika,chili
+pumpkin:kürbis,kürbisse
+bread:brot,brötchen,baguette
+cake:kuchen,torte
+cupcake:cupcake,muffin
+cookie:keks,kekse,plätzchen,biscuit
+donut:donut,doughnut
+chocolate:schokolade,praline
+icecream:eiscreme,eis am stiel,ice cream
+pizza:pizza
+burger:burger,hamburger,sandwich
+cheese:käse
+egg:ei,eier
+coffee:kaffee,cappuccino,espresso,latte
+tea:tee
+juice:saft,cocktail,limonade
+beer:bier
+wine:wein,weinflasche
+salad:salat
+pasta:nudeln,spaghetti,noodles
+sushi:sushi
+@material
+metal:metall,metallisch,steel,stahl,metallic,aluminium,chrome,chrom,copper,kupfer,iron,eisen,brass,messing
+plastic:plastik,kunststoff
+transparent:durchsichtig,glasig,crystal,kristall
+wooden:hölzern,holz,aus holz,timber,plank
+leather:leder
+fabric:stoff,cloth,textil,textile,cotton,baumwolle,wool,wolle,knitted,gestrickt
+paper:papier,cardboard,pappe
+concrete:beton,cement
+marble:marmor
+ceramic:keramik,porzellan,porcelain,clay
+rust:rost,rostig,rusty,rusted
+shiny:glänzend,glossy,polished,poliert,reflective
+matte:matt
+pattern:muster,gemustert,patterned
+round:rund,circular,kreisförmig,sphere,kugel
+square:eckig,rectangular,rechteckig,quadratisch
+modern:modern,contemporary,zeitgenössisch
+old:alt,weathered,verwittert,worn,aged,antik,vintage
+@aufnahme
+studio:studio,studiofoto,vor weißem hintergrund,white background,plain background,isolated,freigestellt
+product:produkt,produktfoto,produktbild,produktbilder
+advert:werbung,werbefoto,werbebild,anzeige,reklame,advertisement
+topview:draufsicht,flatlay,flat lay,overhead,von oben auf tisch
+single:einzeln,einzelnes
+row:reihe,row,lined up,aufgereiht
+pile:haufen,stapel,stack,stacked
+neon:neon,neonlicht,leuchtreklame
+citylights:stadtlichter,city lights,lichter
+softlight:weiches licht,soft light,diffuse
+@tier2
+pig:schwein,schweine,ferkel,piglet
+donkey:esel
+hedgehog:igel
+raccoon:waschbär
+otter:otter,fischotter
+mouse:maus,mäuse,ratte,rat,hamster
+guineapig:meerschweinchen
+panda:panda
+crocodile:krokodil,alligator
+shark:hai,haie
+jellyfish:qualle,quallen
+octopus:oktopus,krake
+starfish:seestern
+snail:schnecke,schnecken
+ladybug:marienkäfer,ladybird,beetle,käfer
+pigeon:taube,tauben,dove
+crow:krähe,rabe,raven
+ostrich:strauß,emu
+hummingbird:kolibri
+kingfisher:eisvogel
+woodpecker:specht
+turkey:truthahn,pute

@@ -1,0 +1,5 @@
+# Licht-Netz auf echte Bibliotheks-Vorlagen anwenden
+import sys;sys.path.insert(0,'gpu');import torch,pickle,cv2,numpy as np,io;from PIL import Image;from licht_net import Licht256;from voc import V;torch.set_grad_enabled(False)
+N=pickle.load(open('oi/vorlagen256.pkl','rb'));F_=pickle.load(open('oi/fuchsvorl.pkl','rb'));R=np.random.default_rng(int(sys.argv[1]));X=[np.array(Image.open(io.BytesIO(N[i][2])).convert('RGB').resize((256,256),Image.BICUBIC)) for i in R.choice(3300,6,replace=False)]+[np.array(Image.open(io.BytesIO(F_[i][4])).convert('RGB')) for i in R.choice(len(F_),3,replace=False)]
+m=Licht256();m.load_state_dict({k:v.float() for k,v in torch.load('oi/licht256.pt',map_location='cpu',weights_only=False)['e'].items()});m.eval();x=torch.from_numpy(np.stack(X)).permute(0,3,1,2).float()/127.5-1;y=((m(x,torch.zeros(len(x))).clamp(-1,1)+1)*127.5).byte().permute(0,2,3,1).numpy();o=[np.hstack([a,b]) for a,b in zip(X,y)]
+cv2.imwrite('/tmp/v.jpg',cv2.resize(np.vstack([np.hstack(o[i:i+3]) for i in(0,3,6)]),None,fx=1.3,fy=1.3,interpolation=cv2.INTER_CUBIC)[...,::-1],[1,91])

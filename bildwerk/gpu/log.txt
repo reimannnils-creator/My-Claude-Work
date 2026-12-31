@@ -1,0 +1,38 @@
+Tesla T4 torch.float16
+/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+312911 Bilder; Landschaft, Tiere, Gegenstaende, Stadt: [ 42069 102063  66497 102282]
+Start nach 816 s, Lehrer 1
+W1224 22:07:16.111000 1508 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+Vorbereitung 66 s, Fuchsbilder erzeugt 63384, davon im Speicher 20000
+haupt: Schritt 18587, Fehler 0.7664, Lehrer 0.738, 447 Bilder/s
+fuchs: Schritt 12094, Fehler 0.7206, Lehrer 0.762, 606 Bilder/s
+detail: Schritt 9087, Fehler 0.4904, 433 Bilder/s
+frei: Schritt 11815, Fehler 0.000, Treffer (IoU) 0.7977, Abweichung 0.1042, 1 Bilder/s
+PRUEFUNG haupt Land 0.7442 Tier 0.8329 Ding 0.7769 Stadt 0.8321  fuchs 0.6876
+scharf: Schritt 8021; Proben 0 in 13 s; Fortschritt 0.0 %; Speicher 11.1 GB
+Vorbereitung 65 s, Fuchsbilder erzeugt 143646, davon im Speicher 20000
+haupt: Schritt 19822, Fehler 0.7657, Lehrer 0.744, 608 Bilder/s
+fuchs: Schritt 12331, Fehler 0.7254, Lehrer 0.779, 605 Bilder/s
+detail: Schritt 9525, Fehler 0.4897, 1019 Bilder/s
+frei: Schritt 11875, Fehler 0.598, Treffer (IoU) 0.7968, Abweichung 0.1043, 80 Bilder/s
+PRUEFUNG haupt Land 0.7430 Tier 0.8315 Ding 0.7751 Stadt 0.8308  fuchs 0.6862
+scharf: Schritt 8258; Proben 1 in 13 s; Fortschritt 12.0 %; Speicher 11.1 GB
+Vorbereitung 66 s, Fuchsbilder erzeugt 219043, davon im Speicher 20000
+haupt: Schritt 21064, Fehler 0.7650, Lehrer 0.748, 611 Bilder/s
+fuchs: Schritt 12568, Fehler 0.7233, Lehrer 0.782, 606 Bilder/s
+detail: Schritt 9966, Fehler 0.4848, 1024 Bilder/s
+frei: Schritt 11942, Fehler 0.600, Treffer (IoU) 0.7974, Abweichung 0.1042, 89 Bilder/s
+PRUEFUNG haupt Land 0.7425 Tier 0.8311 Ding 0.7732 Stadt 0.8299  fuchs 0.6852
+scharf: Schritt 8495; Proben 2 in 12 s; Fortschritt 22.6 %; Speicher 11.1 GB
+Vorbereitung 65 s, Fuchsbilder erzeugt 295323, davon im Speicher 20000
+haupt: Schritt 22309, Fehler 0.7647, Lehrer 0.750, 613 Bilder/s
+fuchs: Schritt 12806, Fehler 0.7240, Lehrer 0.784, 608 Bilder/s
+detail: Schritt 10406, Fehler 0.4861, 1024 Bilder/s
+frei: Schritt 12010, Fehler 0.531, Treffer (IoU) 0.7981, Abweichung 0.1042, 91 Bilder/s
+PRUEFUNG haupt Land 0.7417 Tier 0.8307 Ding 0.7717 Stadt 0.8293  fuchs 0.6843
+scharf: Schritt 8733; Proben 3 in 12 s; Fortschritt 33.2 %; Speicher 11.1 GB

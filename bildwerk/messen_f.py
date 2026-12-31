@@ -1,0 +1,7 @@
+"""wie messen.py, fuer den Diffusions-Fuchs (echte Fuchsfotos als Massstab). python3 messen_f.py N NETZ"""
+import sys;NF_=sys.argv[2];NN=int(sys.argv[1]);s=open('/home/claude/own/messen.py').read().split("\nif __name__")[0].replace("NN=int(sys.argv[1]);","");exec(s)
+D='/tmp/ft/daten/';fz=np.load(D+'fz.npy',mmap_mode='r');ft=np.load(D+'ft.npy');fw=np.load(D+'fw.npy');t=time.time();K=len(fz)//2207;E=mm(np.stack([fz[i*K+(i*7)%K] for i in range(0,2207)]).astype(np.float32)/28.)
+j=R.choice(len(ft),NN,p=fw/fw.sum(),replace=False);W=[pad([x for x in ft[i] if x]) for i in j];print('Fassungen',K,'echte Fassungen KID %.3f'%kid(mm(fz[np.sort(j)].astype(np.float32)/28.),E),round(time.time()-t),'s',flush=True);u0=torch.tensor(np.array([pad([NF])]))
+src=open('/tmp/samp.py').read().split("if __name__")[0];src=src[src.index('@torch.no_grad()\ndef maler'):].replace('u=torch.zeros_like(w)','u=u0.expand(len(w),-1)');exec(src);N=lad(NF_)
+for nm,kw in (('bisher g4 gw1.5',dict(g=4.,aus=4)),('g4 gw0 .1-.94',dict(g=4.,gw=0.,hi=.94,lo=.1)),('g4 gw.5 .1-.94',dict(g=4.,gw=.5,aus=4,hi=.94,lo=.1)),('g2.5 gw0 .1-.94',dict(g=2.5,gw=0.,hi=.94,lo=.1)),('g6 gw0 .1-.94',dict(g=6.,gw=0.,hi=.94,lo=.1)),('g4 gw0 sh1.8',dict(g=4.,gw=0.,hi=.94,lo=.1,sh=1.8))):
+    z=torch.cat([maler(N,W[i:i+32],900+i,**kw) for i in range(0,NN,32)]);print('%-18s KID %.3f'%(nm,kid(mm(z.numpy()),E)),round(time.time()-t),'s',flush=True);np.save('/tmp/mf_'+nm.replace(' ','_')+'.npy',z[:8].numpy())

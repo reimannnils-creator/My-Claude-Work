@@ -1,0 +1,7 @@
+Bildwerk Trainingspaket
+
+bilder.bin   68.634 Fotos, verkleinert auf 160 Pixel: gemeinfreie Flickr-Fotos (Sammlung megalith-10m) und CC0-Tierfotos (iNaturalist)
+fuchs.bin    Fuchs-Ausschnitte aus denselben Quellen und aus den von Nils hochgeladenen Archiven.
+             Diese Archive haben eigene Lizenzen (Wikimedia Commons je Bild laut mitgelieferter Liste, Pixabay, images.cv).
+             Vor einer Veroeffentlichung des Fuchs-Modells pruefen.
+*.py, *.pt   selbst geschriebener Code und selbst trainierte Netze, keine fremden Modellgewichte
