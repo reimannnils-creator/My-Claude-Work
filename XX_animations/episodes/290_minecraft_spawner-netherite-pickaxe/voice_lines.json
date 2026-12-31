@@ -1,0 +1,74 @@
+{
+ "k0": {
+  "text": "A spawner! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd1693827b38e17cd565f76bb386df32_speech-2026-12-31T09-56-39-211Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "59e1ad99bf430089da16a7074a8a0a116e9a92c900bb98ad8cd69f027cbd0b0a",
+  "seconds": 3.12
+ },
+ "k2": {
+  "text": "Where is my spawner?! Only XP!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b9beadb56b37c0f998d8a7623da8b122_speech-2026-12-31T09-56-41-677Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "021d69b5ec2c65f0caae9c2636586768fc3d8787bed2f6e4150d9319e175f324",
+  "seconds": 3.36
+ },
+ "k3": {
+  "text": "A spawner never drops itself. You only get XP.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ef2b75d38ef146ac0c44eefe8c47fe63_speech-2026-12-31T09-56-44-399Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "3d8684929bc5fc51463375589b7ae4633133ae08588493082ab6b4c1dea90436",
+  "seconds": 4.248
+ },
+ "k7": {
+  "text": "Silk touch, and still no spawner?!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f220605be61c93bbe0bbce9973fd0d61_speech-2026-12-31T09-56-46-658Z.mp3",
+  "file": "audio/voice/k7.mp3",
+  "sha256": "f3476858f713a3e5f9e22a419775b247dfa38305f6364cd683032a926ab6ed57",
+  "seconds": 3.408
+ },
+ "k6": {
+  "text": "What next: a vault or a barrier block? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bc899c9d3ebe685eb22ed8ef028b95ae_speech-2026-12-31T09-56-49-358Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "4b7469e6647fb10fa01f8328f1b43646925aeafa37312536c97c99dbbe5ec445",
+  "seconds": 5.112
+ },
+ "k1": {
+  "text": "I mine, and mine, and mine.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e52c84d78763ab5ab3ba94b2a1590c49_speech-2026-12-31T09-56-23-132Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "319073d4c81ee00372b199fd36bbbe3a0830065e07ab9b579648c906e3463486",
+  "seconds": 3.504
+ },
+ "k4": {
+  "text": "Hit like, and I get silk touch!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cb2fcbb1a3c428bf5bb415e266b89b5a_speech-2026-12-31T09-56-31-444Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "e7921582878c3d3a24f90da9557cb050fbb5adcb6b4ebe78091a9b698e1aa798",
+  "seconds": 3.216
+ },
+ "k5": {
+  "text": "Ow! Thank you.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/70486616e06562417c90f2e768922531_speech-2026-12-31T09-56-33-737Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "ccfeb1f977400b293cda4a8041d190a278067d55f9cbab6a5074abfbe967968c",
+  "seconds": 2.712
+ }
+}

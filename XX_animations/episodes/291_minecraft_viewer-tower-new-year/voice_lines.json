@@ -1,0 +1,29 @@
+{
+ "u0": {
+  "text": "Last tower of the year! Every block is ten subscribers!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/68e01be854a0ff4f09133c3a87392ffe_speech-2026-12-31T09-56-52-416Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "c396d1e9728e7008ba39e66586c1c6c6f41272e119fd4379ee601829ef12f1da",
+  "seconds": 4.152
+ },
+ "u1": {
+  "text": "Two thousand two hundred seventy subscribers! Thank you for this year!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/060fc750b134b06cc69da8a8b915d862_speech-2026-12-31T09-56-55-713Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "0d15dbeb97097e85ee4e8aa29f87294978af1cd56b8923bf1142615a642861fd",
+  "seconds": 5.52
+ },
+ "u2": {
+  "text": "Happy New Year! Comment, and you could be in the first tower of twenty twenty-seven!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/df34e6e9df353f8debca6b1f59cc514d_speech-2026-12-31T09-56-58-747Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "79fbce8030403a815a2992e33bcade7c604de3ecc55aa27dc87f3bdb341d4d57",
+  "seconds": 6.12
+ }
+}

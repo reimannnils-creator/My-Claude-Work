@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "Can you make twenty twenty-seven from two squares? Never! Divide any square by four. The remainder is zero or one. So two squares leave zero, one or two. But twenty twenty-seven leaves three!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4b293cbf0274c690c321a7bddf76edf_speech-2026-12-31T09-56-03-318Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "3445c8550340e30916331f62d90f524ff5fc3b93469ebcc66d507a8bc02df07c",
+  "seconds": 15.96
+ },
+ "m1": {
+  "text": "So it is impossible. Did you guess it? Comment your lucky number for the new year!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0b1848f5341390c4e9beda4d9247d6ce_speech-2026-12-31T09-56-06-173Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "d05b139a1337188d9501ef3cc41c969076fac901ec3ab562a526733177110fe5",
+  "seconds": 5.856
+ }
+}
