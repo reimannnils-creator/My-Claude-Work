@@ -75,3 +75,7 @@ Die Engine ist gegen PyTorch geprüft (gleiche Ergebnisse bis auf Rundung). Geme
 python -m svgki.zeichne "rundes Logo mit einem Fuchs" --n 4 --aus bilder
 python -m svgki.beschreibe bild.svg --sprache de
 ```
+
+## API auf eigenem Server
+
+`python svg-ki/api/server.py alphart|visot` startet einen kleinen HTTP-Server auf 127.0.0.1 (Umgebung: `PORT`, `MODELL` = Pfad zur `modell.pt`). Er braucht `torch` (CPU genügt), `numpy`, `resvg-py` und `pillow`. Keys und Grenzen macht die vorgeschaltete API.

@@ -1,14 +1,7 @@
 """visot: SVG -> Beschreibung.   python -m svgki.beschreibe datei.svg [--sprache de] [--json]"""
-import argparse, io, json, sys
+import argparse, json
 import numpy as np, torch
-from .modell import *; from .training import START, TRENNER, ENDE, bildnorm; from .zeichne import lade
-
-def bild(svg, px=128):
-    """rendert jedes SVG auf passenden Hintergrund: hell, bei fast weissen Motiven dunkel"""
-    import resvg_py; from PIL import Image
-    im = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg, width=256, background=None)))).convert('RGBA'); s = max(im.size); q = Image.new('RGBA', (s, s), (0, 0, 0, 0)); q.paste(im, ((s - im.width) // 2, (s - im.height) // 2)); a = np.asarray(q, np.float32); w = a[..., 3:] / 255
-    hell = float((a[..., :3].mean(-1) * w[..., 0]).sum() / max(1, w.sum())); g = 34 if hell > 225 and w.mean() < 0.9 else 255
-    return np.asarray(Image.fromarray((a[..., :3] * w + g * (1 - w)).astype(np.uint8)).resize((px, px), Image.BOX))
+from .modell import *; from .training import START, TRENNER, ENDE, bildnorm; from .zeichne import lade; from .rastern import bild
 
 @torch.no_grad()
 def beschreibe(m, tx, bilder, sprache='en', breite=4, maxlen=110):
