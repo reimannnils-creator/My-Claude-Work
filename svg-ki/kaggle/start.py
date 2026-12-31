@@ -14,7 +14,6 @@ os.chmod(DS + '/kurve-daten', 0o755)
 print(subprocess.run('nvidia-smi -L; nproc; free -g | head -2; ls -la /tmp/ds; python -c "import torch;print(torch.__version__)"', shell=True, capture_output=True, text=True).stdout, flush=True)
 def los(m, karte, budget, lr, rest, komp):
     aus = f'{AUS}/{"alphart" if m == "A" else "visot"}'; os.makedirs(aus, exist_ok=True); c = [sys.executable, '-m', 'svgki.training', '--modell', m, '--daten', DS, '--aus', aus, '--stunden', f'{rest:.3f}', '--budget', str(budget), '--lr', str(lr), '--threads', '1', '--pruef', '1024', '--alle', '4000']
-    if m == 'A': c += ['--opt', 'adamw']          # alphart: Muon stand unter Verdacht (30.12., ohne Kontrolllauf); AdamW lief beim ersten Modell gut
     w = glob.glob(f'/kaggle/input/**/{os.path.basename(aus)}/weiter.pt', recursive=True) if WEITER == 'ja' else []
     if os.path.exists(aus + '/weiter.pt'): w = [aus + '/weiter.pt']          # Neustart: dort weiter, nicht von vorn
     elif os.path.exists(aus + '/modell.pt'): os.replace(aus + '/modell.pt', aus + '/modell_vor_neustart.pt')
