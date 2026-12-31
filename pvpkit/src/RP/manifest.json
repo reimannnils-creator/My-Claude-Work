@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "PvPKit 0.2.5 preview",
+    "uuid": "ff440304-7cd0-4b04-9ad5-6004d233b9e0",
+    "version": [
+      0,
+      2,
+      5
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ],
+    "description": "30 PvP-Kits, 10 grosse Arenen, eigener Kit-Editor mit eigener Oberflaeche"
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "c5069a56-b8f4-4c79-bcb0-58264fba3a08",
+      "version": [
+        0,
+        2,
+        5
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "a1885588-bf35-44ba-897c-0c1844efa2d5",
+      "version": [
+        0,
+        2,
+        5
+      ]
+    }
+  ]
+}

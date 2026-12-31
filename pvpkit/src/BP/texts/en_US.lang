@@ -1,0 +1,5 @@
+item.pvpkit:menu=PvP Menu
+item.pvpkit:armor_forge=Armor Forge
+item.pvpkit:weapon_forge=Weapon Forge
+item.pvpkit:kit_book=Kit Book
+entity.pvpkit:locker.name=Kit Storage

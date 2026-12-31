@@ -1,0 +1,2781 @@
+{
+ "namespace": "pvpui",
+ "tile": {
+  "type": "button",
+  "size": [
+   106,
+   58
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "bild": {
+     "type": "image",
+     "size": [
+      24,
+      24
+     ],
+     "layer": 4,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      7
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_button_texture",
+       "binding_name_override": "#texture",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_name": "#form_button_texture_file_system",
+       "binding_name_override": "#texture_file_system",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "anchor_from": "bottom_middle",
+     "anchor_to": "bottom_middle",
+     "offset": [
+      0,
+      -5
+     ],
+     "size": [
+      "100% - 6px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "tile_cell": {
+  "type": "panel",
+  "size": [
+   110,
+   62
+  ],
+  "controls": [
+   {
+    "knopf@pvpui.tile": {}
+   }
+  ]
+ },
+ "card": {
+  "type": "button",
+  "size": [
+   106,
+   84
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "bild": {
+     "type": "image",
+     "size": [
+      100,
+      56
+     ],
+     "layer": 4,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      3
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_button_texture",
+       "binding_name_override": "#texture",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_name": "#form_button_texture_file_system",
+       "binding_name_override": "#texture_file_system",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "anchor_from": "bottom_middle",
+     "anchor_to": "bottom_middle",
+     "offset": [
+      0,
+      -3
+     ],
+     "size": [
+      "100% - 6px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "font_scale_factor": 0.9,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "card_cell": {
+  "type": "panel",
+  "size": [
+   110,
+   88
+  ],
+  "controls": [
+   {
+    "knopf@pvpui.card": {}
+   }
+  ]
+ },
+ "ico": {
+  "type": "button",
+  "size": [
+   63,
+   48
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "bild": {
+     "type": "image",
+     "size": [
+      22,
+      22
+     ],
+     "layer": 4,
+     "anchor_from": "top_middle",
+     "anchor_to": "top_middle",
+     "offset": [
+      0,
+      4
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_button_texture",
+       "binding_name_override": "#texture",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_name": "#form_button_texture_file_system",
+       "binding_name_override": "#texture_file_system",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "anchor_from": "bottom_middle",
+     "anchor_to": "bottom_middle",
+     "offset": [
+      0,
+      -3
+     ],
+     "size": [
+      "100% - 4px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "font_scale_factor": 0.7,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "ico_cell": {
+  "type": "panel",
+  "size": [
+   66,
+   51
+  ],
+  "controls": [
+   {
+    "knopf@pvpui.ico": {}
+   }
+  ]
+ },
+ "slot": {
+  "type": "button",
+  "size": [
+   23,
+   23
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/slot",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/slot_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "bild": {
+     "type": "image",
+     "size": [
+      17,
+      17
+     ],
+     "layer": 4,
+     "bindings": [
+      {
+       "binding_name": "#form_button_texture",
+       "binding_name_override": "#texture",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_name": "#form_button_texture_file_system",
+       "binding_name_override": "#texture_file_system",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "anchor_from": "bottom_right",
+     "anchor_to": "bottom_right",
+     "offset": [
+      -1,
+      -1
+     ],
+     "font_scale_factor": 0.8,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "action": {
+  "type": "button",
+  "size": [
+   70,
+   19
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "size": [
+      "100% - 4px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "font_scale_factor": 0.8,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "action_go": {
+  "type": "button",
+  "size": [
+   70,
+   19
+  ],
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/go",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "size": [
+      "100% - 4px",
+      "default"
+     ],
+     "text_alignment": "center",
+     "font_scale_factor": 0.8,
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "row": {
+  "type": "button",
+  "size": [
+   "100% - 8px",
+   23
+  ],
+  "anchor_from": "top_middle",
+  "anchor_to": "top_middle",
+  "$pressed_button_name": "button.form_button_click",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "pressed",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.form_button_click",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "bindings": [
+   {
+    "binding_type": "collection_details",
+    "binding_collection_name": "form_buttons"
+   }
+  ],
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "pressed": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_pressed",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 2
+    }
+   },
+   {
+    "bild": {
+     "type": "image",
+     "size": [
+      17,
+      17
+     ],
+     "layer": 4,
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "offset": [
+      6,
+      0
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_button_texture",
+       "binding_name_override": "#texture",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_name": "#form_button_texture_file_system",
+       "binding_name_override": "#texture_file_system",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      },
+      {
+       "binding_type": "view",
+       "source_property_name": "(not ((#texture = '') or (#texture = 'loading')))",
+       "target_property_name": "#visible"
+      }
+     ]
+    }
+   },
+   {
+    "text": {
+     "type": "label",
+     "text": "#form_button_text",
+     "shadow": true,
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "layer": 6,
+     "anchor_from": "left_middle",
+     "anchor_to": "left_middle",
+     "offset": [
+      30,
+      0
+     ],
+     "bindings": [
+      {
+       "binding_name": "#form_button_text",
+       "binding_type": "collection",
+       "binding_collection_name": "form_buttons"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "tiles_content": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%c"
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "controls": [
+   {
+    "grid": {
+     "type": "grid",
+     "size": [
+      "100%",
+      "default"
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "grid_rescaling_type": "horizontal",
+     "grid_item_template": "pvpui.tile_cell",
+     "collection_name": "form_buttons",
+     "bindings": [
+      {
+       "binding_name": "#form_button_length",
+       "binding_name_override": "#maximum_grid_items"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "cards_content": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%c"
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "controls": [
+   {
+    "grid": {
+     "type": "grid",
+     "size": [
+      "100%",
+      "default"
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "grid_rescaling_type": "horizontal",
+     "grid_item_template": "pvpui.card_cell",
+     "collection_name": "form_buttons",
+     "bindings": [
+      {
+       "binding_name": "#form_button_length",
+       "binding_name_override": "#maximum_grid_items"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "icons_content": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%c"
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "controls": [
+   {
+    "grid": {
+     "type": "grid",
+     "size": [
+      "100%",
+      "default"
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left",
+     "grid_rescaling_type": "horizontal",
+     "grid_item_template": "pvpui.ico_cell",
+     "collection_name": "form_buttons",
+     "bindings": [
+      {
+       "binding_name": "#form_button_length",
+       "binding_name_override": "#maximum_grid_items"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "editor_content": {
+  "type": "collection_panel",
+  "collection_name": "form_buttons",
+  "size": [
+   328,
+   126
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "controls": [
+   {
+    "a0@pvpui.slot": {
+     "collection_index": 0,
+     "offset": [
+      4,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "a1@pvpui.slot": {
+     "collection_index": 1,
+     "offset": [
+      4,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "a2@pvpui.slot": {
+     "collection_index": 2,
+     "offset": [
+      4,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "a3@pvpui.slot": {
+     "collection_index": 3,
+     "offset": [
+      4,
+      72
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "a4@pvpui.slot": {
+     "collection_index": 4,
+     "offset": [
+      4,
+      99
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i0@pvpui.slot": {
+     "collection_index": 14,
+     "offset": [
+      34,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i1@pvpui.slot": {
+     "collection_index": 15,
+     "offset": [
+      58,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i2@pvpui.slot": {
+     "collection_index": 16,
+     "offset": [
+      82,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i3@pvpui.slot": {
+     "collection_index": 17,
+     "offset": [
+      106,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i4@pvpui.slot": {
+     "collection_index": 18,
+     "offset": [
+      130,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i5@pvpui.slot": {
+     "collection_index": 19,
+     "offset": [
+      154,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i6@pvpui.slot": {
+     "collection_index": 20,
+     "offset": [
+      178,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i7@pvpui.slot": {
+     "collection_index": 21,
+     "offset": [
+      202,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i8@pvpui.slot": {
+     "collection_index": 22,
+     "offset": [
+      226,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i9@pvpui.slot": {
+     "collection_index": 23,
+     "offset": [
+      34,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i10@pvpui.slot": {
+     "collection_index": 24,
+     "offset": [
+      58,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i11@pvpui.slot": {
+     "collection_index": 25,
+     "offset": [
+      82,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i12@pvpui.slot": {
+     "collection_index": 26,
+     "offset": [
+      106,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i13@pvpui.slot": {
+     "collection_index": 27,
+     "offset": [
+      130,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i14@pvpui.slot": {
+     "collection_index": 28,
+     "offset": [
+      154,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i15@pvpui.slot": {
+     "collection_index": 29,
+     "offset": [
+      178,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i16@pvpui.slot": {
+     "collection_index": 30,
+     "offset": [
+      202,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i17@pvpui.slot": {
+     "collection_index": 31,
+     "offset": [
+      226,
+      24
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i18@pvpui.slot": {
+     "collection_index": 32,
+     "offset": [
+      34,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i19@pvpui.slot": {
+     "collection_index": 33,
+     "offset": [
+      58,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i20@pvpui.slot": {
+     "collection_index": 34,
+     "offset": [
+      82,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i21@pvpui.slot": {
+     "collection_index": 35,
+     "offset": [
+      106,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i22@pvpui.slot": {
+     "collection_index": 36,
+     "offset": [
+      130,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i23@pvpui.slot": {
+     "collection_index": 37,
+     "offset": [
+      154,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i24@pvpui.slot": {
+     "collection_index": 38,
+     "offset": [
+      178,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i25@pvpui.slot": {
+     "collection_index": 39,
+     "offset": [
+      202,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "i26@pvpui.slot": {
+     "collection_index": 40,
+     "offset": [
+      226,
+      48
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h0@pvpui.slot": {
+     "collection_index": 5,
+     "offset": [
+      34,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h1@pvpui.slot": {
+     "collection_index": 6,
+     "offset": [
+      58,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h2@pvpui.slot": {
+     "collection_index": 7,
+     "offset": [
+      82,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h3@pvpui.slot": {
+     "collection_index": 8,
+     "offset": [
+      106,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h4@pvpui.slot": {
+     "collection_index": 9,
+     "offset": [
+      130,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h5@pvpui.slot": {
+     "collection_index": 10,
+     "offset": [
+      154,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h6@pvpui.slot": {
+     "collection_index": 11,
+     "offset": [
+      178,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h7@pvpui.slot": {
+     "collection_index": 12,
+     "offset": [
+      202,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "h8@pvpui.slot": {
+     "collection_index": 13,
+     "offset": [
+      226,
+      78
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x0@pvpui.action_go": {
+     "collection_index": 41,
+     "offset": [
+      256,
+      0
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x1@pvpui.action": {
+     "collection_index": 42,
+     "offset": [
+      256,
+      21
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x2@pvpui.action": {
+     "collection_index": 43,
+     "offset": [
+      256,
+      42
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x3@pvpui.action": {
+     "collection_index": 44,
+     "offset": [
+      256,
+      63
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x4@pvpui.action": {
+     "collection_index": 45,
+     "offset": [
+      256,
+      84
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   },
+   {
+    "x5@pvpui.action": {
+     "collection_index": 46,
+     "offset": [
+      256,
+      105
+     ],
+     "anchor_from": "top_left",
+     "anchor_to": "top_left"
+    }
+   }
+  ]
+ },
+ "list_content": {
+  "type": "stack_panel",
+  "orientation": "vertical",
+  "size": [
+   "100%",
+   "100%c"
+  ],
+  "anchor_from": "top_left",
+  "anchor_to": "top_left",
+  "factory": {
+   "name": "buttons",
+   "control_ids": {
+    "button": "@pvpui.list_row"
+   }
+  },
+  "collection_name": "form_buttons",
+  "bindings": [
+   {
+    "binding_name": "#form_button_contents",
+    "binding_name_override": "#collection_length"
+   }
+  ]
+ },
+ "list_row": {
+  "type": "panel",
+  "size": [
+   "100%",
+   26
+  ],
+  "controls": [
+   {
+    "knopf@pvpui.row": {}
+   }
+  ]
+ },
+ "screen_tiles": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "bindings": [
+   {
+    "binding_name": "#title_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not ((#title_text - '§q§k§r§1§r') = #title_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "dim": {
+     "type": "image",
+     "texture": "textures/ui/Black",
+     "alpha": 0.45,
+     "size": [
+      "100%",
+      "100%"
+     ]
+    }
+   },
+   {
+    "window": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/panel",
+     "size": [
+      356,
+      232
+     ],
+     "max_size": [
+      "100% - 6px",
+      "100% - 6px"
+     ],
+     "layer": 2,
+     "controls": [
+      {
+       "head": {
+        "type": "image",
+        "texture": "textures/ui/pvpkit/head",
+        "size": [
+         "100% - 12px",
+         22
+        ],
+        "offset": [
+         0,
+         6
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 3,
+        "controls": [
+         {
+          "title": {
+           "type": "label",
+           "text": "#t",
+           "shadow": true,
+           "color": [
+            1,
+            1,
+            1
+           ],
+           "layer": 6,
+           "font_scale_factor": 1.2,
+           "anchor_from": "left_middle",
+           "anchor_to": "left_middle",
+           "offset": [
+            10,
+            0
+           ],
+           "bindings": [
+            {
+             "binding_name": "#title_text"
+            },
+            {
+             "binding_type": "view",
+             "source_property_name": "(#title_text - '§q§k§r§1§r')",
+             "target_property_name": "#t"
+            }
+           ]
+          }
+         },
+         {
+          "close": {
+           "type": "button",
+           "size": [
+            16,
+            16
+           ],
+           "anchor_from": "right_middle",
+           "anchor_to": "right_middle",
+           "offset": [
+            -4,
+            0
+           ],
+           "layer": 8,
+           "$pressed_button_name": "button.menu_exit",
+           "default_control": "default",
+           "hover_control": "hover",
+           "pressed_control": "hover",
+           "button_mappings": [
+            {
+             "from_button_id": "button.menu_select",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "pressed"
+            },
+            {
+             "from_button_id": "button.menu_ok",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "focused"
+            }
+           ],
+           "sound_name": "random.click",
+           "controls": [
+            {
+             "default": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            },
+            {
+             "hover": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close_hover",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "hint": {
+        "type": "label",
+        "text": "#form_text",
+        "shadow": true,
+        "color": [
+         0.8,
+         0.72,
+         0.95
+        ],
+        "size": [
+         "100% - 24px",
+         10
+        ],
+        "offset": [
+         0,
+         31
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 5,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "body": {
+        "type": "panel",
+        "size": [
+         "100% - 14px",
+         "100% - 50px"
+        ],
+        "offset": [
+         0,
+         43
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 4,
+        "controls": [
+         {
+          "scroll@common.scrolling_panel": {
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "anchor_from": "top_left",
+           "anchor_to": "top_left",
+           "$show_background": false,
+           "$scrolling_content": "pvpui.tiles_content",
+           "$scroll_size": [
+            5,
+            "100% - 4px"
+           ],
+           "$scrolling_pane_size": [
+            "100% - 2px",
+            "100%"
+           ],
+           "$scrolling_pane_offset": [
+            2,
+            0
+           ],
+           "$scroll_bar_right_padding_size": [
+            0,
+            0
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "screen_cards": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "bindings": [
+   {
+    "binding_name": "#title_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not ((#title_text - '§q§k§r§2§r') = #title_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "dim": {
+     "type": "image",
+     "texture": "textures/ui/Black",
+     "alpha": 0.45,
+     "size": [
+      "100%",
+      "100%"
+     ]
+    }
+   },
+   {
+    "window": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/panel",
+     "size": [
+      356,
+      232
+     ],
+     "max_size": [
+      "100% - 6px",
+      "100% - 6px"
+     ],
+     "layer": 2,
+     "controls": [
+      {
+       "head": {
+        "type": "image",
+        "texture": "textures/ui/pvpkit/head",
+        "size": [
+         "100% - 12px",
+         22
+        ],
+        "offset": [
+         0,
+         6
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 3,
+        "controls": [
+         {
+          "title": {
+           "type": "label",
+           "text": "#t",
+           "shadow": true,
+           "color": [
+            1,
+            1,
+            1
+           ],
+           "layer": 6,
+           "font_scale_factor": 1.2,
+           "anchor_from": "left_middle",
+           "anchor_to": "left_middle",
+           "offset": [
+            10,
+            0
+           ],
+           "bindings": [
+            {
+             "binding_name": "#title_text"
+            },
+            {
+             "binding_type": "view",
+             "source_property_name": "(#title_text - '§q§k§r§2§r')",
+             "target_property_name": "#t"
+            }
+           ]
+          }
+         },
+         {
+          "close": {
+           "type": "button",
+           "size": [
+            16,
+            16
+           ],
+           "anchor_from": "right_middle",
+           "anchor_to": "right_middle",
+           "offset": [
+            -4,
+            0
+           ],
+           "layer": 8,
+           "$pressed_button_name": "button.menu_exit",
+           "default_control": "default",
+           "hover_control": "hover",
+           "pressed_control": "hover",
+           "button_mappings": [
+            {
+             "from_button_id": "button.menu_select",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "pressed"
+            },
+            {
+             "from_button_id": "button.menu_ok",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "focused"
+            }
+           ],
+           "sound_name": "random.click",
+           "controls": [
+            {
+             "default": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            },
+            {
+             "hover": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close_hover",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "hint": {
+        "type": "label",
+        "text": "#form_text",
+        "shadow": true,
+        "color": [
+         0.8,
+         0.72,
+         0.95
+        ],
+        "size": [
+         "100% - 24px",
+         10
+        ],
+        "offset": [
+         0,
+         31
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 5,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "body": {
+        "type": "panel",
+        "size": [
+         "100% - 14px",
+         "100% - 50px"
+        ],
+        "offset": [
+         0,
+         43
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 4,
+        "controls": [
+         {
+          "scroll@common.scrolling_panel": {
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "anchor_from": "top_left",
+           "anchor_to": "top_left",
+           "$show_background": false,
+           "$scrolling_content": "pvpui.cards_content",
+           "$scroll_size": [
+            5,
+            "100% - 4px"
+           ],
+           "$scrolling_pane_size": [
+            "100% - 2px",
+            "100%"
+           ],
+           "$scrolling_pane_offset": [
+            2,
+            0
+           ],
+           "$scroll_bar_right_padding_size": [
+            0,
+            0
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "screen_icons": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "bindings": [
+   {
+    "binding_name": "#title_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not ((#title_text - '§q§k§r§3§r') = #title_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "dim": {
+     "type": "image",
+     "texture": "textures/ui/Black",
+     "alpha": 0.45,
+     "size": [
+      "100%",
+      "100%"
+     ]
+    }
+   },
+   {
+    "window": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/panel",
+     "size": [
+      356,
+      232
+     ],
+     "max_size": [
+      "100% - 6px",
+      "100% - 6px"
+     ],
+     "layer": 2,
+     "controls": [
+      {
+       "head": {
+        "type": "image",
+        "texture": "textures/ui/pvpkit/head",
+        "size": [
+         "100% - 12px",
+         22
+        ],
+        "offset": [
+         0,
+         6
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 3,
+        "controls": [
+         {
+          "title": {
+           "type": "label",
+           "text": "#t",
+           "shadow": true,
+           "color": [
+            1,
+            1,
+            1
+           ],
+           "layer": 6,
+           "font_scale_factor": 1.2,
+           "anchor_from": "left_middle",
+           "anchor_to": "left_middle",
+           "offset": [
+            10,
+            0
+           ],
+           "bindings": [
+            {
+             "binding_name": "#title_text"
+            },
+            {
+             "binding_type": "view",
+             "source_property_name": "(#title_text - '§q§k§r§3§r')",
+             "target_property_name": "#t"
+            }
+           ]
+          }
+         },
+         {
+          "close": {
+           "type": "button",
+           "size": [
+            16,
+            16
+           ],
+           "anchor_from": "right_middle",
+           "anchor_to": "right_middle",
+           "offset": [
+            -4,
+            0
+           ],
+           "layer": 8,
+           "$pressed_button_name": "button.menu_exit",
+           "default_control": "default",
+           "hover_control": "hover",
+           "pressed_control": "hover",
+           "button_mappings": [
+            {
+             "from_button_id": "button.menu_select",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "pressed"
+            },
+            {
+             "from_button_id": "button.menu_ok",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "focused"
+            }
+           ],
+           "sound_name": "random.click",
+           "controls": [
+            {
+             "default": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            },
+            {
+             "hover": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close_hover",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "hint": {
+        "type": "label",
+        "text": "#form_text",
+        "shadow": true,
+        "color": [
+         0.8,
+         0.72,
+         0.95
+        ],
+        "size": [
+         "100% - 24px",
+         10
+        ],
+        "offset": [
+         0,
+         31
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 5,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "body": {
+        "type": "panel",
+        "size": [
+         "100% - 14px",
+         "100% - 50px"
+        ],
+        "offset": [
+         0,
+         43
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 4,
+        "controls": [
+         {
+          "scroll@common.scrolling_panel": {
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "anchor_from": "top_left",
+           "anchor_to": "top_left",
+           "$show_background": false,
+           "$scrolling_content": "pvpui.icons_content",
+           "$scroll_size": [
+            5,
+            "100% - 4px"
+           ],
+           "$scrolling_pane_size": [
+            "100% - 2px",
+            "100%"
+           ],
+           "$scrolling_pane_offset": [
+            2,
+            0
+           ],
+           "$scroll_bar_right_padding_size": [
+            0,
+            0
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "screen_editor": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "bindings": [
+   {
+    "binding_name": "#title_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not ((#title_text - '§q§k§r§4§r') = #title_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "dim": {
+     "type": "image",
+     "texture": "textures/ui/Black",
+     "alpha": 0.45,
+     "size": [
+      "100%",
+      "100%"
+     ]
+    }
+   },
+   {
+    "window": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/panel",
+     "size": [
+      356,
+      232
+     ],
+     "max_size": [
+      "100% - 6px",
+      "100% - 6px"
+     ],
+     "layer": 2,
+     "controls": [
+      {
+       "head": {
+        "type": "image",
+        "texture": "textures/ui/pvpkit/head",
+        "size": [
+         "100% - 12px",
+         22
+        ],
+        "offset": [
+         0,
+         6
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 3,
+        "controls": [
+         {
+          "title": {
+           "type": "label",
+           "text": "#t",
+           "shadow": true,
+           "color": [
+            1,
+            1,
+            1
+           ],
+           "layer": 6,
+           "font_scale_factor": 1.2,
+           "anchor_from": "left_middle",
+           "anchor_to": "left_middle",
+           "offset": [
+            10,
+            0
+           ],
+           "bindings": [
+            {
+             "binding_name": "#title_text"
+            },
+            {
+             "binding_type": "view",
+             "source_property_name": "(#title_text - '§q§k§r§4§r')",
+             "target_property_name": "#t"
+            }
+           ]
+          }
+         },
+         {
+          "close": {
+           "type": "button",
+           "size": [
+            16,
+            16
+           ],
+           "anchor_from": "right_middle",
+           "anchor_to": "right_middle",
+           "offset": [
+            -4,
+            0
+           ],
+           "layer": 8,
+           "$pressed_button_name": "button.menu_exit",
+           "default_control": "default",
+           "hover_control": "hover",
+           "pressed_control": "hover",
+           "button_mappings": [
+            {
+             "from_button_id": "button.menu_select",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "pressed"
+            },
+            {
+             "from_button_id": "button.menu_ok",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "focused"
+            }
+           ],
+           "sound_name": "random.click",
+           "controls": [
+            {
+             "default": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            },
+            {
+             "hover": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close_hover",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "hint": {
+        "type": "label",
+        "text": "#form_text",
+        "shadow": true,
+        "color": [
+         0.8,
+         0.72,
+         0.95
+        ],
+        "size": [
+         "100% - 24px",
+         10
+        ],
+        "offset": [
+         0,
+         31
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 5,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "body": {
+        "type": "panel",
+        "size": [
+         "100% - 14px",
+         "100% - 50px"
+        ],
+        "offset": [
+         0,
+         43
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 4,
+        "controls": [
+         {
+          "scroll@common.scrolling_panel": {
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "anchor_from": "top_left",
+           "anchor_to": "top_left",
+           "$show_background": false,
+           "$scrolling_content": "pvpui.editor_content",
+           "$scroll_size": [
+            5,
+            "100% - 4px"
+           ],
+           "$scrolling_pane_size": [
+            "100% - 2px",
+            "100%"
+           ],
+           "$scrolling_pane_offset": [
+            2,
+            0
+           ],
+           "$scroll_bar_right_padding_size": [
+            0,
+            0
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "screen_list": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "bindings": [
+   {
+    "binding_name": "#title_text"
+   },
+   {
+    "binding_type": "view",
+    "source_property_name": "(not ((#title_text - '§q§k§r§5§r') = #title_text))",
+    "target_property_name": "#visible"
+   }
+  ],
+  "controls": [
+   {
+    "dim": {
+     "type": "image",
+     "texture": "textures/ui/Black",
+     "alpha": 0.45,
+     "size": [
+      "100%",
+      "100%"
+     ]
+    }
+   },
+   {
+    "window": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/panel",
+     "size": [
+      356,
+      232
+     ],
+     "max_size": [
+      "100% - 6px",
+      "100% - 6px"
+     ],
+     "layer": 2,
+     "controls": [
+      {
+       "head": {
+        "type": "image",
+        "texture": "textures/ui/pvpkit/head",
+        "size": [
+         "100% - 12px",
+         22
+        ],
+        "offset": [
+         0,
+         6
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 3,
+        "controls": [
+         {
+          "title": {
+           "type": "label",
+           "text": "#t",
+           "shadow": true,
+           "color": [
+            1,
+            1,
+            1
+           ],
+           "layer": 6,
+           "font_scale_factor": 1.2,
+           "anchor_from": "left_middle",
+           "anchor_to": "left_middle",
+           "offset": [
+            10,
+            0
+           ],
+           "bindings": [
+            {
+             "binding_name": "#title_text"
+            },
+            {
+             "binding_type": "view",
+             "source_property_name": "(#title_text - '§q§k§r§5§r')",
+             "target_property_name": "#t"
+            }
+           ]
+          }
+         },
+         {
+          "close": {
+           "type": "button",
+           "size": [
+            16,
+            16
+           ],
+           "anchor_from": "right_middle",
+           "anchor_to": "right_middle",
+           "offset": [
+            -4,
+            0
+           ],
+           "layer": 8,
+           "$pressed_button_name": "button.menu_exit",
+           "default_control": "default",
+           "hover_control": "hover",
+           "pressed_control": "hover",
+           "button_mappings": [
+            {
+             "from_button_id": "button.menu_select",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "pressed"
+            },
+            {
+             "from_button_id": "button.menu_ok",
+             "to_button_id": "button.menu_exit",
+             "mapping_type": "focused"
+            }
+           ],
+           "sound_name": "random.click",
+           "controls": [
+            {
+             "default": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            },
+            {
+             "hover": {
+              "type": "image",
+              "texture": "textures/ui/pvpkit/close_hover",
+              "size": [
+               12,
+               12
+              ],
+              "layer": 8
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      {
+       "hint": {
+        "type": "label",
+        "text": "#form_text",
+        "shadow": true,
+        "color": [
+         0.8,
+         0.72,
+         0.95
+        ],
+        "size": [
+         "100% - 24px",
+         10
+        ],
+        "offset": [
+         0,
+         31
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 5,
+        "font_scale_factor": 0.8,
+        "text_alignment": "center",
+        "bindings": [
+         {
+          "binding_name": "#form_text"
+         }
+        ]
+       }
+      },
+      {
+       "body": {
+        "type": "panel",
+        "size": [
+         "100% - 14px",
+         "100% - 50px"
+        ],
+        "offset": [
+         0,
+         43
+        ],
+        "anchor_from": "top_middle",
+        "anchor_to": "top_middle",
+        "layer": 4,
+        "controls": [
+         {
+          "scroll@common.scrolling_panel": {
+           "size": [
+            "100%",
+            "100%"
+           ],
+           "anchor_from": "top_left",
+           "anchor_to": "top_left",
+           "$show_background": false,
+           "$scrolling_content": "pvpui.list_content",
+           "$scroll_size": [
+            5,
+            "100% - 4px"
+           ],
+           "$scrolling_pane_size": [
+            "100% - 2px",
+            "100%"
+           ],
+           "$scrolling_pane_offset": [
+            2,
+            0
+           ],
+           "$scroll_bar_right_padding_size": [
+            0,
+            0
+           ]
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "router": {
+  "type": "panel",
+  "size": [
+   "100%",
+   "100%"
+  ],
+  "controls": [
+   {
+    "andere": {
+     "type": "panel",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "bindings": [
+      {
+       "binding_name": "#title_text"
+      },
+      {
+       "binding_type": "view",
+       "target_property_name": "#visible",
+       "source_property_name": "((#title_text - '§q§k§r') = #title_text)"
+      }
+     ],
+     "controls": [
+      {
+       "vanilla@server_form.long_form": {}
+      }
+     ]
+    }
+   },
+   {
+    "tiles@pvpui.screen_tiles": {}
+   },
+   {
+    "cards@pvpui.screen_cards": {}
+   },
+   {
+    "icons@pvpui.screen_icons": {}
+   },
+   {
+    "editor@pvpui.screen_editor": {}
+   },
+   {
+    "list@pvpui.screen_list": {}
+   }
+  ]
+ },
+ "ausweg": {
+  "type": "button",
+  "size": [
+   22,
+   22
+  ],
+  "anchor_from": "top_right",
+  "anchor_to": "top_right",
+  "offset": [
+   -6,
+   6
+  ],
+  "layer": 1,
+  "$pressed_button_name": "button.menu_exit",
+  "default_control": "default",
+  "hover_control": "hover",
+  "pressed_control": "hover",
+  "button_mappings": [
+   {
+    "from_button_id": "button.menu_select",
+    "to_button_id": "button.menu_exit",
+    "mapping_type": "pressed"
+   },
+   {
+    "from_button_id": "button.menu_ok",
+    "to_button_id": "button.menu_exit",
+    "mapping_type": "focused"
+   }
+  ],
+  "sound_name": "random.click",
+  "controls": [
+   {
+    "default": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 1
+    }
+   },
+   {
+    "hover": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/btn_hover",
+     "size": [
+      "100%",
+      "100%"
+     ],
+     "layer": 1
+    }
+   },
+   {
+    "x": {
+     "type": "image",
+     "texture": "textures/ui/pvpkit/close",
+     "size": [
+      10,
+      10
+     ],
+     "layer": 3
+    }
+   }
+  ]
+ }
+}

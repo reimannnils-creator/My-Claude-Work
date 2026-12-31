@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "pvpkit:locker",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/pvpkit_locker"
+      },
+      "geometry": {
+        "default": "geometry.pvpkit_locker"
+      },
+      "render_controllers": [
+        "controller.render.pvpkit_locker"
+      ]
+    }
+  }
+}

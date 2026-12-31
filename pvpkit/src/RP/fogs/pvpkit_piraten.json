@@ -1,0 +1,16 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": {
+      "identifier": "pvpkit:fog_piraten"
+    },
+    "distance": {
+      "air": {
+        "fog_start": 0.45,
+        "fog_end": 1.0,
+        "fog_color": "#E8A87E",
+        "render_distance_type": "render"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+WARN] [Scripting] TEST fertig: Kits
+WARN] [Scripting] TEST Schwert kann: sharpness,unbreaking,mending,fire_aspect,knockback
+WARN] [Scripting] TEST Bogen kann: power,unbreaking,mending,punch,flame,infinity
+WARN] [Scripting] TEST Streitkolben kann: unbreaking,mending,fire_aspect,density,breach,wind_burst
+WARN] [Scripting] TEST Brustplatte kann: protection,unbreaking,mending,thorns,blast_protection,projectile_protection,fire_protection
+WARN] [Scripting] TEST fertig: Katalog
+WARN] [Scripting] TEST himmel gebaut in 3.8 s, 70 Ticks
+WARN] [Scripting] TEST himmel: 279 Stichproben, 0 falsch
+WARN] [Scripting] TEST fertig: Arenen
+WARN] [Scripting] TEST Wiederherstellen: 3 Kacheln in 176 Ticks
+WARN] [Scripting] TEST fertig: Wiederherstellen
+WARN] [Scripting] TEST playerSpawn Tester initial=true
+WARN] [Scripting] TEST playerSpawn Zweiter initial=true
+WARN] [Scripting] TEST Rechte: p=true q=false
+WARN] [Scripting] TEST fertig: Testspieler
+WARN] [Scripting] TEST Screenshot-Kit geprueft
+WARN] [Scripting] TEST Trash-Kit geprueft
+WARN] [Scripting] TEST Tod
+WARN] [Scripting] TEST playerSpawn Tester initial=false
+WARN] [Scripting] TEST fertig: Spieler
+ERROR] [Scripting] TEST FEHLER: Arena um den Testspieler nicht geladen
+ERROR] [Scripting] TEST ABBRUCH Schutz: TypeError: cannot read property 'typeId' of undefined     at testProtection (selftest.js:299:36)
+WARN] [Scripting] TEST fertig: Editor
+WARN] [Scripting] TEST Menue -> Feuerschlund 85 Ticks
+WARN] [Scripting] TEST Zuruecksetzen mit Spieler drin, offen 0
+WARN] [Scripting] TEST fertig: Menues
+WARN] [Scripting] TEST Befehle
+WARN] [Scripting] TEST playerSpawn Tester initial=false
+WARN] [Scripting] TEST fertig: Verlassen
+WARN] [Scripting] TEST ENDE ok=898 fehler=2
+Dauer 262.97 {'error': 2, 'warning': 28, 'info': 39, 'verbose': 1}

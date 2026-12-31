@@ -1,0 +1,18 @@
+{
+  "resource_pack_name": "pvpkit",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "pvpkit_menu": {
+      "textures": "textures/items/pvpkit_menu"
+    },
+    "pvpkit_armor_forge": {
+      "textures": "textures/items/pvpkit_armor_forge"
+    },
+    "pvpkit_weapon_forge": {
+      "textures": "textures/items/pvpkit_weapon_forge"
+    },
+    "pvpkit_kit_book": {
+      "textures": "textures/items/pvpkit_kit_book"
+    }
+  }
+}

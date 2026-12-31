@@ -1,0 +1,5 @@
+item.pvpkit:menu=PvP-Menü
+item.pvpkit:armor_forge=Rüstungs-Schmiede
+item.pvpkit:weapon_forge=Waffen-Schmiede
+item.pvpkit:kit_book=Kit-Buch
+entity.pvpkit:locker.name=Kit-Lager
