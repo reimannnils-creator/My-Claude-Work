@@ -93,7 +93,7 @@ Ein Beispiel-Pack dafür baut `demo/make_hud_demo.py`.
 
 In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen sich auch Welten aufnehmen und Filme mit Look, HUD und Ton rendern.
 
-Formulare von mehreren Spielern mit Maus, Touch und Controller bedienen lassen: [docs/uiplay.md](docs/uiplay.md). Formulare im echten Server von Bot-Spielern beantworten lassen (braucht Go): [docs/forms.md](docs/forms.md). Commands mit den Originalantworten und Welttypen: [docs/commands.md](docs/commands.md).
+Formulare von mehreren Spielern mit Maus, Touch und Controller bedienen lassen: [docs/uiplay.md](docs/uiplay.md). Formulare im echten Server von Bot-Spielern beantworten lassen (braucht Go): [docs/forms.md](docs/forms.md). Commands mit den Originalantworten und Welttypen: [docs/commands.md](docs/commands.md). Videos von Commands: [docs/video.md](docs/video.md).
 
 ## Was exakt ist und was nicht
 

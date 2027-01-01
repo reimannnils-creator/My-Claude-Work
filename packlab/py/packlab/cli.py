@@ -304,6 +304,18 @@ def main(argv=None):
     c.add_argument("--player", action="append", default=[], help="Bot-Spieler mit Operator-Rechten, mehrfach möglich (braucht Go)")
     c.add_argument("--world", default="flat", help="flat, void, normal, old oder flat:bedrock,2*dirt,grass_block")
     c.add_argument("--seed", type=int)
+    c = sub.add_parser("video", help="Video: Commands werden im Chat getippt, ausgeführt und beantwortet")
+    c.add_argument("commands", nargs="*")
+    c.add_argument("--file", help="Datei mit einem Command je Zeile")
+    c.add_argument("--pack", action="append", default=[], help="Add-on oder Textur-Pack, das dabei aktiv ist")
+    c.add_argument("--world", default="flat", help="flat, void, normal, old oder flat:bedrock,2*dirt,grass_block")
+    c.add_argument("--seed", type=int)
+    c.add_argument("--camera", help="Kamera als JSON (siehe docs/film.md)")
+    c.add_argument("--size", default="1280x720")
+    c.add_argument("--fps", type=int, default=30)
+    c.add_argument("--pause", type=float, default=2.5, help="Sekunden nach jedem Command")
+    c.add_argument("--shader", action="store_true")
+    c.add_argument("-o", "--out", default="commands.mp4")
     c = common(sub.add_parser("uiplay", help="Formular eines Packs von mehreren Spielern bedienen lassen (Maus, Touch, Controller), als MP4"))
     c.add_argument("--script", required=True, help="Ablauf als JSON: form und players (siehe docs/uiplay.md)")
     c = look(common(sub.add_parser("film", help="Kamerafahrt als MP4")))
@@ -342,6 +354,21 @@ def main(argv=None):
                 print("/" + x["command"])
                 for line in x["output"]:
                     print("    " + line)
+        return 0
+    if a.cmd == "video":
+        from . import video
+        with tempfile.TemporaryDirectory() as d:
+            app = App(0).start()
+            try:
+                files = a.pack or [str(video.blank(Path(d) / "leer"))]
+                s = app.add(files[0], under=files[1:])
+                todo = a.commands + (Path(a.file).read_text("utf-8").splitlines() if a.file else [])
+                r = video.run(s, app, todo, a.out, a.world, a.seed, json.loads(a.camera) if a.camera else None, a.size, a.fps, a.pause, a.shader)
+                for w in r.get("warnings", []):
+                    print("    " + w)
+                print(f"✓ {r['out']}")
+            finally:
+                app.stop()
         return 0
     if a.cmd == "anim":
         return animate(a)
