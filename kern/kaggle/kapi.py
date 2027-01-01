@@ -72,7 +72,13 @@ def upload_dataset(slug: str, path: str, license_name: str = "apache-2.0", poll:
         raise RuntimeError(f"Datensatz nicht angelegt: {res}")
     t0 = time.time()
     while True:
-        st = _req("/datasets.DatasetApiService/GetDatasetStatus", {"ownerSlug": USER, "datasetSlug": slug})
+        try:
+            st = _req("/datasets.DatasetApiService/GetDatasetStatus", {"ownerSlug": USER, "datasetSlug": slug})
+        except RuntimeError as e:
+            if "HTTP 403" not in str(e):
+                raise
+            _log(f"Status von {slug} nicht abfragbar (403) - angelegt, Verarbeitung nicht geprüft")
+            return f"{USER}/{slug}"
         if str(st.get("status", "")).lower() == "ready":
             _log(f"Datensatz bereit: {USER}/{slug}")
             return f"{USER}/{slug}"
