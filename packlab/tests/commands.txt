@@ -1,0 +1,96 @@
+# one or more examples per command of the dedicated server (syntax from its own /help)
+tickingarea add circle 0 0 0 2
+? setblock
+aimassist Alex clear
+allowlist list
+alwaysday true
+camera Alex set minecraft:free pos 0 5 0 facing 0 0 0
+camerashake add Alex 1 2
+changesetting difficulty normal
+clear Alex
+clearspawnpoint Alex
+clone 0 -61 0 2 -61 2 5 -60 5
+connect localhost
+controlscheme Alex clear
+damage Alex 1
+daylock true
+deop Alex
+op Alex
+dialogue open @e[type=npc,c=1] Alex
+difficulty easy
+editor-allowlist reload
+effect Alex speed 10 1
+give Alex diamond_sword
+enchant Alex sharpness 3
+event entity @e[type=zombie] minecraft:become_zombie
+execute as Alex at @s run setblock ~ ~3 ~ stone
+fill 2 -60 2 4 -60 4 oak_planks
+fog Alex push minecraft:fog_hell test
+function gibtsnicht
+gamemode creative Alex
+gamerule dodaylightcycle false
+gametest runset
+help 1
+hud Alex hide all
+inputpermission set Alex jump disabled
+summon zombie 3 -60 3
+kill @e[type=zombie]
+list
+locate structure village
+locate biome plains
+loot spawn 0 -60 0 loot "entities/zombie"
+me winkt
+mobevent minecraft:pillager_patrols_event false
+msg Alex hallo
+music stop
+packstack
+particle minecraft:basic_flame_particle 0 -59 0
+permission list
+place structure minecraft:igloo 10 -60 10
+playanimation Alex animation.player.crawl
+playsound random.orb Alex
+recipe give Alex *
+reload
+reloadconfig
+reloadpacketlimitconfig
+replaceitem entity Alex slot.armor.head 0 diamond_helmet
+summon boat 6 -60 6
+ride Alex start_riding @e[type=boat,c=1]
+save hold
+save query
+save resume
+say hallo
+schedule delay add gibtsnicht 1s
+scoreboard objectives add punkte dummy
+scoreboard players set Alex punkte 5
+script profiler start
+scriptevent test:a hallo
+sendshowstoreoffer Alex marketplace x
+serveridentity
+setblock 1 -60 1 chest
+setmaxplayers 4
+setworldspawn 0 -60 0
+spawnpoint Alex 0 -60 0
+spreadplayers 0 0 1 5 Alex
+stopsound Alex
+structure save test 0 -61 0 2 -60 2
+tag Alex add held
+teleport Alex 0 -60 0
+tell Alex hi
+tellraw Alex {"rawtext":[{"text":"hallo"}]}
+testfor @a
+testforblock 0 -61 0 grass_block
+testforblocks 0 -61 0 1 -61 1 0 -61 0
+time set noon
+title Alex title Hallo
+titleraw Alex title {"rawtext":[{"text":"x"}]}
+toggledownfall
+tp Alex 0 -60 0 90 0
+weather rain
+w Alex hi
+xp 5L Alex
+transfer Alex localhost 19132
+kick Alex test
+whitelist list
+wsserver out
+stop

@@ -1,4 +1,5 @@
 """Minimal little-endian NBT (Bedrock) reader/writer and level.dat writer."""
+import json
 import struct
 import time
 
@@ -119,7 +120,11 @@ def loads(data):
 STORAGE_VERSION = 10
 
 
-def write_level_dat(path, name, experiments, flat=True, seed=1):
+WORLDS = ("normal", "flat", "void", "old")
+_LAYERS = {"void": [("air", 1)], "flat": [("bedrock", 1), ("dirt", 2), ("grass_block", 1)]}
+
+
+def write_level_dat(path, name, experiments, flat=True, seed=1, world_type=None):
     """Write a sparse Bedrock level.dat; the server fills in missing tags."""
     flags = {e: Byte(1) for e in experiments}
     if experiments:
@@ -128,7 +133,7 @@ def write_level_dat(path, name, experiments, flat=True, seed=1):
     root = {
         "LevelName": name,
         "StorageVersion": Int(STORAGE_VERSION),
-        "Generator": Int(2 if flat else 1),
+        "Generator": Int({"normal": 1, "flat": 2, "void": 2, "old": 0}[world_type or ("flat" if flat else "normal")] if not isinstance(world_type, list) else 2),
         "GameType": Int(1),
         "RandomSeed": Long(seed),
         "SpawnX": Int(0), "SpawnY": Int(32767), "SpawnZ": Int(0),
@@ -137,6 +142,9 @@ def write_level_dat(path, name, experiments, flat=True, seed=1):
         "cheatsEnabled": Byte(1),
         "experiments": flags,
     }
+    layers = world_type if isinstance(world_type, list) else _LAYERS.get(world_type)
+    if layers:  # [(block, count)] from the bottom up
+        root["FlatWorldLayers"] = json.dumps({"biome_id": 1, "block_layers": [{"block_name": b if ":" in b else "minecraft:" + b, "count": int(n)} for b, n in layers], "encoding_version": 6, "structure_options": None, "world_version": "version.post_1_18"})
     body = dumps(root)
     with open(path, "wb") as f:
         f.write(struct.pack("<ii", STORAGE_VERSION, len(body)) + body)

@@ -34,7 +34,7 @@ def check(script):
             raise packs.PackError(f"{p['name']}: mode muss {', '.join(MODES)} sein")
 
 
-def run(own, script, say=print):
+def run(own, script, say=print, log_cb=None, **server):
     """script: {players: [{name, mode, steps}], console: [[seconds, command]], linger}. own: the packs under test.
     Returns {events: what the players saw and sent, log: the server's content log entries}."""
     check(script)
@@ -68,7 +68,7 @@ def run(own, script, say=print):
         if proc.returncode:
             errors.append(proc.stderr.read().strip()[-600:] or f"Bot-Programm endete mit {proc.returncode}")
 
-    r = bds.run([p.root for p in own if p.kind == "bp"], [p.root for p in own if p.kind == "rp"], clients=clients, players=len(script["players"]), seconds=30)
+    r = bds.run([p.root for p in own if p.kind == "bp"], [p.root for p in own if p.kind == "rp"], clients=clients, players=len(script["players"]), seconds=30, log_cb=log_cb, **server)
     if errors or not any(e["event"] == "joined" for e in events):
         bad = errors or [e.get("message", "") for e in events if e["event"] == "error"] or [e["message"] for e in r["entries"] if e["level"] == "error"]
         raise packs.PackError("Kein Spieler kam auf den Server: " + "; ".join(bad[:3]))

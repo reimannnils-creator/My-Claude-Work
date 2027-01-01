@@ -53,6 +53,7 @@ def record(stack, spec, seconds, own=(), log=None):
     if len(set(names)) != len(names) or any(not re.fullmatch(r"[\w ]{1,16}", n) for n in names):
         raise packs.PackError(f"Spielernamen müssen verschieden sein, 1 bis 16 Buchstaben, Ziffern, _ oder Leerzeichen: {names}")
     cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs", "players", "route") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": spec.get("clock", clock(spec.get("time", .1))),
+           **({"void": True, "y": spec.get("y") or [-64, -48]} if spec.get("type") == "void" else {}),
            "weather": spec.get("weather", "clear"), "cues": [{"tick": round(c["t"] * TPS), "command": c["command"]} for c in spec.get("cues") or []], "properties": properties(stack)}
     raw = {"who": {}, "traits": [], "events": [], "pal": {}, "rows": [], "frames": [], "notes": []}
     state = {"asked": False}
@@ -96,7 +97,9 @@ def record(stack, spec, seconds, own=(), log=None):
             raw["notes"].append(x)
         return None
 
-    seed = None if spec.get("flat") else int(spec.get("seed", 1))
+    from . import commands
+    kind = commands.world_type(spec.get("type"))
+    seed = None if spec.get("flat") or kind == "void" or isinstance(kind, list) or kind == "flat" else int(spec.get("seed", 1))
     with tempfile.TemporaryDirectory(prefix="packlab-rec-") as tmp:
         d = Path(tmp) / "rec"
         shutil.copytree(RECORDER, d)
@@ -106,7 +109,7 @@ def record(stack, spec, seconds, own=(), log=None):
             m["dependencies"] = [{"module_name": f"@minecraft/{n}", "version": "beta"} for n in ("server", "server-gametest")]
             (d / "manifest.json").write_text(json.dumps(m), "utf-8")
             shutil.copy(d / "player.js", d / "scripts/player.js")
-        r = bds.run([p.root for p in own if p.kind == "bp"] + [d], [p.root for p in own if p.kind == "rp"], seconds=60 + ticks / TPS + size[0] * size[1] / 250, until=("PACKLAB DONE", "PACKLAB FAIL", "Plugin [PackLab Aufnahme"), seed=seed, reply=reply)
+        r = bds.run([p.root for p in own if p.kind == "bp"] + [d], [p.root for p in own if p.kind == "rp"], seconds=60 + ticks / TPS + size[0] * size[1] / 250, until=("PACKLAB DONE", "PACKLAB FAIL", "Plugin [PackLab Aufnahme"), seed=seed, reply=reply, world_type=kind)
     if "set" not in raw or not raw["frames"]:
         bad = [e["message"] for e in r["entries"] if e["level"] == "error"][:3]
         raise packs.PackError("Aufnahme im Server gelang nicht: " + "; ".join([*map(str, raw["notes"]), *bad] or ["kein Gelände geladen"]))

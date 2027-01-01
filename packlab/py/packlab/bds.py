@@ -159,7 +159,7 @@ def _load_json(path):
     return json.loads(text)
 
 
-def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None, players=1):
+def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None, players=1, world_type=None):
     """Lay out a fresh server directory; big read-only content is symlinked."""
     linked = {"behavior_packs", "resource_packs", "definitions"}
     skipped = {"worlds", "development_behavior_packs", "development_resource_packs",
@@ -195,7 +195,7 @@ def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None, play
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError(f"Ungültige manifest.json in {source}: {error}") from error
         (world / f"world_{kind}_packs.json").write_text(json.dumps(refs, indent=2))
-    nbt.write_level_dat(world / "level.dat", LEVEL, list(experiments), flat=seed is None,
+    nbt.write_level_dat(world / "level.dat", LEVEL, list(experiments), world_type=world_type, flat=seed is None,
                         seed=1 if seed is None else seed)
     (world / "levelname.txt").write_text(LEVEL)
     return _write_properties(root / "server.properties", flat=seed is None, players=players)
@@ -255,8 +255,9 @@ def _merge(stdout_text, log_text):
 
 
 def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), log_cb=None,
-        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None, after=None, clients=None, players=1):
-    """until: stop early as soon as this text (or one of several) appears in the output (at the latest after `seconds`).
+        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None, after=None, clients=None, players=1, world_type=None):
+    """world_type: see nbt.WORLDS (default: flat, or normal when a seed is given).
+    until: stop early as soon as this text (or one of several) appears in the output (at the latest after `seconds`).
     seed: real terrain instead of the flat test world. reply: line -> console command or None.
     after: called with the folder of the saved world once the server has stopped, before everything is deleted.
     clients: called once the server runs with (address, command prefix, send console line); the server stops when it returns.
@@ -275,7 +276,7 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
 
     with tempfile.TemporaryDirectory(prefix="packlab-bds-") as tmp:
         root = Path(tmp)
-        port = _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed, players)
+        port = _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed, players, world_type)
         # Add-ons are untrusted: no inherited environment (secrets, proxies).
         env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "TMPDIR": str(root),
                "LANG": "C.UTF-8", "LD_LIBRARY_PATH": str(root), **({"PACKLAB_LINK": "1"} if clients else {})}

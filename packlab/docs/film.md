@@ -29,7 +29,7 @@ Die Aufnahme läuft über die Schnitte weiter. Beginnt eine Einstellung woanders
 
 | Angabe | Inhalt |
 |---|---|
-| `world` | Mojangs Server erzeugt echtes Gelände, die Mobs bewegt die originale KI. `structure`, `biome`, `at: [x, z]` oder `flat: true`, dazu `seed`, `size` (Vorgabe 112 × 112), `mobs`, `commands`, `cues: [{"t": 2.5, "command": "…"}]`. Gleiche Wünsche nutzen die vorhandene Aufnahme |
+| `world` | Mojangs Server erzeugt echtes Gelände, die Mobs bewegt die originale KI. `structure`, `biome`, `at: [x, z]` oder `flat: true`, `type` (siehe [commands.md](commands.md)), dazu `seed`, `size` (Vorgabe 112 × 112), `mobs`, `commands`, `cues: [{"t": 2.5, "command": "…"}]`. Gleiche Wünsche nutzen die vorhandene Aufnahme |
 | `take` | Aufnahme aus `packlab record … -o dorf.json` |
 | `objects` | eigene Szene aus `block`, `entity`, `item`, `structure`. `"repeat": [9, 1, 9]` legt eine Fläche |
 
@@ -135,6 +135,8 @@ Bis zu einigen simulierten Spielern laufen gleichzeitig in einem Server, so lass
 {"platform": "ipad", "scale": 3, "state": {"health": 9, "selected": 2}, "position": true,
  "keys": [{"t": 2, "health": 5, "title": "Nebelhafen"}, {"t": 4, "off": true}, {"t": 5, "off": false, "screen": "inventar"}]}
 ```
+
+`{"t": 2, "type": "/give @s diamond", "cps": 12, "hold": 0.6}` öffnet den Chat und tippt den Command sichtbar ein. Damit er auch wirkt, dieselbe Zeile in `world.cues` zu dem Zeitpunkt ausführen, an dem das Tippen fertig ist.
 
 `keys` ändert den Spielstand oder schaltet das HUD mitten im Film. HUD-Packs wirken wie bei `packlab ui`. `"position": true` setzt die Koordinaten der Kamera ein. `"state": {"toggles": {"gruppe": 1}}` schaltet Reiter und Schalter des Packs. Live-Fenster mit `3d_structure_renderer` zeichnet nur das Spiel selbst, sie bleiben leer.
 

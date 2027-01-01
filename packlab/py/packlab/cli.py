@@ -297,6 +297,13 @@ def main(argv=None):
     c = common(sub.add_parser("forms", help="Bot-Spieler öffnen und beantworten die Formulare eines Add-ons im Mojang-Server"), render=False)
     c.add_argument("--script", required=True, help="Ablauf als JSON: players und console (siehe docs/forms.md)")
     c.add_argument("-o", "--out", default="formulare.json")
+    c = sub.add_parser("cmd", help="Commands im Mojang-Server ausführen und die Antworten des Spiels zeigen")
+    c.add_argument("--pack", action="append", default=[], help="Add-on, das dabei geladen ist (mehrfach)")
+    c.add_argument("commands", nargs="*", help="Commands in Anführungszeichen")
+    c.add_argument("--file", help="Datei mit einem Command je Zeile")
+    c.add_argument("--player", action="append", default=[], help="Bot-Spieler mit Operator-Rechten, mehrfach möglich (braucht Go)")
+    c.add_argument("--world", default="flat", help="flat, void, normal, old oder flat:bedrock,2*dirt,grass_block")
+    c.add_argument("--seed", type=int)
     c = common(sub.add_parser("uiplay", help="Formular eines Packs von mehreren Spielern bedienen lassen (Maus, Touch, Controller), als MP4"))
     c.add_argument("--script", required=True, help="Ablauf als JSON: form und players (siehe docs/uiplay.md)")
     c = look(common(sub.add_parser("film", help="Kamerafahrt als MP4")))
@@ -326,6 +333,16 @@ def main(argv=None):
         return setup(a)
     if not packs.VANILLA.exists():
         print("Hinweis: Mojangs Beispieldaten fehlen, bitte zuerst: packlab setup", file=sys.stderr)
+    if a.cmd == "cmd":
+        from . import commands
+        with tempfile.TemporaryDirectory() as d:
+            own = [x for i, f in enumerate(a.pack) for x in packs.find_packs(packs.unpack(f, Path(d) / str(i)))]
+            todo = a.commands + (Path(a.file).read_text("utf-8").splitlines() if a.file else [])
+            for x in commands.run(own, todo, a.player, a.world, a.seed):
+                print("/" + x["command"])
+                for line in x["output"]:
+                    print("    " + line)
+        return 0
     if a.cmd == "anim":
         return animate(a)
     app = App(a.port if a.cmd == "web" else 0).start()

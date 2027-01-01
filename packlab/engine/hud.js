@@ -5,6 +5,7 @@ const TEXT = ['title', 'subtitle', 'actionbar', 'item_text', 'tip', 'jukebox', '
 export function hudAt(hud, t, cam, center) {
   if (!hud) return null; const { keys = [], state = {}, position, ...o } = hud === true ? {} : hud; let s = { ...state }, off = !!o.off, screen = o.screen, since = TEXT.some(k => s[k]) ? 0 : null;
   for (const k of [...keys].sort((a, b) => a.t - b.t)) { if (k.t > t + 1e-6) break; const { t: at, off: x, screen: n, ...more } = k; if (x !== undefined) off = x; if (n !== undefined) screen = n; if (TEXT.some(q => q in more)) { for (const q of ['title', 'subtitle', 'actionbar', 'item_text']) if (!(q in more)) delete s[q]; since = at; } s = { ...s, ...more }; }
+  for (const k of keys) if (k.type !== undefined) { const dt = t - k.t, cps = k.cps || 12, end = k.type.length / cps + (k.hold ?? .6); if (dt >= 0 && dt < end) { off = false; screen = 'chat'; since = null; s = { ...s, chat: k.chat || s.chat || [], typing: k.type.slice(0, Math.floor(dt * cps) + 1) }; } }
   if (off) return null; if (position && cam) s.position = cam.pos.map((v, i) => Math.floor(v + (center?.[i] || 0))); return { ...o, screen: screen || 'hud', state: s, time: since === null ? t : t - since };
 }
 /** Paints the layers and keeps them while nothing on the screen moves. */
