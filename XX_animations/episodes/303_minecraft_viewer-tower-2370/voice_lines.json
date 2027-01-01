@@ -1,0 +1,29 @@
+{
+ "u0": {
+  "text": "First tower of twenty twenty-seven! One block for every new subscriber!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/16c02f9b1fea5a6189ff332b8fffe78b_speech-2027-01-01T12-22-40-773Z.mp3",
+  "file": "audio/voice/u0.mp3",
+  "sha256": "80cdb4d52fc3cd2892092b4793af70c1b655d61cf76c270aba20df98c3db9a3c",
+  "seconds": 5.064
+ },
+ "u1": {
+  "text": "One hundred new subscribers since yesterday! Two thousand three hundred seventy! Thank you!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9679c38f4802a6968be85efeb28d68d7_speech-2027-01-01T12-22-43-665Z.mp3",
+  "file": "audio/voice/u1.mp3",
+  "sha256": "b9a7b4daf8498de61bf1cb7fcbcfc7f4432847de340c3c65b1ff6f6cc1320e8b",
+  "seconds": 6.216
+ },
+ "u2": {
+  "text": "Kenrick says twenty twenty-seven! You are in the tower. Comment, and you are next!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f428ff6131366d571496d3facd972b27_speech-2027-01-01T12-22-46-662Z.mp3",
+  "file": "audio/voice/u2.mp3",
+  "sha256": "84c8db9c999073303095730ae7c4ef2c75162ec1f153ef0b4df95be1bd3542c8",
+  "seconds": 7.464
+ }
+}
