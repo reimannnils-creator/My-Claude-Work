@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://api.anthropic.com">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Container-Baukasten</title>
 <style>/*STYLE*/</style>
@@ -12,6 +12,8 @@
 <header id="top">
   <button data-act="templates" class="main">Vorlagen</button>
   <button data-act="empty">Neu</button>
+  <button data-act="play" id="playbtn" title="Items einlegen und Scripte ausprobieren">▶ Testen</button>
+  <button data-act="chat" id="chatbtn" class="main" title="Mit Claude sprechen oder schreiben">🎤 Claude</button>
   <span class="sep"></span>
   <button data-act="undo" title="Rückgängig (Strg+Z)">↶<span class="wide"> Zurück</span></button>
   <button data-act="redo" title="Wiederholen (Strg+Y)">↷<span class="wide"> Vor</span></button>
@@ -32,6 +34,9 @@
       <button data-tab="icons">Icons</button>
       <button data-tab="sil">Silhouetten</button>
       <button data-tab="items">Items</button>
+      <button data-tab="mine">Eigene</button>
+      <button data-tab="scripts">Scripte</button>
+      <button data-tab="colors">Farben</button>
       <button data-tab="layers">Ebenen</button>
     </div>
     <div class="scroll" id="palette"></div>
@@ -39,6 +44,18 @@
   <section id="stage">
     <canvas id="view"></canvas>
     <div id="info"></div>
+    <div id="recbar" hidden><span id="rectext"></span><button id="recok" class="main">✔ Fertig</button><button id="recno">✖ Abbrechen</button></div>
+    <div id="tray" hidden></div>
+    <div id="chat" hidden>
+      <div class="chathead"><strong>Claude</strong><span id="chatstate" class="note"></span>
+        <button id="chatset">⚙ Key & Modell</button><button id="chatclose" title="Chat schließen">✕</button></div>
+      <div id="chatlog"></div>
+      <form id="chatform">
+        <button type="button" id="mic" title="Freisprechen an/aus">🎤</button>
+        <input id="chatinput" type="text" placeholder="z. B. „Lege einen Streitkolben in den ersten Slot“" autocomplete="off" enterkeyhint="send">
+        <button type="submit" class="main">Senden</button>
+      </form>
+    </div>
     <div id="viewbar">
       <button data-act="zoomout">−</button>
       <button data-act="fit" id="zoomlabel">100 %</button>
@@ -66,6 +83,8 @@
   </div>
 </div>
 <input type="file" id="file" accept=".json,application/json" hidden>
+<input type="file" id="texfile" accept="image/*" multiple hidden>
+<input type="file" id="packfile" accept=".zip,.mcaddon,.mcpack" hidden>
 <div id="toast" hidden></div>
 <script>/*DATA*/</script>
 <script>/*SCRIPT*/</script>

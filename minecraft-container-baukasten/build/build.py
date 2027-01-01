@@ -69,7 +69,9 @@ beef_cooked:Steak porkchop_raw:Schweinefleisch fish_raw:Kabeljau egg:Ei bone:Kno
 ender_pearl:Enderperle ender_eye:Enderauge ghast_tear:Ghastträne slimeball:Schleimball nether_star:Netherstern
 dye_powder_red:Roter_Farbstoff dye_powder_blue:Blauer_Farbstoff dye_powder_white:Weißer_Farbstoff
 creeper_banner_pattern:Bannervorlage compass_item:Kompass clock_item:Uhr name_tag:Namensschild elytra:Elytren
-experience_bottle:Erfahrungsfläschchen totem:Totem shears:Schere flint_and_steel:Feuerzeug"""
+experience_bottle:Erfahrungsfläschchen totem:Totem shears:Schere flint_and_steel:Feuerzeug
+mace:Streitkolben breeze_rod:Böenrute amethyst_shard:Amethystscherbe echo_shard:Echoscherbe
+flow_pottery_sherd:Fluss-Keramikscherbe guster_pottery_sherd:Windstoßer-Keramikscherbe"""
 
 # ohne Ninslice-Datei: sinnvolle Standardgröße beim Einfügen
 SIZES = {"dialog_background_opaque": (96, 64), "dialog_background_opaque_overlap_bottom": (96, 40),
@@ -178,7 +180,7 @@ def build(samples, out_path):
 
     src = os.path.join(HERE, "src")
     read = lambda n: open(os.path.join(src, n), encoding="utf-8").read()
-    script = "\n".join(read(n) for n in ("font.js", "render.js", "app.js"))
+    script = "\n".join(read(n) for n in ("font.js", "render.js", "lib.js", "app.js", "features.js", "chat.js"))
     payload = "const DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     html = read("template.html").replace("/*STYLE*/", read("style.css")).replace("/*DATA*/", payload).replace("/*SCRIPT*/", script)
     with open(out_path, "w", encoding="utf-8") as f:

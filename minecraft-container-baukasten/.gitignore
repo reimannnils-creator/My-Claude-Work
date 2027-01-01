@@ -3,3 +3,9 @@ index.html
 uebersicht.png
 test-ausgabe/
 __pycache__/
+
+# Eigene Assets und Add-on-Dateien nie einchecken
+*.zip
+*.mcaddon
+*.mcpack
+assets/

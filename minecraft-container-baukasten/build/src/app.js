@@ -39,10 +39,15 @@ function sanitize(raw) {
   const tex = k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(DATA.tex, k);
   const color = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null;
   const els = [];
+  const used = new Set();
   let id = 1;
   for (const r of raw.els.slice(0, 3000)) {
     if (!r || !TYPES.includes(r.t)) continue;
-    const e = { id: id++, t: r.t, x: num(r.x, -2048, 2048, 0), y: num(r.y, -2048, 2048, 0) };
+    // Nummern bleiben erhalten, weil Regeln und Scripte darauf zeigen
+    let own = Number.isInteger(r.id) && r.id > 0 && r.id < 1e6 && !used.has(r.id) ? r.id : 0;
+    while (!own) { if (!used.has(id)) own = id; id++; }
+    used.add(own);
+    const e = { id: own, t: r.t, x: num(r.x, -2048, 2048, 0), y: num(r.y, -2048, 2048, 0) };
     if (r.t !== 'text') { e.w = num(r.w, 1, 1024, 18); e.h = num(r.h, 1, 1024, 18); }
     if (r.t === 'image' || r.t === 'slot' || r.t === 'button') { if (!tex(r.tex)) continue; e.tex = r.tex; }
     for (const k of ['sil', 'ghost', 'item', 'icon']) if (tex(r[k])) e[k] = r[k];
@@ -56,6 +61,8 @@ function sanitize(raw) {
     if (r.alpha != null && Number.isFinite(+r.alpha)) e.alpha = Math.min(1, Math.max(0, +r.alpha));
     if (r.frame) e.frame = num(r.frame, 0, 64, 0);
     if (r.count) e.count = num(r.count, 0, 999, 0);
+    if (r.t === 'slot' && Array.isArray(r.rot)) { const rot = r.rot.slice(0, 200).filter(x => parseRef(x)); if (rot.length) { e.rot = rot; e.ms = num(r.ms, 100, 10000, 1000); } }
+    if (r.t === 'slot' && itemDef(r.def)) e.def = r.def;
     if (r.iw) { e.iw = num(r.iw, 1, 64, 16); e.ih = num(r.ih, 1, 64, 16); }
     if (r.iconAlign === 'left') e.iconAlign = 'left';
     if (r.role === 'window') e.role = 'window';
@@ -65,7 +72,18 @@ function sanitize(raw) {
     els.push(e);
   }
   return { name: String(raw.name || 'Eigener Container').slice(0, 80), source: String(raw.source || '').slice(0, 120),
-    w: num(raw.w, 16, 1024, 176), h: num(raw.h, 16, 1024, 166), els };
+    w: num(raw.w, 16, 1024, 176), h: num(raw.h, 16, 1024, 166), els, ...docExtras(raw) };
+}
+function docExtras(raw) {
+  const out = {};
+  const scheme = cleanScheme(raw.scheme);
+  if (scheme) out.scheme = scheme;
+  const rules = (Array.isArray(raw.rules) ? raw.rules : []).slice(0, 200).filter(r => r && typeof r.item === 'string').map(r => ({
+    slot: num(r.slot, 0, 1e6, 0), item: r.item.slice(0, 120),
+    script: (Array.isArray(r.script) ? r.script : []).slice(0, 80).map(l => String(l).slice(0, 300)),
+  }));
+  if (rules.length) out.rules = rules;
+  return out;
 }
 
 function setDoc(doc) {
@@ -77,6 +95,8 @@ function setDoc(doc) {
 let saveTimer;
 function changed() {
   S.cache = null;
+  S.playCache = null;
+  applyUiScheme();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autosave, 300);
   draw();
@@ -108,6 +128,7 @@ function step(from, to) {
 }
 
 function addElements(list, select = true) {
+  S.nextId = Math.max(S.nextId, 1 + S.doc.els.reduce((m, e) => Math.max(m, e.id), 0));
   const ids = [];
   const group = list.length > 1 ? S.nextId : 0;
   for (const src of list) {
@@ -134,7 +155,10 @@ function loadTemplate(id) {
   const t = DATA.templates.find(x => x.id === id);
   if (!t) return;
   if (S.doc) remember();
+  const scheme = S.doc && S.doc.scheme;
   setDoc(templateDoc(t));
+  if (scheme) S.doc.scheme = scheme;
+  leavePlay();
   changed(); refresh(); fit();
 }
 function emptyDoc(withInventory) {
@@ -179,12 +203,19 @@ function fit() {
   if (!S.doc) return;
   const b = docBounds(S.doc), d = V.dpr;
   const sheetOpen = innerWidth < 860 && document.querySelector('.panel.open');
-  const usableH = view.height * (sheetOpen ? 0.46 : 1);
+  const chatOpen = innerWidth < 860 && !$('#chat').hidden;
+  const usableH = view.height * (sheetOpen ? 0.46 : chatOpen ? 0.5 : 1);
   const pad = (innerWidth < 600 ? 8 : 32) * d, bottom = (innerWidth < 600 ? 100 : 56) * d, top = 22 * d;
-  const k = Math.min((view.width - 2 * pad) / b.w, (usableH - top - bottom) / b.h);
-  V.k = Math.max(1, Math.floor(k));
-  V.ox = Math.round((view.width - b.w * V.k) / 2 - b.x * V.k);
-  V.oy = Math.round(top + Math.max(0, (usableH - top - bottom - b.h * V.k) / 2) - b.y * V.k);
+  // breiter Bildschirm mit offenem Chat: daneben oder darüber, je nachdem, was größer wird
+  const scaleFor = (w, ht) => Math.floor(Math.min((w - 2 * pad) / b.w, (ht - top - bottom) / b.h));
+  let usableW = view.width, freeH = usableH;
+  if (innerWidth >= 860 && !$('#chat').hidden) {
+    const beside = view.width - ($('#chat').offsetWidth + 12) * d, above = view.height - $('#chat').offsetHeight * d;
+    if (scaleFor(beside, usableH) >= Math.max(1, scaleFor(view.width, above))) usableW = beside; else freeH = above;
+  }
+  const k = Math.min((usableW - 2 * pad) / b.w, (freeH - top - bottom) / b.h);
+  V.ox = Math.round((usableW - b.w * V.k) / 2 - b.x * V.k);
+  V.oy = Math.round(top + Math.max(0, (freeH - top - bottom - b.h * V.k) / 2) - b.y * V.k);
   draw();
 }
 function zoom(k, cx = view.width / 2, cy = view.height / 2) {
@@ -217,7 +248,7 @@ function draw() {
 function paint() {
   pending = false;
   if (!S.doc) return;
-  if (!S.cache) S.cache = renderDoc(S.doc);
+  if (!S.cache) S.cache = renderDoc(shownDoc(), now());
   const { canvas, bounds: b } = S.cache;
   const k = V.k, d = V.dpr;
   vctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -235,12 +266,12 @@ function paint() {
   vctx.strokeRect(V.ox - 0.5, V.oy - 0.5, S.doc.w * k + 1, S.doc.h * k + 1);
   vctx.setLineDash([]);
   const boxOf = e => { const r = bounds(e); return [V.ox + r.x * k, V.oy + r.y * k, r.w * k, r.h * k]; };
-  for (const e of selected()) {
+  for (const e of S.play ? [] : selected()) {
     const r = boxOf(e);
     vctx.lineWidth = 3 * d; vctx.strokeStyle = '#000'; vctx.strokeRect(...r);
     vctx.lineWidth = d; vctx.strokeStyle = '#3fe0ff'; vctx.strokeRect(...r);
   }
-  for (const p of handles()) {
+  for (const p of S.play ? [] : handles()) {
     vctx.fillStyle = '#000'; vctx.fillRect(p.x - 6 * d, p.y - 6 * d, 12 * d, 12 * d);
     vctx.fillStyle = '#3fe0ff'; vctx.fillRect(p.x - 4 * d, p.y - 4 * d, 8 * d, 8 * d);
   }
@@ -254,6 +285,7 @@ function paint() {
     vctx.fillStyle = 'rgba(63,224,255,.18)';
     vctx.fillRect(V.ox + m.x * k, V.oy + m.y * k, m.w * k, m.h * k);
   }
+  paintOverlay(k, d);
   $('#zoomlabel').textContent = (Math.round(k * 100) / 100) + '×';
   const list = selected();
   let info = S.doc.name + ' · ' + S.doc.w + '×' + S.doc.h;
@@ -289,7 +321,7 @@ const groupIds = e => e.grp ? S.doc.els.filter(o => o.grp === e.grp).map(o => o.
 function startDrag(ev) {
   const p = pos(ev), touch = ev.pointerType !== 'mouse';
   const base = { p, start: toUI(p), before: JSON.stringify(S.doc), moved: false, view: { ox: V.ox, oy: V.oy }, touch };
-  if (ev.button === 1 || ev.button === 2 || S.space) return { ...base, mode: 'pan' };
+  if (ev.button === 1 || ev.button === 2 || S.space || S.play) return { ...base, mode: 'pan' };
   const rad = (touch ? 20 : 9) * V.dpr;
   const hd = handles().find(q => Math.abs(q.x - p.x) <= rad && Math.abs(q.y - p.y) <= rad);
   if (hd) return { ...base, mode: 'resize', hd, orig: clone(selected()[0]) };
@@ -380,6 +412,7 @@ function endDrag(cancel) {
   else if (drag.moved && (drag.mode === 'move' || drag.mode === 'resize')) {
     if (JSON.stringify(S.doc) !== drag.before) { remember(drag.before); changed(); }
   } else if (!drag.moved) {
+    if (S.play) playTap(toUI(drag.p));
     if (drag.clear) S.sel.clear();
     if (drag.mode === 'marquee' && !drag.additive) S.sel.clear();
     if (drag.toggleOff) drag.toggleOff.forEach(i => S.sel.delete(i));
@@ -573,6 +606,8 @@ function applyToSlots(fn, fallback) {
 
 function buildPalette() {
   const box = $('#palette');
+  const keepScroll = box.scrollTop;
+  requestAnimationFrame(() => { box.scrollTop = keepScroll; });
   box.textContent = '';
   for (const b of $('#tabs').children) b.classList.toggle('on', b.dataset.tab === S.tab);
   if (S.tab === 'build') {
@@ -601,15 +636,29 @@ function buildPalette() {
       for (let f = 0; f < frames; f++) vanilla.push(tile(name + (frames > 1 ? ' ' + (f + 1) : ''), mkSlot(18, { sil: key, frame: f }),
         () => applyToSlots(s => { s.sil = key; s.frame = f; delete s.ghost; }, true)));
     }
+    box.append(h('div', { className: 'btns' }, h('button', { className: 'main', id: 'rotbtn', onclick: () => showRotation('sil') }, 'Wechsel-Animation …'),
+      h('button', { onclick: selectAllSlots }, 'Alle Slots auswählen')));
     box.append(h('h3', {}, 'Original'), h('div', { className: 'tiles' }, vanilla));
+    box.append(h('h3', {}, 'Maces, Scherben & eigene'), h('div', { className: 'tiles' }, Object.entries(LIB.tex).map(([key, v]) => {
+      const drawn = isSilhouetteTexture(key);
+      return tile(v.name, mkSlot(18, drawn ? { sil: key } : { ghost: key }), () => applyToSlots(s => {
+        delete s.sil; delete s.ghost; delete s.frame; delete s.rot; s[drawn ? 'sil' : 'ghost'] = key;
+      }, true));
+    })));
     box.append(h('h3', {}, 'Aus Items erzeugt'), h('div', { className: 'tiles' }, DATA.items.map(([key, name]) =>
       tile(name, mkSlot(18, { ghost: key }), () => applyToSlots(s => { s.ghost = key; delete s.sil; delete s.frame; }, true)))));
   } else if (S.tab === 'items') {
     box.append(h('p', { className: 'note' }, 'Slot auswählen und Item antippen. Ohne Auswahl entsteht ein neuer Slot.'));
-    box.append(h('div', { className: 'btns' }, h('button', { onclick: () => edit(() => selected().forEach(e => { delete e.item; delete e.count; })) }, 'Item entfernen')));
-    box.append(h('div', { className: 'tiles' }, DATA.items.map(([key, name]) =>
-      tile(name, mkImage(key, 16, 16), () => applyToSlots(s => { s.item = key; })))));
-  } else {
+    box.append(h('div', { className: 'btns' }, h('button', { onclick: () => edit(() => selected().forEach(e => { delete e.item; delete e.count; delete e.def; })) }, 'Item entfernen'),
+      h('button', { onclick: () => showRotation('item') }, 'Wechsel-Animation …')));
+    const items = allItems();
+    for (const group of [...new Set(items.map(i => i.group))])
+      box.append(h('h3', {}, group), h('div', { className: 'tiles' }, items.filter(i => i.group === group).map(i =>
+        tile(i.name, mkImage(i.tex, 16, 16), () => applyToSlots(s => setSlotItem(s, i))))));
+  } else if (S.tab === 'mine') paletteMine(box);
+  else if (S.tab === 'scripts') paletteScripts(box);
+  else if (S.tab === 'colors') paletteColors(box);
+  else {
     const list = h('div', { className: 'list' });
     for (const e of [...S.doc.els].reverse()) {
       list.append(h('div', { className: 'row' },
@@ -677,6 +726,8 @@ function buildProps() {
       h('div', { className: 'btns' }, h('button', { onclick: centerInWindow }, 'Waagerecht zentrieren'),
         h('button', { onclick: () => edit(() => { const g = S.nextId++; selected().forEach(e => { e.grp = g; }); }) }, 'Gruppieren'),
         h('button', { onclick: () => edit(() => selected().forEach(e => { delete e.grp; })) }, 'Gruppe lösen')),
+      list.some(e => e.t === 'slot') ? h('div', { className: 'btns' }, h('button', { onclick: () => showRotation('sil') }, 'Wechsel-Animation …'),
+        h('button', { onclick: () => edit(() => selected().forEach(e => { delete e.rot; delete e.ms; })) }, 'Wechsel aus')) : null,
       h('div', { className: 'btns' }, [[-1, 0, '←'], [0, -1, '↑'], [0, 1, '↓'], [1, 0, '→']].map(([x, y, n]) => h('button', { onclick: () => nudge(x * S.snap, y * S.snap) }, n))),
       actions);
     return;
@@ -723,7 +774,10 @@ function buildProps() {
     box.append(numberField('Anzahl', e.count || 0, v => set('count', num(v, 0, 999, 0)), true));
     if (e.sil && DATA.tex[e.sil].frames) box.append(numberField('Silhouette Nr.', (e.frame || 0) + 1, v => set('frame', (num(v, 1, 64, 1) - 1 + DATA.tex[e.sil].frames) % DATA.tex[e.sil].frames), true));
     if (e.ghost) box.append(check('Silhouette gefüllt', e.filled, v => set('filled', v)));
-    box.append(h('p', { className: 'note' }, 'Silhouette und Item: links in den gleichnamigen Reitern antippen.'));
+    box.append(h('div', { className: 'btns' }, h('button', { onclick: () => showRotation('sil') }, 'Wechsel-Animation …'),
+      e.rot ? h('button', { onclick: () => edit(() => { delete e.rot; delete e.ms; }) }, 'Wechsel aus') : null,
+      h('button', { onclick: () => { S.tab = 'scripts'; buildPalette(); if (innerWidth < 860) sheet('#left'); } }, 'Slot-Script')),
+      h('p', { className: 'note' }, 'Element #' + e.id + '. Silhouette und Item: links in den gleichnamigen Reitern antippen.'));
   }
   if (e.t === 'button') {
     box.append(field('Aufschrift', h('input', { type: 'text', value: e.label || '', onchange: ev => edit(() => { e.label = ev.target.value.slice(0, 100); }) })),
@@ -740,7 +794,7 @@ function buildProps() {
 
 function refresh() {
   buildProps();
-  if (S.tab === 'layers') buildPalette();
+  if (['layers', 'scripts', 'colors', 'mine'].includes(S.tab) && !$('#palette').contains(document.activeElement)) buildPalette();
   document.querySelector('[data-act=undo]').disabled = !S.undo.length;
   document.querySelector('[data-act=redo]').disabled = !S.redo.length;
 }
@@ -759,7 +813,7 @@ $('#modal').addEventListener('click', ev => { if (ev.target.id === 'modal') clos
 
 function pickTexture(done) {
   const parts = [];
-  for (const [title, keys] of [...DATA.gallery, ['Items', DATA.items.map(i => i[0])]])
+  for (const [title, keys] of [['Maces, Scherben & eigene', Object.keys(LIB.tex)], ...DATA.gallery, ['Items', DATA.items.map(i => i[0])]])
     parts.push(h('h3', {}, title), h('div', { className: 'tiles' }, keys.map(k => {
       const m = DATA.tex[k];
       return tile(k.split('/').pop(), mkImage(k, m.size[0], m.size[1]), () => { closeModal(); done(k); });
@@ -786,7 +840,10 @@ function showTemplates() {
 function newDoc(withInventory) {
   closeModal();
   remember();
+  const scheme = S.doc.scheme;
   setDoc(emptyDoc(withInventory));
+  if (scheme) S.doc.scheme = scheme;
+  leavePlay();
   changed(); refresh(); fit();
 }
 function showNew() {
@@ -799,6 +856,8 @@ function showNew() {
 const fileName = () => (S.doc.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').replace(/^_+|_+$/g, '') || 'container');
 function exportJSON() {
   const out = { format: 'mc-baukasten', version: 1, ...S.doc };
+  const lib = usedLib(S.doc);
+  if (lib) out.lib = lib;
   return JSON.stringify(out);
 }
 function downloadLink(blob, name, label) {
@@ -827,12 +886,16 @@ function showSave() {
     area,
     h('p', { className: 'note' }, 'Der letzte Stand wird zusätzlich automatisch im Browser gemerkt.'));
 }
-function importJSON(text) {
+async function importJSON(text) {
   let doc;
-  try { doc = sanitize(JSON.parse(text)); }
-  catch (err) { toast('Laden fehlgeschlagen: ' + (err instanceof SyntaxError ? 'kein gültiges JSON' : err.message)); return false; }
+  try {
+    const raw = JSON.parse(text);
+    if (raw && raw.lib) { await loadLibData(raw.lib); saveLib(); }
+    doc = sanitize(raw);
+  } catch (err) { toast('Laden fehlgeschlagen: ' + (err instanceof SyntaxError ? 'kein gültiges JSON' : err.message)); return false; }
   remember();
   setDoc(doc);
+  leavePlay();
   closeModal(); changed(); refresh(); fit();
   toast('Geladen: ' + doc.name);
   return true;
@@ -848,13 +911,13 @@ $('#file').addEventListener('change', ev => {
   const f = ev.target.files[0];
   ev.target.value = '';
   if (!f) return;
-  if (f.size > 4e6) return toast('Datei zu groß');
+  if (f.size > 12e6) return toast('Datei zu groß');
   f.text().then(importJSON);
 });
 
 /* PNG-Export. Sehr große Ausgaben werden verkleinert (Grenze mobiler Browser). */
 function exportCanvas(k, bg) {
-  const r = renderDoc(S.doc);
+  const r = renderDoc(shownDoc(), 0);
   while (k > 1 && r.canvas.width * r.canvas.height * k * k > 16e6) k--;
   return { canvas: scaled(r.canvas, k, bg), k, base: r.canvas };
 }
@@ -896,6 +959,7 @@ const ACTIONS = {
   magnet: () => { S.magnet = !S.magnet; $('#magnetbtn').classList.toggle('on', S.magnet); },
   multi: () => { S.multi = !S.multi; $('#multibtn').classList.toggle('on', S.multi); },
   'sheet-left': () => sheet('#left'), 'sheet-right': () => sheet('#right'),
+  play: togglePlay, chat: toggleChat,
 };
 document.body.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]');
@@ -930,12 +994,14 @@ addEventListener('pagehide', () => { if (S.doc) autosave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.doc) autosave(); });
 
 /* ---------------------------------------------------------------- Start */
-loadImages().then(() => {
+loadImages().then(initLib).then(() => {
   let doc = null;
   try { const saved = localStorage.getItem(STORE); if (saved) doc = sanitize(JSON.parse(saved)); } catch (err) { doc = null; }
   setDoc(doc || templateDoc(DATA.templates.find(t => t.id === 'truhe')));
   buildPalette(); refresh(); resize(); fit();
   new ResizeObserver(() => { const w = view.width; resize(); if (!w) fit(); }).observe($('#stage'));
+  startFeatures();
   addEventListener('orientationchange', () => setTimeout(() => { resize(); fit(); }, 250));
-  window.__BK__ = { S, V, loadTemplate, exportCanvas, exportJSON, importJSON, renderDoc, templateDoc, fit, ready: true };
+  window.__BK__ = { S, V, LIB, DATA, loadTemplate, exportCanvas, exportJSON, importJSON, renderDoc, templateDoc, fit,
+    runScript, applyActions, importPack, allItems, ready: true };
 }).catch(err => { $('#info').textContent = 'Fehler beim Start: ' + err.message; });
