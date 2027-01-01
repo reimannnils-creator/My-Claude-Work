@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "All cubes from one to ten. It is a perfect square! First add one to ten: fifty-five. Then square it. Three thousand twenty-five!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9364f34f2638d003caaff5effae218dc_speech-2026-12-31T09-56-15-543Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "707effc3abfb107305bd7186cedc559569c8006df6e0b2348226479156ddf61b",
+  "seconds": 12.216
+ },
+ "m1": {
+  "text": "And all cubes up to one hundred? Comment your answer!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/810631bfa2c3978ed9d4fda31d81b5b2_speech-2026-12-31T09-56-18-477Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "7992ec6d8bd5fe3faafdd57ad634f3ef02f04f9a317985a9c348cca572ff1c7f",
+  "seconds": 5.16
+ }
+}

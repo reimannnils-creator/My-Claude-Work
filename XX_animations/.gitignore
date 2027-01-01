@@ -14,3 +14,6 @@ episodes/6[6-9]_longform_*/work/stems/
 episodes/7[0-9]_longform_*/audio/mix.flac
 episodes/7[0-9]_longform_*/work/stems/
 episodes/*/work/thumb_still/
+
+# render intermediates, rebuilt by make.sh
+episodes/*/work/

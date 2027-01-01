@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "One percent better every day. How much better are you after one year? About five times? No! You are almost thirty-eight times better!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/65ae8a08c81f81dbf402b072ed8b512c_speech-2026-12-31T09-55-54-887Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "fc0bf7f621bd1db6ed5519bc1c8d4e8c2e504f652dbef6dd67cf2f18c50ec504",
+  "seconds": 10.2
+ },
+ "m1": {
+  "text": "And one percent worse every day? Less than three percent of you is left! What will you improve in twenty twenty-seven? Comment it!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4251cd698e9d559409fd67049a79c884_speech-2026-12-31T09-55-58-757Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "7e52382dfff3922c54da61a6cfba9b7fb834b8515c1933524258e001180822d1",
+  "seconds": 10.104
+ }
+}
