@@ -26,8 +26,13 @@ packlab/packlab cmd --pack MeinAddon.mcaddon --world normal --seed 42 --file bef
 
 Amplified, Large Biomes und Single Biome gibt es in Bedrock nicht (nur Java). Nether und Ende: `execute in nether run …`.
 
+## Abgleich mit minecraft.wiki
+
+Stand Bedrock 1.26.71. Wo Wiki und Server abweichen, gilt in PackLab der Server, z. B. `daylock true` → 6000 (Wiki: 5000), `execute if blocks` ohne Abbruch über 32768 Blöcke.
+
 ## Grenzen
 
+- Stille Commands (`say`, `me`) haben keine Ausgabe. Meldungen, die verspätet kommen, können beim nächsten Command stehen.
 - Nur Commands des dedizierten Servers. Befehle, die nur Bildschirm oder Gerät betreffen (`/camera`, `/particle`, `/title`), werden an die Spieler geschickt. Ob sie dort richtig aussehen, prüft der Server nicht; im Film zeichnet PackLab nur, was [film.md](film.md) nennt.
 - Bildung-Edition-Commands fehlen im dedizierten Server.
 - Die Physik ist die des Servers (Fallkurve gegen `v = (v + 0,08) · 0,98` geprüft). Die Bilder dazu zeichnet PackLab selbst.

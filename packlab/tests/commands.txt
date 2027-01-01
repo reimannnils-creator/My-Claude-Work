@@ -37,16 +37,16 @@ summon zombie 3 -60 3
 kill @e[type=zombie]
 list
 locate structure village
-locate biome plains
+locate biome minecraft:plains
 loot spawn 0 -60 0 loot "entities/zombie"
 me winkt
 mobevent minecraft:pillager_patrols_event false
 msg Alex hallo
 music stop
-packstack
+packstack server
 particle minecraft:basic_flame_particle 0 -59 0
 permission list
-place structure minecraft:igloo 10 -60 10
+place structure minecraft:trial_chambers 10 -60 10
 playanimation Alex animation.player.crawl
 playsound random.orb Alex
 recipe give Alex *
@@ -66,7 +66,7 @@ scoreboard players set Alex punkte 5
 script profiler start
 scriptevent test:a hallo
 sendshowstoreoffer Alex marketplace x
-serveridentity
+serveridentity status
 setblock 1 -60 1 chest
 setmaxplayers 4
 setworldspawn 0 -60 0

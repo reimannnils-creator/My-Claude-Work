@@ -26,7 +26,7 @@ def split(lines, count):
             now = int(m[1])
         elif 0 <= now < count:
             text = _STAMP.sub("", line).strip()
-            if text and "PackLab" not in text and "plmark" not in text:
+            if text and "plmark" not in text:
                 out[now].append(text)
     return out
 
