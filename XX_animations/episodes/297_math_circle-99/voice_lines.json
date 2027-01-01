@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "Seven dots made fifty-seven pieces. And eight dots? Not one hundred twenty-eight! Count: twenty-eight lines, plus seventy crossings, plus one. Ninety-nine pieces!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/54d8b0ef98003d2dfbddeb3a83e0a586_speech-2027-01-01T12-15-00-596Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "aeb6d960ec2709bebb2e8c939ab78da0dadf1f7b0acf66b201041f65d2e1785d",
+  "seconds": 12.168
+ },
+ "m1": {
+  "text": "Did you guess ninety-nine? Comment yes or no!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7976bc274f5ef3fdc6cb82bca05cd833_speech-2027-01-01T12-15-03-310Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "d4a9399e891ea3f8da8e8c31a1cf6c43405dd2e27488ce8ef44b6b324bd226e8",
+  "seconds": 4.608
+ }
+}

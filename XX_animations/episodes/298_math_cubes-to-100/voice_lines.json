@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "All cubes from one to one hundred, without a calculator! First add one to one hundred: five thousand fifty. Then square it. Twenty-five million, five hundred two thousand, five hundred!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8242ee47d2ae2c4ea25f4f583d411219_speech-2027-01-01T12-15-07-570Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "35d953dd3894a6068a750ec15682deea59daeb6888584608e546103b7e451051",
+  "seconds": 14.712
+ },
+ "m1": {
+  "text": "Did you get it? Comment yes or no!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dbf708bb24753f0256b50bbaa52a9712_speech-2027-01-01T12-15-10-472Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "ac2f64de2fe098c54e63f87b1fead55a0e2a0f72229f2a88aa69bf59934d356b",
+  "seconds": 4.416
+ }
+}

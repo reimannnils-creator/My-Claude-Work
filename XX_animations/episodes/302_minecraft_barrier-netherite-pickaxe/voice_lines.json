@@ -1,0 +1,38 @@
+{
+ "k0": {
+  "text": "A barrier block! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb82a10ff96dbcbd11bb28024419cbcc_speech-2027-01-01T12-22-29-849Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "a69cb65a17c1e70edc2d5bb0dafac7fc19548be64239aad30882f8f910f5b1c5",
+  "seconds": 3.648
+ },
+ "k2": {
+  "text": "Nothing! I can't even see it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3b8267f5cf847bd669271bc63f775de_speech-2027-01-01T12-22-32-340Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "fac61f92d261842858b3af8477638734022f8e280ab8326aaeba580a4cc72065",
+  "seconds": 3.216
+ },
+ "k3": {
+  "text": "A barrier is invisible. In survival, you can never break it.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bc773ce89d82f20728f59ae775dc0f28_speech-2027-01-01T12-22-35-197Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "37486dfa53cab203dd5746af54d1a50a214684b708cb4e34f9b1a545d6056820",
+  "seconds": 5.256
+ },
+ "k6": {
+  "text": "What next: a command block or reinforced deepslate? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/37bf6aafc41ba09f65aa362b8664bc5c_speech-2027-01-01T12-22-38-136Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "d0d08e1b0d2df049576091f197caa71e01fb81fd900f62d1b1be6fa13b0c3a04",
+  "seconds": 6.36
+ }
+}
