@@ -1,0 +1,99 @@
+# one example per Java command; {P} is the connected player
+summon pig 2 -60 2
+summon armor_stand 4 -60 4
+setblock 0 -60 5 chest
+gamemode creative {P}
+advancement grant {P} only minecraft:story/root
+attribute @e[type=pig,limit=1] minecraft:max_health get
+ban-ip 10.9.9.9
+ban Nobody42
+banlist
+bossbar add packlab:bar "Bar"
+clear {P}
+clone 0 -61 0 2 -61 2 6 -60 6
+compute default vec3d 1 2 3
+damage @e[type=pig,limit=1] 1
+data get entity @e[type=pig,limit=1] Health
+datapack list
+debug start
+debug stop
+defaultgamemode creative
+deop {P}
+op {P}
+dialog clear {P}
+difficulty hard
+effect give @e[type=pig] minecraft:speed 10 1
+enchant {P} minecraft:sharpness 1
+execute as @e[type=pig] at @s run setblock ~ ~3 ~ stone
+experience add {P} 5 levels
+fetchprofile name jeb_
+fill 2 -60 8 4 -60 8 oak_planks
+fillbiome 0 -60 0 3 -60 3 minecraft:desert
+forceload query
+function minecraft:gibtsnicht
+gamerule minecraft:advance_time false
+give {P} minecraft:diamond_sword
+help time
+item replace entity {P} armor.head with minecraft:diamond_helmet
+jfr start
+jfr stop
+kick Nobody42
+kill @e[type=armor_stand]
+list
+locate biome minecraft:plains
+loot spawn 0 -60 0 loot minecraft:entities/zombie
+me winkt
+msg {P} hallo
+pardon-ip 10.9.9.9
+pardon Nobody42
+particle minecraft:flame 0 -59 0
+perf start
+perf stop
+place feature minecraft:oak 10 -60 10
+playsound minecraft:entity.experience_orb.pickup master {P}
+posteffect clear {P}
+publish
+random value 1..6
+recipe give {P} *
+reload
+return 0
+ride @e[type=pig,limit=1] dismount
+rotate @e[type=pig,limit=1] 90 0
+save-all
+save-off
+save-on
+say hallo
+schedule function minecraft:gibtsnicht 1s
+scoreboard objectives add punkte dummy
+seed
+setidletimeout 0
+setworldspawn 0 -60 0
+spawnpoint {P} 0 -60 0
+spectate
+spreadplayers 0 0 1 5 false @e[type=pig]
+stopsound {P}
+stopwatch create packlab:uhr
+swing @e[type=pig,limit=1]
+summon cow 6 -60 2
+tag @e[type=cow] add held
+team add rot
+teammsg hallo
+tm hallo
+teleport @e[type=cow] 0 -60 0
+tp @e[type=cow] 1 -60 1
+tell {P} hi
+w {P} hi
+tellraw {P} {"text":"hallo"}
+test locate
+tick query
+time set noon
+title {P} title "Hallo"
+transfer localhost 25565 Nobody42
+trigger punkte
+unpublish
+version
+waypoint list
+weather rain
+whitelist list
+worldborder get
+xp query {P} levels

@@ -304,6 +304,37 @@ def main(argv=None):
     c.add_argument("--player", action="append", default=[], help="Bot-Spieler mit Operator-Rechten, mehrfach möglich (braucht Go)")
     c.add_argument("--world", default="flat", help="flat, void, normal, old oder flat:bedrock,2*dirt,grass_block")
     c.add_argument("--seed", type=int)
+    j = sub.add_parser("java", help="Java Edition mit Mojangs eigenem Server und Client").add_subparsers(dest="java", required=True)
+    c = j.add_parser("setup", help="Server, Java-Laufzeit und Client von Mojang laden")
+    c.add_argument("--accept-eula", action="store_true", help="Minecraft-EULA akzeptieren (https://aka.ms/MinecraftEULA)")
+    c.add_argument("--version", help="Java-Version, sonst die neueste Vollversion")
+    c.add_argument("--server-only", action="store_true", help="ohne Client: nur Commands, keine Videos")
+    c = j.add_parser("cmd", help="Commands im Java-Server ausführen und die Antworten zeigen")
+    c.add_argument("commands", nargs="*")
+    c.add_argument("--file", help="Datei mit einem Command je Zeile")
+    c.add_argument("--datapack", action="append", default=[], help="Datapack (Ordner oder .zip), mehrfach")
+    c.add_argument("--player", action="store_true", help="der echte Client spielt als Steve mit (für @p, give, title …)")
+    c.add_argument("--world", default="flat", help="flat, void, normal, amplified, large_biomes, single_biome oder flat:bedrock,2*dirt,grass_block")
+    c.add_argument("--seed", type=int)
+    c = j.add_parser("video", help="Video mit dem echten Client: Commands werden getippt und ausgeführt")
+    c.add_argument("commands", nargs="*", help='Schritte: "give @s diamond", "chat:Hallo", "wait:2", "key:e"')
+    c.add_argument("--file", help="Datei mit einem Schritt je Zeile")
+    c.add_argument("--setup", action="append", default=[], help="Command vorab, nicht im Video (mehrfach)")
+    c.add_argument("--datapack", action="append", default=[])
+    c.add_argument("--world", default="flat", help="flat, void, normal, amplified, large_biomes, single_biome oder flat:…")
+    c.add_argument("--seed", type=int)
+    c.add_argument("--view", default="first", choices=["first", "back", "front"])
+    c.add_argument("--no-hud", action="store_true")
+    c.add_argument("--at", help="Standort x,y,z")
+    c.add_argument("--path", help='Kamerafahrt "x,y,z,yaw,pitch; x,y,z,yaw,pitch; …" (ohne HUD)')
+    c.add_argument("--duration", type=float, help="Länge in Sekunden")
+    c.add_argument("--pause", type=float, default=1.6, help="Sekunden nach jedem Command")
+    c.add_argument("--size", default="1280x720")
+    c.add_argument("--fps", type=int, default=30)
+    c.add_argument("--slow", type=int, help="Zeitlupenfaktor beim Aufnehmen (Standard 2, über 720p 4)")
+    c.add_argument("-o", "--out", default="java-video.mp4")
+    c = j.add_parser("syntax", help="Schreibweisen eines Commands, wie sie der Server selbst meldet")
+    c.add_argument("name", nargs="?")
     c = sub.add_parser("video", help="Video: Commands werden im Chat getippt, ausgeführt und beantwortet")
     c.add_argument("commands", nargs="*")
     c.add_argument("--file", help="Datei mit einem Command je Zeile")
@@ -345,6 +376,31 @@ def main(argv=None):
         return setup(a)
     if not packs.VANILLA.exists():
         print("Hinweis: Mojangs Beispieldaten fehlen, bitte zuerst: packlab setup", file=sys.stderr)
+    if a.cmd == "java":
+        from . import java
+        if a.java == "setup":
+            v = java.setup(a.accept_eula, a.version, client=not a.server_only)
+            print(f"✓ Java {v} eingerichtet")
+        elif a.java == "video":
+            from . import javavideo
+            todo = a.commands + (Path(a.file).read_text("utf-8").splitlines() if a.file else [])
+            m = re.fullmatch(r"(\d{2,4})x(\d{2,4})", a.size)
+            if not m:
+                raise packs.PackError("--size bitte als BREITExHÖHE")
+            chat = javavideo.run(todo, a.out, world=a.world, seed=a.seed, datapacks=a.datapack, setup=a.setup, size=(int(m[1]), int(m[2])),
+                                 fps=a.fps, slow=a.slow, pause=a.pause, view=a.view, hud=not a.no_hud, at=a.at, path=a.path, duration=a.duration)
+            for line in chat:
+                print("    " + line)
+            print(f"✓ {Path(a.out).resolve()}")
+        elif a.java == "syntax":
+            print("\n".join(java.syntax(a.name) if a.name else java.command_names()))
+        else:
+            todo = a.commands + (Path(a.file).read_text("utf-8").splitlines() if a.file else [])
+            for x in java.run(todo, world=a.world, seed=a.seed, datapacks=a.datapack, player=a.player):
+                print("/" + x["command"])
+                for line in x["output"]:
+                    print("    " + line)
+        return 0
     if a.cmd == "cmd":
         from . import commands
         with tempfile.TemporaryDirectory() as d:
