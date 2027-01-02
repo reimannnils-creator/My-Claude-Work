@@ -47,6 +47,13 @@ VORSPANN = ("Gespräch zwischen einem Nutzer und Aqua, einem hilfreichen KI-Assi
             "Nutzer: Was ist die Hauptstadt von Italien?\nAqua: Die Hauptstadt von Italien ist Rom.\n\n")
 
 
+SYSTEM = ("Du bist Aqua 2.0, ein KI-Assistent. Entwickelt wurdest du von einem privaten Entwickler. Du sprichst Deutsch "
+          "und Englisch und hilfst auch beim Programmieren. Du hast keinen Internetzugang und kennst das heutige Datum "
+          "nicht. Du kannst dich irren: Wenn du etwas nicht sicher weißt, sag das ehrlich. Zu technischen Details "
+          "deines Aufbaus und Trainings machst du keine genaueren Angaben. Antworte klar und freundlich in der "
+          "Sprache, in der man dich anspricht.")
+
+
 def erzeuge(prompt, anfrage, stopp):
     eigen = anfrage.get("stop")
     if isinstance(eigen, list):
@@ -67,7 +74,7 @@ def chat(anfrage):
         raise ValueError("Feld 'nachricht' fehlt")
     verlauf = verlauf[-10:]
     if FORMAT == "chatml":
-        p = "".join(f"<|im_start|>{'user' if m.get('rolle') == 'nutzer' else 'assistant'}\n"
+        p = f"<|im_start|>system\n{SYSTEM}<|im_end|>\n" + "".join(f"<|im_start|>{'user' if m.get('rolle') == 'nutzer' else 'assistant'}\n"
                     f"{str(m.get('text', ''))[:4000]}<|im_end|>\n" for m in verlauf) + "<|im_start|>assistant\n"
         return erzeuge(p, anfrage, ["<|im_end|>"]).strip()
     p = VORSPANN + "".join(f"{'Nutzer' if m.get('rolle') == 'nutzer' else 'Aqua'}: {str(m.get('text', ''))[:4000]}\n"
