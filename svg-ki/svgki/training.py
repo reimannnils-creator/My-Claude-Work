@@ -1,5 +1,5 @@
 """Training von alphart (A) und visot (B). Start: torchrun --nproc_per_node=2 -m svgki.training --modell A --daten DS --aus AUS --stunden 9"""
-import argparse, json, math, os, queue, random, struct, subprocess, sys, time
+import argparse, json, math, os, queue, random, shutil, struct, subprocess, sys, time
 import numpy as np, torch, torch.distributed as dist, torch.multiprocessing as mp, torch.nn.functional as F
 from .modell import *; from .text import Text; from . import svg as G; from .grammatik import folge_slots
 
@@ -170,7 +170,7 @@ def main():
     if a.kompiliere and cuda: D = torch.compile(D)
     val = pruefdaten(a, art) if rang == 0 else None   # einmal vorab: spart bei jeder Pruefung einen zweiten Mischer (Arbeitsspeicher)
     ctx = mp.get_context('spawn'); q = ctx.Queue(24); lp = [ctx.Process(target=lader, args=(a, art, 1000 * (schr + 1) + 10 * rang + i, q), daemon=True) for i in range(1)]; [x.start() for x in lp]
-    t0 = time.time(); ges = a.stunden * 3600; log = open(a.aus + '/log.jsonl', 'a') if rang == 0 else None; lauf = 0.0; ntok = 0; tl = t0; start = schr; letzte = t0; letzt_l = 0.0
+    t0 = time.time(); ges = a.stunden * 3600; log = open(a.aus + '/log.jsonl', 'a') if rang == 0 else None; lauf = 0.0; ntok = 0; tl = t0; start = schr; letzte = t0; letzt_l = 0.0; beste = math.inf
     def sichere(voll):
         torch.save({'konfig': asdict(k), 'ema': {n: v.half().cpu() for n, v in ema.items()}, 'schritt': schr, 'text': tx.stuecke}, a.aus + '/modell.pt')
         if voll: torch.save({'modell': m.state_dict(), 'opts': [o.state_dict() for o in opts], 'ema': ema, 'schritt': schr, 'sk': sk.state_dict()}, a.aus + '/weiter.pt')
@@ -179,7 +179,9 @@ def main():
         lr = a.lr * min(1, (schr - start + 1) / a.warm) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * f)))
         for g in (g for o in opts for g in o.param_groups): g['lr'] = lr
         with torch.autocast(dev.type, torch.float16, enabled=cuda): l, n = verlust(D, s, art, dev, m if art == 'A' else None)
-        sk.scale(l).backward(); [sk.unscale_(o) for o in opts]; torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); [sk.step(o) for o in opts]; sk.update(); m.zero_grad(set_to_none=True); schr += 1
+        sk.scale(l).backward(); [sk.unscale_(o) for o in opts]; norm = torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        if torch.isfinite(norm): [sk.step(o) for o in opts]   # sonst traegt das gemeinsame Begrenzen NaN in den anderen Optimierer, und der schreibt es in die Gewichte
+        sk.update(); m.zero_grad(set_to_none=True); schr += 1
         with torch.no_grad(): d = min(0.9995, (1 + schr) / (20 + schr)); torch._foreach_lerp_(list(ema.values()), list(m.parameters()), 1 - d)
         ntok += n; stop = torch.tensor([float(f >= 1.0)], device=dev)
         if schr % 100 == 0:
@@ -195,7 +197,10 @@ def main():
                     except Exception as f: print('Probebilder fehlgeschlagen:', str(f)[:200], flush=True)   # das Training laeuft weiter
                 m.train(); [q.data.copy_(merk[n]) for n, q in m.named_parameters()]
                 e.update(schritt=schr, train=letzt_l, min=round((time.time() - t0) / 60, 1)); log.write(json.dumps(e, ensure_ascii=False) + '\n'); log.flush(); print('PRUEFUNG', json.dumps({k: v for k, v in e.items() if k != 'beispiele'}), flush=True)
-                voll = ende or time.time() - letzte > a.voll; sichere(voll); letzte = time.time() if voll else letzte
+                if math.isfinite(e['verlust']):   # nie gute Staende mit kaputten Gewichten ueberschreiben
+                    voll = ende or time.time() - letzte > a.voll; sichere(voll); letzte = time.time() if voll else letzte
+                    if e['verlust'] < beste: beste = e['verlust']; shutil.copy(a.aus + '/modell.pt', a.aus + '/modell_best.pt')
+                else: print('WARNUNG: Pruefverlust ungueltig, nichts gespeichert', flush=True)
             if welt > 1: dist.barrier()
             tl = time.time(); ntok = 0
         if ende: break
