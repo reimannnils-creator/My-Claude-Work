@@ -1,0 +1,38 @@
+{
+ "k0": {
+  "text": "Glowstone! You voted for it!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e783005f2bcf552ec333580ad99cfce8_speech-2027-01-01T12-22-19-185Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "7ce1f7476184f26f11965a7e751d2aa4abe16f9b70723e2066936ed75b8e885c",
+  "seconds": 3.12
+ },
+ "k2": {
+  "text": "Only dust?! Where is my glowstone block?",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7b2c50951be0344f678a6648e11ccde_speech-2027-01-01T12-22-21-768Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "fd2cfabcbcdca3ef972a737b14a1aec94ff24c28e2d677499feacba0c6da40ac",
+  "seconds": 4.248
+ },
+ "k3": {
+  "text": "Without silk touch, glowstone breaks into dust. You get two to four pieces.",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1f6f63c43543929968ef09904cd3e2c5_speech-2027-01-01T12-22-24-466Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "869665314b7c8e491efeec36e1c30a7030628f4b5e832b8332a405331f229a61",
+  "seconds": 5.664
+ },
+ "k6": {
+  "text": "What next: a sea lantern or a shroomlight? Comment A or B!",
+  "voice": "coral",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f15775d62661219ac6b27cef4987aa42_speech-2027-01-01T12-22-27-152Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "37f3e2128500d8eed1332214b9dbb1e65e1d06446d850b57488d90afbcaa7900",
+  "seconds": 4.92
+ }
+}

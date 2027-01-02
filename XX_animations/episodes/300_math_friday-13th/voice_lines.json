@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "Twenty twenty-seven starts on a Friday. How many Friday the thirteenths will it have? Twelve months, twelve chances. But only one works: August!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c315c899750bf80cdf7e694bec4e9b30_speech-2027-01-01T12-15-21-044Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "50809c702a71e1d14c395845077a378dcc38319c59917969e6efe6d15ced3201",
+  "seconds": 12.12
+ },
+ "m1": {
+  "text": "And on which weekday does twenty twenty-eight start? Comment your guess!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ab6d03b9aae69e3a4ef6d38a06e8aa27_speech-2027-01-01T12-15-23-851Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "c354615fe6b64ff7bf866a293a1212298990e73126f106405459372999ec94bf",
+  "seconds": 5.352
+ }
+}

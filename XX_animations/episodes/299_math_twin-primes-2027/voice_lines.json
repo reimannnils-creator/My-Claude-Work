@@ -1,0 +1,20 @@
+{
+ "m0": {
+  "text": "Twenty twenty-seven is a prime number. And it has a twin! Twenty twenty-nine is prime too. Only one even number sits between them. That is called a twin prime pair!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5f183cb8999ace6d91a18703512d12df_speech-2027-01-01T12-15-14-327Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "7e648fac8a491ebb776a85191885fa5c9bf6488e5a86f01b0601d626a5bfb505",
+  "seconds": 14.016
+ },
+ "m1": {
+  "text": "What is the next pair after that? Comment your guess!",
+  "voice": "sage",
+  "model": "gpt_4o_mini_tts",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eae0c2189010f44add785491af1a938f_speech-2027-01-01T12-15-17-174Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "a8d420fe877e813b3fbc244e5517414aa96f5a6dee3d79a5e4d92501329bed13",
+  "seconds": 3.408
+ }
+}
